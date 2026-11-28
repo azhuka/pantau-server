@@ -596,6 +596,11 @@ flowchart TD
 ```
 - **Pembedaan `Agent Down` vs `Host Offline`:** Saat heartbeat aset berhenti ($\ge 60$ detik) dan tidak ada `Maintenance Mode` maupun perintah `reboot`/`poweroff` operator dalam 30 menit terakhir, server melakukan probe cepat TCP Port 22 & ICMP Ping (dibatasi ulang tiap 30 detik agar ringan). Jika host merespon, insiden bertanda **`Agent Down (Host Reachable)`** disertai perintah awal `systemctl status pantau-agent`; jika gagal, dilaporkan sebagai **`HOST OFFLINE`**.
 - **Ekstraksi Akar Masalah Service Down:** Ketika agen mengirim `failed_excerpts` (`journalctl -u <unit>`), `problem_service.py` menyaring baris error paling relevan dan menampilkannya langsung di kolom **Solution / Root Cause**.
+- **Controlled Self-Healing (Opt-In Auto-Heal dengan Circuit Breaker):**
+  - Operator dapat mengaktifkan opsi **`Auto-Heal Crashed Services`** (`auto_heal_enabled`) per aset pada modal **Add / Edit Host** (default nonaktif).
+  - Saat layanan non-database (`nginx`, `php-fpm`, dll.) berstatus `failed`, backend otomatis mengantrekan perintah `restart` atas nama `System (Auto-Heal)` dan mencatat `auto_heal_triggered` di Audit Log.
+  - **Guardrail Mutlak:** Auto-heal **diblokir total** jika server dalam `Maintenance Mode`, layanan baru di-`stop` sengaja oleh operator, crash disebabkan oleh **OOM Killer**, atau layanan berjenis database stateful (`mysql`, `mariadb`, `postgresql`, `mongodb`).
+  - **Circuit Breaker Anti-Flap:** Dibatasi maksimal **2x percobaan restart dalam 15 menit**. Jika masih gagal, auto-heal berhenti otomatis dan menaikkan keterangan insiden menjadi *circuit breaker tripped*.
 - **Guardrail Maintenance & Korelasi Endpoint:**
   - Jika server induk berada dalam `Maintenance Mode` atau sedang `reboot`/`poweroff` oleh operator, probe endpoint terhubung tetap mencatat log grafik latensi, tetapi **menahan pembuatan alarm insiden**.
   - Jika endpoint terhubung mengalami `DOWN` sementara server induk memiliki insiden `service_down:*` aktif, keterangan insiden endpoint otomatis menautkan nama layanan yang sedang down.
@@ -621,6 +626,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi v0.1.131
+
+Phase 2 Controlled Auto-Heal: added auto_heal_enabled column & UI toggle in AddHostModal/EditHostModal, implemented _attempt_service_auto_heal with 2x/15m circuit breaker and maintenance/operator-stop/OOM/DB guardrails, and documented Phase 2 in DEVELOPMENT.md.
+
 
 ### Versi v0.1.130
 
