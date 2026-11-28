@@ -1,37 +1,41 @@
 # Pantau Server
 
-[![Version](https://img.shields.io/badge/version-v0.1.135-blue.svg)](file:///home/bos/pantau-server/server/config.py)
+[![Version](https://img.shields.io/badge/version-v0.1.137-blue.svg)](file:///home/bos/pantau-server/server/config.py)
 [![Backend](https://img.shields.io/badge/backend-FastAPI%20%7C%20Python%203.12-emerald.svg)](file:///home/bos/pantau-server/server/main.py)
 [![Frontend](https://img.shields.io/badge/frontend-Vue%203%20%7C%20Tailwind%20CSS-cyan.svg)](file:///home/bos/pantau-server/frontend/src/App.vue)
 [![Database](https://img.shields.io/badge/database-MySQL%208.0%2B%20%7C%20MariaDB-orange.svg)](file:///home/bos/pantau-server/server/models/)
 [![License](https://img.shields.io/badge/license-Proprietary-darkred.svg)](#license)
 
-Pantau Server is a self-hosted Linux infrastructure monitoring and operations control plane designed for Network Operations Centers (NOC) and system administrators. It delivers real-time telemetry, centralized incident triaging, and host management across multi-node server environments with kernel-level physical accuracy.
+Pantau Server is a self-hosted Linux infrastructure monitoring and operations control plane designed for Network Operations Centers (NOC) and system administrators. It delivers real-time kernel-level telemetry, synthetic endpoint probing, centralized incident triaging with controlled self-healing, and live host operations across multi-node environments.
 
 ---
 
 ## Key Capabilities
 
-* **Real-Time Fleet Observability:** Monitor physical host telemetry across your entire infrastructure, including CPU load, memory and swap utilization, root and mount storage capacity, system uptime, and active network interfaces.
-* **Centralized Incident Triage:** Immediate visibility into anomalies, service failures, high resource thresholds, and unannounced SSH logins with categorized severity levels (Critical, High, Warning, Info).
-* **Asset Workspace Controller:** Perform deep-dive node inspections directly from a high-efficiency floating workspace without losing fleet context:
-  - **System Services:** Audit `systemd` units, view service execution states, and safely trigger restarts.
-  - **Process Management:** Identify resource-intensive processes with prioritized sorting and secure termination controls.
-  - **Network & Ports:** Inspect active listening sockets, binding addresses, and transport protocols.
-  - **Firewall Rules:** View and manage UFW status, port rules, and traffic directions.
-  - **Task Automation:** Review user crontabs and systemd timer schedules.
-  - **User & SSH Sessions:** Monitor logged-in users and actively connected SSH terminal sessions with instant disconnect capability.
-* **Integrated Operations Deck:** Built-in web terminal console, remote file explorer, and host maintenance controls with strict confirmation guardrails.
-* **Workspace Shelf Tray:** Minimize active inspection windows to the bottom shelf tray and resume seamlessly across multiple server nodes.
+* **Passive Macro Dashboard:** 24/7 situational awareness with KPI cards, active incident summary, and Table/Grid asset views (including linked endpoint status) with zero pagination on the main screen.
+* **Synthetic Endpoints & Network Probing:** Monitor HTTP/HTTPS, ICMP Ping, and TCP Port targets with immediate connection validation on save, interactive SVG latency charts, 24h/30d uptime tracking, and 3-tier environment severity mapping (`Production — Crucial`, `Production — Standard`, `Non-Production`).
+* **Smart Incident Triage & Controlled Auto-Heal:**
+  - **4-Level Severity Taxonomy:** `Danger` (Red), `Critical` (Orange), `Warning` (Yellow), and `Info` (Blue).
+  - **Agent vs Host Reachability Probe:** Automatically tests TCP/22 and ICMP Ping when a host heartbeat stops to distinguish `Agent down (Host Reachable)` from `HOST OFFLINE`.
+  - **Automatic Root-Cause Extraction:** Captures `journalctl` error excerpts for failed services and correlates linked endpoint failures with host service outages.
+  - **Opt-In Service Auto-Heal:** Bounded auto-restart (max 2 attempts per 15 minutes) for non-database services with strict guardrails (skipped during Maintenance Mode, intentional operator `stop`, or OOM events).
+* **Asset Details Workspace:** Floating inspection modal (`Esc` to close) covering:
+  - **Overview & Performance:** Real-time CPU, RAM, Swap, Disk I/O, Load Average, and hardware specs.
+  - **System Services & Processes:** Audit `systemd` units, inspect logs, start/stop/restart services, and manage running processes.
+  - **Network, Firewall & Cron:** Inspect listening sockets, UFW firewall rules, crontabs, and systemd timers.
+  - **Users, SSH & Packages:** Monitor active SSH sessions with instant termination, local user accounts, and OS package updates (`apt update` / `apt upgrade`).
+  - **Proxmox HA Protection:** Prevents remote Power Off on Proxmox HA-protected nodes.
+* **Global Web Terminal & File Manager:** Multi-tab PTY terminal (`xterm.js`) with bottom-shelf keep-alive and remote file browser/editor.
+* **Granular RBAC, 2FA & Audit Log:** 3-role hierarchy (`master_admin`, `operator` with 16 granular permissions & per-server scope isolation, `viewer`), TOTP 2FA, and full chronological Audit Log.
 
 ---
 
 ## Architecture & Technology Stack
 
 * **Backend:** FastAPI (Python 3.12+), SQLAlchemy 2.0 ORM, Uvicorn ASGI server.
-* **Frontend:** Vue 3 (Composition API), Vite, Tailwind CSS. Single-page application compiled directly into standalone static assets.
-* **Database:** MySQL 8.0+ / MariaDB 10.6+ InnoDB with strictly normalized relational schemas.
-* **Client Agent:** Lightweight standalone Python daemon (`agent_pantau.py`) utilizing standard library only (zero external package dependencies).
+* **Frontend:** Vue 3 (Composition API), Vite 8, Tailwind CSS v4, `xterm.js`.
+* **Database:** MySQL 8.0+ / MariaDB 10.6+ InnoDB with normalized relational schemas.
+* **Client Agent:** Standalone Python daemon (`agent/agent_pantau.py`) using Python 3.10+ standard library only (zero external dependencies).
 
 ---
 
@@ -95,12 +99,13 @@ npm run build
 ## Keyboard Navigation
 
 * `1`: Navigate to Dashboard
-* `2`: Navigate to Fleet Inventory
-* `3`: Navigate to Audit Trail
-* `4`: Navigate to Settings
-* `[`: Switch to previous host in active workspace
-* `]`: Switch to next host in active workspace
-* `ESC`: Close active modal or console
+* `2`: Navigate to Incidents
+* `3`: Navigate to Assets
+* `4`: Navigate to Audit Log
+* `5`: Navigate to Settings
+* `[`: Switch to previous host in Asset Details
+* `]`: Switch to next host in Asset Details
+* `ESC`: Close topmost active modal
 
 ---
 

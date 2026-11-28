@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.137
+
+Unified AGENT_VERSION in agent/agent_pantau.py with APP_VERSION inside tools/sop_release.py so server and agent always share a single SemVer.
+
+
 ### Versi v0.1.136
 
 Synchronized README.md with all v0.1.x capabilities, hotkeys, and 4-level severity taxonomy; reset AGENT_VERSION in agent_pantau.py to clean 1.0.0.
