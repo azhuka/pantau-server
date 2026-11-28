@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.135
+
+Removed all count and severity pill indicators from ServerWorkspaceModal tab labels.
+
+
 ### Versi v0.1.134
 
 Cleaned ActiveIncidentsTable & ResolvedIncidentsTable headers; removed inline incident pills and Agent/Packages column from AssetTableView; aligned ServerWorkspaceModal Incidents tab badge color to highest active severity and made Users & SSH tab count neutral; removed redundant ACTIVE badge from WorkspaceProblemsTab.
