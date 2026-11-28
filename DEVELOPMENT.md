@@ -565,11 +565,67 @@ Seluruh commit ke repositori Git wajib menggunakan standar **Conventional Commit
 
 ---
 
+## 14. Katalog Fitur Lengkap, Mekanisme Teknis, Alur Kerja & Panduan Operator
+
+Bagian ini merangkum seluruh fitur aktif **Pantau Server**, mekanisme kerja di balik layar, alur kerja (*workflow*), serta panduan penggunaan oleh operator.
+
+### 14.1 Dasbor Pemantauan Makro (`DashboardView.vue`)
+- **Mekanisme & Alur Kerja:** Mengonsumsi snapshot telemetri berkala dari backend tanpa paginasi (*zero-hidden situational awareness*). Mendukung dua mode tampilan: **Table** dan **Grid**.
+- **Endpoint Terhubung (*Linked Endpoints*):** Endpoint yang terhubung ke sebuah server tampil langsung sebagai indikator ringkas pada kolom `Asset` (tooltip saat kursor diarahkan) dan tampil utuh pada kartu mode **Grid**.
+- **Panduan Operator:** Gunakan Dasbor murni untuk pengawasan cepat status seluruh aset. Klik baris/kartu aset untuk membuka jendela **Asset Details**.
+
+### 14.2 Inventaris Aset Server & Endpoints (`AssetTableView.vue`, `EndpointInventoryTab.vue`)
+- **Sub-Tab `Servers`:** Menampilkan seluruh node Linux terdaftar, versi agen, status online/offline, lingkungan (`Production — Crucial`, `Production — Standard`, `Non-Production`), serta menu `Actions ▾` (buka Workspace, Edit, Inject SSH Key, Push OTA, Hapus).
+- **Sub-Tab `Endpoints & Network`:** Memantau target **HTTP/HTTPS**, **ICMP Ping**, dan **TCP Port**.
+  - **Validasi Langsung:** Saat membuat atau menyunting endpoint (`POST/PUT /api/probes`), sistem langsung mengeksekusi probe sebelum merespons sehingga status awal dan latensi langsung terukur.
+  - **Klasifikasi Keparahan 3-Tingkat:**
+    1. `Production — Crucial`: Down → `Danger`, Degraded → `Critical`.
+    2. `Production — Standard`: Down → `Critical`, Degraded → `Warning`.
+    3. `Non-Production`: Down/Degraded → maksimal `Warning`.
+  - **Riwayat & Grafik Latensi (`EndpointHistoryModal.vue`):** Klik baris endpoint mana pun (atau pilih `History` pada `Actions ▾`) untuk melihat 4 kartu KPI (`Current Status`, `Avg Latency`, `24h Uptime`, `30d Uptime`), grafik garis/area SVG interaktif, serta log pengecekan terakhir.
+- **Isolasi Cakupan Operator Terbatas:** Operator dengan `allowed_server_ids` hanya dapat melihat server dan endpoint yang terhubung pada cakupan aset miliknya dan dilarang menambah/menghapus aset baru.
+
+### 14.3 Smart Incident Triage & Maintenance Guardrails (`problem_service.py`, `probe_service.py`, `IncidentView.vue`)
+```mermaid
+flowchart TD
+    S["Heartbeat Terhenti / Anomali"] --> G{"Maintenance Mode / Perintah Operator?"}
+    G -- "Ya" --> SUP["Tahan Alarm & Tahan Eskalasi"]
+    G -- "Tidak" --> P{"Probe Cepat Server: TCP/22 & ICMP"}
+    P -- "Host Merespon" --> AD["Agent Down (Host Reachable) + Saran Cek Agent"]
+    P -- "Tidak Merespon" --> HO["Host Unreachable / Offline + Saran Cek Hypervisor"]
+```
+- **Pembedaan `Agent Down` vs `Host Offline`:** Saat heartbeat aset berhenti ($\ge 60$ detik) dan tidak ada `Maintenance Mode` maupun perintah `reboot`/`poweroff` operator dalam 30 menit terakhir, server melakukan probe cepat TCP Port 22 & ICMP Ping (dibatasi ulang tiap 30 detik agar ringan). Jika host merespon, insiden bertanda **`Agent Down (Host Reachable)`** disertai perintah awal `systemctl status pantau-agent`; jika gagal, dilaporkan sebagai **`HOST OFFLINE`**.
+- **Ekstraksi Akar Masalah Service Down:** Ketika agen mengirim `failed_excerpts` (`journalctl -u <unit>`), `problem_service.py` menyaring baris error paling relevan dan menampilkannya langsung di kolom **Solution / Root Cause**.
+- **Guardrail Maintenance & Korelasi Endpoint:**
+  - Jika server induk berada dalam `Maintenance Mode` atau sedang `reboot`/`poweroff` oleh operator, probe endpoint terhubung tetap mencatat log grafik latensi, tetapi **menahan pembuatan alarm insiden**.
+  - Jika endpoint terhubung mengalami `DOWN` sementara server induk memiliki insiden `service_down:*` aktif, keterangan insiden endpoint otomatis menautkan nama layanan yang sedang down.
+- **Navigasi Aksi di Halaman Incidents:** Klik `Endpoint History` (atau ikon mata pada insiden endpoint) untuk membuka grafik & log endpoint, dan gunakan `Asset Details` untuk memeriksa server induknya.
+
+### 14.4 Asset Details Workspace (`ServerWorkspaceModal.vue`)
+- Jendela kontrol mengambang (`85vw–92vw`, mendukung tombol fisik `Esc`, tanpa *backdrop click-to-close*) yang memuat tab inspeksi real-time: **Overview**, **Performance**, **Incidents**, **Services** (start/stop/restart/logs `journalctl`), **Processes** (kill/signal), **Ports**, **Firewall (UFW)**, **Cron & Timers**, **SSH Sessions** (putus sesi aktif), **Accounts**, **Storage**, dan **Packages** (`Update OS` / `Upgrade OS` via `AptTaskRunnerModal.vue`).
+- **Proteksi Proxmox HA:** Aset dengan flag `is_proxmox_ha = 1` otomatis memblokir aksi `Power Off` di UI maupun backend.
+
+### 14.5 Web Terminal Multi-Tab & Remote File Manager (`TerminalDock.vue`, `RemoteFileManagerModal.vue`)
+- **Web Terminal (`xterm.js`):** Mendukung multi-tab PTY `/bin/bash`, *minimize/keep-alive* di rak bawah layar, *pop-out*, serta pembersihan proses PTY otomatis saat sesi ditutup.
+- **Remote File Manager:** Penjelajahan direktori, unggah/unduh, buat folder/berkas, dan penyuntingan berkas jarak jauh sesuai izin `can_file_manager`.
+
+### 14.6 Keamanan, RBAC, Audit Log & Otomasi Rilis
+- **RBAC 3-Peran + Zero-Knowledge Master Admin:** `master-admin` (tersembunyi total dari non-master), `operator` (16 izin granular + `allowed_server_ids`), dan `viewer` (read-only). Mendukung autentikasi **2FA (TOTP)**.
+- **Audit Log (`AuditView.vue`):** Mencatat seluruh aksi operator, perubahan izin, eskalasi insiden, dan status pemulihan secara kronologis.
+- **Otomasi OTA & Rilis (`tools/sop_release.py`):** Sinkronisasi SemVer lintas berkas, validasi `lint_i18n.py`, `py_compile`, `vite build`, tag/GitHub Release, serta pembaruan agen ke seluruh aset Linux.
+
+---
+
 Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server**. Setiap penambahan fitur atau perombakan kode wajib tunduk pada filosofi dan arah arsitektur yang telah ditetapkan dalam dokumen ini.
 
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi v0.1.130
+
+Phase 1 Smart Incident Triage: distinguished Agent Down (Host Reachable) vs Host Offline via TCP/22 + ICMP, extracted systemd journal root-cause lines for service_down, suppressed linked-endpoint alarms during host Maintenance/power actions with service correlation, and added Section 14 full feature/workflow/operator documentation in DEVELOPMENT.md.
+
 
 ### Versi v0.1.129
 
