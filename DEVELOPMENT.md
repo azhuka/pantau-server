@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.134
+
+Cleaned ActiveIncidentsTable & ResolvedIncidentsTable headers; removed inline incident pills and Agent/Packages column from AssetTableView; aligned ServerWorkspaceModal Incidents tab badge color to highest active severity and made Users & SSH tab count neutral; removed redundant ACTIVE badge from WorkspaceProblemsTab.
+
+
 ### Versi v0.1.133
 
 Excluded non-daemon/oneshot/protocol-label units from service_down and added redis/redis-server alias; changed APT upgradable badge in AssetTableView to blue (sky); removed misleading yellow dot/counter from ActiveIncidentsTable header.
