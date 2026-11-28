@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.133
+
+Excluded non-daemon/oneshot/protocol-label units from service_down and added redis/redis-server alias; changed APT upgradable badge in AssetTableView to blue (sky); removed misleading yellow dot/counter from ActiveIncidentsTable header.
+
+
 ### Versi v0.1.132
 
 Fixed service_down evaluation in problem_service.py for stopped services (list[str] units + Service table + aliases) and auto_healed AuditLog recording; added live polling to IncidentView.vue & EndpointInventoryTab.vue plus version-sync auto-reload in App.vue; unified severityBadgeClass & severityDotClass across WorkspaceProblemsTab, ResolvedIncidentsTable, SevDetailModal, and ProblemDetailModal.
