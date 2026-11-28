@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.132
+
+Fixed service_down evaluation in problem_service.py for stopped services (list[str] units + Service table + aliases) and auto_healed AuditLog recording; added live polling to IncidentView.vue & EndpointInventoryTab.vue plus version-sync auto-reload in App.vue; unified severityBadgeClass & severityDotClass across WorkspaceProblemsTab, ResolvedIncidentsTable, SevDetailModal, and ProblemDetailModal.
+
+
 ### Versi v0.1.131
 
 Phase 2 Controlled Auto-Heal: added auto_heal_enabled column & UI toggle in AddHostModal/EditHostModal, implemented _attempt_service_auto_heal with 2x/15m circuit breaker and maintenance/operator-stop/OOM/DB guardrails, and documented Phase 2 in DEVELOPMENT.md.
