@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.142
+
+Added used/total RAM & Swap display, 10m CPU & RAM live trend sparklines, and clean empty-tags hiding in WorkspaceOverviewTab.vue.
+
+
 ### Versi v0.1.141
 
 Added WorkspaceHardwareCard.vue (CPU, Memory/OOM, Platform/Virt, OS, Storage Devices SMART table) and WorkspaceNetworkCard.vue (Gateway/DNS/IP pills and per-interface traffic stats), plus Disk I/O R/W and % Disk I/O columns in WorkspaceOverviewTab.vue.
