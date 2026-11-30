@@ -217,9 +217,9 @@
       </div>
 
       <!-- 2. COMMAND ACTION DECK (Dedicated Hero Toolbar) -->
-      <div class="bg-[#080d1a] border-b border-cyan-500/20 px-4 py-2 flex items-center justify-between select-none shrink-0 font-mono flex-wrap gap-2">
+      <div v-if="userPerms.can_terminal || userPerms.can_file_manager || userPerms.can_maintenance || userPerms.can_server_control" class="bg-[#080d1a] border-b border-cyan-500/20 px-4 py-2 flex items-center justify-between select-none shrink-0 font-mono flex-wrap gap-2">
         <!-- Grup 1: Konsol Khusus (Terminal & File Manager) & Mode Pemeliharaan -->
-        <div class="flex items-center gap-2">
+        <div v-if="userPerms.can_terminal || userPerms.can_file_manager || userPerms.can_maintenance" class="flex items-center gap-2">
           <div class="flex items-center bg-[#050811] border border-cyan-900/60 rounded p-0.5 gap-0.5">
             <button
               v-if="userPerms.can_terminal"

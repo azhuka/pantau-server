@@ -46,6 +46,20 @@ def _proc_cpu() -> dict:
     busy = total - (vals[3] + vals[4])  # idle + iowait
     pct = None
     prev_t = PROC_CACHE["t"]
+    if not prev_t:
+        time.sleep(0.12)
+        try:
+            with open("/proc/stat") as f:
+                parts2 = f.readline().split()
+            if parts2 and parts2[0] == "cpu":
+                vals2 = [int(x) for x in parts2[1:8]]
+                total2 = sum(vals2)
+                busy2 = total2 - (vals2[3] + vals2[4])
+                if total2 > total:
+                    pct = round((busy2 - busy) / (total2 - total) * 100, 1)
+                total, busy, now = total2, busy2, time.time()
+        except OSError:
+            pass
     if prev_t:
         dt = now - prev_t
         nt = total - PROC_CACHE["cput"]
