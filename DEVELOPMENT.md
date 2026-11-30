@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.138
+
+Formatted incident_detected/incident_resolved Audit Log entries into descriptive action labels and clean targets; removed duplicate queued AuditLog writes in servers.py; removed redundant LIMIT selector from AuditFilterBar and duplicate Severity dropdown from ActiveIncidentsFilterBar; made Wallboard button a compact icon toggle in DashboardView.
+
+
 ### Versi v0.1.137
 
 Unified AGENT_VERSION in agent/agent_pantau.py with APP_VERSION inside tools/sop_release.py so server and agent always share a single SemVer.
