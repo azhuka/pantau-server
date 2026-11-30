@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.144
+
+Removed duplicate Hardware summary card in WorkspaceOverviewTab.vue so Hardware & OS Platform is the single unified hardware section.
+
+
 ### Versi v0.1.143
 
 Fixed remaining Server #null fallbacks in SevDetailModal, IgnoreProblemModal, and IgnoreIncidentModal for standalone endpoints, and unified PackageLogsModal Escape handling onto useModalEsc.
