@@ -143,9 +143,55 @@
   backdrop-filter: blur(10px);
 }
 
-.hud-corner-tr,
+.hud-tactical-card::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 14px;
+  height: 14px;
+  border-top: 2px solid #38bdf8;
+  border-left: 2px solid #38bdf8;
+  border-top-left-radius: inherit;
+  pointer-events: none;
+}
+
+.hud-tactical-card::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  right: -1px;
+  width: 14px;
+  height: 14px;
+  border-bottom: 2px solid #38bdf8;
+  border-right: 2px solid #38bdf8;
+  border-bottom-right-radius: inherit;
+  pointer-events: none;
+}
+
+/* Secondary corner markers for 4-corner HUD brackets */
+.hud-corner-tr {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 14px;
+  height: 14px;
+  border-top: 2px solid #38bdf8;
+  border-right: 2px solid #38bdf8;
+  border-top-right-radius: inherit;
+  pointer-events: none;
+}
+
 .hud-corner-bl {
-  display: none;
+  position: absolute;
+  bottom: -1px;
+  left: -1px;
+  width: 14px;
+  height: 14px;
+  border-bottom: 2px solid #38bdf8;
+  border-left: 2px solid #38bdf8;
+  border-bottom-left-radius: inherit;
+  pointer-events: none;
 }
 
 /* Pulsing Beacon Animations */
