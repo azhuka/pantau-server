@@ -5,11 +5,8 @@
       <!-- Header & MTTR KPI Ribbon -->
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-gray-800/80">
         <div>
-          <h3 class="text-sm font-bold text-gray-100 uppercase tracking-wider flex items-center gap-2">
-            <span>{{ t('inc_resolved_title') }}</span>
-            <span class="text-xs px-2 py-0.5 rounded-full font-extrabold bg-blue-500/20 text-blue-300 border border-blue-500/30">
-              {{ stats.total || problems.length }}
-            </span>
+          <h3 class="text-sm font-bold text-gray-100 uppercase tracking-wider">
+            {{ t('inc_resolved_title') }}
           </h3>
           <p class="text-[11px] text-gray-400 mt-0.5">{{ t('inc_resolved_subtitle') }}</p>
         </div>
@@ -54,6 +51,7 @@
             <tr class="border-b border-gray-800 text-[11px] text-gray-400 uppercase font-bold tracking-wider">
               <th class="py-2.5 px-3">{{ t('inc_col_resolved_at') }}</th>
               <th class="py-2.5 px-3">{{ t('inc_col_asset') }}</th>
+              <th class="py-2.5 px-3">{{ t('inc_col_component') }}</th>
               <th class="py-2.5 px-3">{{ t('inc_col_sev') }}</th>
               <th class="py-2.5 px-3">{{ t('inc_col_event') }}</th>
               <th class="py-2.5 px-3">{{ t('inc_col_mttr') }}</th>
@@ -63,7 +61,7 @@
           </thead>
           <tbody class="divide-y divide-gray-800/60">
             <tr v-if="paginatedProblems.length === 0">
-              <td colspan="7" class="py-8 text-center text-gray-500 italic">
+              <td colspan="8" class="py-8 text-center text-gray-500 italic">
                 {{ t('inc_empty_resolved') }}
               </td>
             </tr>
@@ -76,7 +74,10 @@
                 {{ formatIncidentTime(prob.resolved_at) }}
               </td>
               <td class="py-2.5 px-3 whitespace-nowrap">
-                <span class="font-bold text-gray-300">{{ prob.hostname || `Server #${prob.server_id}` }}</span>
+                <span class="font-bold text-gray-300">{{ prob.hostname || prob.probe_name || (prob.server_id ? `Server #${prob.server_id}` : 'Endpoint') }}</span>
+              </td>
+              <td class="py-2.5 px-3 whitespace-nowrap text-gray-400 font-mono text-[11px]">
+                {{ prob.component || '-' }}
               </td>
               <td class="py-2.5 px-3 whitespace-nowrap">
                 <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase border" :class="severityBadgeClass(prob.severity)">
@@ -103,8 +104,8 @@
                   <button
                     @click="$emit('open-workspace', { server_id: prob.server_id, problem: prob })"
                     class="w-[26px] h-[26px] min-w-[26px] p-0 flex items-center justify-center rounded bg-gray-800/80 hover:bg-cyan-950 text-gray-300 hover:text-cyan-300 border border-gray-700/80 transition cursor-pointer"
-                    :title="t('inc_btn_workspace')"
-                    :aria-label="t('inc_btn_workspace')"
+                    :title="prob.probe_id ? 'Endpoint History' : t('inc_btn_workspace')"
+                    :aria-label="prob.probe_id ? 'Endpoint History' : t('inc_btn_workspace')"
                   >
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                   </button>
@@ -123,7 +124,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../i18n'
-import { formatIncidentTime, formatIncidentMessage } from '../../utils/formatters'
+import { formatIncidentTime, formatIncidentMessage, severityBadgeClass } from '../../utils/formatters'
 import { inferResolutionType, RESOLUTION_TYPE_LABELS } from '../../utils/filterHelpers'
 import NocTablePagination from '../common/NocTablePagination.vue'
 import ResolvedIncidentsFilterBar from './ResolvedIncidentsFilterBar.vue'
@@ -198,14 +199,6 @@ function formatMttr(prob) {
     }
   }
   return '-'
-}
-
-function severityBadgeClass(sev) {
-  const s = (sev || '').toLowerCase()
-  if (s === 'danger') return 'bg-red-500/20 text-red-400 border-red-500/30'
-  if (s === 'critical') return 'bg-orange-500/20 text-orange-400 border-orange-500/30'
-  if (s === 'warning') return 'bg-amber-500/20 text-amber-400 border-amber-500/30'
-  return 'bg-blue-500/20 text-blue-400 border-blue-500/30'
 }
 
 const filteredProblems = computed(() => {

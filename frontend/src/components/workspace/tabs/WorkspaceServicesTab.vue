@@ -10,12 +10,14 @@
       @open-full-tab="src => { logTarget = null; $emit('open-logs-tab', src) }"
     />
 
-    <!-- Contextual Service History Panel -->
+    <!-- Service History Panel (Always visible when monitored services exist) -->
     <WorkspaceServiceHistoryPanel
-      v-if="historyTarget"
+      v-if="activeHistoryService"
       :server-id="serverId"
-      :service-id="historyTarget.id"
-      :service-name="historyTarget.service_name"
+      :service-id="activeHistoryService.id"
+      :service-name="activeHistoryService.service_name"
+      :services="monitoredServices"
+      @select-service="id => { const found = monitoredServices.find(s => s.id === id); if (found) historyTarget = found }"
       @close="historyTarget = null"
     />
 
@@ -78,8 +80,8 @@
               <td class="py-2 px-3 text-center text-gray-300">{{ ms.port || '-' }}</td>
               <td class="py-2 px-3 text-gray-400">{{ ms.process_name || '-' }}</td>
               <td class="py-2 px-3 text-center">
-                <span class="px-2 py-0.5 rounded text-[10px] uppercase font-bold" :class="ms.status === 'up' ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : (ms.is_ignored ? 'bg-gray-800 text-gray-400' : 'bg-rose-950 text-rose-300 border border-rose-800')">
-                  {{ ms.status || 'unknown' }}
+                <span class="px-2 py-0.5 rounded text-[10px] uppercase font-bold" :class="ms.status === 'up' ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : (ms.status === 'stopped' ? 'bg-slate-800 text-slate-300 border border-slate-600' : (ms.is_ignored ? 'bg-gray-800 text-gray-400' : 'bg-rose-950 text-rose-300 border border-rose-800'))">
+                  {{ ms.status === 'oom_killed' ? 'OOM KILLED' : (ms.status || 'unknown') }}
                 </span>
               </td>
               <td class="py-2 px-3 text-center text-gray-300">{{ ms.connections ?? 0 }}</td>
@@ -184,6 +186,7 @@
             <tr>
               <th class="py-2 px-3 cursor-pointer" @click="toggleSort('name')">Unit Name ↕</th>
               <th class="py-2 px-3 cursor-pointer" @click="toggleSort('status')">Status ↕</th>
+              <th class="py-2 px-3">Sub-State</th>
               <th class="py-2 px-3 cursor-pointer" @click="toggleSort('boot')">Boot ↕</th>
               <th class="py-2 px-3">Memory</th>
               <th class="py-2 px-3">Description</th>
@@ -192,15 +195,16 @@
           </thead>
           <tbody class="divide-y divide-gray-800/40">
             <tr v-if="paginatedServices.length === 0">
-              <td colspan="6" class="py-8 text-center text-gray-500 italic">No service units match the selected filters.</td>
+              <td colspan="7" class="py-8 text-center text-gray-500 italic">No service units match the selected filters.</td>
             </tr>
             <tr v-for="(svc, idx) in paginatedServices" :key="(svc.name || svc.unit) + idx" class="hover:bg-cyan-950/20">
               <td class="py-2 px-3 font-semibold text-gray-200 whitespace-nowrap">{{ svc.name || svc.unit }}</td>
               <td class="py-2 px-3 whitespace-nowrap">
                 <span class="px-2 py-0.5 rounded text-[10px] uppercase font-bold" :class="svcBadgeClass(svc)">
-                  {{ svc.sub || svc.status || svc.active || 'unknown' }}
+                  {{ svc.active || svc.status || svc.sub || 'unknown' }}
                 </span>
               </td>
+              <td class="py-2 px-3 text-gray-400 whitespace-nowrap text-[11px]">{{ svc.sub || '-' }}</td>
               <td class="py-2 px-3 text-gray-400 whitespace-nowrap text-[11px]">{{ svc.boot || '-' }}</td>
               <td class="py-2 px-3 text-gray-400 whitespace-nowrap text-[11px]">{{ svc.memory || '-' }}</td>
               <td class="py-2 px-3 text-gray-400 truncate max-w-xs" :title="svc.description || ''">{{ svc.description || '-' }}</td>
@@ -303,7 +307,14 @@ const showAddForm = ref(false)
 const adding = ref(false)
 const addForm = ref({ service_name: '', port: '', process_name: '' })
 const historyTarget = ref(null)
+const activeHistoryService = computed(() => historyTarget.value || props.monitoredServices?.[0] || null)
 const logTarget = ref(null)
+
+watch(() => props.monitoredServices, (list) => {
+  if (!historyTarget.value && list && list.length > 0) {
+    historyTarget.value = list[0]
+  }
+}, { immediate: true })
 
 const menuTarget = ref(null)
 const menuKind = ref('systemd')

@@ -35,7 +35,7 @@
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2 font-mono flex-wrap sm:flex-nowrap">
-              <span class="text-xs text-cyan-400 font-bold">Server Details:</span>
+              <span class="text-xs text-cyan-400 font-bold">Asset Details:</span>
               <span class="font-extrabold text-gray-100 text-sm tracking-tight truncate">
                 {{ server?.hostname || t('ws_loading_host') }}
               </span>
@@ -220,59 +220,58 @@
       <div class="bg-[#080d1a] border-b border-cyan-500/20 px-4 py-2 flex items-center justify-between select-none shrink-0 font-mono flex-wrap gap-2">
         <!-- Grup 1: Konsol Khusus (Terminal & File Manager) & Mode Pemeliharaan -->
         <div class="flex items-center gap-2">
-          <div class="flex items-center bg-[#050811] border border-cyan-900/60 rounded p-0.5">
+          <div class="flex items-center bg-[#050811] border border-cyan-900/60 rounded p-0.5 gap-0.5">
             <button
               v-if="userPerms.can_terminal"
               @click="openTerminalModal"
-              class="px-2.5 py-1 text-xs text-gray-200 hover:text-cyan-300 hover:bg-cyan-950/60 rounded transition cursor-pointer flex items-center gap-1.5 font-bold"
-              :class="isTerminalOpen ? 'bg-cyan-950/90 text-cyan-300 border border-cyan-500/70 shadow-[0_0_10px_rgba(56,189,248,0.25)]' : ''"
+              class="w-[28px] h-[28px] rounded transition cursor-pointer flex items-center justify-center"
+              :class="isTerminalOpen ? 'bg-cyan-950/90 text-cyan-300 border border-cyan-500/70' : 'text-gray-200 hover:text-cyan-300 hover:bg-cyan-950/60'"
               :title="t('tooltip_terminal_btn')"
+              :aria-label="t('toolbar_terminal')"
             >
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="4 17 10 11 4 5"/>
                 <line x1="12" y1="19" x2="20" y2="19"/>
               </svg>
-              <span>{{ t('toolbar_terminal') }}</span>
             </button>
-            <span v-if="userPerms.can_terminal && userPerms.can_file_manager" class="w-[1px] h-4 bg-cyan-900/40 mx-0.5"></span>
             <button
               v-if="userPerms.can_file_manager"
               @click="openFileManagerModal"
-              class="px-2.5 py-1 text-xs text-gray-200 hover:text-cyan-300 hover:bg-cyan-950/60 rounded transition cursor-pointer flex items-center gap-1.5 font-bold"
+              class="w-[28px] h-[28px] text-gray-200 hover:text-cyan-300 hover:bg-cyan-950/60 rounded transition cursor-pointer flex items-center justify-center"
               :title="t('tooltip_fm_btn')"
+              :aria-label="t('toolbar_fm')"
             >
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
               </svg>
-              <span>{{ t('toolbar_fm') }}</span>
             </button>
-            <span v-if="(userPerms.can_terminal || userPerms.can_file_manager) && (userPerms.can_manage_servers || userPerms.can_server_control)" class="w-[1px] h-4 bg-cyan-900/40 mx-0.5"></span>
             <button
               v-if="userPerms.can_manage_servers || userPerms.can_server_control"
               @click="openMaintenanceModal"
-              class="px-2.5 py-1 text-xs rounded transition cursor-pointer flex items-center gap-1.5 font-bold"
-              :class="server?.is_maintenance ? 'bg-amber-950/90 text-amber-300 border border-amber-500/80 shadow-[0_0_12px_rgba(245,158,11,0.25)]' : 'text-gray-300 hover:text-amber-300 hover:bg-amber-950/40'"
-              :title="t('tooltip_maint_btn')"
+              class="w-[28px] h-[28px] rounded transition cursor-pointer flex items-center justify-center relative"
+              :class="server?.is_maintenance ? 'bg-amber-950/90 text-amber-300 border border-amber-500/80' : 'text-gray-300 hover:text-amber-300 hover:bg-amber-950/40'"
+              :title="server?.is_maintenance ? 'Maintenance Mode (Active)' : t('tooltip_maint_btn')"
+              :aria-label="t('toolbar_maint')"
             >
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
               </svg>
-              <span>{{ t('toolbar_maint') }}</span>
-              <span v-if="server?.is_maintenance" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+              <span v-if="server?.is_maintenance" class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
             </button>
           </div>
         </div>
 
         <!-- Grup 2: Siklus & Kontrol Daya Sistem -->
         <div v-if="userPerms.can_apt || userPerms.can_server_control" class="flex items-center gap-2">
-          <div class="flex items-center bg-[#050811] border border-cyan-900/60 rounded p-0.5">
+          <div class="flex items-center bg-[#050811] border border-cyan-900/60 rounded p-0.5 gap-0.5">
             <button
               v-if="userPerms.can_apt"
               @click="triggerOSUpdate"
               :disabled="!isServerOnline(server) || aptTaskRunning"
-              class="px-2.5 py-1 text-xs rounded transition flex items-center gap-1.5 font-bold"
+              class="w-[28px] h-[28px] rounded transition flex items-center justify-center"
               :class="(!isServerOnline(server) || aptTaskRunning) ? 'text-gray-500 opacity-40 cursor-not-allowed' : 'text-emerald-400 hover:bg-emerald-950/60 cursor-pointer'"
               :title="!isServerOnline(server) ? 'Asset is offline' : (aptTaskRunning ? 'An OS package operation is currently running' : t('tooltip_update_btn'))"
+              :aria-label="t('toolbar_update_os')"
             >
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
@@ -280,69 +279,62 @@
                 <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
                 <path d="M16 21h5v-5"/>
               </svg>
-              <span>{{ t('toolbar_update_os') }}</span>
             </button>
-            <span v-if="userPerms.can_apt" class="w-[1px] h-4 bg-cyan-900/40 mx-0.5"></span>
             <button
               v-if="userPerms.can_apt"
               @click="triggerOSUpgrade"
               :disabled="!isServerOnline(server) || aptTaskRunning || (server?.apt_upgradable || 0) <= 0"
-              class="px-2.5 py-1 text-xs rounded transition flex items-center gap-1.5 font-bold"
+              class="w-[28px] h-[28px] rounded transition flex items-center justify-center"
               :class="(!isServerOnline(server) || aptTaskRunning || (server?.apt_upgradable || 0) <= 0) ? 'text-gray-500 opacity-40 cursor-not-allowed' : 'text-amber-300 bg-amber-950/70 border border-amber-700/60 hover:bg-amber-900/70 cursor-pointer'"
-              :title="!isServerOnline(server) ? 'Asset is offline' : (aptTaskRunning ? 'An OS package operation is currently running' : ((server?.apt_upgradable || 0) <= 0 ? 'All OS packages are up-to-date' : t('tooltip_upgrade_btn')))"
+              :title="!isServerOnline(server) ? 'Asset is offline' : (aptTaskRunning ? 'An OS package operation is currently running' : ((server?.apt_upgradable || 0) <= 0 ? 'All OS packages are up-to-date' : `${t('tooltip_upgrade_btn')} (${server?.apt_upgradable})`))"
+              :aria-label="t('toolbar_upgrade_os')"
             >
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                 <polyline points="17 8 12 3 7 8"/>
                 <line x1="12" y1="3" x2="12" y2="15"/>
               </svg>
-              <span>{{ t('toolbar_upgrade_os') }}</span>
-              <span v-if="(server?.apt_upgradable || 0) > 0" class="px-1.5 py-0.2 rounded bg-amber-500 text-black text-[10px] font-black">
-                {{ server?.apt_upgradable }}
-              </span>
             </button>
-            <span v-if="userPerms.can_apt && userPerms.can_server_control" class="w-[1px] h-4 bg-cyan-900/40 mx-0.5"></span>
             <button
               v-if="userPerms.can_server_control"
               @click="openGuardrailConfirm('reboot')"
               :disabled="!isServerOnline(server)"
-              class="px-2.5 py-1 text-xs rounded transition flex items-center gap-1.5 font-bold"
+              class="w-[28px] h-[28px] rounded transition flex items-center justify-center"
               :class="!isServerOnline(server) ? 'text-gray-500 opacity-40 cursor-not-allowed' : 'text-amber-400 hover:bg-amber-950/60 cursor-pointer'"
               :title="!isServerOnline(server) ? 'Asset is offline' : t('tooltip_reboot_btn')"
+              :aria-label="t('toolbar_reboot')"
             >
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
                 <path d="M3 3v5h5"/>
               </svg>
-              <span>{{ t('toolbar_reboot') }}</span>
             </button>
-            <span v-if="userPerms.can_server_control" class="w-[1px] h-4 bg-cyan-900/40 mx-0.5"></span>
             <!-- POWER OFF (Proteksi Proxmox HA) -->
             <button
               v-if="userPerms.can_server_control && server?.is_proxmox_ha"
               disabled
-              class="px-2.5 py-1 text-xs text-gray-500 bg-gray-900/50 rounded cursor-not-allowed opacity-40 border border-dashed border-rose-900 flex items-center gap-1.5 font-bold"
+              class="w-[28px] h-[28px] text-gray-500 bg-gray-900/50 rounded cursor-not-allowed opacity-40 border border-dashed border-rose-900 flex items-center justify-center"
               :title="t('tooltip_poweroff_ha_blocked')"
+              :aria-label="t('toolbar_poweroff')"
             >
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
                 <line x1="12" y1="2" x2="12" y2="12"/>
               </svg>
-              <span>{{ t('toolbar_poweroff') }}</span>
             </button>
             <button
               v-else-if="userPerms.can_server_control"
               @click="openGuardrailConfirm('poweroff')"
               :disabled="!isServerOnline(server)"
-              class="px-2.5 py-1 text-xs rounded transition flex items-center gap-1.5 font-bold"
+              class="w-[28px] h-[28px] rounded transition flex items-center justify-center"
               :class="!isServerOnline(server) ? 'text-gray-500 opacity-40 cursor-not-allowed' : 'text-rose-400 hover:bg-rose-950/60 cursor-pointer'"
               :title="!isServerOnline(server) ? 'Asset is offline' : t('tooltip_poweroff_btn')"
+              :aria-label="t('toolbar_poweroff')"
             >
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
                 <line x1="12" y1="2" x2="12" y2="12"/>
               </svg>
-              <span>{{ t('toolbar_poweroff') }}</span>
             </button>
           </div>
         </div>
@@ -384,6 +376,26 @@
         </div>
       </div>
 
+      <!-- APT Upgradable Summary Banner -->
+      <div
+        v-if="server && (server.apt_upgradable || 0) > 0 && !aptTaskRunning"
+        class="bg-amber-950/35 border-b border-amber-500/30 px-4 py-1.5 flex items-center justify-between gap-3 text-xs font-mono shrink-0"
+      >
+        <div class="flex items-center gap-2 text-amber-200 min-w-0">
+          <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m16.5 9.4-9-5.19M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+          </svg>
+          <span class="truncate">{{ server.apt_upgradable }} OS package(s) upgradable on {{ server.hostname }}</span>
+        </div>
+        <button
+          type="button"
+          @click="activeSubTab = 'packages'"
+          class="px-2.5 py-0.5 rounded bg-amber-900/60 hover:bg-amber-800/80 border border-amber-500/40 text-amber-200 font-bold text-[11px] cursor-pointer transition shrink-0"
+        >
+          View Packages
+        </button>
+      </div>
+
       <!-- 3. SUB-TABS NAVIGATION BAR (Tab Taktis Ramping) -->
       <div class="bg-[#070b16] border-b border-cyan-500/20 px-4 flex items-center gap-1 overflow-x-auto shrink-0 select-none py-1.5 font-mono text-xs">
         <button
@@ -411,25 +423,12 @@
           <svg v-else-if="tab.id === 'ssl'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <svg v-else-if="tab.id === 'logs'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
           <span>{{ tab.label }}</span>
-          <!-- Dynamic Badges -->
           <span
-            v-if="tab.id === 'problems' && activeNonIgnoredProblemsCount > 0"
-            class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-500 text-white ml-0.5"
+            v-if="tab.badge"
+            class="px-1.5 py-0.2 rounded-full text-[10px] font-bold leading-tight"
+            :class="activeSubTab === tab.id ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/40' : 'bg-gray-800 text-gray-300 border border-gray-700'"
           >
-            {{ activeNonIgnoredProblemsCount }}
-          </span>
-          <span
-            v-else-if="tab.id === 'accounts' && activeSSHSessions.length > 0"
-            class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-400 text-black radar-warning ml-0.5"
-            :title="t('human_intercept_badge')"
-          >
-            {{ activeSSHSessions.length }}
-          </span>
-          <span
-            v-else-if="tab.badge"
-            class="text-[10px] opacity-80 font-mono ml-0.5"
-          >
-            ({{ tab.badge }})
+            {{ tab.badge }}
           </span>
         </button>
       </div>
