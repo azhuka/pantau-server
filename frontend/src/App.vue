@@ -211,7 +211,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useI18n } from './i18n'
 import Navbar from './components/Navbar.vue'
 import ThemeCustomizerModal from './components/common/ThemeCustomizerModal.vue'
@@ -247,6 +247,36 @@ const currentUser = ref(null)
 const servers = ref([])
 const problems = ref([])
 let pollTimer = null
+let versionTimer = null
+let knownAppVersion = ''
+let pendingAppReload = false
+
+async function checkAppVersionSync() {
+  try {
+    const res = await fetch('/api/system/version', { cache: 'no-store' })
+    if (!res.ok) return
+    const data = await res.json().catch(() => ({}))
+    const ver = data?.version || data?.app_version || ''
+    if (!ver) return
+    if (!knownAppVersion) {
+      knownAppVersion = ver
+      return
+    }
+    if (ver !== knownAppVersion) {
+      if (!isWorkspaceOpen.value) {
+        window.location.reload()
+      } else {
+        pendingAppReload = true
+      }
+    }
+  } catch {}
+}
+
+watch(isWorkspaceOpen, (open) => {
+  if (!open && pendingAppReload) {
+    window.location.reload()
+  }
+})
 
 const activeProblemsCount = computed(() => {
   return problems.value.filter((p) => p.is_active && !p.is_ignored).length
@@ -506,12 +536,15 @@ onMounted(() => {
       fetchProblems()
     }
   }, 3000)
+  checkAppVersionSync()
+  versionTimer = setInterval(checkAppVersionSync, 20000)
 })
 
 onUnmounted(() => {
   window.removeEventListener('hashchange', syncTabFromHash)
   window.removeEventListener('keydown', handleGlobalKeydown)
   if (pollTimer) clearInterval(pollTimer)
+  if (versionTimer) clearInterval(versionTimer)
   if (probeClearTimer) clearTimeout(probeClearTimer)
 })
 </script>
