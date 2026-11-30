@@ -84,6 +84,7 @@ async def _run_initial_probe(probe_id: int, probe_data: dict) -> None:
 def list_probes(
     probe_type: Optional[str] = None,
     status_filter: Optional[str] = None,
+    server_id: Optional[str] = None,
     search: Optional[str] = None,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -110,6 +111,11 @@ def list_probes(
             query = query.filter(ProbeTarget.is_active == 0)
         else:
             query = query.filter(ProbeTarget.status == status_filter, ProbeTarget.is_active == 1)
+    if server_id and server_id != "all":
+        if server_id == "standalone":
+            query = query.filter(ProbeTarget.server_id.is_(None))
+        elif server_id.isdigit():
+            query = query.filter(ProbeTarget.server_id == int(server_id))
     if search and search.strip():
         s = f"%{search.strip()}%"
         query = query.filter(or_(ProbeTarget.name.like(s), ProbeTarget.target.like(s)))
@@ -124,9 +130,12 @@ def list_probes(
     paused_cnt = sum(1 for p in all_probes if not p.is_active)
     lats = [p.last_latency_ms for p in all_probes if p.is_active and p.last_latency_ms is not None]
     avg_lat = round(sum(lats) / len(lats), 1) if lats else None
+    uptimes_24 = [p.uptime_24h for p in all_probes if p.uptime_24h is not None and p.is_active and p.last_checked_at is not None]
+    avg_uptime_24h = round(sum(uptimes_24) / len(uptimes_24), 1) if uptimes_24 else None
 
     return {
         "probes": [_probe_to_dict(p, servers_map) for p in filtered],
+        "servers": [{"id": sid, "hostname": h} for sid, h in sorted(servers_map.items(), key=lambda x: x[1].lower())],
         "summary": {
             "total": len(all_probes),
             "up": up_cnt,
@@ -134,6 +143,7 @@ def list_probes(
             "degraded": degraded_cnt,
             "paused": paused_cnt,
             "avg_latency_ms": avg_lat,
+            "avg_uptime_24h": avg_uptime_24h,
         },
     }
 
@@ -423,9 +433,22 @@ def probe_history(
         .limit(min(200, max(10, limit)))
         .all()
     )
+    lat_vals = [l.latency_ms for l in logs if l.latency_ms is not None]
+    avg_lat = round(sum(lat_vals) / len(lat_vals), 1) if lat_vals else None
+    chart = [
+        {
+            "t": l.checked_at.isoformat() if l.checked_at else None,
+            "lat": round(l.latency_ms, 1) if l.latency_ms is not None else 0,
+            "status": l.status,
+        }
+        for l in reversed(logs)
+    ]
     return {
         "probe_id": pid,
         "name": probe.name,
+        "probe": _probe_to_dict(probe, {}),
+        "stats": {"avg_latency_ms": avg_lat},
+        "chart": chart,
         "logs": [
             {
                 "id": l.id,

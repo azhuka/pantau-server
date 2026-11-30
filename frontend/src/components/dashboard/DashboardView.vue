@@ -413,14 +413,14 @@
           <button
             type="button"
             @click="toggleKioskMode"
-            class="px-2.5 py-1 rounded border border-cyan-900/50 bg-[#060a14] text-gray-300 hover:text-cyan-300 hover:border-cyan-500/50 text-xs transition cursor-pointer inline-flex items-center gap-1.5"
-            title="Toggle NOC Wallboard Fullscreen"
+            class="w-[28px] h-[28px] rounded border border-cyan-900/50 bg-[#060a14] text-gray-300 hover:text-cyan-300 hover:border-cyan-500/50 transition cursor-pointer inline-flex items-center justify-center"
+            title="NOC Wallboard (Fullscreen)"
+            aria-label="NOC Wallboard (Fullscreen)"
           >
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
               <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
             </svg>
-            <span class="hidden sm:inline">Wallboard</span>
           </button>
 
           <!-- Group Filter Dropdown (Includes Ungrouped Option) -->
@@ -855,6 +855,7 @@
       @close="showSevModal = false"
       @open-problem-detail="openProblemDetail"
       @open-server="openHostFromModal"
+      @open-endpoint-history="openEndpointHistoryFromModal"
       @unignore-problem="unignoreProblem"
       @ignore-problem="openIgnoreDialog"
       @ack-problem="handleProblemAck"
@@ -867,10 +868,13 @@
       :current-user="currentUser"
       @close="showProblemDetailModal = false"
       @open-server="openHostFromModal"
+      @open-endpoint-history="openEndpointHistoryFromModal"
       @ignore-problem="openIgnoreDialog"
       @terminate-ssh="terminateSshSession"
       @ack-problem="handleProblemAck"
     />
+
+    <EndpointHistoryModal :probe="historyProbe" @close="historyProbe = null" />
 
     <!-- IGNORE PROBLEM MODAL -->
     <IgnoreProblemModal
@@ -899,6 +903,7 @@ import {
 import SevDetailModal from './SevDetailModal.vue'
 import ProblemDetailModal from './ProblemDetailModal.vue'
 import IgnoreProblemModal from './IgnoreProblemModal.vue'
+import EndpointHistoryModal from '../assets/modals/EndpointHistoryModal.vue'
 import { extractGroupOptions, matchesGroupFilter, buildAssetSearchHaystack } from '../../utils/filterHelpers'
 import { useToast, confirmAction } from '../../utils/useToast'
 
@@ -928,6 +933,7 @@ const activeSev = ref('danger')
 
 const showProblemDetailModal = ref(false)
 const selectedProblem = ref(null)
+const historyProbe = ref(null)
 
 const showIgnoreModal = ref(false)
 const problemToIgnore = ref(null)
@@ -1046,6 +1052,14 @@ function handleIgnored(payload) {
     }
   }
   emit('refresh-problems')
+}
+
+function openEndpointHistoryFromModal(p) {
+  showSevModal.value = false
+  showProblemDetailModal.value = false
+  if (p?.probe_id) {
+    historyProbe.value = { id: p.probe_id, name: p.probe_name || p.hostname || 'Endpoint' }
+  }
 }
 
 function openHostFromModal(sid) {

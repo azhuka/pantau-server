@@ -12,7 +12,7 @@
         <div class="flex items-center gap-2.5">
           <span class="w-3 h-3 rounded-full shrink-0" :class="dotClass"></span>
           <h2 class="text-sm font-bold tracking-wider uppercase text-gray-200">
-            // {{ modalTitle }}
+            {{ modalTitle }}
           </h2>
           <span class="text-xs px-2 py-0.5 rounded font-bold" :class="badgeClass">
             {{ filteredList.length }} {{ t('dash_kpi_total') || 'Incidents' }}
@@ -61,11 +61,11 @@
               </td>
               <td class="py-2.5 px-3 whitespace-nowrap">
                 <button
-                  @click="$emit('open-server', p.server_id)"
+                  @click="p.probe_id && !p.server_id ? $emit('open-endpoint-history', p) : $emit('open-server', p.server_id)"
                   class="text-cyan-400 hover:text-cyan-300 font-bold hover:underline cursor-pointer"
-                  :title="t('pdm_btn_open_workspace')"
+                  :title="p.probe_id && !p.server_id ? 'Open Endpoint History' : t('pdm_btn_open_workspace')"
                 >
-                  {{ p.hostname || `Server #${p.server_id}` }}
+                  {{ p.hostname || p.probe_name || (p.server_id ? `Server #${p.server_id}` : 'Endpoint') }}
                 </button>
               </td>
               <td class="py-2.5 px-3">
@@ -165,7 +165,7 @@ const props = defineProps({
   currentUser: { type: Object, default: null }
 })
 
-const emit = defineEmits(['close', 'open-problem-detail', 'open-server', 'unignore-problem', 'ignore-problem', 'ack-problem'])
+const emit = defineEmits(['close', 'open-problem-detail', 'open-server', 'open-endpoint-history', 'unignore-problem', 'ignore-problem', 'ack-problem'])
 
 const isViewer = computed(() => {
   const r = (props.currentUser?.role || '').toLowerCase()
@@ -190,10 +190,10 @@ watch(() => props.isOpen, (open) => {
 const TITLES = { danger: 'sdm_title_danger', critical: 'sdm_title_critical', warning: 'sdm_title_warning', info: 'sdm_title_info', ignored: 'sdm_title_ignored' }
 const modalTitle = computed(() => t(TITLES[props.severity] || 'sdm_title_default'))
 
-const DOTS = { danger: 'bg-rose-500 radar-critical', critical: 'bg-orange-500 radar-critical', warning: 'bg-amber-400 radar-warning', info: 'bg-cyan-400', ignored: 'bg-slate-400' }
+const DOTS = { danger: 'bg-rose-500 radar-critical', critical: 'bg-orange-500 radar-critical', warning: 'bg-amber-400 radar-warning', info: 'bg-sky-400', ignored: 'bg-slate-400' }
 const dotClass = computed(() => DOTS[props.severity] || 'bg-gray-400')
 
-const BADGES = { danger: 'bg-rose-950 text-rose-300 border border-rose-800', critical: 'bg-orange-950 text-orange-300 border border-orange-800', warning: 'bg-amber-950 text-amber-300 border border-amber-800', info: 'bg-cyan-950 text-cyan-300 border border-cyan-800', ignored: 'bg-slate-900 text-slate-300 border border-slate-700' }
+const BADGES = { danger: 'bg-rose-950/90 text-rose-300 border border-rose-600/80', critical: 'bg-orange-950/90 text-orange-300 border border-orange-600/80', warning: 'bg-amber-950/90 text-amber-300 border border-amber-600/80', info: 'bg-sky-950/90 text-sky-300 border border-sky-600/80', ignored: 'bg-slate-900 text-slate-300 border border-slate-700' }
 const badgeClass = computed(() => BADGES[props.severity] || 'bg-gray-900 text-gray-300 border border-gray-700')
 
 const BORDERS = { danger: 'border-rose-500/50', critical: 'border-orange-500/50', warning: 'border-amber-500/50', info: 'border-cyan-500/50', ignored: 'border-slate-500/50' }

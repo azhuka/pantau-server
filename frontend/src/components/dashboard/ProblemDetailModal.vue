@@ -39,7 +39,7 @@
         <!-- Target Host & Message -->
         <div class="p-3 rounded-lg bg-cyan-950/20 border border-cyan-900/40">
           <div class="text-[11px] text-gray-400 uppercase font-bold">{{ t('pdm_target_host') }}</div>
-          <div class="text-sm font-bold text-cyan-300 mt-0.5">{{ problem.hostname || `Server #${problem.server_id}` }}</div>
+          <div class="text-sm font-bold text-cyan-300 mt-0.5">{{ problem.hostname || problem.probe_name || (problem.server_id ? `Server #${problem.server_id}` : 'Endpoint') }}</div>
           <div class="text-xs text-gray-200 mt-1 font-medium leading-relaxed">{{ formatIncidentMessage(problem, locale) }}</div>
         </div>
 
@@ -80,17 +80,82 @@
             </div>
           </div>
         </div>
+
+        <!-- Technical Telemetry Snapshot -->
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+            Technical Telemetry
+          </div>
+          <div class="bg-[#060a14] p-3 rounded border border-gray-800 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11px]">
+            <div>
+              <div class="text-gray-500">Target</div>
+              <div class="text-gray-200 font-bold truncate">{{ problem.hostname || problem.probe_name || (problem.server_id ? `Server #${problem.server_id}` : 'Endpoint') }}</div>
+            </div>
+            <div>
+              <div class="text-gray-500">Severity</div>
+              <div class="text-gray-200 font-bold uppercase">{{ problem.severity || 'warning' }}</div>
+            </div>
+            <div>
+              <div class="text-gray-500">Incident Key</div>
+              <div class="text-cyan-300 font-mono truncate" :title="problem.key">{{ problem.key || '-' }}</div>
+            </div>
+            <div>
+              <div class="text-gray-500">Status</div>
+              <div class="font-bold" :class="problem.is_ignored ? 'text-amber-400' : (problem.acknowledged_by ? 'text-emerald-400' : 'text-rose-400')">
+                {{ problem.is_ignored ? 'IGNORED' : (problem.acknowledged_by ? `HANDLED (${problem.acknowledged_by})` : 'ACTIVE') }}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Actions Footer -->
-      <div class="p-4 border-t border-gray-800 flex items-center justify-between shrink-0 bg-[#070c18]">
-        <button
-          @click="$emit('open-server', problem.server_id)"
-          class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 hover:text-white text-xs font-bold transition cursor-pointer"
-          :title="t('pdm_btn_open_workspace_tooltip')"
-        >
-          {{ t('pdm_btn_open_workspace') }}
-        </button>
+      <div class="p-4 border-t border-gray-800 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-[#070c18]">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            v-if="problem.probe_id"
+            @click="$emit('open-endpoint-history', problem)"
+            class="px-3 py-1.5 rounded bg-gray-800 text-gray-200 hover:bg-gray-700 hover:text-white text-xs font-bold transition cursor-pointer"
+            title="Open Endpoint History & Latency Chart"
+          >
+            Endpoint History
+          </button>
+          <button
+            v-else-if="problem.server_id"
+            @click="$emit('open-server', problem.server_id)"
+            class="px-3 py-1.5 rounded bg-gray-800 text-gray-200 hover:bg-gray-700 hover:text-white text-xs font-bold transition cursor-pointer"
+            :title="t('pdm_btn_open_workspace_tooltip')"
+          >
+            {{ t('pdm_btn_open_workspace') }}
+          </button>
+
+          <button
+            v-if="!isViewer && !problem.acknowledged_by && !problem.is_ignored"
+            @click="$emit('ack-problem', problem.id)"
+            class="px-3 py-1.5 rounded bg-emerald-900/60 border border-emerald-500/40 text-emerald-200 hover:bg-emerald-800/80 text-xs font-bold transition cursor-pointer"
+            title="Mark this incident as handled"
+          >
+            Mark Handled
+          </button>
+
+          <button
+            v-if="!isViewer && !problem.is_ignored"
+            @click="$emit('ignore-problem', problem)"
+            class="px-3 py-1.5 rounded bg-amber-900/50 border border-amber-500/40 text-amber-200 hover:bg-amber-800/70 text-xs font-bold transition cursor-pointer"
+            title="Ignore this incident temporarily or permanently"
+          >
+            Ignore Incident
+          </button>
+
+          <button
+            v-if="!isViewer && isSshProblem"
+            @click="$emit('terminate-ssh', problem)"
+            class="px-3 py-1.5 rounded bg-rose-900/60 border border-rose-500/40 text-rose-200 hover:bg-rose-800/80 text-xs font-bold transition cursor-pointer"
+            title="Terminate this active SSH session"
+          >
+            Terminate SSH Session
+          </button>
+        </div>
 
         <button
           @click="$emit('close')"
@@ -108,7 +173,7 @@
 import { useModalEsc } from '../../utils/useModalEsc'
 import { ref, computed } from 'vue'
 import { useI18n } from '../../i18n'
-import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTip } from '../../utils/formatters'
+import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTip, severityBadgeClass } from '../../utils/formatters'
 
 const { t, locale } = useI18n()
 
@@ -118,17 +183,18 @@ const props = defineProps({
   currentUser: { type: Object, default: null }
 })
 
-const emit = defineEmits(['close', 'open-server'])
+const emit = defineEmits(['close', 'open-server', 'open-endpoint-history', 'ack-problem', 'ignore-problem', 'terminate-ssh'])
+
+const isViewer = computed(() => {
+  const r = (props.currentUser?.role || '').toLowerCase()
+  return !props.currentUser || ['viewer', 'guest', 'tamu'].includes(r)
+})
+
+const isSshProblem = computed(() => (props.problem?.key || '').startsWith('ssh_active_session:'))
 
 const copied = ref(false)
 
-const sevBadgeClass = computed(() => {
-  const s = (props.problem?.severity || '').toLowerCase()
-  if (s === 'danger') return 'bg-rose-950 text-rose-300 border border-rose-800'
-  if (s === 'critical' || s === 'average') return 'bg-orange-950 text-orange-300 border border-orange-800'
-  if (s === 'warning') return 'bg-amber-950 text-amber-300 border border-amber-800'
-  return 'bg-cyan-950 text-cyan-300 border border-cyan-800'
-})
+const sevBadgeClass = computed(() => severityBadgeClass(props.problem?.severity))
 
 const rootCauseText = computed(() => formatIncidentRootCause(props.problem))
 

@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4">
     <!-- KPI Strip -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 font-mono">
+    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 font-mono">
       <div class="hud-tactical-card p-3 rounded-lg border-l-2 border-l-cyan-400">
         <div class="text-[11px] text-gray-400 uppercase font-bold">Total Endpoints</div>
         <div class="text-xl font-black text-gray-100 mt-0.5">{{ summary.total || 0 }}</div>
@@ -23,15 +23,15 @@
         <div class="text-xl font-black text-gray-100 mt-0.5">{{ summary.avg_latency_ms !== null && summary.avg_latency_ms !== undefined ? `${summary.avg_latency_ms} ms` : '—' }}</div>
       </div>
       <div class="hud-tactical-card p-3 rounded-lg border-l-2 border-l-sky-400">
-        <div class="text-[11px] text-gray-400 uppercase font-bold">Paused</div>
-        <div class="text-xl font-black text-gray-400 mt-0.5">{{ summary.paused || 0 }}</div>
+        <div class="text-[11px] text-gray-400 uppercase font-bold">24h Uptime</div>
+        <div class="text-xl font-black text-sky-300 mt-0.5">{{ summary.avg_uptime_24h !== null && summary.avg_uptime_24h !== undefined ? `${summary.avg_uptime_24h}%` : '—' }}</div>
       </div>
     </div>
 
     <!-- Filter Bar -->
     <div class="hud-tactical-card p-3 rounded-xl flex flex-wrap items-center justify-between gap-2.5 text-xs font-mono">
       <div class="flex flex-wrap items-center gap-2 flex-1">
-        <input v-model="searchQuery" type="search" placeholder="Search endpoint, URL, IP..." class="bg-[#060a14] border border-gray-700 focus:border-cyan-500 rounded px-2.5 py-1.5 text-gray-100 w-56 outline-none" />
+        <input v-model="searchQuery" type="search" placeholder="Search endpoint, URL, IP..." class="bg-[#060a14] border border-gray-700 focus:border-cyan-500 rounded px-2.5 py-1.5 text-gray-100 flex-1 min-w-[180px] max-w-xs outline-none" />
         <select v-model="typeFilter" class="bg-[#060a14] border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
           <option value="all">All Protocols</option>
           <option value="web">Web (HTTP / HTTPS)</option>
@@ -45,7 +45,12 @@
           <option value="degraded">Degraded</option>
           <option value="paused">Paused</option>
         </select>
-        <button v-if="searchQuery || typeFilter !== 'all' || statusFilter !== 'all'" type="button" @click="resetFilters" class="px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-amber-300 font-bold cursor-pointer">Reset</button>
+        <select v-model="serverFilter" class="bg-[#060a14] border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
+          <option value="all">All Servers</option>
+          <option value="standalone">Standalone (No Server)</option>
+          <option v-for="srv in serverOptions" :key="srv.id" :value="String(srv.id)">{{ srv.hostname }}</option>
+        </select>
+        <button v-if="searchQuery || typeFilter !== 'all' || statusFilter !== 'all' || serverFilter !== 'all'" type="button" @click="resetFilters" class="px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-amber-300 font-bold cursor-pointer">Reset</button>
       </div>
       <button type="button" @click="fetchProbes" class="px-2.5 py-1.5 rounded bg-[#060a14] border border-gray-700 hover:border-cyan-500 text-gray-300 hover:text-cyan-300 cursor-pointer" title="Refresh Endpoints">
         Refresh
@@ -68,7 +73,7 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-800/40 bg-[#090e1c]/40">
-            <tr v-for="p in paginatedProbes" :key="p.id" class="hover:bg-cyan-950/20 transition-colors">
+            <tr v-for="p in paginatedProbes" :key="p.id" @click="historyTarget = p" class="hover:bg-cyan-950/25 transition-colors cursor-pointer" title="Click row to view history & latency chart">
               <td class="py-2 pl-4 pr-3 text-center whitespace-nowrap">
                 <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10.5px] font-bold uppercase" :class="statusBadgeClass(p.status)">
                   {{ p.status }}
@@ -88,7 +93,7 @@
               <td class="py-2 px-3 text-right text-gray-200 whitespace-nowrap">{{ p.last_latency_ms !== null ? `${p.last_latency_ms} ms` : '—' }}</td>
               <td class="py-2 px-3 text-center text-gray-300 whitespace-nowrap">{{ p.uptime_24h }}% / {{ p.uptime_30d }}%</td>
               <td class="py-2 px-3 text-center text-gray-400 whitespace-nowrap">{{ p.interval_seconds }}s</td>
-              <td class="py-2 pl-3 pr-4 text-right whitespace-nowrap">
+              <td class="py-2 pl-3 pr-4 text-right whitespace-nowrap" @click.stop>
                 <button
                   v-if="!canManage"
                   @click="historyTarget = p"
@@ -120,9 +125,9 @@
     </div>
 
     <Teleport to="body">
-      <div v-if="openMenuProbe" @click.stop :style="menuStyle" class="rounded-md bg-[#0a0f1d] border border-gray-700 shadow-2xl py-1 z-[100005] text-xs font-mono">
+      <div v-if="openMenuProbe" @click.stop :style="menuStyle" class="flex flex-col w-[178px] rounded-md bg-[#0a0f1d] border border-gray-700 shadow-2xl py-1 z-[100005] text-xs font-mono">
         <button @click="testNow(openMenuProbe); closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 cursor-pointer">Test Now</button>
-        <button @click="historyTarget = openMenuProbe; closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-gray-200 cursor-pointer border-t border-gray-800/60">View History</button>
+        <button @click="historyTarget = openMenuProbe; closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-gray-200 cursor-pointer border-t border-gray-800/60">History</button>
         <button @click="toggleProbe(openMenuProbe); closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-amber-300 cursor-pointer border-t border-gray-800/60">{{ openMenuProbe.is_active ? 'Pause Monitoring' : 'Resume Monitoring' }}</button>
         <button @click="$emit('edit-probe', openMenuProbe); closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-gray-200 cursor-pointer border-t border-gray-800/60">Edit</button>
         <button @click="deleteProbe(openMenuProbe); closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-rose-950/50 text-rose-300 cursor-pointer border-t border-gray-800/60">Delete</button>
@@ -149,11 +154,13 @@ const { t } = useI18n()
 const toast = useToast()
 
 const probes = ref([])
-const summary = ref({ total: 0, up: 0, down: 0, degraded: 0, paused: 0, avg_latency_ms: null })
+const serverOptions = ref([])
+const summary = ref({ total: 0, up: 0, down: 0, degraded: 0, paused: 0, avg_latency_ms: null, avg_uptime_24h: null })
 const loading = ref(false)
 const searchQuery = ref('')
 const typeFilter = ref('all')
 const statusFilter = ref('all')
+const serverFilter = ref('all')
 const currentPage = ref(1)
 const pageSize = ref(10)
 const historyTarget = ref(null)
@@ -178,11 +185,13 @@ async function fetchProbes() {
     const qs = new URLSearchParams()
     if (typeFilter.value !== 'all') qs.set('probe_type', typeFilter.value)
     if (statusFilter.value !== 'all') qs.set('status_filter', statusFilter.value)
+    if (serverFilter.value !== 'all') qs.set('server_id', serverFilter.value)
     if (searchQuery.value.trim()) qs.set('search', searchQuery.value.trim())
     const res = await apiFetch(`/api/probes?${qs.toString()}`)
     const data = await res.json()
     if (!res.ok) throw new Error(data.detail || 'Failed to load endpoints')
     probes.value = data.probes || []
+    serverOptions.value = data.servers || []
     summary.value = data.summary || summary.value
     emit('count-updated', summary.value.total || 0)
   } catch (err) {
@@ -196,6 +205,7 @@ function resetFilters() {
   searchQuery.value = ''
   typeFilter.value = 'all'
   statusFilter.value = 'all'
+  serverFilter.value = 'all'
 }
 
 async function testNow(p) {
@@ -243,14 +253,30 @@ function toggleDropdown(p, ev) {
     return
   }
   const rect = ev.currentTarget.getBoundingClientRect()
-  menuStyle.value = { position: 'fixed', top: `${rect.bottom + 4}px`, right: `${window.innerWidth - rect.right}px`, minWidth: '165px' }
+  const vh = window.innerHeight
+  const vw = window.innerWidth
+  const menuHeight = 175
+  const spaceBelow = vh - rect.bottom
+  const isDropup = (spaceBelow < menuHeight + 48) && (rect.top > spaceBelow)
+  const rightOffset = Math.max(8, vw - rect.right)
+  menuStyle.value = isDropup
+    ? { position: 'fixed', bottom: `${vh - rect.top + 4}px`, right: `${rightOffset}px` }
+    : { position: 'fixed', top: `${rect.bottom + 4}px`, right: `${rightOffset}px` }
   openMenuProbe.value = p
 }
 
 function closeDropdown() { openMenuProbe.value = null }
 
-watch([typeFilter, statusFilter, searchQuery], () => { currentPage.value = 1; fetchProbes() })
-onMounted(() => { fetchProbes(); window.addEventListener('click', closeDropdown) })
-onUnmounted(() => { window.removeEventListener('click', closeDropdown) })
+watch([typeFilter, statusFilter, serverFilter, searchQuery], () => { currentPage.value = 1; fetchProbes() })
+let probePollTimer = null
+onMounted(() => {
+  fetchProbes()
+  window.addEventListener('click', closeDropdown)
+  probePollTimer = setInterval(() => { fetchProbes() }, 10000)
+})
+onUnmounted(() => {
+  window.removeEventListener('click', closeDropdown)
+  if (probePollTimer) clearInterval(probePollTimer)
+})
 defineExpose({ fetchProbes })
 </script>
