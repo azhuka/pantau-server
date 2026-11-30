@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.143
+
+Fixed remaining Server #null fallbacks in SevDetailModal, IgnoreProblemModal, and IgnoreIncidentModal for standalone endpoints, and unified PackageLogsModal Escape handling onto useModalEsc.
+
+
 ### Versi v0.1.142
 
 Added used/total RAM & Swap display, 10m CPU & RAM live trend sparklines, and clean empty-tags hiding in WorkspaceOverviewTab.vue.
