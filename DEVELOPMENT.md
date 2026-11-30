@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.141
+
+Added WorkspaceHardwareCard.vue (CPU, Memory/OOM, Platform/Virt, OS, Storage Devices SMART table) and WorkspaceNetworkCard.vue (Gateway/DNS/IP pills and per-interface traffic stats), plus Disk I/O R/W and % Disk I/O columns in WorkspaceOverviewTab.vue.
+
+
 ### Versi v0.1.140
 
 Isolated probe incidents from server status counts in servers.py; changed probe_degraded severity to warning in probe_service.py; renamed ProblemDetailModal to Incident Details and routed endpoint incidents to EndpointHistoryModal; converted ServerWorkspaceModal command deck to compact icon-only buttons; surfaced WorkspaceServiceHistoryPanel with service selector in WorkspaceServicesTab.
