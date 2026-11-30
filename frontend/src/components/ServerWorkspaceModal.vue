@@ -1224,48 +1224,22 @@ async function loadServerData() {
       server.value = data.server
     }
 
-    // Parallel fetch sub-datasets
-    const [svcRes, procRes, portRes, accRes, probRes, fwRes, cronRes, pkgRes, sslRes, logsRes, fimRes] = await Promise.all([
-      fetch(`/api/servers/${currentServerId.value}/services`, { headers }),
-      fetch(`/api/servers/${currentServerId.value}/processes`, { headers }),
-      fetch(`/api/servers/${currentServerId.value}/ports`, { headers }),
-      fetch(`/api/servers/${currentServerId.value}/accounts`, { headers }),
-      fetch(`/api/servers/${currentServerId.value}/problems`, { headers }),
-      fetch(`/api/servers/${currentServerId.value}/firewall`, { headers }),
-      fetch(`/api/servers/${currentServerId.value}/cron`, { headers }),
-      fetch(`/api/servers/${currentServerId.value}/packages`, { headers }),
-      fetch(`/api/servers/${currentServerId.value}/ssl`, { headers }),
-      fetch(`/api/servers/${currentServerId.value}/logs`, { headers }),
-      fetch(`/api/servers/${currentServerId.value}/fim`, { headers }),
+    // Non-blocking parallel fetch: each tab populates immediately as its endpoint resolves
+    const sid = currentServerId.value
+    const fetchJson = (path) => fetch(`/api/servers/${sid}${path}`, { headers }).then(r => r.json()).catch(() => ({}))
+    await Promise.allSettled([
+      fetchJson('/services').then(d => { servicesList.value = d.services || []; monitoredServicesList.value = d.monitored_services || [] }),
+      fetchJson('/processes').then(d => { processesList.value = d.processes || [] }),
+      fetchJson('/ports').then(d => { portsList.value = d.ports || [] }),
+      fetchJson('/accounts').then(d => { accountsList.value = d.accounts || []; groupsList.value = d.groups || [] }),
+      fetchJson('/problems').then(d => { serverProblems.value = d.problems || [] }),
+      fetchJson('/firewall').then(d => { firewallData.value = d.firewall || { status: 'unknown', rules: [] } }),
+      fetchJson('/cron').then(d => { cronData.value = d.cron || { jobs: [] } }),
+      fetchJson('/packages').then(d => { packagesList.value = d.packages || [] }),
+      fetchJson('/ssl').then(d => { sslCertsList.value = d.certs || [] }),
+      fetchJson('/logs').then(d => { logsList.value = d.logs || []; availableLogsList.value = d.available_logs || [] }),
+      fetchJson('/fim').then(d => { fimPathsList.value = d.paths || []; fimEventsList.value = d.events || d.fim || [] }),
     ])
-
-    const svcData = await svcRes.json()
-    const procData = await procRes.json()
-    const portData = await portRes.json()
-    const accData = await accRes.json()
-    const probData = await probRes.json()
-    const fwData = await fwRes.json()
-    const cronD = await cronRes.json()
-    const pkgData = await pkgRes.json()
-    const sslData = await sslRes.json()
-    const logsData = await logsRes.json()
-    const fimData = await fimRes.json()
-
-    servicesList.value = svcData.services || []
-    monitoredServicesList.value = svcData.monitored_services || []
-    processesList.value = procData.processes || []
-    portsList.value = portData.ports || []
-    accountsList.value = accData.accounts || []
-    groupsList.value = accData.groups || []
-    serverProblems.value = probData.problems || []
-    firewallData.value = fwData.firewall || { status: 'unknown', rules: [] }
-    cronData.value = cronD.cron || { jobs: [] }
-    packagesList.value = pkgData.packages || []
-    sslCertsList.value = sslData.certs || []
-    logsList.value = logsData.logs || []
-    availableLogsList.value = logsData.available_logs || []
-    fimPathsList.value = fimData.paths || []
-    fimEventsList.value = fimData.events || fimData.fim || []
     checkActiveAptTask()
   } catch (err) {
     console.error('Error fetching server workspace data:', err)

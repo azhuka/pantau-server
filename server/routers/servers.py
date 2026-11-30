@@ -92,7 +92,7 @@ def list_servers(user: User = Depends(get_current_user), db: Session = Depends(g
     # 1. Agregasi rincian insiden aktif seluruh aset dalam 1 kueri batch
     active_problems = (
         db.query(ServerProblem)
-        .filter(ServerProblem.resolved_at.is_(None))
+        .filter(ServerProblem.resolved_at.is_(None), ServerProblem.probe_id.is_(None))
         .all()
     )
     # Scoping insiden aktif hanya untuk server yang diizinkan bagi pengguna
@@ -273,6 +273,7 @@ def list_servers(user: User = Depends(get_current_user), db: Session = Depends(g
             "group_name": s.group_name or "",
             "tags": s.tags or "",
             "tier": s.tier,
+            "auto_heal_enabled": bool(getattr(s, "auto_heal_enabled", 0)),
             "linked_endpoints": probes_by_server.get(s.id, []),
             "is_online": is_online,
             "last_seen": s.last_seen.isoformat() if s.last_seen else None,
@@ -385,6 +386,7 @@ def get_server_detail(sid: int, user: User = Depends(get_current_user), db: Sess
             "maintenance_reason": server.maintenance_reason,
             "is_proxmox_ha": bool(server.is_proxmox_ha),
             "is_isolated_net": bool(server.is_isolated_net),
+            "auto_heal_enabled": bool(getattr(server, "auto_heal_enabled", 0)),
             "tags": server.tags,
             "notes": server.notes,
             "kernel": extras.kernel if extras else None,
@@ -459,20 +461,24 @@ def get_server_services(sid: int, user: User = Depends(get_current_user), db: Se
     if monitored_rows:
         svc_ids = [s.id for s in monitored_rows]
         cutoff_24h = datetime.utcnow() - timedelta(hours=24)
-        uptime_rows = (
-            db.query(
-                Metric.service_id,
-                func.count(Metric.id),
-                func.sum(getattr(func, "if")(Metric.status == "up", 1, 0)),
-            )
+        # Two covering-index COUNT(*) queries avoid 13s+ clustered row scans on 12M+ metrics rows
+        tot_rows = (
+            db.query(Metric.service_id, func.count(Metric.id))
             .filter(Metric.service_id.in_(svc_ids), Metric.timestamp >= cutoff_24h)
             .group_by(Metric.service_id)
             .all()
         )
+        up_rows = (
+            db.query(Metric.service_id, func.count(Metric.id))
+            .filter(Metric.service_id.in_(svc_ids), Metric.status == "up", Metric.timestamp >= cutoff_24h)
+            .group_by(Metric.service_id)
+            .all()
+        )
+        up_count_map = {u_sid: int(up_n or 0) for u_sid, up_n in up_rows}
         uptime_map = {}
-        for u_sid, total_n, up_n in uptime_rows:
+        for u_sid, total_n in tot_rows:
             if total_n:
-                uptime_map[u_sid] = round((int(up_n or 0) / int(total_n)) * 100, 2)
+                uptime_map[u_sid] = round((up_count_map.get(u_sid, 0) / int(total_n)) * 100, 2)
 
         for s in monitored_rows:
             latest = (
@@ -890,7 +896,7 @@ def get_server_problems(
     sev_rank = {"danger": 0, "critical": 1, "average": 1, "warning": 2, "info": 3}
     open_probs = (
         db.query(ServerProblem)
-        .filter(ServerProblem.server_id == sid, ServerProblem.resolved_at.is_(None))
+        .filter(ServerProblem.server_id == sid, ServerProblem.resolved_at.is_(None), ServerProblem.probe_id.is_(None))
         .order_by(ServerProblem.id.desc())
         .all()
     )
@@ -1249,19 +1255,6 @@ def dispatch_server_action(
         created_at=now
     )
     db.add(cmd)
-    db.flush()
-
-    audit_target = str({k: ("***" if k == "password" else v) for k, v in params.items()}) if isinstance(params, dict) else str(params)
-    audit_entry = AuditLog(
-        server_id=sid,
-        username=user.username,
-        action=db_action,
-        target=audit_target,
-        result="queued",
-        meta=f"Command {db_action} queued by {user.username}",
-        created_at=now
-    )
-    db.add(audit_entry)
     db.commit()
 
     return {"ok": True, "command_id": cmd.id, "message": f"Command '{db_action}' queued successfully"}
@@ -1648,6 +1641,7 @@ def create_server(
     is_proxmox_ha = 0 if platform_override == "baremetal" else (1 if body.get("is_proxmox_ha") else 0)
     is_isolated_net = 1 if body.get("is_isolated_net") else 0
     allow_web_terminal = 1 if body.get("allow_web_terminal", True) else 0
+    auto_heal_enabled = 1 if body.get("auto_heal_enabled") else 0
 
     raw_key = "pk_" + secrets.token_hex(24)
     srv = Server(
@@ -1663,6 +1657,7 @@ def create_server(
         is_proxmox_ha=is_proxmox_ha,
         is_isolated_net=is_isolated_net,
         allow_web_terminal=allow_web_terminal,
+        auto_heal_enabled=auto_heal_enabled,
     )
     db.add(srv)
     db.flush()
@@ -1717,6 +1712,8 @@ def update_server(
         server.platform_override = po if po in ("baremetal", "vm", "lxc") else None
     if "notes" in body:
         server.notes = str(body["notes"]).strip() if body["notes"] else None
+    if "auto_heal_enabled" in body:
+        server.auto_heal_enabled = 1 if body["auto_heal_enabled"] else 0
 
     audit_entry = AuditLog(
         server_id=sid,

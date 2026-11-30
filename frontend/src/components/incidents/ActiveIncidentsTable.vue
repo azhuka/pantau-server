@@ -5,13 +5,9 @@
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-gray-800/80">
         <!-- Title & Live Counter -->
         <div class="flex items-center gap-2.5">
-          <span class="w-2.5 h-2.5 rounded-full" :class="filteredProblems.length > 0 ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'"></span>
           <div>
-            <h3 class="text-sm font-bold text-gray-100 uppercase tracking-wider flex items-center gap-2">
-              <span>{{ t('inc_active_title') }}</span>
-              <span class="text-xs px-2 py-0.5 rounded-full font-extrabold" :class="filteredProblems.length > 0 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'">
-                {{ filteredProblems.length }}
-              </span>
+            <h3 class="text-sm font-bold text-gray-100 uppercase tracking-wider">
+              {{ t('inc_active_title') }}
             </h3>
             <p class="text-[11px] text-gray-400 mt-0.5">{{ t('inc_active_subtitle') }}</p>
           </div>
@@ -58,7 +54,7 @@
               </td>
               <!-- 2. Asset Host -->
               <td class="py-2.5 px-3 whitespace-nowrap">
-                <span class="font-bold text-cyan-300">{{ prob.hostname || `Server #${prob.server_id}` }}</span>
+                <span class="font-bold text-cyan-300">{{ prob.hostname || prob.probe_name || (prob.server_id ? `Server #${prob.server_id}` : 'Endpoint') }}</span>
               </td>
               <!-- 3. Severity & Status Badge -->
               <td class="py-2.5 px-3 whitespace-nowrap">
@@ -92,7 +88,7 @@
               </td>
               <!-- 6. Solution -->
               <td class="py-2.5 px-3 text-gray-400">
-                <span class="font-mono text-[11px] truncate max-w-xs block cursor-help" :title="formatIncidentTip(prob, locale) || '—'">
+                <span class="font-mono text-[11px] whitespace-normal max-w-md block leading-relaxed cursor-help" :title="formatIncidentTip(prob, locale) || '—'">
                   {{ formatIncidentTip(prob, locale) || '—' }}
                 </span>
               </td>
@@ -103,8 +99,8 @@
                   v-if="!canOperate"
                   @click="$emit('open-workspace', { server_id: prob.server_id, problem: prob })"
                   class="w-[26px] h-[26px] min-w-[26px] p-0 flex items-center justify-center rounded bg-gray-800/80 hover:bg-cyan-950 text-gray-300 hover:text-cyan-300 border border-gray-700/80 transition cursor-pointer"
-                  :title="t('inc_btn_workspace')"
-                  :aria-label="t('inc_btn_workspace')"
+                  :title="prob.probe_id ? 'Endpoint History' : t('inc_btn_workspace')"
+                  :aria-label="prob.probe_id ? 'Endpoint History' : t('inc_btn_workspace')"
                 >
                   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
@@ -133,7 +129,11 @@
           :style="actDropdownStyle"
           class="rounded-md bg-[#0a0f1d] border border-gray-700 shadow-2xl py-1 z-[100005] text-xs font-mono"
         >
-          <button @click="$emit('open-workspace', { server_id: activeActProb.server_id, problem: activeActProb }); closeActDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer">
+          <button v-if="activeActProb.probe_id" @click="$emit('open-workspace', { server_id: activeActProb.server_id, problem: activeActProb }); closeActDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>Endpoint History</span>
+          </button>
+          <button v-if="activeActProb.server_id" @click="$emit('open-workspace', { server_id: activeActProb.server_id, problem: activeActProb, forceServer: true }); closeActDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer" :class="{ 'border-t border-gray-800/60': activeActProb.probe_id }">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             <span>{{ t('inc_btn_workspace') }}</span>
           </button>

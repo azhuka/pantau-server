@@ -442,7 +442,7 @@
             v-model="assetFilter"
             type="search"
             :placeholder="t('dash_search_placeholder')"
-            class="bg-[#060a14] border border-cyan-900/50 focus:border-cyan-400 rounded px-2.5 py-1 text-xs text-gray-100 placeholder-gray-500 w-44 outline-none transition"
+            class="bg-[#060a14] border border-cyan-900/50 focus:border-cyan-400 rounded px-2.5 py-1 text-xs text-gray-100 placeholder-gray-500 w-56 outline-none transition"
           />
 
           <!-- Passive Filter Reset Button -->
