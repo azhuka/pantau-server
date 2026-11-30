@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.140
+
+Isolated probe incidents from server status counts in servers.py; changed probe_degraded severity to warning in probe_service.py; renamed ProblemDetailModal to Incident Details and routed endpoint incidents to EndpointHistoryModal; converted ServerWorkspaceModal command deck to compact icon-only buttons; surfaced WorkspaceServiceHistoryPanel with service selector in WorkspaceServicesTab.
+
+
 ### Versi v0.1.139
 
 Added missing Audit Log action labels and historical Indonesian result translations in audit_service.py, and extended descriptive target formatting to escalation and historical incident keys.
