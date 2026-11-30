@@ -31,7 +31,7 @@
               {{ log.result || 'SUCCESS' }}
             </span>
           </td>
-          <td class="py-2.5 px-3 text-gray-400 truncate max-w-[260px]" :title="formatResultText(log)">
+          <td class="py-2.5 px-3 text-gray-400 min-w-[220px] max-w-md whitespace-normal break-words" :title="formatResultText(log)">
             {{ formatResultText(log) }}
           </td>
         </tr>
