@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.139
+
+Added missing Audit Log action labels and historical Indonesian result translations in audit_service.py, and extended descriptive target formatting to escalation and historical incident keys.
+
+
 ### Versi v0.1.138
 
 Formatted incident_detected/incident_resolved Audit Log entries into descriptive action labels and clean targets; removed duplicate queued AuditLog writes in servers.py; removed redundant LIMIT selector from AuditFilterBar and duplicate Severity dropdown from ActiveIncidentsFilterBar; made Wallboard button a compact icon toggle in DashboardView.
