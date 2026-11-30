@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.145
+
+Compacted WorkspaceOverviewTab.vue top row into a 2-column layout with interactive hover 10m CPU/RAM sparklines; added deferred auto-reload on modal close in App.vue when a new server version is deployed.
+
+
 ### Versi v0.1.144
 
 Removed duplicate Hardware summary card in WorkspaceOverviewTab.vue so Hardware & OS Platform is the single unified hardware section.
