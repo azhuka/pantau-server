@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.167
+
+Extracted DashboardKpiBanner.vue (190 lines) and DashboardIncidentsPanel.vue (175 lines) from DashboardView.vue, verified with lint_i18n.py, build, and automated RBAC/2FA/Proxmox-HA runtime tests.
+
+
 ### Versi v0.1.166
 
 Added descriptive title/:title attributes to all 24 disabled buttons across AddHostModal, EndpointFormModal, WorkspaceAccountsTab, WorkspaceCronTab, WorkspaceFimTab, WorkspaceServicesTab, and WorkspaceSslTab, and enforced this check in tools/lint_i18n.py.

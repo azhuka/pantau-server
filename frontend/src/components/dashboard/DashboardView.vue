@@ -1,348 +1,28 @@
 <template>
   <div class="space-y-4">
-    <!-- 1. GLOBAL TACTICAL KPI BANNER (Asymmetric Grid: 220-250px + 1fr + 280-320px) -->
-    <div class="dash-kpi-grid">
-      <!-- KARTU 1: ASSET STATUS (Kompak 220px - 250px) -->
-      <a
-        href="#assets"
-        @click.prevent="$emit('nav', 'assets')"
-        id="kpi-card-total"
-        class="hud-tactical-card p-3.5 px-4 rounded-xl flex flex-col justify-between hover:border-cyan-400/50 transition cursor-pointer group shadow-lg"
-        :title="t('dash_open_assets')"
-      >
-        <span class="hud-corner-tr"></span>
-        <span class="hud-corner-bl"></span>
-        
-        <div class="flex items-center justify-between mb-1.5">
-          <div class="text-xs font-bold uppercase tracking-wider text-gray-400 font-mono flex items-center gap-2 whitespace-nowrap">
-            <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/>
-              <rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
-              <line x1="6" y1="6" x2="6.01" y2="6"/>
-              <line x1="6" y1="18" x2="6.01" y2="18"/>
-            </svg>
-            <span>{{ t('dash_kpi_total_servers').toUpperCase() }}</span>
-          </div>
-          <svg class="w-3.5 h-3.5 text-gray-500 group-hover:text-cyan-400 transition shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
-          </svg>
-        </div>
+    <DashboardKpiBanner
+      :total-servers="servers.length"
+      :up-count="upCount"
+      :down-count="downCount"
+      :active-total="activeProblems.length"
+      :danger-count="dangerCount"
+      :critical-count="criticalCount"
+      :warn-count="warnCount"
+      :info-count="infoCount"
+      :ignored-count="ignoredCount"
+      :incident-dot-class="incidentDotClass"
+      @nav="$emit('nav', $event)"
+      @open-sev="openSevModal"
+    />
 
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-baseline gap-1.5 font-mono shrink-0">
-            <span class="text-2xl font-black text-gray-100 leading-none tracking-tight">{{ servers.length }}</span>
-            <span class="text-[11px] text-cyan-400 font-bold uppercase tracking-wider">{{ t('dash_kpi_host') }}</span>
-          </div>
-          <div class="flex items-center gap-1.5 font-mono text-xs shrink-0 whitespace-nowrap">
-            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold whitespace-nowrap shrink-0 bg-emerald-950/80 text-emerald-300 border border-emerald-700/60" :title="t('online')">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 beacon-live shrink-0"></span>
-              <span>{{ upCount }} {{ t('dash_kpi_up').toUpperCase() }}</span>
-            </span>
-            <span
-              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold whitespace-nowrap shrink-0"
-              :class="downCount > 0 ? 'bg-rose-950/80 text-rose-300 border border-rose-700/70 radar-critical' : 'bg-gray-800/80 text-gray-400 border border-gray-700'"
-              :title="t('offline')"
-            >
-              <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="downCount > 0 ? 'bg-rose-400 radar-critical' : 'bg-gray-500'"></span>
-              <span>{{ downCount }} {{ t('dash_kpi_down').toUpperCase() }}</span>
-            </span>
-          </div>
-        </div>
-      </a>
-
-      <!-- KARTU 2: THREAT & ANOMALY MATRIX (1fr - Memanjang & Fleksibel) -->
-      <div
-        id="kpi-card-prob"
-        class="hud-tactical-card p-3.5 px-4 rounded-xl flex flex-col justify-between shadow-lg"
-      >
-        <span class="hud-corner-tr"></span>
-        <span class="hud-corner-bl"></span>
-
-        <div class="flex items-center justify-between mb-2">
-          <div class="text-xs font-bold uppercase tracking-wider text-gray-400 font-mono flex items-center gap-2 whitespace-nowrap">
-            <span
-              class="w-2 h-2 rounded-full shrink-0"
-              :class="incidentDotClass"
-            ></span>
-            <span>{{ t('dash_kpi_active_incidents').toUpperCase() }}</span>
-          </div>
-          <div class="text-xs text-gray-400 font-mono whitespace-nowrap">
-            {{ t('dash_kpi_total') }}: <strong class="text-cyan-300 font-bold text-sm">{{ activeProblems.length }}</strong>
-          </div>
-        </div>
-
-        <!-- Severity Tiles Strip (Glosarium Baku 5-Tingkat Terbaca Jelas & Proporsional) -->
-        <div class="grid grid-cols-5 gap-2 text-center font-mono">
-          <!-- Danger (Merah - Bahaya) -->
-          <div
-            @click="openSevModal('danger')"
-            class="py-1.5 px-1.5 rounded border transition cursor-pointer hover:brightness-125 active:scale-95"
-            :class="dangerCount > 0 ? 'bg-rose-950/90 border-rose-500 text-rose-300 font-bold shadow-[0_0_8px_rgba(244,63,94,0.3)]' : 'bg-gray-900/40 border-gray-800/80 text-gray-500'"
-            :title="t('sev_danger')"
-          >
-            <span class="text-base font-extrabold leading-tight block">{{ dangerCount }}</span>
-            <span class="text-[9.5px] uppercase font-bold block mt-0.5 tracking-normal">{{ t('sev_danger') }}</span>
-          </div>
-
-          <!-- Critical (Oranye Pekat - Kritis) -->
-          <div
-            @click="openSevModal('critical')"
-            class="py-1.5 px-1.5 rounded border transition cursor-pointer hover:brightness-125 active:scale-95"
-            :class="criticalCount > 0 ? 'bg-orange-950/90 border-orange-500 text-orange-300 font-bold shadow-[0_0_8px_rgba(249,115,22,0.3)]' : 'bg-gray-900/40 border-gray-800/80 text-gray-500'"
-            :title="t('sev_critical')"
-          >
-            <span class="text-base font-extrabold leading-tight block">{{ criticalCount }}</span>
-            <span class="text-[9.5px] uppercase font-bold block mt-0.5 tracking-normal">{{ t('sev_critical') }}</span>
-          </div>
-
-          <!-- Warning (Kuning - Peringatan) -->
-          <div
-            @click="openSevModal('warning')"
-            class="py-1.5 px-1.5 rounded border transition cursor-pointer hover:brightness-125 active:scale-95"
-            :class="warnCount > 0 ? 'bg-amber-950/90 border-amber-500 text-amber-300 font-bold shadow-[0_0_8px_rgba(245,158,11,0.3)]' : 'bg-gray-900/40 border-gray-800/80 text-gray-500'"
-            :title="t('sev_warning')"
-          >
-            <span class="text-base font-extrabold leading-tight block">{{ warnCount }}</span>
-            <span class="text-[9.5px] uppercase font-bold block mt-0.5 tracking-normal">{{ t('sev_warning') }}</span>
-          </div>
-
-          <!-- Info (Biru/Cyan - Info) -->
-          <div
-            @click="openSevModal('info')"
-            class="py-1.5 px-1.5 rounded border transition cursor-pointer hover:brightness-125 active:scale-95"
-            :class="infoCount > 0 ? 'bg-cyan-950/90 border-cyan-500 text-cyan-300 font-bold shadow-[0_0_8px_rgba(56,189,248,0.3)]' : 'bg-gray-900/40 border-gray-800/80 text-gray-500'"
-            :title="t('sev_info')"
-          >
-            <span class="text-base font-extrabold leading-tight block">{{ infoCount }}</span>
-            <span class="text-[9.5px] uppercase font-bold block mt-0.5 tracking-normal">{{ t('sev_info') }}</span>
-          </div>
-
-          <!-- Ignored (Abu-abu / Netral - Diabaikan) -->
-          <div
-            @click="openSevModal('ignored')"
-            class="py-1 px-1 rounded border transition cursor-pointer hover:brightness-125 active:scale-95"
-            :class="ignoredCount > 0 ? 'bg-slate-900/90 border-slate-500 text-slate-300 font-bold shadow-[0_0_8px_rgba(148,163,184,0.3)]' : 'bg-gray-900/40 border-gray-800/80 text-gray-500'"
-            :title="t('sev_ignored')"
-          >
-            <span class="text-base font-extrabold leading-tight block">{{ ignoredCount }}</span>
-            <span class="text-[9.5px] uppercase font-bold block mt-0.5 tracking-wider">{{ t('sev_ignored') }}</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- KARTU 3: SATELLITE CHRONO & PRECISION CLOCK (Proporsional 280px - 320px) -->
-      <div
-        id="dashClockWidget"
-        class="hud-tactical-card p-3.5 px-4 rounded-xl flex flex-col justify-between shadow-lg cursor-help"
-        :title="`${currentTime} (UTC: ${currentUtcTime})`"
-      >
-        <span class="hud-corner-tr"></span>
-        <span class="hud-corner-bl"></span>
-
-        <div class="flex items-center justify-between mb-1">
-          <div class="text-xs font-bold uppercase tracking-wider text-gray-400 font-mono flex items-center gap-2 whitespace-nowrap">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 beacon-live shrink-0"></span>
-            <span>{{ t('dash_kpi_system_clock').toUpperCase() }}</span>
-          </div>
-          <span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-950/80 text-emerald-300 font-mono font-bold border border-emerald-700/60 shrink-0">
-            {{ t('dash_kpi_wita') }}
-          </span>
-        </div>
-
-        <div class="flex items-center justify-between gap-3">
-          <!-- Calendar: Day & Date -->
-          <div class="flex flex-col font-mono">
-            <span class="text-sm font-bold text-gray-100 leading-tight">{{ clockDayStr }}</span>
-            <span class="text-xs text-gray-400 leading-tight mt-0.5">{{ clockDateStr }}</span>
-          </div>
-
-          <!-- Subtle Divider -->
-          <div class="w-[1px] h-9 bg-cyan-500/20" aria-hidden="true"></div>
-
-          <!-- Digital Clock HH : MM : SS -->
-          <div class="flex items-baseline text-2xl font-black text-cyan-400 tracking-wider font-mono">
-            <span>{{ clockHours }}</span>
-            <span class="text-cyan-500/60 animate-pulse mx-0.5">:</span>
-            <span>{{ clockMinutes }}</span>
-            <span class="text-cyan-500/60 animate-pulse mx-0.5">:</span>
-            <span class="text-cyan-300 text-base font-bold">{{ clockSeconds }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 2. RECENT INCIDENTS PANEL (MURNI PASIF: Observasi Situasi) -->
-    <div id="dash-problems-card" class="hud-tactical-card rounded-xl overflow-hidden shadow-lg">
-      <span class="hud-corner-tr"></span>
-      <span class="hud-corner-bl"></span>
-
-      <!-- Header Bar -->
-      <div class="bg-[#0b1324] border-b border-cyan-500/20 px-4 py-2.5 flex items-center justify-between flex-wrap gap-2">
-        <div class="flex items-center gap-2.5 font-mono">
-          <span
-            class="w-2.5 h-2.5 rounded-full shrink-0"
-            :class="incidentDotClass"
-          ></span>
-          <h3 class="text-xs font-bold text-gray-100 tracking-wider uppercase">
-            {{ t('dash_recent_incidents') }}
-          </h3>
-          <span
-            class="px-2 py-0.2 rounded text-[11px] font-bold"
-            :class="incidentBadgeClass"
-          >
-            {{ activeProblems.length > 0 ? t('dash_recent_incidents_badge', { count: activeProblems.length }) : (servers.length === 0 ? t('nav_status_no_nodes') : t('nav_status_all_secure')) }}
-          </span>
-        </div>
-
-        <button
-          @click="$emit('nav', 'incidents')"
-          class="text-xs text-cyan-400 hover:text-cyan-300 transition font-mono flex items-center gap-1.5 cursor-pointer font-semibold"
-        >
-          <span>{{ t('dash_full_history') }}</span>
-        </button>
-      </div>
-
-      <!-- State Kosong / Status Insiden Dinamis -->
-      <div
-        v-if="activeProblems.length === 0"
-        class="p-6 text-center text-xs font-mono flex items-center justify-center gap-2.5 bg-[#070c18]/50"
-      >
-        <span
-          class="w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold"
-          :class="servers.length === 0 ? 'bg-gray-800 text-gray-400' : 'bg-emerald-950 text-emerald-400 border border-emerald-700/60'"
-        >
-          <svg v-if="servers.length > 0" class="w-2.5 h-2.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 6 9 17 4 12"/>
-          </svg>
-          <span v-else class="text-[10px] text-gray-400">○</span>
-        </span>
-        <span class="text-gray-300">
-          {{ servers.length === 0
-            ? t('dash_incidents_empty_no_servers')
-            : t('dash_incidents_empty', { count: servers.length })
-          }}
-        </span>
-      </div>
-
-      <!-- Tabel Insiden Terkini -->
-      <div v-else class="overflow-x-auto">
-        <table class="w-full text-left text-xs font-mono border-collapse">
-          <thead>
-            <tr class="border-b border-cyan-500/20 text-gray-400 bg-[#070c18]/80 font-bold tracking-wider select-none">
-              <th class="py-2 pl-4 pr-3 w-28">{{ t('dash_col_time') }}</th>
-              <th class="py-2 px-3 w-48">{{ t('dash_col_server') }}</th>
-              <th class="py-2 px-3 w-28 text-center">{{ t('dash_col_severity') }}</th>
-              <th class="py-2 px-3">{{ t('dash_col_description') }}</th>
-              <th class="py-2 px-3 w-28 text-right">{{ t('dash_col_duration') }}</th>
-              <th class="py-2 pl-2 pr-4 w-9 text-center"></th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-800/40 bg-[#090e1c]/40">
-            <tr
-              v-for="prob in activeProblems"
-              :key="prob.id"
-              @click="openProblemDetail(prob)"
-              class="hover:bg-cyan-950/30 transition-colors group cursor-pointer"
-              :title="`Open details for ${prob.hostname}`"
-            >
-              <!-- TIME -->
-              <td
-                class="py-2 pl-4 pr-3 text-gray-400 whitespace-nowrap cursor-help hover:text-cyan-300 transition"
-                :title="formatFullTime(prob.started_at)"
-              >
-                {{ formatIncidentTime(prob.started_at) }}
-              </td>
-
-              <!-- SERVER (Host + Group Badge) -->
-              <td class="py-2 px-3 whitespace-nowrap">
-                <div class="flex items-center gap-2">
-                  <span
-                    class="w-2 h-2 rounded-full shrink-0"
-                    :class="prob.severity === 'danger' ? 'bg-rose-400 radar-critical' : (prob.severity === 'critical' || prob.severity === 'average' ? 'bg-orange-400 radar-critical' : (prob.severity === 'warning' ? 'bg-amber-400 radar-warning' : 'bg-cyan-400'))"
-                  ></span>
-                  <span class="font-bold text-gray-100 group-hover:text-cyan-300 transition">{{ prob.hostname }}</span>
-                  <span
-                    v-if="prob.group_name"
-                    class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-slate-800/80 text-slate-300 border border-slate-700/60 uppercase"
-                  >
-                    {{ prob.group_name }}
-                  </span>
-                </div>
-              </td>
-
-              <!-- SEVERITY -->
-              <td class="py-2 px-2.5 text-center whitespace-nowrap">
-                <div class="inline-flex flex-col items-center gap-1">
-                  <span
-                    v-if="prob.severity === 'danger'"
-                    class="px-2 py-0.5 rounded text-[10.5px] font-bold bg-rose-950 text-rose-300 border border-rose-700/80 uppercase shadow-[0_0_6px_rgba(244,63,94,0.3)] radar-critical"
-                  >
-                    {{ t('sev_danger').toUpperCase() }}
-                  </span>
-                  <span
-                    v-else-if="prob.severity === 'critical' || prob.severity === 'average'"
-                    class="px-2 py-0.5 rounded text-[10.5px] font-bold bg-orange-950 text-orange-300 border border-orange-700/80 uppercase shadow-[0_0_6px_rgba(249,115,22,0.3)] radar-critical"
-                  >
-                    {{ t('sev_critical').toUpperCase() }}
-                  </span>
-                  <span
-                    v-else-if="prob.severity === 'warning'"
-                    class="px-2 py-0.5 rounded text-[10.5px] font-bold bg-amber-950 text-amber-300 border border-amber-700/80 uppercase shadow-[0_0_6px_rgba(245,158,11,0.3)] radar-warning"
-                  >
-                    {{ t('sev_warning').toUpperCase() }}
-                  </span>
-                  <span
-                    v-else
-                    class="px-2 py-0.5 rounded text-[10.5px] font-bold bg-cyan-950 text-cyan-300 border border-cyan-700/80 uppercase"
-                  >
-                    {{ t('sev_info').toUpperCase() }}
-                  </span>
-
-                  <!-- Handled / Ignored Sub-badges (Blueprint Parity) -->
-                  <div v-if="prob.acknowledged_by || prob.is_ignored" class="inline-flex items-center justify-center gap-1">
-                    <span
-                      v-if="prob.acknowledged_by"
-                      class="text-[9px] px-1.5 py-0.2 rounded font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-0.5 shadow-sm"
-                      :title="t('dash_acked_by', { user: prob.acknowledged_by })"
-                    >
-                      <svg class="w-2.5 h-2.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                      <span>{{ t('dash_badge_handled') }}</span>
-                    </span>
-                    <span
-                      v-if="prob.is_ignored"
-                      class="text-[9px] px-1.5 py-0.2 rounded font-bold bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1"
-                      :title="prob.ignored_reason || t('sev_ignored')"
-                    >
-                      <svg class="w-2.5 h-2.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
-                      <span>{{ t('sev_ignored') }}</span>
-                    </span>
-                  </div>
-                </div>
-              </td>
-
-              <!-- DESCRIPTION (Single-Line Compact Ala Blueprint) -->
-              <td class="py-2 px-3 text-gray-200 font-medium leading-snug whitespace-nowrap overflow-hidden text-ellipsis max-w-md xl:max-w-xl" :title="formatIncidentTip(prob, locale) || formatIncidentMessage(prob, locale)">
-                <span>{{ formatIncidentMessage(prob, locale) }}</span>
-              </td>
-
-              <!-- DURATION -->
-              <td class="py-2 px-3 text-right whitespace-nowrap text-gray-300">
-                <span class="px-2 py-0.5 rounded bg-gray-900 border border-gray-700/80 font-bold text-[10.5px]">
-                  {{ formatIncidentDuration(prob.started_at, locale) }}
-                </span>
-              </td>
-
-              <!-- PASSIVE NAVIGATION CHEVRON -->
-              <td class="py-2 pl-2 pr-4 text-center text-gray-500 group-hover:text-cyan-400 transition">
-                <svg class="w-3.5 h-3.5 mx-auto opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="9 18 15 12 9 6"/>
-                </svg>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <DashboardIncidentsPanel
+      :active-problems="activeProblems"
+      :server-count="servers.length"
+      :incident-dot-class="incidentDotClass"
+      :incident-badge-class="incidentBadgeClass"
+      @nav="$emit('nav', $event)"
+      @open-detail="openProblemDetail"
+    />
 
     <!-- 3. ASSET STATUS & PERFORMANCE TABLE (10 Kolom Standar Lengkap) -->
     <div id="dash-assets-card" class="hud-tactical-card rounded-xl overflow-hidden shadow-lg mb-8">
@@ -901,6 +581,8 @@ import {
   getMeterColor
 } from '../../utils/formatters'
 import SevDetailModal from './SevDetailModal.vue'
+import DashboardKpiBanner from './DashboardKpiBanner.vue'
+import DashboardIncidentsPanel from './DashboardIncidentsPanel.vue'
 import ProblemDetailModal from './ProblemDetailModal.vue'
 import IgnoreProblemModal from './IgnoreProblemModal.vue'
 import EndpointHistoryModal from '../assets/modals/EndpointHistoryModal.vue'
@@ -1094,67 +776,12 @@ function setSort(col) {
 
 const groupMeta = computed(() => extractGroupOptions(props.servers))
 
-// Clock state
-const clockDayStr = ref('')
-const clockDateStr = ref('')
-const clockHours = ref('00')
-const clockMinutes = ref('00')
-const clockSeconds = ref('00')
-
 function toggleKioskMode() {
   if (!document.fullscreenElement) {
     document.documentElement.requestFullscreen?.().catch(() => {})
   } else {
     document.exitFullscreen?.().catch(() => {})
   }
-}
-const currentTime = ref('')
-const currentUtcTime = ref('')
-let clockTimer = null
-
-const daysEN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const monthsEN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-const daysID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
-const monthsID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
-
-function updateClock() {
-  const now = new Date()
-  const isId = locale.value === 'id'
-
-  // Presisi zona waktu WITA (Asia/Makassar, UTC+8) di browser mana pun
-  const witaFormatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Makassar',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false
-  })
-
-  const parts = witaFormatter.formatToParts(now)
-  const pMap = {}
-  for (const p of parts) {
-    pMap[p.type] = p.value
-  }
-
-  const dayFormatter = new Intl.DateTimeFormat(isId ? 'id-ID' : 'en-US', {
-    timeZone: 'Asia/Makassar',
-    weekday: 'long'
-  })
-  const monthFormatter = new Intl.DateTimeFormat(isId ? 'id-ID' : 'en-US', {
-    timeZone: 'Asia/Makassar',
-    month: 'long'
-  })
-
-  clockDayStr.value = dayFormatter.format(now)
-  clockDateStr.value = `${pMap.day} ${monthFormatter.format(now)} ${pMap.year}`
-  clockHours.value = pMap.hour || '00'
-  clockMinutes.value = pMap.minute || '00'
-  clockSeconds.value = pMap.second || '00'
-  currentTime.value = `${clockHours.value}:${clockMinutes.value}:${clockSeconds.value} WITA`
-  currentUtcTime.value = now.toUTCString()
 }
 
 function handleKeyDown(e) {
@@ -1170,13 +797,10 @@ function handleKeyDown(e) {
 }
 
 onMounted(() => {
-  updateClock()
-  clockTimer = setInterval(updateClock, 1000)
   window.addEventListener('keydown', handleKeyDown)
 })
 
 onUnmounted(() => {
-  if (clockTimer) clearInterval(clockTimer)
   window.removeEventListener('keydown', handleKeyDown)
 })
 
