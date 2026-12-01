@@ -186,11 +186,13 @@ def main():
     else:
         py_exec = str(py_exec)
 
-    # Automated Anti-Hardcode Quality Gate
+    # Automated Anti-Hardcode Quality Gate & Runtime Security Tests
     run_cmd(f"{py_exec} tools/lint_i18n.py", cwd=ROOT_DIR)
-    run_cmd(f"{py_exec} -m py_compile server/config.py server/main.py")
+    run_cmd(f"{py_exec} -m py_compile server/config.py server/main.py agent/agent_pantau.py")
     run_cmd("npm run build", cwd=ROOT_DIR / "frontend")
-    print("  -> Seluruh sintaks, anti-hardcode gate, dan build produksi lulus verifikasi 100%.")
+    run_cmd(f"PYTHONPATH={ROOT_DIR / 'server'} {py_exec} tools/test_v0146_zero_knowledge_and_rbac.py", cwd=ROOT_DIR)
+    run_cmd(f"PYTHONPATH={ROOT_DIR / 'server'} {py_exec} tools/test_2fa_login_security.py", cwd=ROOT_DIR)
+    print("  -> Seluruh sintaks, quality gate, runtime security tests, dan build produksi lulus verifikasi 100%.")
 
     if args.skip_git:
         print("\n[*] Flag --skip-git aktif: Proses selesai tanpa Git commit/push/release.")
