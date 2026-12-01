@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="permissions.can_terminal || permissions.can_file_manager || permissions.can_manage_servers || permissions.can_server_control || permissions.can_apt"
-    class="bg-[#080d1a] border-b border-cyan-500/20 px-4 py-2 flex items-center justify-start select-none shrink-0 font-mono flex-wrap gap-2"
+    class="bg-[#080d1a] border-b border-cyan-500/20 px-4 py-2 flex items-center justify-end select-none shrink-0 font-mono flex-wrap gap-2"
   >
     <div class="flex items-center bg-[#050811] border border-cyan-900/60 rounded p-0.5 gap-0.5 flex-wrap">
       <button
