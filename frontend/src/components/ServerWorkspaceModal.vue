@@ -352,6 +352,9 @@
         />
       </div>
 
+      <!-- 2.6 DOCKED OS PACKAGE RUNNER TERMINAL SLOT (When minimized into Asset Details) -->
+      <div id="apt-dock-slot" class="shrink-0"></div>
+
       <!-- Active Background OS Package Task Banner -->
       <div
         v-if="aptTaskRunning && !aptRunnerOpen"
@@ -644,16 +647,19 @@
       @confirm="confirmLockTerminal"
     />
 
-    <!-- Isolated OS Package Task Runner Modal -->
+    <!-- Isolated OS Package Task Runner Modal (Detached Modal or Docked in Asset Details) -->
     <AptTaskRunnerModal
       :is-open="aptRunnerOpen"
+      :minimized="aptRunnerMinimized"
       :server-id="currentServerId"
       :hostname="server?.hostname"
       :task-id="aptTaskId"
       :task-unit="aptTaskUnit"
       :task-detail="aptTaskDetail"
       :started-at="aptTaskStartedAt"
-      @close="aptRunnerOpen = false"
+      @minimize="aptRunnerMinimized = true"
+      @maximize="aptRunnerMinimized = false"
+      @close="aptRunnerOpen = false; aptRunnerMinimized = false"
       @completed="onAptTaskCompleted"
       @trigger-upgrade="triggerOSUpgrade"
       @trigger-fix="startAptTask('APT_FIX')"
@@ -1164,6 +1170,7 @@ function onMaintenanceUpdated(data) {
 }
 
 const aptRunnerOpen = ref(false)
+const aptRunnerMinimized = ref(false)
 const aptTaskRunning = ref(false)
 const aptTaskId = ref(null)
 const aptTaskUnit = ref('APT_UPDATE')
@@ -1282,6 +1289,7 @@ async function startAptTask(unit, detail = '') {
           aptTaskDetail.value = activeData.active.detail || ''
           aptTaskStartedAt.value = activeData.active.created_at || Date.now()
           aptTaskRunning.value = true
+          aptRunnerMinimized.value = false
           aptRunnerOpen.value = true
           startAptBgPoll()
           return
@@ -1295,6 +1303,7 @@ async function startAptTask(unit, detail = '') {
     aptTaskDetail.value = detail || ''
     aptTaskStartedAt.value = Date.now()
     aptTaskRunning.value = true
+    aptRunnerMinimized.value = false
     aptRunnerOpen.value = true
     startAptBgPoll()
   } catch (err) {
