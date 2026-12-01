@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.209
+
+### v0.1.209 (2026-12-02)\n- **Unified Download Trigger:** Consolidated `Export CSV` and `SLA Report` in `AssetTableView.vue` into a single `Download` button that opens `ReportPreviewModal.vue` with `Export CSV` and `SLA Report (PDF)` actions.
+
+
 ### Versi v0.1.208
 
 ### v0.1.208 (2026-12-02)\n- **Contextual Server vs Endpoint SLA Report:** Passed `:scope="assetCategory"` from `AssetTableView.vue` into `ReportPreviewModal.vue` and `printSlaReportHtml` in `exportReports.js`, so the `Servers` tab renders/exports the Server SLA & Health Report and the `Endpoints & Network` tab renders/exports the Endpoint SLA & Availability Report.

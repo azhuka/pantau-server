@@ -155,8 +155,8 @@
       <div class="p-4 border-t border-gray-800 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-[#070c18]">
         <div class="text-[10px] text-gray-500" v-if="report">Generated {{ new Date(report.generated_at).toLocaleString() }} by {{ report.generated_by }}</div>
         <div class="flex items-center gap-2 ml-auto">
-          <button type="button" :disabled="!report" @click="downloadCsv" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-bold transition cursor-pointer disabled:opacity-40">Download CSV</button>
-          <button type="button" :disabled="!report" @click="printSlaReportHtml(report, scope)" class="px-3 py-1.5 rounded bg-emerald-900/70 border border-emerald-500/50 hover:bg-emerald-800 text-emerald-200 text-xs font-bold transition cursor-pointer disabled:opacity-40">Print / Save PDF</button>
+          <button type="button" :disabled="!report" @click="downloadCsv" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-bold transition cursor-pointer disabled:opacity-40">Export CSV</button>
+          <button type="button" :disabled="!report" @click="printSlaReportHtml(report, scope)" class="px-3 py-1.5 rounded bg-emerald-900/70 border border-emerald-500/50 hover:bg-emerald-800 text-emerald-200 text-xs font-bold transition cursor-pointer disabled:opacity-40">SLA Report (PDF)</button>
           <button type="button" @click="$emit('close')" class="px-4 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-bold transition cursor-pointer">Close</button>
         </div>
       </div>
