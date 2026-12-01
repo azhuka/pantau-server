@@ -55,6 +55,13 @@ def check_vue_file(file_path: Path) -> list[str]:
     errors = []
     content = file_path.read_text(encoding="utf-8")
 
+    # Component size guardrail (Hard Rule: <250 lines per Vue component)
+    total_lines = len(content.splitlines())
+    if total_lines > 250:
+        errors.append(
+            f"[{file_path.name}] Exceeds 250-line component limit ({total_lines} lines) — extract subcomponents or composables"
+        )
+
     # Pagination checks across full file
     if "always-show" in content or "alwaysShow" in content:
         if file_path.name != "NocTablePagination.vue":
