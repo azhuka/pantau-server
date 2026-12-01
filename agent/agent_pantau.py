@@ -491,7 +491,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.164"
+AGENT_VERSION = "0.1.165"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -3803,7 +3803,7 @@ elif command -v yum >/dev/null 2>&1; then
 elif command -v pacman >/dev/null 2>&1; then
     PKG_MGR="pacman"
 else
-    echo "pantau-apt: manajer packages yang didukung (apt-get, dnf, yum, pacman) tidak ditemukan di sistem ini." >&2
+    echo "pantau-apt: no supported package manager (apt-get, dnf, yum, pacman) found on this system." >&2
     exit 1
 fi
 
@@ -3812,8 +3812,8 @@ if [ "$PKG_MGR" = "apt" ]; then
     DPKG_COMMON="-o Dpkg::Use-Pty=0 -o Dpkg::Lock::Timeout=600 -o APT::Get::Always-Include-Phased-Updates=true"
 
     if [ -e /var/lib/dpkg/lock-frontend ] && fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1; then
-        echo "pantau-apt: proses apt/dpkg lain sedang berjalan (lock /var/lib/dpkg/lock-frontend dipegang)." >&2
-        echo "           Tunggu proses itu selesai, lalu ulangi. Tidak ada yang dirusak." >&2
+        echo "pantau-apt: another apt/dpkg process is currently running (holding /var/lib/dpkg/lock-frontend)." >&2
+        echo "            Wait for that process to finish and retry. No changes were made." >&2
         exit 3
     fi
 
@@ -3860,12 +3860,12 @@ if [ "$PKG_MGR" = "apt" ]; then
         upgrade-pkg)
             pkg="${2:-}"
             if [ -z "$pkg" ]; then
-                echo "pantau-apt: nama package target tidak boleh kosong" >&2
+                echo "pantau-apt: target package name is required" >&2
                 exit 2
             fi
             case "$pkg" in
                 *[!a-z0-9+.-]* | "" | -* | .* | +* )
-                    echo "pantau-apt: nama package tidak valid: '$pkg'" >&2
+                    echo "pantau-apt: invalid package name: '$pkg'" >&2
                     exit 2
                     ;;
             esac
@@ -3875,8 +3875,8 @@ if [ "$PKG_MGR" = "apt" ]; then
             exec /usr/bin/script -qfec "/usr/bin/apt-get --only-upgrade -y -o Dpkg::Lock::Timeout=600 $DPKG_KEEP_LOCAL $DPKG_COMMON install '$pkg'" /dev/null
             ;;
         *)
-            echo "pantau-apt: argumen tidak dikenal: '${1:-}'" >&2
-            echo "            (hanya: update | upgrade | upgrade-interact | dist-upgrade | fix | clean | upgrade-pkg)" >&2
+            echo "pantau-apt: unknown argument: '${1:-}'" >&2
+            echo "            (allowed: update | upgrade | upgrade-interact | dist-upgrade | fix | clean | upgrade-pkg)" >&2
             exit 2
             ;;
     esac
@@ -3902,26 +3902,26 @@ elif [ "$PKG_MGR" = "dnf" ] || [ "$PKG_MGR" = "yum" ]; then
         upgrade-pkg)
             pkg="${2:-}"
             if [ -z "$pkg" ]; then
-                echo "pantau-apt: nama package target tidak boleh kosong" >&2
+                echo "pantau-apt: target package name is required" >&2
                 exit 2
             fi
             case "$pkg" in
                 *[!a-zA-Z0-9+._-]* | "" | -* )
-                    echo "pantau-apt: nama package tidak valid: '$pkg'" >&2
+                    echo "pantau-apt: invalid package name: '$pkg'" >&2
                     exit 2
                     ;;
             esac
             exec /usr/bin/script -qfec "$PM -y upgrade '$pkg'" /dev/null
             ;;
         *)
-            echo "pantau-apt: argumen tidak dikenal: '${1:-}'" >&2
+            echo "pantau-apt: unknown argument: '${1:-}'" >&2
             exit 2
             ;;
     esac
 
 elif [ "$PKG_MGR" = "pacman" ]; then
     if [ -e /var/lib/pacman/db.lck ]; then
-        echo "pantau-apt: berkas kunci /var/lib/pacman/db.lck aktif." >&2
+        echo "pantau-apt: lock file /var/lib/pacman/db.lck is active." >&2
         exit 3
     fi
     case "${1:-}" in
@@ -3943,19 +3943,19 @@ elif [ "$PKG_MGR" = "pacman" ]; then
         upgrade-pkg)
             pkg="${2:-}"
             if [ -z "$pkg" ]; then
-                echo "pantau-apt: nama package target tidak boleh kosong" >&2
+                echo "pantau-apt: target package name is required" >&2
                 exit 2
             fi
             case "$pkg" in
                 *[!a-zA-Z0-9+._-]* | "" | -* )
-                    echo "pantau-apt: nama package tidak valid: '$pkg'" >&2
+                    echo "pantau-apt: invalid package name: '$pkg'" >&2
                     exit 2
                     ;;
             esac
             exec /usr/bin/script -qfec "/usr/bin/pacman -S --noconfirm '$pkg'" /dev/null
             ;;
         *)
-            echo "pantau-apt: argumen tidak dikenal: '${1:-}'" >&2
+            echo "pantau-apt: unknown argument: '${1:-}'" >&2
             exit 2
             ;;
     esac
@@ -4926,12 +4926,12 @@ def _shell_sudo_denied_hint(err: str) -> str:
             "Rincian teknis:\n" + (err or "")
         )
     return (
-        "[terminal tidak dapat dibuka] hak sudo agen 'pantau' untuk wrapper "
-        "pantau-shell belum tersedia di host ini.\n"
-        "Perbaiki (sebagai root di host ini):\n"
-        "  cd <folder-paket-pantau>/package && sudo bash install.sh\n"
-        "(memasang ulang sudoers + wrapper pantau-shell; aman/idempotent.)\n"
-        "Rincian teknis:\n" + (err or "")
+        "[terminal unavailable] sudo privilege for agent 'pantau' wrapper "
+        "pantau-shell is not configured on this host.\n"
+        "Fix (as root on this host):\n"
+        "  cd <pantau-package-dir>/package && sudo bash install.sh\n"
+        "(re-installs sudoers + pantau-shell wrapper; safe/idempotent.)\n"
+        "Technical details:\n" + (err or "")
     )
 
 
@@ -8164,15 +8164,15 @@ def check_path_protection(path: str, for_write: bool = False) -> None:
 
     for p in (abs_p, real_p):
         if p in PROTECTED_PATHS:
-            err_exit(f"Aksi ditolak: '{path}' adalah direktori sistem kritis yang dilindungi.")
+            err_exit(f"Action denied: '{path}' is a protected critical system directory.")
         if p in SYSTEM_PROTECTED_FILES:
-            err_exit(f"Aksi ditolak: '{path}' adalah berkas otentikasi sistem penting yang dilindungi.")
+            err_exit(f"Action denied: '{path}' is a protected critical system authentication file.")
         for pref in SYSTEM_PROTECTED_PREFIXES:
             if p == pref or p.startswith(pref + "/"):
-                err_exit(f"Aksi ditolak: '{path}' berada di direktori sistem terlindungi ({pref}).")
+                err_exit(f"Action denied: '{path}' resides in a protected system directory ({pref}).")
         if for_write:
             if p.endswith("/.ssh") or "/.ssh/" in p:
-                err_exit(f"Aksi ditolak: '{path}' adalah direktori/berkas otentikasi SSH yang dilindungi.")
+                err_exit(f"Action denied: '{path}' is a protected SSH authentication directory/file.")
 
 
 def ok_exit(data: dict) -> None:
@@ -8205,10 +8205,10 @@ def get_parent_ownership(path: str) -> tuple[int, int]:
 
 def action_hash(path: str) -> None:
     if not path:
-        err_exit("Path wajib diisi.")
+        err_exit("Path is required.")
     path = os.path.abspath(path)
     if not os.path.exists(path):
-        err_exit(f"Path tidak ditemukan: {path}")
+        err_exit(f"Path not found: {path}")
     try:
         st = os.stat(path)
         is_dir = stat.S_ISDIR(st.st_mode)
@@ -8307,15 +8307,15 @@ def action_hash(path: str) -> None:
                 "sha256": h.hexdigest()
             })
     except Exception as e:
-        err_exit(f"Gagal memproses file/direktori: {e}")
+        err_exit(f"Failed to process file/directory: {e}")
 
 
 def action_ls(path: str) -> None:
     path = os.path.abspath(path)
     if not os.path.exists(path):
-        err_exit(f"Path tidak ditemukan: {path}")
+        err_exit(f"Path not found: {path}")
     if not os.path.isdir(path):
-        err_exit(f"Path bukan direktori: {path}")
+        err_exit(f"Path is not a directory: {path}")
 
     items = []
     try:
@@ -8370,9 +8370,9 @@ def action_ls(path: str) -> None:
                 except OSError:
                     continue
     except PermissionError:
-        err_exit(f"Akses ditolak membaca direktori: {path}")
+        err_exit(f"Permission denied reading directory: {path}")
     except OSError as e:
-        err_exit(f"Gagal membaca direktori: {e}")
+        err_exit(f"Failed to read directory: {e}")
 
     # Urutkan: direktori lebih dulu (A-Z), baru file (A-Z)
     items.sort(key=lambda x: (not x["is_dir"], x["name"].lower()))
@@ -8413,20 +8413,20 @@ def is_binary_string(data: bytes) -> bool:
 def action_cat(path: str, max_bytes: int = MAX_TEXT_SIZE) -> None:
     path = os.path.abspath(path)
     if not os.path.exists(path):
-        err_exit(f"File tidak ditemukan: {path}")
+        err_exit(f"File not found: {path}")
     if os.path.isdir(path):
-        err_exit(f"Path adalah direktori: {path}")
+        err_exit(f"Path is a directory: {path}")
 
     try:
         st = os.stat(path)
     except OSError as e:
-        err_exit(f"Gagal memeriksa file: {e}")
+        err_exit(f"Failed to stat file: {e}")
 
     size = st.st_size
     if size > max_bytes:
         err_exit(
-            f"File terlalu besar untuk editor ({size / (1024*1024):.2f} MB > {max_bytes / (1024*1024):.1f} MB). "
-            "Gunakan tombol Unduh untuk mengambil file.",
+            f"File is too large for the editor ({size / (1024*1024):.2f} MB > {max_bytes / (1024*1024):.1f} MB). "
+            "Use the Download button to retrieve the file.",
             {"is_too_large": True, "size": size}
         )
 
@@ -8436,17 +8436,17 @@ def action_cat(path: str, max_bytes: int = MAX_TEXT_SIZE) -> None:
             sample = f.read(8192)
             if is_binary_string(sample):
                 err_exit(
-                    "File terdeteksi sebagai biner (bukan teks UTF-8). "
-                    "Gunakan tombol Unduh untuk mengambil file.",
+                    "File detected as binary (non-UTF-8 text). "
+                    "Use the Download button to retrieve the file.",
                     {"is_binary": True, "size": size}
                 )
             f.seek(0)
             raw = f.read(max_bytes)
             content = raw.decode("utf-8", errors="replace")
     except PermissionError:
-        err_exit(f"Akses ditolak membaca file: {path}")
+        err_exit(f"Permission denied reading file: {path}")
     except OSError as e:
-        err_exit(f"Gagal membaca file: {e}")
+        err_exit(f"Failed to read file: {e}")
 
     owner, group = get_owner_group(st)
     mode_str = stat.filemode(st.st_mode)
@@ -8475,9 +8475,9 @@ def action_write(path: str, content: str, make_backup: bool = True) -> None:
     parent_dir = os.path.dirname(path)
 
     if not os.path.exists(parent_dir):
-        err_exit(f"Direktori induk tidak ditemukan: {parent_dir}")
+        err_exit(f"Parent directory not found: {parent_dir}")
     if os.path.isdir(path):
-        err_exit(f"Target adalah direktori: {path}")
+        err_exit(f"Target is a directory: {path}")
 
     # Catat izin dan kepemilikan file lama jika ada
     st_orig = None
@@ -8526,9 +8526,9 @@ def action_write(path: str, content: str, make_backup: bool = True) -> None:
 
         os.replace(tmp_path, path)
     except PermissionError:
-        err_exit(f"Akses ditolak menulis ke {path}")
+        err_exit(f"Permission denied writing to {path}")
     except OSError as e:
-        err_exit(f"Gagal menulis file: {e}")
+        err_exit(f"Failed to write file: {e}")
 
     ok_exit({
         "path": path,
@@ -8541,7 +8541,7 @@ def action_mkdir(path: str, mode: str = "0755") -> None:
     path = os.path.abspath(path)
     check_path_protection(path, for_write=True)
     if os.path.exists(path):
-        err_exit(f"Path sudah ada: {path}")
+        err_exit(f"Path already exists: {path}")
 
     try:
         oct_mode = int(mode, 8)
@@ -8556,9 +8556,9 @@ def action_mkdir(path: str, mode: str = "0755") -> None:
         except OSError:
             pass
     except PermissionError:
-        err_exit(f"Akses ditolak membuat direktori: {path}")
+        err_exit(f"Permission denied creating directory: {path}")
     except OSError as e:
-        err_exit(f"Gagal membuat direktori: {e}")
+        err_exit(f"Failed to create directory: {e}")
 
     ok_exit({"path": path, "created": True})
 
@@ -8567,7 +8567,7 @@ def action_touch(path: str) -> None:
     path = os.path.abspath(path)
     check_path_protection(path, for_write=True)
     if os.path.exists(path):
-        err_exit(f"File sudah ada: {path}")
+        err_exit(f"File already exists: {path}")
 
     try:
         with open(path, "w") as f:
@@ -8579,9 +8579,9 @@ def action_touch(path: str) -> None:
         except OSError:
             pass
     except PermissionError:
-        err_exit(f"Akses ditolak membuat file: {path}")
+        err_exit(f"Permission denied creating file: {path}")
     except OSError as e:
-        err_exit(f"Gagal membuat file: {e}")
+        err_exit(f"Failed to create file: {e}")
 
     ok_exit({"path": path, "created": True})
 
@@ -8593,15 +8593,15 @@ def action_rm(path: str) -> None:
 
     # GUARDRAIL KEAMANAN KRITIS
     if real_path in PROTECTED_PATHS or path in PROTECTED_PATHS:
-        err_exit(f"Aksi ditolak: '{path}' adalah direktori sistem kritis yang dilindungi.")
+        err_exit(f"Action denied: '{path}' is a protected critical system directory.")
 
     # Cek kedalaman path: minimal ada 2 komponen direktori, misal /home/user atau /var/www
     parts = [p for p in real_path.split("/") if p]
     if len(parts) < 2:
-        err_exit(f"Aksi ditolak: dilarang menghapus path top-level '{path}'.")
+        err_exit(f"Action denied: deleting top-level path '{path}' is forbidden.")
 
     if not os.path.exists(path) and not os.path.islink(path):
-        err_exit(f"Path tidak ditemukan: {path}")
+        err_exit(f"Path not found: {path}")
 
     try:
         if os.path.islink(path):
@@ -8611,9 +8611,9 @@ def action_rm(path: str) -> None:
         else:
             os.unlink(path)
     except PermissionError:
-        err_exit(f"Akses ditolak menghapus {path}")
+        err_exit(f"Permission denied deleting {path}")
     except OSError as e:
-        err_exit(f"Gagal menghapus: {e}")
+        err_exit(f"Failed to delete: {e}")
 
     ok_exit({"path": path, "deleted": True})
 
@@ -8626,21 +8626,21 @@ def action_rename(old_path: str, new_path: str) -> None:
     real_old = os.path.realpath(old_path)
 
     if real_old in PROTECTED_PATHS or old_path in PROTECTED_PATHS:
-        err_exit(f"Aksi ditolak: '{old_path}' adalah direktori sistem kritis yang dilindungi.")
+        err_exit(f"Action denied: '{old_path}' is a protected critical system directory.")
     if not os.path.exists(old_path) and not os.path.islink(old_path):
-        err_exit(f"File atau folder asal tidak ditemukan: {old_path}")
+        err_exit(f"Source file or directory not found: {old_path}")
     if os.path.exists(new_path) or os.path.islink(new_path):
-        err_exit(f"Target '{new_path}' sudah ada")
+        err_exit(f"Target '{new_path}' already exists")
     parent_new = os.path.dirname(new_path)
     if not os.path.exists(parent_new):
-        err_exit(f"Direktori target tidak ditemukan: {parent_new}")
+        err_exit(f"Target directory not found: {parent_new}")
 
     try:
         shutil.move(old_path, new_path)
     except PermissionError:
-        err_exit(f"Akses ditolak memindahkan/mengganti nama: {old_path}")
+        err_exit(f"Permission denied moving/renaming: {old_path}")
     except OSError as e:
-        err_exit(f"Gagal memindahkan/mengganti nama: {e}")
+        err_exit(f"Failed to move/rename: {e}")
 
     ok_exit({"old_path": old_path, "new_path": new_path, "renamed": True})
 
@@ -8649,19 +8649,19 @@ def action_chmod(path: str, mode: str) -> None:
     path = os.path.abspath(path)
     check_path_protection(path, for_write=False)
     if not os.path.exists(path):
-        err_exit(f"Path tidak ditemukan: {path}")
+        err_exit(f"Path not found: {path}")
 
     try:
         oct_mode = int(mode, 8)
     except ValueError:
-        err_exit(f"Format mode tidak valid (harus oktal, misal 0644 / 0755): {mode}")
+        err_exit(f"Invalid mode format (must be octal, e.g. 0644 / 0755): {mode}")
 
     try:
         os.chmod(path, oct_mode)
     except PermissionError:
-        err_exit(f"Akses ditolak mengubah chmod: {path}")
+        err_exit(f"Permission denied changing chmod: {path}")
     except OSError as e:
-        err_exit(f"Gagal mengubah izin file: {e}")
+        err_exit(f"Failed to change file permissions: {e}")
 
     ok_exit({"path": path, "mode": mode})
 
@@ -8670,14 +8670,14 @@ def action_chown(path: str, owner: str, group: str | None = None) -> None:
     path = os.path.abspath(path)
     check_path_protection(path, for_write=False)
     if not os.path.exists(path):
-        err_exit(f"Path tidak ditemukan: {path}")
+        err_exit(f"Path not found: {path}")
 
     try:
         shutil.chown(path, user=owner, group=group)
     except PermissionError:
-        err_exit(f"Akses ditolak mengubah chown: {path}")
+        err_exit(f"Permission denied changing chown: {path}")
     except (LookupError, OSError) as e:
-        err_exit(f"Gagal mengubah kepemilikan file: {e}")
+        err_exit(f"Failed to change file ownership: {e}")
 
     ok_exit({"path": path, "owner": owner, "group": group})
 
@@ -8685,21 +8685,21 @@ def action_chown(path: str, owner: str, group: str | None = None) -> None:
 def action_read_binary(path: str, max_bytes: int = MAX_DOWNLOAD_SIZE) -> None:
     path = os.path.abspath(path)
     if not os.path.exists(path):
-        err_exit(f"File tidak ditemukan: {path}")
+        err_exit(f"File not found: {path}")
     if os.path.isdir(path):
-        err_exit(f"Path adalah direktori: {path}")
+        err_exit(f"Path is a directory: {path}")
 
     try:
         st = os.stat(path)
         size = st.st_size
         if size > max_bytes:
-            err_exit(f"Ukuran file melampaui batas unduh ({size / (1024*1024):.1f} MB > {max_bytes / (1024*1024):.1f} MB)")
+            err_exit(f"File size exceeds download limit ({size / (1024*1024):.1f} MB > {max_bytes / (1024*1024):.1f} MB)")
 
         with open(path, "rb") as f:
             raw = f.read(max_bytes)
         b64 = base64.b64encode(raw).decode("ascii")
     except OSError as e:
-        err_exit(f"Gagal membaca file: {e}")
+        err_exit(f"Failed to read file: {e}")
 
     ok_exit({
         "path": path,
@@ -8715,14 +8715,14 @@ def action_write_binary(path: str, data_b64: str) -> None:
     parent_dir = os.path.dirname(path)
 
     if not os.path.exists(parent_dir):
-        err_exit(f"Direktori induk tidak ditemukan: {parent_dir}")
+        err_exit(f"Parent directory not found: {parent_dir}")
     if os.path.isdir(path):
-        err_exit(f"Target adalah direktori: {path}")
+        err_exit(f"Target is a directory: {path}")
 
     try:
         raw = base64.b64decode(data_b64)
     except Exception as e:
-        err_exit(f"Gagal mendekode data base64: {e}")
+        err_exit(f"Failed to decode base64 data: {e}")
 
     st_orig = None
     if os.path.exists(path):
@@ -8754,7 +8754,7 @@ def action_write_binary(path: str, data_b64: str) -> None:
 
         os.replace(tmp_path, path)
     except OSError as e:
-        err_exit(f"Gagal menulis file: {e}")
+        err_exit(f"Failed to write file: {e}")
 
     ok_exit({"path": path, "size": len(raw)})
 
@@ -8762,18 +8762,18 @@ def action_write_binary(path: str, data_b64: str) -> None:
 def action_copy(sources: list[str], destination: str) -> None:
     dest_dir = os.path.abspath(destination)
     if not os.path.exists(dest_dir):
-        err_exit(f"Direktori tujuan tidak ditemukan: {dest_dir}")
+        err_exit(f"Destination directory not found: {dest_dir}")
     if not os.path.isdir(dest_dir):
-        err_exit(f"Target tujuan bukan direktori: {dest_dir}")
+        err_exit(f"Destination target is not a directory: {dest_dir}")
 
     if not isinstance(sources, list) or not sources:
-        err_exit("Daftar file/folder yang disalin tidak boleh kosong")
+        err_exit("Source file/directory list cannot be empty")
 
     copied = []
     for src in sources:
         src_path = os.path.abspath(src)
         if not os.path.exists(src_path) and not os.path.islink(src_path):
-            err_exit(f"File atau folder asal tidak ditemukan: {src_path}")
+            err_exit(f"Source file or directory not found: {src_path}")
 
         src_name = os.path.basename(src_path.rstrip("/"))
         target_path = os.path.join(dest_dir, src_name)
@@ -8793,7 +8793,7 @@ def action_copy(sources: list[str], destination: str) -> None:
             real_src = os.path.realpath(src_path)
             real_dest = os.path.realpath(target_path)
             if real_dest == real_src or real_dest.startswith(real_src + os.sep):
-                err_exit(f"Tidak dapat menyalin direktori ke dalam dirinya sendiri: {src_name}")
+                err_exit(f"Cannot copy a directory into itself: {src_name}")
 
         try:
             if os.path.islink(src_path):
@@ -8815,9 +8815,9 @@ def action_copy(sources: list[str], destination: str) -> None:
                 pass
             copied.append(target_path)
         except PermissionError:
-            err_exit(f"Akses ditolak menyalin: {src_name}")
+            err_exit(f"Permission denied copying: {src_name}")
         except OSError as e:
-            err_exit(f"Gagal menyalin {src_name}: {e}")
+            err_exit(f"Failed to copy {src_name}: {e}")
 
     ok_exit({"copied": copied, "count": len(copied)})
 
@@ -8825,22 +8825,22 @@ def action_copy(sources: list[str], destination: str) -> None:
 def action_move(sources: list[str], destination: str) -> None:
     dest_dir = os.path.abspath(destination)
     if not os.path.exists(dest_dir):
-        err_exit(f"Direktori tujuan tidak ditemukan: {dest_dir}")
+        err_exit(f"Destination directory not found: {dest_dir}")
     if not os.path.isdir(dest_dir):
-        err_exit(f"Target tujuan bukan direktori: {dest_dir}")
+        err_exit(f"Destination target is not a directory: {dest_dir}")
 
     if not isinstance(sources, list) or not sources:
-        err_exit("Daftar file/folder yang dipindahkan tidak boleh kosong")
+        err_exit("Source file/directory list cannot be empty")
 
     moved = []
     for src in sources:
         src_path = os.path.abspath(src)
         real_src = os.path.realpath(src_path)
         if real_src in PROTECTED_PATHS or src_path in PROTECTED_PATHS:
-            err_exit(f"Aksi ditolak: '{src_path}' adalah direktori sistem kritis.")
+            err_exit(f"Action denied: '{src_path}' is a critical system directory.")
 
         if not os.path.exists(src_path) and not os.path.islink(src_path):
-            err_exit(f"File atau folder asal tidak ditemukan: {src_path}")
+            err_exit(f"Source file or directory not found: {src_path}")
 
         src_name = os.path.basename(src_path.rstrip("/"))
         target_path = os.path.join(dest_dir, src_name)
@@ -8852,22 +8852,22 @@ def action_move(sources: list[str], destination: str) -> None:
         if os.path.isdir(src_path):
             real_dest = os.path.realpath(target_path)
             if real_dest == real_src or real_dest.startswith(real_src + os.sep):
-                err_exit(f"Tidak dapat memindahkan direktori ke dalam dirinya sendiri: {src_name}")
+                err_exit(f"Cannot move a directory into itself: {src_name}")
 
         try:
             shutil.move(src_path, target_path)
             moved.append(target_path)
         except PermissionError:
-            err_exit(f"Akses ditolak memindahkan: {src_name}")
+            err_exit(f"Permission denied moving: {src_name}")
         except OSError as e:
-            err_exit(f"Gagal memindahkan {src_name}: {e}")
+            err_exit(f"Failed to move {src_name}: {e}")
 
     ok_exit({"moved": moved, "count": len(moved)})
 
 
 def action_batch_rm(paths: list[str]) -> None:
     if not isinstance(paths, list) or not paths:
-        err_exit("Daftar path tidak boleh kosong")
+        err_exit("Path list cannot be empty")
 
     deleted = []
     for path in paths:
@@ -8875,10 +8875,10 @@ def action_batch_rm(paths: list[str]) -> None:
         check_path_protection(p, for_write=False)
         real_p = os.path.realpath(p)
         if real_p in PROTECTED_PATHS or p in PROTECTED_PATHS:
-            err_exit(f"Aksi ditolak: '{p}' adalah direktori sistem kritis yang dilindungi.")
+            err_exit(f"Action denied: '{p}' is a protected critical system directory.")
         parts = [x for x in real_p.split("/") if x]
         if len(parts) < 2:
-            err_exit(f"Aksi ditolak: dilarang menghapus path top-level '{p}'.")
+            err_exit(f"Action denied: deleting top-level path '{p}' is forbidden.")
         if not os.path.exists(p) and not os.path.islink(p):
             continue
         try:
@@ -8888,9 +8888,9 @@ def action_batch_rm(paths: list[str]) -> None:
                 shutil.rmtree(p)
             deleted.append(p)
         except PermissionError:
-            err_exit(f"Akses ditolak menghapus: {p}")
+            err_exit(f"Permission denied deleting: {p}")
         except OSError as e:
-            err_exit(f"Gagal menghapus {p}: {e}")
+            err_exit(f"Failed to delete {p}: {e}")
 
     ok_exit({"deleted": deleted, "count": len(deleted)})
 
@@ -8899,10 +8899,10 @@ def action_batch_chmod(paths: list[str], mode: str) -> None:
     try:
         oct_mode = int(mode, 8)
     except ValueError:
-        err_exit(f"Format mode tidak valid (harus oktal, misal 0644 / 0755): {mode}")
+        err_exit(f"Invalid mode format (must be octal, e.g. 0644 / 0755): {mode}")
 
     if not isinstance(paths, list) or not paths:
-        err_exit("Daftar path tidak boleh kosong")
+        err_exit("Path list cannot be empty")
 
     updated = []
     for path in paths:
@@ -8914,7 +8914,7 @@ def action_batch_chmod(paths: list[str], mode: str) -> None:
             os.chmod(p, oct_mode)
             updated.append(p)
         except Exception as e:
-            err_exit(f"Gagal mengubah izin {p}: {e}")
+            err_exit(f"Failed to change permissions on {p}: {e}")
 
     ok_exit({"updated": updated, "mode": mode, "count": len(updated)})
 
@@ -8936,7 +8936,7 @@ def action_storage_triage(mount_path: str = "/") -> None:
         mount_path = "/"
     abs_mount = os.path.abspath(mount_path)
     if not os.path.exists(abs_mount):
-        err_exit(f"Mount path '{mount_path}' tidak ditemukan")
+        err_exit(f"Mount path '{mount_path}' not found")
 
     # 1. Informasi Partisi
     try:
@@ -9335,7 +9335,7 @@ def main():
         params = payload.get("params", {})
     else:
         if len(sys.argv) < 2:
-            err_exit("Gunakan: pantau-file <action> [args...] atau kirim JSON ke stdin")
+            err_exit("Usage: pantau-file <action> [args...] or send JSON to stdin")
         action = sys.argv[1]
         params = {}
         if action == "ls" and len(sys.argv) > 2:
@@ -9403,7 +9403,7 @@ def main():
     elif action == "duplicate":
         action_duplicate(params.get("source_path", params.get("source", "")), params.get("target_name", ""))
     else:
-        err_exit(f"Aksi tidak dikenal: '{action}'")
+        err_exit(f"Unknown action: '{action}'")
 
 
 if __name__ == "__main__":
@@ -9422,7 +9422,7 @@ def ensure_pantau_file_updated(force: bool = False) -> bool:
                     cur_content = f.read()
             except Exception:
                 pass
-            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content:
+            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "Path is required." in cur_content:
                 return True
 
         content_to_write = PANTAU_FILE_SCRIPT_BODY.strip() + "\n"

@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.165
+
+Translated agent_pantau.py pantau-file, pantau-apt, and pantau-shell UI-facing error messages to standard NOC English, and expanded tools/lint_i18n.py to enforce backend API English, docs clean-slate rules, and agent err_exit English.
+
+
 ### Versi v0.1.145
 
 Compacted WorkspaceOverviewTab.vue top row into a 2-column layout with interactive hover 10m CPU/RAM sparklines; added deferred auto-reload on modal close in App.vue when a new server version is deployed.
