@@ -61,6 +61,14 @@ export function severityBadgeClass(sev) {
   return 'bg-sky-950/90 text-sky-300 border-sky-600/80'
 }
 
+export function severityDotClass(sev) {
+  const s = (sev || '').toLowerCase()
+  if (s === 'danger') return 'bg-rose-500 radar-critical'
+  if (s === 'critical' || s === 'average') return 'bg-orange-500 radar-critical'
+  if (s === 'warning') return 'bg-amber-400 radar-warning'
+  return 'bg-sky-400'
+}
+
 export function formatIncidentDuration(startedAt, _locale = null, resolvedAt = null) {
   if (!startedAt) return '-'
   try {
@@ -203,7 +211,7 @@ export function formatIncidentTip(prob) {
   const rawTip = prob.tip || ''
 
   if (key === 'apt_updates' || key === 'pkg_updates') {
-    return 'Open Server Details and select Update OS or Upgrade OS. Manual: sudo apt update && sudo apt upgrade'
+    return 'Open Asset Details and run Update OS or Upgrade OS. Manual: sudo apt update && sudo apt upgrade'
   }
 
   if (key.startsWith('service_down:')) {
@@ -246,4 +254,13 @@ export function formatIncidentTip(prob) {
   }
 
   return rawTip
+}
+
+/**
+ * Determine whether a user object holds read-only viewer privileges.
+ */
+export function isViewerUser(user) {
+  if (!user) return true
+  const role = String(user.role || '').toLowerCase()
+  return ['viewer', 'guest', 'tamu'].includes(role)
 }

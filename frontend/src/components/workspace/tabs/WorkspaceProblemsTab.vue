@@ -301,7 +301,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../../i18n'
-import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTime, formatIncidentDuration, severityBadgeClass, severityDotClass } from '../../../utils/formatters'
+import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTime, formatIncidentDuration, severityBadgeClass, severityDotClass, isViewerUser } from '../../../utils/formatters'
 import { useFloatingDropdown } from '../../../utils/useFloatingDropdown'
 import { useToast, confirmAction } from '../../../utils/useToast'
 import NocFilterPanel from '../../common/NocFilterPanel.vue'
@@ -331,7 +331,7 @@ const ignoreModalOpen = ref(false)
 const selectedProb = ref(null)
 const actionRefreshKey = ref(0)
 
-const isViewer = computed(() => !props.currentUser || ['viewer', 'guest', 'tamu'].includes((props.currentUser?.role || '').toLowerCase()))
+const isViewer = computed(() => isViewerUser(props.currentUser))
 
 function hasPerm(permKey) {
   if (!props.currentUser) return false

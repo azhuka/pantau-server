@@ -1712,11 +1712,14 @@ async function submitRename() {
 async function lockFileManager() {
   const token = localStorage.getItem('pantau_token')
   try {
-    await fetch(`/api/servers/${props.server.id}/files/lock`, {
+    const res = await fetch(`/api/servers/${props.server.id}/files/lock`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` }
     })
-  } catch (_) {}
+    if (!res.ok) console.warn('Failed to lock file manager session:', res.status)
+  } catch (err) {
+    console.warn('Failed to lock file manager session:', err)
+  }
   emit('close')
 }
 

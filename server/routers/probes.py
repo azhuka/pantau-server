@@ -1,6 +1,7 @@
 """Synthetic Probing HTTP API router (HTTP/HTTPS, TCP, ICMP)."""
 
 import asyncio
+import logging
 from datetime import datetime
 from typing import Optional
 
@@ -77,7 +78,7 @@ async def _run_initial_probe(probe_id: int, probe_data: dict) -> None:
         with SessionLocal() as db:
             record_probe_execution(db, probe_id, res, datetime.utcnow())
     except Exception:
-        pass
+        logging.getLogger("pantau").exception("Error in initial probe %s", probe_id)
 
 
 @router.get("/api/probes")

@@ -100,8 +100,8 @@ def list_problems(
                 if end_date:
                     e_dt = datetime.fromisoformat(end_date[:10]).replace(hour=23, minute=59, second=59)
                     query = query.filter(ServerProblem.resolved_at <= e_dt)
-            except Exception:
-                pass
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid date format; expected YYYY-MM-DD")
 
     if server_id:
         query = query.filter(ServerProblem.server_id == server_id)
@@ -180,6 +180,8 @@ def list_problems(
         result.append({
             "id": prob.id,
             "server_id": prob.server_id,
+            "probe_id": prob.probe_id,
+            "probe_name": probe_name,
             "hostname": hostname,
             "group_name": s_group_name or "",
             "component": _classify_component(prob.key),

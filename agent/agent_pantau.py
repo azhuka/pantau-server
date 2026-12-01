@@ -97,7 +97,7 @@ def load_config():
                     base.update(json.load(f))
                 break
         except (PermissionError, OSError, json.JSONDecodeError) as e:
-            pass
+            print(f"[CONFIG] Gagal membaca {cfg_path}: {e}", file=sys.stderr)
 
     if v := os.environ.get("MONITOR_SERVER_URL"):
         base["server_url"] = v
@@ -491,7 +491,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.156"
+AGENT_VERSION = "0.1.157"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -1645,13 +1645,10 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
     fetch_err = []
     for url in unique_urls:
         try:
-            req = urllib.request.Request(
-                url,
-                headers={
-                    "User-Agent": f"AgentPantau/{AGENT_VERSION}",
-                    "X-Api-Key": api_key,
-                }
-            )
+            ota_headers = {"User-Agent": f"AgentPantau/{AGENT_VERSION}"}
+            if server_url and url.startswith(server_url):
+                ota_headers["X-Api-Key"] = api_key
+            req = urllib.request.Request(url, headers=ota_headers)
             with urllib.request.urlopen(req, timeout=20) as resp:
                 if resp.status == 200:
                     data = resp.read()

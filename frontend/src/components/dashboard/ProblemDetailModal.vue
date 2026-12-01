@@ -173,7 +173,7 @@
 import { useModalEsc } from '../../utils/useModalEsc'
 import { ref, computed } from 'vue'
 import { useI18n } from '../../i18n'
-import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTip, severityBadgeClass } from '../../utils/formatters'
+import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTip, severityBadgeClass, isViewerUser } from '../../utils/formatters'
 
 const { t, locale } = useI18n()
 
@@ -185,10 +185,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'open-server', 'open-endpoint-history', 'ack-problem', 'ignore-problem', 'terminate-ssh'])
 
-const isViewer = computed(() => {
-  const r = (props.currentUser?.role || '').toLowerCase()
-  return !props.currentUser || ['viewer', 'guest', 'tamu'].includes(r)
-})
+const isViewer = computed(() => isViewerUser(props.currentUser))
 
 const isSshProblem = computed(() => (props.problem?.key || '').startsWith('ssh_active_session:'))
 

@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 import os
 from fastapi import FastAPI, Request
@@ -45,7 +46,7 @@ async def _stale_monitor_loop():
         try:
             await run_due_probes(SessionLocal)
         except Exception:
-            pass
+            logging.getLogger("pantau").exception("Error in _stale_monitor_loop run_due_probes")
 
 
 async def _retention_loop():
@@ -55,8 +56,24 @@ async def _retention_loop():
         await asyncio.to_thread(_run_retention_tick)
 
 
+def _ensure_schema_columns() -> None:
+    """Idempotently add new columns introduced in incremental releases."""
+    from sqlalchemy import text
+    db = SessionLocal()
+    try:
+        has_col = db.execute(text("SHOW COLUMNS FROM servers LIKE 'auto_heal_enabled'")).first()
+        if not has_col:
+            db.execute(text("ALTER TABLE servers ADD COLUMN auto_heal_enabled SMALLINT NOT NULL DEFAULT 0"))
+            db.commit()
+    except Exception:
+        db.rollback()
+    finally:
+        db.close()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    await asyncio.to_thread(_ensure_schema_columns)
     task = asyncio.create_task(_stale_monitor_loop())
     ret_task = asyncio.create_task(_retention_loop())
     try:

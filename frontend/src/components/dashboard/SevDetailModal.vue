@@ -153,7 +153,7 @@
 import { useModalEsc } from '../../utils/useModalEsc'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../i18n'
-import { formatIncidentMessage, formatIncidentDuration } from '../../utils/formatters'
+import { formatIncidentMessage, formatIncidentDuration, isViewerUser } from '../../utils/formatters'
 import NocTablePagination from '../common/NocTablePagination.vue'
 
 const { t, locale } = useI18n()
@@ -167,10 +167,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'open-problem-detail', 'open-server', 'open-endpoint-history', 'unignore-problem', 'ignore-problem', 'ack-problem'])
 
-const isViewer = computed(() => {
-  const r = (props.currentUser?.role || '').toLowerCase()
-  return !props.currentUser || ['viewer', 'guest', 'tamu'].includes(r)
-})
+const isViewer = computed(() => isViewerUser(props.currentUser))
 
 const search = ref('')
 const currentPage = ref(1)

@@ -81,7 +81,6 @@ def _classify_platform(platform_dict: dict | None, override: str | None = None) 
 @router.get("")
 def list_servers(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Daftar seluruh server armada NOC beserta ringkasan status real-time."""
-    check_all_servers_stale(db)
     servers = db.query(Server).filter(Server.is_active == 1).order_by(Server.id.asc()).all()
     # Filter server berdasarkan cakupan otorisasi pengguna (scope isolation)
     servers = [s for s in servers if user.can_access_server(s.id)]
