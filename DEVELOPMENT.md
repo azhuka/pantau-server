@@ -627,6 +627,16 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.173
+
+Extracted SettingsProfile2FaGrid.vue, SettingsUsersDirectory.vue, SettingsUserActionDropdown.vue, and useSettingsUsers.js, reducing SettingsView.vue from 894 lines to 122 lines.
+
+
+### Versi v0.1.173
+
+Extracted SettingsProfile2FaGrid.vue, SettingsUsersDirectory.vue, SettingsUserActionDropdown.vue, and useSettingsUsers.js, reducing SettingsView.vue from 894 lines to ~115 lines.
+
+
 ### Versi v0.1.172
 
 Extracted AssetServersTable.vue, AssetActionDropdown.vue, and useAssetColumns.js from AssetTableView.vue, reducing AssetTableView.vue from 1020 lines to <250 lines.
