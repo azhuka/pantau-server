@@ -66,16 +66,6 @@ export function printSlaReportHtml(report) {
     </tr>
   `).join('')
 
-  const epRowsHtml = (report.endpoints || []).map((e) => `
-    <tr>
-      <td><strong>${escHtml(e.name)}</strong></td>
-      <td>${escHtml(e.type)}</td>
-      <td>${escHtml(e.target)}</td>
-      <td><span class="badge ${e.status === 'UP' ? 'up' : 'down'}">${escHtml(e.status)}</span></td>
-      <td class="num">${e.latency_ms != null ? `${e.latency_ms} ms` : '-'}</td>
-    </tr>
-  `).join('')
-
   const html = `<!DOCTYPE html>
 <html>
 <head>
@@ -121,12 +111,11 @@ export function printSlaReportHtml(report) {
     <div class="kpi"><div class="kpi-lbl">Resolved Incidents</div><div class="kpi-val">${s.resolved_incidents ?? 0}</div></div>
     <div class="kpi"><div class="kpi-lbl">Mean Time to Recovery</div><div class="kpi-val">${s.mttr_minutes != null ? `${s.mttr_minutes} min` : '-'}</div></div>
   </div>
-  <h3>Asset Health &amp; Resource Utilization</h3>
+  <h3>Server Health &amp; Resource Utilization</h3>
   <table>
-    <thead><tr><th>Asset / IP</th><th>Group</th><th>OS</th><th>Status</th><th class="num">CPU Avg / Max</th><th class="num">RAM Avg / Max</th><th class="num">Disk Max</th><th class="num">Incidents</th></tr></thead>
-    <tbody>${assetRowsHtml || '<tr><td colspan="8" class="muted">No assets found.</td></tr>'}</tbody>
+    <thead><tr><th>Server / IP</th><th>Group</th><th>OS</th><th>Status</th><th class="num">CPU Avg / Max</th><th class="num">RAM Avg / Max</th><th class="num">Disk Max</th><th class="num">Incidents</th></tr></thead>
+    <tbody>${assetRowsHtml || '<tr><td colspan="8" class="muted">No servers found.</td></tr>'}</tbody>
   </table>
-  ${epRowsHtml ? `<h3>Synthetic Endpoint Probes</h3><table><thead><tr><th>Name</th><th>Type</th><th>Target</th><th>Status</th><th class="num">Latency</th></tr></thead><tbody>${epRowsHtml}</tbody></table>` : ''}
 </body>
 </html>`
 

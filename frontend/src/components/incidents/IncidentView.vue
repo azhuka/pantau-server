@@ -24,17 +24,6 @@
           <span>Export CSV</span>
         </button>
 
-        <!-- SLA Report Modal Trigger -->
-        <button
-          type="button"
-          @click="showReportModal = true"
-          class="px-2.5 py-1.5 rounded bg-[#060a14] border border-emerald-700/60 hover:border-emerald-400 text-emerald-300 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
-          title="Open SLA & Asset Health Report (CSV / PDF)"
-        >
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-          <span>SLA Report</span>
-        </button>
-
         <!-- Global Thresholds Button -->
         <button
           v-if="canManageThresholds"
@@ -102,12 +91,10 @@
     />
 
     <EndpointHistoryModal :probe="historyProbe" @close="historyProbe = null" />
-    <ReportPreviewModal :is-open="showReportModal" @close="showReportModal = false" />
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
 import { useI18n } from '../../i18n'
 import { useIncidentView } from '../../utils/useIncidentView'
 import { exportCsv } from '../../utils/exportReports'
@@ -117,10 +104,8 @@ import ResolvedIncidentsTable from './ResolvedIncidentsTable.vue'
 import IgnoreIncidentModal from './modals/IgnoreIncidentModal.vue'
 import IncidentThresholdModal from './modals/IncidentThresholdModal.vue'
 import EndpointHistoryModal from '../assets/modals/EndpointHistoryModal.vue'
-import ReportPreviewModal from '../common/ReportPreviewModal.vue'
 
 const { t, locale } = useI18n()
-const showReportModal = ref(false)
 
 const props = defineProps({
   servers: { type: Array, default: () => [] },

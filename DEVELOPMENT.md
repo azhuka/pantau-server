@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.206
+
+### v0.1.206 (2026-12-02)\n- **SLA Report Scoping:** Removed SLA Report trigger/modal from `IncidentView.vue` (retaining CSV export), and scoped `SLA Report` in `AssetTableView.vue` and `exportReports.js` strictly to Server assets.
+
+
 ### Versi v0.1.205
 
 ### v0.1.205 (2026-12-02)\n- **SLA Report Performance Optimization (~5,000x Faster):** Refactored `server/services/report_service.py` to aggregate metrics from `SysSnapshotHour` rollups and compute incident/MTTR statistics directly via SQL `GROUP BY` (`10–71 ms` across all ranges `today`/`24h`/`7d`/`30d`/`90d`), preventing reverse-proxy 524 HTML timeouts; added content-type guard in `ReportPreviewModal.vue`.
