@@ -121,7 +121,7 @@ const props = defineProps({
 const { selectedRange, selectedIface, points, diskMounts, netIfaces, loading } = usePerfCharts(props)
 
 const cpuCapacity = computed(() => {
-  const c = props.server?.hardware_specs?.cpu?.cores || props.server?.cpu_cores
+  const c = props.server?.hardware?.cpu?.cores || props.server?.hardware_specs?.cpu?.cores || props.server?.cpu_cores
   return c ? `${c} CPU` : ''
 })
 

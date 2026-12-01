@@ -122,7 +122,7 @@
 
 <script setup>
 import { ref, computed, reactive } from 'vue'
-import { buildSmoothSpline, computeNiceScale, formatChartVal, fmtChartFullTime } from '../../../utils/usePerfCharts'
+import { buildSmoothSpline, computeNiceScale, formatChartVal, fmtChartFullTime, findNearestPointIndex, buildChartXTicks } from '../../../utils/usePerfCharts'
 
 const props = defineProps({
   title: { type: String, required: true },
@@ -182,23 +182,7 @@ const t1 = computed(() => Math.max(props.points[props.points.length - 1]?.t || 1
 const xOf = (t) => PL.value + ((t - t0.value) / (t1.value - t0.value)) * iw.value
 const yOf = (v) => PT + ih.value - (Math.max(0, Math.min(Number(v || 0), yMax.value)) / yMax.value) * ih.value
 
-const xTicks = computed(() => {
-  const n = props.points.length
-  if (n < 2) return []
-  const count = Math.min(5, n)
-  const out = []
-  for (let i = 0; i < count; i++) {
-    const idx = i === count - 1 ? n - 1 : Math.round((i / (count - 1)) * (n - 1))
-    const t = props.points[idx].t
-    const d = new Date(t * 1000)
-    const span = t1.value - t0.value
-    const label = span > 48 * 3600
-      ? d.toLocaleDateString([], { day: '2-digit', month: 'short' })
-      : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
-    out.push({ idx, x: xOf(t), label, anchor: i === 0 ? 'start' : (i === count - 1 ? 'end' : 'middle') })
-  }
-  return out
-})
+const xTicks = computed(() => buildChartXTicks(props.points, t0.value, t1.value, xOf))
 
 const renderedSeries = computed(() => {
   const baseY = PT + ih.value
@@ -233,18 +217,24 @@ const fmtFullTime = fmtChartFullTime
 
 function onMouseMove(ev) {
   const rect = ev.currentTarget.getBoundingClientRect()
-  const n = props.points.length
-  if (!rect.width || n < 2) return
+  if (!rect.width || props.points.length < 2) return
   const relX = ev.clientX - rect.left
   const leftFrac = PL.value / W.value
   const rightFrac = (W.value - PR) / W.value
   const ratio = Math.max(0, Math.min(1, (relX / rect.width - leftFrac) / Math.max(0.01, rightFrac - leftFrac)))
   hoverRatio.value = ratio
-  hoveredIdx.value = Math.round(ratio * (n - 1))
+  hoveredIdx.value = findNearestPointIndex(props.points, t0.value + ratio * (t1.value - t0.value))
 }
 
 const tooltipStyle = computed(() => {
-  const xPct = Math.max(14, Math.min(86, (xOf(props.points[hoveredIdx.value]?.t || t0.value) / W.value) * 100))
-  return { left: `${xPct.toFixed(1)}%`, top: '6px', transform: 'translateX(-50%)' }
+  const idx = hoveredIdx.value
+  const pt = idx !== null ? props.points[idx] : null
+  const xPct = Math.max(14, Math.min(86, (xOf(pt?.t || t0.value) / W.value) * 100))
+  const firstVal = idx !== null ? renderedSeries.value.find((sr) => sr.vals[idx] != null)?.vals[idx] : null
+  const yPct = firstVal != null ? (yOf(firstVal) / H.value) * 100 : 35
+  if (yPct < 36) {
+    return { left: `${xPct.toFixed(1)}%`, top: `${Math.min(72, yPct + 8).toFixed(1)}%`, transform: 'translateX(-50%)' }
+  }
+  return { left: `${xPct.toFixed(1)}%`, top: `${Math.max(2, yPct - 6).toFixed(1)}%`, transform: 'translate(-50%, -100%)' }
 })
 </script>

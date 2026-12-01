@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.198
+
+### v0.1.198 (2026-12-01)\n- **Chart Crosshair Timestamp Snapping:** Replaced index-based hover lookup with timestamp-based `findNearestPointIndex` in `NocChartCard.vue` / `usePerfCharts.js` so crosshair & dot stay aligned with the mouse cursor on `7d`/`30d` ranges, positioned tooltips dynamically above hovered points, and fixed `server.hardware.cpu.cores` capacity badge lookup in `WorkspacePerfCharts.vue`.
+
+
 ### Versi v0.1.197
 
 ### v0.1.197 (2026-12-01)\n- **Performance Chart Blueprint Parity:** Refined `NocChartCard.vue` and `WorkspacePerfCharts.vue` with centered compact legend pills (`showLegend` only on multi-series/disk/network charts), mount size labels in Disk Usage, glowing outer hover ring, and centered floating tooltip.

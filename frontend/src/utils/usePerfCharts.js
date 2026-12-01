@@ -77,6 +77,37 @@ export function fmtChartFullTime(epochSec) {
   return d.toLocaleDateString([], { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
 }
 
+export function findNearestPointIndex(points, targetT) {
+  let bestIdx = 0
+  let bestDiff = Infinity
+  for (let i = 0; i < points.length; i++) {
+    const diff = Math.abs(points[i].t - targetT)
+    if (diff < bestDiff) {
+      bestDiff = diff
+      bestIdx = i
+    }
+  }
+  return bestIdx
+}
+
+export function buildChartXTicks(points, t0, t1, xOf) {
+  const n = points.length
+  if (n < 2) return []
+  const count = Math.min(5, n)
+  const span = t1 - t0
+  const out = []
+  for (let i = 0; i < count; i++) {
+    const idx = i === count - 1 ? n - 1 : Math.round((i / (count - 1)) * (n - 1))
+    const t = points[idx].t
+    const d = new Date(t * 1000)
+    const label = span > 48 * 3600
+      ? d.toLocaleDateString([], { day: '2-digit', month: 'short' })
+      : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+    out.push({ idx, x: xOf(t), label, anchor: i === 0 ? 'start' : (i === count - 1 ? 'end' : 'middle') })
+  }
+  return out
+}
+
 /**
  * Manages performance metric history fetching for a server workspace.
  */
