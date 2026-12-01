@@ -63,14 +63,20 @@
       </div>
 
       <!-- Uptime Strip -->
-      <div class="flex items-center gap-[2px] h-5 bg-[#060a14] p-1 rounded border border-gray-800/80 overflow-hidden">
-        <div
-          v-for="(pt, idx) in points"
-          :key="idx"
-          class="flex-1 h-full rounded-[1px] transition-opacity hover:opacity-80"
-          :class="stripColor(pt)"
-          :title="`${formatTs(pt.t)} — Uptime: ${pt.up_ratio !== null ? Math.round(pt.up_ratio * 100) + '%' : 'N/A'} | Conns: ${pt.conns} | RT: ${pt.rt !== null ? pt.rt + 'ms' : '-'}`"
-        ></div>
+      <div class="space-y-1">
+        <div class="flex items-center gap-px h-5 bg-[#060a14] p-1 rounded border border-gray-800/80 overflow-hidden">
+          <div
+            v-for="(pt, idx) in points"
+            :key="idx"
+            class="flex-1 h-full rounded-[1px] transition-opacity hover:opacity-80"
+            :class="stripColor(pt)"
+            :title="`${formatTs(pt.t)} — Uptime: ${pt.up_ratio !== null ? Math.round(pt.up_ratio * 100) + '%' : 'N/A'} | Conns: ${pt.conns} | RT: ${pt.rt !== null ? pt.rt + 'ms' : '-'}`"
+          ></div>
+        </div>
+        <div class="flex items-center justify-between text-[10px] text-gray-500">
+          <span>{{ formatTs(points[0]?.t) }}</span>
+          <span>{{ formatTs(points[points.length - 1]?.t) }}</span>
+        </div>
       </div>
 
       <!-- Interactive Charts: Response Time & Active Connections -->

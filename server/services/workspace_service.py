@@ -108,7 +108,10 @@ def get_server_services_payload(db: Session, sid: int) -> dict:
         except Exception:
             logger.warning("Corrupt systemd units JSON for server_id=%s", sid)
 
-    monitored_rows = db.query(Service).filter(Service.server_id == sid).order_by(Service.service_name.asc()).all()
+    monitored_rows = [
+        s for s in db.query(Service).filter(Service.server_id == sid).order_by(Service.service_name.asc()).all()
+        if not (s.service_name or "").startswith("(")
+    ]
     monitored_list = []
     if monitored_rows:
         svc_ids = [s.id for s in monitored_rows]

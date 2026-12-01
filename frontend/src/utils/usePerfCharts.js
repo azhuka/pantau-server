@@ -48,6 +48,13 @@ export function computeNiceScale(maxVal, unit) {
     const yMax = Math.ceil(rawMax / step) * step
     return { yMax, yTicks: [0, yMax * 0.25, yMax * 0.5, yMax * 0.75, yMax] }
   }
+  if (unit === 'ms') {
+    if (maxVal <= 4) return { yMax: 4, yTicks: [0, 1, 2, 3, 4] }
+    const rough = Math.ceil(maxVal * 1.15)
+    const step = Math.max(1, Math.ceil(rough / 4))
+    const yMax = step * 4
+    return { yMax, yTicks: [0, step, step * 2, step * 3, yMax] }
+  }
   if (maxVal <= 0.05) return { yMax: 1.0, yTicks: [0, 0.5, 1.0] }
   if (maxVal <= 2.2) return { yMax: 3.0, yTicks: [0, 1.0, 2.0, 3.0] }
   const rough = Math.ceil(maxVal * 1.15)

@@ -20,8 +20,12 @@ export function useWorkspaceServices({ props, emit }) {
   const activeHistoryService = computed(() => historyTarget.value || props.monitoredServices?.[0] || null)
   const logTarget = ref(null)
 
-  watch(() => props.monitoredServices, (list) => {
-    if (!historyTarget.value && list && list.length > 0) {
+  watch([() => props.serverId, () => props.monitoredServices], ([, list]) => {
+    if (!list || list.length === 0) {
+      historyTarget.value = null
+      return
+    }
+    if (!historyTarget.value || !list.some(s => s.id === historyTarget.value.id)) {
       historyTarget.value = list[0]
     }
   }, { immediate: true })

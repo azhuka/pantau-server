@@ -14,7 +14,7 @@
     </div>
 
     <!-- Empty State -->
-    <div v-if="!points || points.length < 2" class="flex-1 min-h-[140px] flex items-center justify-center text-[11px] text-gray-500">
+    <div v-if="!points || points.length === 0" class="flex-1 min-h-[140px] flex items-center justify-center text-[11px] text-gray-500">
       Not enough telemetry snapshots collected yet.
     </div>
 
@@ -177,9 +177,9 @@ const yTicks = computed(() => scale.value.yTicks)
 const yMax = computed(() => scale.value.yMax)
 
 const t0 = computed(() => props.points[0]?.t || 0)
-const t1 = computed(() => Math.max(props.points[props.points.length - 1]?.t || 1, t0.value + 1))
+const t1 = computed(() => props.points[props.points.length - 1]?.t || t0.value)
 
-const xOf = (t) => PL.value + ((t - t0.value) / (t1.value - t0.value)) * iw.value
+const xOf = (t) => (t1.value <= t0.value ? PL.value + iw.value / 2 : PL.value + ((t - t0.value) / (t1.value - t0.value)) * iw.value)
 const yOf = (v) => PT + ih.value - (Math.max(0, Math.min(Number(v || 0), yMax.value)) / yMax.value) * ih.value
 
 const xTicks = computed(() => buildChartXTicks(props.points, t0.value, t1.value, xOf))
@@ -217,7 +217,8 @@ const fmtFullTime = fmtChartFullTime
 
 function onMouseMove(ev) {
   const rect = ev.currentTarget.getBoundingClientRect()
-  if (!rect.width || props.points.length < 2) return
+  if (!rect.width || props.points.length === 0) return
+  if (props.points.length === 1) { hoveredIdx.value = 0; return }
   const relX = ev.clientX - rect.left
   const leftFrac = PL.value / W.value
   const rightFrac = (W.value - PR) / W.value

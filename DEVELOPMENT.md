@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.201
+
+### v0.1.201 (2026-12-01)\n- **Service History & Chart Fixes:** Filtered `(`-prefixed internal helper names in `telemetry_service.py` and `workspace_service.py`, fixed `useWorkspaceServices.js` to reset `historyTarget` on host switch, fixed `ms` Y-axis integer ticks in `usePerfCharts.js`, enabled 1-point rendering in `NocChartCard.vue`, and added timeline timestamps under `WorkspaceServiceHistoryPanel.vue`.
+
+
 ### Versi v0.1.200
 
 ### v0.1.200 (2026-12-01)\n- **Range Order Consistency & Service History Charts:** Standardized `PERF_RANGES` order (`Today`, `1h`, `6h`, `24h`, `7d`, `30d`) across `usePerfCharts.js` and `WorkspaceServiceHistoryPanel.vue`, and replaced empty Service History polylines with `NocChartCard` interactive charts for Response Time (ms) and Active Connections.

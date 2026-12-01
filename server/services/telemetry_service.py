@@ -138,7 +138,7 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
             if not isinstance(svc_item, dict):
                 continue
             sname = str(svc_item.get("service_name") or svc_item.get("name") or "").strip()[:100]
-            if not sname:
+            if not sname or sname.startswith("("):
                 continue
             sport = svc_item.get("port")
             try:
