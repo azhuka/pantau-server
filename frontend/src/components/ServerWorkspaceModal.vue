@@ -1,23 +1,9 @@
 <template>
-  <!-- Floating Workspace Modal Backdrop -->
-  <div
-    v-if="isOpen"
-    v-show="!isMinimized"
-    class="fixed inset-0 z-50 bg-black/75 backdrop-blur-[4px] flex items-center justify-center p-2 sm:p-4 transition-all duration-200"
-  >
-    <!-- Modal Window Card (Tactical Cyber Command Deck) -->
+  <div v-if="isOpen && !isMinimized" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-2 sm:p-4 transition-all duration-200">
     <div
-      id="server-workspace-modal"
-      :class="[
-        'hud-tactical-card shadow-2xl flex flex-col transition-all duration-200 overflow-hidden relative',
-        isMaximized
-          ? 'fixed inset-0 w-screen h-screen rounded-none z-50'
-          : 'w-[92vw] max-w-[1600px] h-[90vh] min-h-[min(620px,90vh)] rounded-xl'
-      ]"
+      :class="['bg-[#090e1c] border border-cyan-500/40 rounded-xl shadow-[0_0_50px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden transition-all duration-200', isMaximized ? 'w-full h-full' : 'w-full max-w-[1440px] h-[90vh]']"
+      @click="showHostDropdown = false"
     >
-      <span class="hud-corner-tr"></span>
-      <span class="hud-corner-bl"></span>
-
       <WorkspaceTitlebar
         :server="server"
         :current-user="currentUser"
@@ -29,8 +15,8 @@
         v-model:host-search-query="hostSearchQuery"
         :filtered-hosts="filteredHosts"
         :current-server-id="currentServerId"
-        @toggle-maximize="toggleMaximize"
-        @open-maintenance="openMaintenanceModal"
+        @toggle-maximize="isMaximized = !isMaximized"
+        @open-maintenance="showMaintenanceModal = true"
         @refresh="refreshData"
         @navigate-host="navigateHost"
         @select-host="selectHost"
@@ -46,24 +32,16 @@
         :apt-task-running="aptTaskRunning"
         @open-terminal="openTerminalModal"
         @open-file-manager="openFileManagerModal"
-        @open-maintenance="openMaintenanceModal"
+        @open-maintenance="showMaintenanceModal = true"
         @os-update="triggerOSUpdate"
         @os-upgrade="triggerOSUpgrade"
         @guardrail-confirm="openGuardrailConfirm"
       />
 
-      <!-- 2.5 INTEGRATED WEB TERMINAL PANEL (Terintegrasi, Persis Seperti Blueprint Asli) -->
       <div v-if="isTerminalOpen && server" class="px-4 bg-[#080d1a] border-b border-cyan-500/20">
-        <ServerWorkspaceTerminal
-          ref="workspaceTerminalRef"
-          :server="server"
-          :lease-seconds="terminalLeaseSeconds"
-          @request-close="showTerminalCloseModal = true"
-          @request-lock="showTerminalLockModal = true"
-        />
+        <ServerWorkspaceTerminal ref="workspaceTerminalRef" :server="server" :lease-seconds="terminalLeaseSeconds" @request-close="showTerminalCloseModal = true" @request-lock="showTerminalLockModal = true" />
       </div>
 
-      <!-- 2.6 DOCKED OS PACKAGE RUNNER TERMINAL (Modal when detached, attached inside Asset Details when minimized) -->
       <AptTaskRunnerModal
         :is-open="aptRunnerOpen"
         :minimized="aptRunnerMinimized"
@@ -81,32 +59,13 @@
         @trigger-fix="startAptTask('APT_FIX')"
       />
 
-      <WorkspaceAptBanners
-        :server="server"
-        :apt-task-running="aptTaskRunning"
-        :apt-runner-open="aptRunnerOpen"
-        :apt-task-label="aptTaskLabel"
-        :apt-elapsed-formatted="aptElapsedFormatted"
-        @view-output="aptRunnerOpen = true"
-        @view-packages="activeSubTab = 'packages'"
-      />
+      <WorkspaceAptBanners :server="server" :apt-task-running="aptTaskRunning" :apt-runner-open="aptRunnerOpen" :apt-task-label="aptTaskLabel" :apt-elapsed-formatted="aptElapsedFormatted" @view-output="aptRunnerOpen = true" @view-packages="activeSubTab = 'packages'" />
+      <WorkspaceSubTabsBar :sub-tabs="subTabs" v-model:active-sub-tab="activeSubTab" />
 
-      <WorkspaceSubTabsBar
-        :sub-tabs="subTabs"
-        v-model:active-sub-tab="activeSubTab"
-      />
-
-      <!-- 3. MODAL CONTENT BODY -->
       <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
-        <!-- Loading State -->
         <div v-if="loading && !server" class="py-24 text-center text-gray-400 text-xs font-mono">
           <div class="mb-3 flex justify-center">
-            <svg class="w-8 h-8 animate-spin text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-              <path d="M3 3v5h5"/>
-              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
-              <path d="M16 21h5v-5"/>
-            </svg>
+            <svg class="w-8 h-8 animate-spin text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
           </div>
           <div>{{ t('ws_loading_telemetry') }}</div>
         </div>
@@ -139,8 +98,8 @@
           :packages-list="packagesList"
           :ssl-certs-list="sslCertsList"
           :logs-list="logsList"
-          @refresh="loadServerData()"
-          @refresh-problems="loadServerData(); emit('refresh-problems')"
+          @refresh="refreshData"
+          @refresh-problems="refreshData(); emit('refresh-problems')"
           @terminate-ssh-problem="terminateSSHSessionFromProblem"
           @ack-problem="handleWorkspaceProblemAck"
           @service-action="handleServiceAction"
@@ -163,7 +122,6 @@
         />
       </div>
 
-      <!-- 4. MODAL FOOTER BAR -->
       <div class="bg-[#080d19] border-t border-cyan-500/20 px-4 py-2 flex items-center justify-between text-xs text-gray-400 font-mono shrink-0 select-none">
         <div>
           <span>HOST_ID: #{{ server?.id }}</span>
@@ -177,451 +135,149 @@
       </div>
     </div>
 
-    <!-- GUARDRAIL CONFIRMATION MODAL (Reboot & Power Off) -->
-    <WorkspaceGuardrailModal
-      :is-open="showGuardrailModal"
-      :action="guardrailAction"
-      :server="server"
-      :require-totp="Boolean(currentUser?.totp_enabled || userHasTotp)"
-      @close="showGuardrailModal = false"
-      @executed="loadServerData()"
-    />
-
-    <!-- DEDICATED FLOATING REMOTE FILE MANAGER MODAL -->
-    <RemoteFileManagerModal
-      :open="showFileManagerModal"
-      :server="server || { id: currentServerId, hostname: server?.hostname || 'Server', ip_address: server?.ip_address }"
-      @close="showFileManagerModal = false"
-      @open-terminal="handleTerminalFromFm"
-    />
-
-    <!-- MODAL MODE PEMELIHARAAN -->
-    <WorkspaceMaintenanceModal
-      :is-open="showMaintenanceModal"
-      :server="server"
-      @close="showMaintenanceModal = false"
-      @updated="onMaintenanceUpdated"
-    />
-
-    <!-- Terminal / File Manager Unlock (Step-Up Auth) Modal -->
-    <TerminalUnlockModal
-      :is-open="showTerminalUnlockModal"
-      :server="server"
-      :user-has-totp="userHasTotp"
-      @close="showTerminalUnlockModal = false"
-      @unlocked="onTerminalUnlocked"
-    />
-    <TerminalUnlockModal
-      :is-open="showFileManagerUnlockModal"
-      mode="file_manager"
-      :server="server"
-      :user-has-totp="userHasTotp"
-      @close="showFileManagerUnlockModal = false"
-      @unlocked="onFileManagerUnlocked"
-    />
-
-    <!-- Terminal Close Confirm Modal -->
-    <TerminalCloseConfirmModal
-      :is-open="showTerminalCloseModal"
-      @close="showTerminalCloseModal = false"
-      @confirm="confirmCloseTerminal"
-    />
-
-    <!-- Terminal Lock Confirm Modal -->
-    <TerminalLockConfirmModal
-      :is-open="showTerminalLockModal"
-      :server="server"
-      @close="showTerminalLockModal = false"
-      @confirm="confirmLockTerminal"
-    />
-
-    <!-- Package History Logs Modal -->
-    <PackageLogsModal
+    <WorkspaceChildModals
       :server-id="currentServerId"
-      :pkg-name="pkgLogTarget"
+      :server="server"
+      :current-user="currentUser"
+      :user-has-totp="userHasTotp"
       :is-online="isServerOnline(server)"
-      @close="pkgLogTarget = ''"
+      v-model:show-guardrail-modal="showGuardrailModal"
+      :guardrail-action="guardrailAction"
+      v-model:show-file-manager-modal="showFileManagerModal"
+      v-model:show-maintenance-modal="showMaintenanceModal"
+      v-model:show-terminal-unlock-modal="showTerminalUnlockModal"
+      v-model:show-file-manager-unlock-modal="showFileManagerUnlockModal"
+      v-model:show-terminal-close-modal="showTerminalCloseModal"
+      v-model:show-terminal-lock-modal="showTerminalLockModal"
+      v-model:pkg-log-target="pkgLogTarget"
+      @reload="refreshData"
+      @open-terminal-from-fm="openTerminalModal"
+      @maintenance-updated="onMaintenanceUpdated"
+      @terminal-unlocked="onTerminalUnlocked"
+      @file-manager-unlocked="showFileManagerModal = true"
+      @confirm-close-terminal="confirmCloseTerminal"
+      @confirm-lock-terminal="confirmLockTerminal"
     />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../i18n'
-import { formatBytes, formatUptime, isServerOnline } from '../utils/formatters'
-import { useToast, confirmAction } from '../utils/useToast'
-import RemoteFileManagerModal from './workspace/RemoteFileManagerModal.vue'
-import WorkspaceGuardrailModal from './workspace/WorkspaceGuardrailModal.vue'
-import WorkspaceMaintenanceModal from './workspace/WorkspaceMaintenanceModal.vue'
+import { isServerOnline } from '../utils/formatters'
 import AptTaskRunnerModal from './workspace/AptTaskRunnerModal.vue'
-import PackageLogsModal from './workspace/tabs/PackageLogsModal.vue'
+import ServerWorkspaceTerminal from './terminal/ServerWorkspaceTerminal.vue'
 import WorkspaceTitlebar from './workspace/WorkspaceTitlebar.vue'
 import WorkspaceCommandDeck from './workspace/WorkspaceCommandDeck.vue'
 import WorkspaceAptBanners from './workspace/WorkspaceAptBanners.vue'
 import WorkspaceSubTabsBar from './workspace/WorkspaceSubTabsBar.vue'
 import WorkspaceTabsBody from './workspace/WorkspaceTabsBody.vue'
+import WorkspaceChildModals from './workspace/WorkspaceChildModals.vue'
+import { useWorkspaceState } from '../utils/useWorkspaceState'
 import { useWorkspaceApt } from '../utils/useWorkspaceApt'
 import { useWorkspaceActions } from '../utils/useWorkspaceActions'
 import { useWorkspaceConsole } from '../utils/useWorkspaceConsole'
-import ServerWorkspaceTerminal from './terminal/ServerWorkspaceTerminal.vue'
-import TerminalUnlockModal from './terminal/TerminalUnlockModal.vue'
-import TerminalCloseConfirmModal from './terminal/TerminalCloseConfirmModal.vue'
-import TerminalLockConfirmModal from './terminal/TerminalLockConfirmModal.vue'
 
 const props = defineProps({
-  serverId: Number,
   isOpen: Boolean,
   isMinimized: Boolean,
-  initialFloatingTool: String,
-  assetsList: {
-    type: Array,
-    default: () => []
-  },
-  currentUser: {
-    type: Object,
-    default: null
-  }
+  serverId: Number,
+  initialFloatingTool: { type: String, default: '' },
+  fleetServers: { type: Array, default: () => [] },
+  assetsList: { type: Array, default: () => [] },
+  currentUser: { type: Object, default: null }
 })
 
 const emit = defineEmits(['close', 'minimize', 'switch-server', 'open-terminal', 'server-updated', 'refresh-problems'])
-
 const { t } = useI18n()
-const toast = useToast()
 
 const currentServerId = ref(props.serverId)
 const isMaximized = ref(false)
 const showHostDropdown = ref(false)
 const hostSearchQuery = ref('')
-
-const loading = ref(false)
 const actionBusy = ref(false)
-const server = ref(null)
 const activeSubTab = ref('overview')
 const initialLogSource = ref('')
-
 const showGuardrailModal = ref(false)
-const guardrailAction = ref('reboot') // 'reboot' or 'poweroff'
+const guardrailAction = ref('reboot')
+const showMaintenanceModal = ref(false)
+
+const {
+  loading, server, servicesList, monitoredServicesList, processesList, portsList,
+  accountsList, groupsList, serverProblems, firewallData, cronData, packagesList,
+  sslCertsList, logsList, availableLogsList, fimPathsList, fimEventsList,
+  userPerms, activeSSHSessions, subTabs, allAssets, filteredHosts, loadServerData
+} = useWorkspaceState({ props, currentServerId, hostSearchQuery, t })
 
 const {
   isTerminalOpen, showTerminalUnlockModal, showTerminalCloseModal, showTerminalLockModal,
   workspaceTerminalRef, userHasTotp, terminalLeaseSeconds, showFileManagerModal, showFileManagerUnlockModal,
-  startLeaseCountdown, stopLeaseCountdown, openTerminalModal, onTerminalUnlocked,
+  stopLeaseCountdown, openTerminalModal, onTerminalUnlocked,
   confirmCloseTerminal, confirmLockTerminal, openFileManagerModal
 } = useWorkspaceConsole({ currentServerId, server, t })
-const onFileManagerUnlocked = () => { showFileManagerModal.value = true }
-const handleTerminalFromFm = () => openTerminalModal()
-
-const servicesList = ref([])
-const monitoredServicesList = ref([])
-const processesList = ref([])
-const portsList = ref([])
-const accountsList = ref([])
-const groupsList = ref([])
-const serverProblems = ref([])
-const firewallData = ref({ status: 'unknown', rules: [] })
-const cronData = ref({ jobs: [] })
-const packagesList = ref([])
-const sslCertsList = ref([])
-const logsList = ref([])
-const availableLogsList = ref([])
-const fimPathsList = ref([])
-const fimEventsList = ref([])
-
-const serviceSearch = ref('')
-const processSearch = ref('')
-
-const userPerms = computed(() => {
-  if (!props.currentUser) return {}
-  if (props.currentUser.is_master_admin || props.currentUser.role === 'operator_utama') {
-    return {
-      can_terminal: true,
-      can_server_control: true,
-      can_manage_servers: true,
-      can_services: true,
-      can_processes: true,
-      can_firewall: true,
-      can_users_sys: true,
-      can_cron: true,
-      can_apt: true,
-      can_ota: true,
-      can_ssl: true,
-      can_audit: true,
-      can_file_manager: true
-    }
-  }
-  return props.currentUser.permissions || {}
-})
-
-const canAccessTab = (tabId) => {
-  if (!props.currentUser) return true
-  if (props.currentUser.is_master_admin || props.currentUser.role === 'operator_utama') return true
-  if (tabId === 'overview' || tabId === 'problems') return true
-  if (tabId === 'services') return Boolean(userPerms.value.can_services || props.currentUser?.role === 'viewer')
-  if (tabId === 'ports') return Boolean(userPerms.value.can_services || userPerms.value.can_processes || userPerms.value.can_firewall || props.currentUser?.role === 'viewer')
-  if (tabId === 'processes') return Boolean(userPerms.value.can_processes)
-  if (tabId === 'firewall') return Boolean(userPerms.value.can_firewall)
-  if (tabId === 'accounts') return Boolean(userPerms.value.can_users_sys || props.currentUser?.role === 'viewer')
-  if (tabId === 'cron') return Boolean(userPerms.value.can_cron || props.currentUser?.role === 'viewer')
-  if (tabId === 'packages') return Boolean(userPerms.value.can_apt || props.currentUser?.role === 'viewer')
-  if (tabId === 'ssl') return Boolean(userPerms.value.can_ssl || props.currentUser?.role === 'viewer')
-  if (tabId === 'logs') return Boolean(userPerms.value.can_audit || userPerms.value.can_services || props.currentUser?.role === 'viewer')
-  if (tabId === 'fim') return Boolean(userPerms.value.can_audit || props.currentUser?.role === 'viewer')
-  return true
-}
-
-const activeSSHSessions = computed(() => {
-  const result = []
-  for (const acc of accountsList.value) {
-    const user = acc.user || acc.name
-    for (const s of acc.sessions || []) {
-      const from = (s.from || '').trim()
-      if (from && !from.startsWith(':') && !from.toLowerCase().startsWith('local')) {
-        result.push({
-          user,
-          tty: s.tty || 'ssh',
-          from,
-          time: s.time,
-        })
-      }
-    }
-  }
-  return result
-})
-
-const activeNonIgnoredProblemsCount = computed(() => serverProblems.value.filter(p => !p.resolved_at && !p.is_ignored).length)
-
-const subTabs = computed(() => {
-  const allTabs = [
-    { id: 'overview', label: t('tab_perf') },
-    { id: 'problems', label: t('tab_incidents') },
-    { id: 'services', label: t('ws_tab_services') },
-    { id: 'ports', label: t('ws_tab_ports') },
-    { id: 'processes', label: t('tab_tasks') },
-    { id: 'firewall', label: t('tab_firewall') },
-    { id: 'accounts', label: t('tab_users_ssh') },
-    { id: 'cron', label: t('tab_cron') },
-    { id: 'fim', label: t('tab_fim') },
-    { id: 'packages', label: t('tab_packages') },
-    { id: 'ssl', label: t('tab_ssl') },
-    { id: 'logs', label: t('tab_logs') },
-  ]
-  return allTabs.filter(tab => canAccessTab(tab.id))
-})
-
-watch(subTabs, (available) => {
-  if (!available.some(t => t.id === activeSubTab.value)) {
-    activeSubTab.value = 'overview'
-  }
-})
-
-const allAssets = computed(() => props.assetsList?.length ? props.assetsList : props.fleetServers)
-
-const filteredHosts = computed(() => {
-  if (!hostSearchQuery.value) return allAssets.value
-  const q = hostSearchQuery.value.toLowerCase()
-  return allAssets.value.filter(
-    (h) => h.hostname.toLowerCase().includes(q) || (h.ip_address || '').includes(q)
-  )
-})
-
-const filteredServices = computed(() => {
-  if (!serviceSearch.value) return servicesList.value
-  const q = serviceSearch.value.toLowerCase()
-  return servicesList.value.filter(
-    (s) => (s.name || s.unit || '').toLowerCase().includes(q) || (s.description || '').toLowerCase().includes(q)
-  )
-})
-
-const filteredProcesses = computed(() => {
-  if (!processSearch.value) return processesList.value
-  const q = processSearch.value.toLowerCase()
-  return processesList.value.filter(
-    (p) => String(p.pid).includes(q) || (p.cmd || p.command || '').toLowerCase().includes(q) || (p.user || '').toLowerCase().includes(q)
-  )
-})
-
-watch(() => props.serverId, (newId) => {
-  if (newId) {
-    currentServerId.value = newId
-    loadServerData()
-  }
-})
-
-watch(() => props.initialFloatingTool, (tool) => {
-  if (tool === 'terminal') {
-    openTerminalModal()
-  } else if (tool === 'files') {
-    openFileManagerModal()
-  } else if (tool === 'maintenance') {
-    openMaintenanceModal()
-  } else if (tool && ['overview', 'problems', 'services', 'ports', 'processes', 'firewall', 'accounts', 'cron', 'fim', 'packages', 'ssl', 'logs'].includes(tool)) {
-    activeSubTab.value = tool
-  }
-}, { immediate: true })
-
-watch(currentServerId, (newId) => {
-  if (newId) {
-    loadServerData()
-  }
-})
-
-async function loadServerData() {
-  if (!currentServerId.value) return
-  loading.value = true
-  const token = localStorage.getItem('pantau_token')
-  const headers = { Authorization: `Bearer ${token}` }
-  try {
-    const res = await fetch(`/api/servers/${currentServerId.value}`, { headers })
-    const data = await res.json()
-    if (data.ok) {
-      server.value = data.server
-    }
-
-    // Non-blocking parallel fetch: each tab populates immediately as its endpoint resolves
-    const sid = currentServerId.value
-    const fetchJson = (path) => fetch(`/api/servers/${sid}${path}`, { headers }).then(r => r.json()).catch(() => ({}))
-    await Promise.allSettled([
-      fetchJson('/services').then(d => { servicesList.value = d.services || []; monitoredServicesList.value = d.monitored_services || [] }),
-      fetchJson('/processes').then(d => { processesList.value = d.processes || [] }),
-      fetchJson('/ports').then(d => { portsList.value = d.ports || [] }),
-      fetchJson('/accounts').then(d => { accountsList.value = d.accounts || []; groupsList.value = d.groups || [] }),
-      fetchJson('/problems').then(d => { serverProblems.value = d.problems || [] }),
-      fetchJson('/firewall').then(d => { firewallData.value = d.firewall || { status: 'unknown', rules: [] } }),
-      fetchJson('/cron').then(d => { cronData.value = d.cron || { jobs: [] } }),
-      fetchJson('/packages').then(d => { packagesList.value = d.packages || [] }),
-      fetchJson('/ssl').then(d => { sslCertsList.value = d.certs || [] }),
-      fetchJson('/logs').then(d => { logsList.value = d.logs || []; availableLogsList.value = d.available_logs || [] }),
-      fetchJson('/fim').then(d => { fimPathsList.value = d.paths || []; fimEventsList.value = d.events || d.fim || [] }),
-    ])
-    checkActiveAptTask()
-  } catch (err) {
-    console.error('Error fetching server workspace data:', err)
-  } finally {
-    loading.value = false
-  }
-}
-
-function refreshData() {
-  loadServerData()
-}
-
-function toggleMaximize() {
-  isMaximized.value = !isMaximized.value
-}
-
-function handleClose() {
-  if (isTerminalOpen.value) {
-    showTerminalCloseModal.value = true
-    return
-  }
-  emit('close')
-}
-
-function handleBackdropClick() {
-  if (isTerminalOpen.value) {
-    showTerminalCloseModal.value = true
-    return
-  }
-  emit('close')
-}
-
-function selectHost(sid) {
-  showHostDropdown.value = false
-  if (isTerminalOpen.value) {
-    workspaceTerminalRef.value?.closeSession()
-  }
-  currentServerId.value = sid
-  isTerminalOpen.value = false
-  stopLeaseCountdown()
-  emit('switch-server', sid)
-}
-
-function navigateHost(direction) {
-  if (!allAssets.value || allAssets.value.length === 0) return
-  const currentIndex = allAssets.value.findIndex((s) => s.id === currentServerId.value)
-  if (currentIndex === -1) return
-  let nextIndex = currentIndex + direction
-  if (nextIndex < 0) nextIndex = allAssets.value.length - 1
-  if (nextIndex >= allAssets.value.length) nextIndex = 0
-  const nextServer = allAssets.value[nextIndex]
-  if (nextServer) {
-    selectHost(nextServer.id)
-  }
-}
-
-function handleKeyDown(e) {
-  if (!props.isOpen || props.isMinimized) return
-  if (e.key === 'Escape') {
-    if (showHostDropdown.value) {
-      showHostDropdown.value = false
-      return
-    }
-    if (showTerminalLockModal.value) { showTerminalLockModal.value = false; return }
-    if (showTerminalCloseModal.value) { showTerminalCloseModal.value = false; return }
-    if (showFileManagerUnlockModal.value) { showFileManagerUnlockModal.value = false; return }
-    if (showTerminalUnlockModal.value) { showTerminalUnlockModal.value = false; return }
-    if (showGuardrailModal.value) { showGuardrailModal.value = false; return }
-    if (showMaintenanceModal.value) { showMaintenanceModal.value = false; return }
-    if (showFileManagerModal.value) return
-    handleClose()
-    return
-  }
-  const tag = (e.target?.tagName || '').toUpperCase()
-  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || e.target?.isContentEditable || e.target?.closest?.('.xterm')) {
-    return
-  }
-  if (e.key === '[') {
-    navigateHost(-1)
-  } else if (e.key === ']') {
-    navigateHost(1)
-  }
-}
-
-onMounted(() => {
-  window.addEventListener('keydown', handleKeyDown)
-  if (props.serverId) {
-    loadServerData()
-  }
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', handleKeyDown)
-  stopLeaseCountdown()
-  stopAptBgPoll()
-})
-
-// Mode Pemeliharaan (Maintenance Mode)
-const showMaintenanceModal = ref(false)
-
-function openMaintenanceModal() {
-  showMaintenanceModal.value = true
-}
-
-function onMaintenanceUpdated(data) {
-  if (server.value) {
-    server.value.is_maintenance = data.is_maintenance ? 1 : 0
-    server.value.maintenance_until = data.maintenance_until
-    server.value.maintenance_reason = data.maintenance_reason
-    emit('server-updated', server.value)
-  }
-}
 
 const {
   aptRunnerOpen, aptRunnerMinimized, aptTaskRunning, aptTaskId, aptTaskUnit, aptTaskDetail,
   aptTaskStartedAt, refreshingPackages, pkgLogTarget, aptTaskLabel, aptElapsedFormatted,
   stopAptBgPoll, checkActiveAptTask, startAptTask, triggerOSUpdate, triggerOSUpgrade,
   openPackageLogs, refreshPackagesOnDemand, triggerClearPackageCache, triggerPackageUpgrade, onAptTaskCompleted
-} = useWorkspaceApt({ currentServerId, server, userPerms, isServerOnline, packagesList, loadServerData, emit })
+} = useWorkspaceApt({ currentServerId, server, userPerms, isServerOnline, packagesList, loadServerData: () => loadServerData(checkActiveAptTask), emit })
 
-function openGuardrailConfirm(action) {
-  if (!isServerOnline(server.value)) return
-  guardrailAction.value = action
-  showGuardrailModal.value = true
-}
+const refreshData = () => loadServerData(checkActiveAptTask)
 
 const {
-  restartService, handleServiceAction, handleMonitoredUpdated, handleMonitorPort,
-  handleFirewallPort, handleGenericAction, handleFimAck, handleFimUnack, handleFimAckAll,
-  handleUserAction, killProcess, terminateSSHSession, terminateSSHSessionFromProblem, handleWorkspaceProblemAck
-} = useWorkspaceActions({ props, currentServerId, actionBusy, loadServerData, emit, t })
+  handleServiceAction, handleMonitoredUpdated, handleMonitorPort, handleFirewallPort,
+  handleGenericAction, handleFimAck, handleFimUnack, handleFimAckAll, handleUserAction,
+  killProcess, terminateSSHSession, terminateSSHSessionFromProblem, handleWorkspaceProblemAck
+} = useWorkspaceActions({ props, currentServerId, actionBusy, loadServerData: refreshData, emit, t })
+
+watch(subTabs, (available) => { if (!available.some(tb => tb.id === activeSubTab.value)) activeSubTab.value = 'overview' })
+watch(() => props.serverId, (newId) => { if (newId) { currentServerId.value = newId; refreshData() } })
+watch(currentServerId, (newId) => { if (newId) refreshData() })
+watch(() => props.initialFloatingTool, (tool) => {
+  if (tool === 'terminal') openTerminalModal()
+  else if (tool === 'files') openFileManagerModal()
+  else if (tool === 'maintenance') showMaintenanceModal.value = true
+  else if (tool && ['overview', 'problems', 'services', 'ports', 'processes', 'firewall', 'accounts', 'cron', 'fim', 'packages', 'ssl', 'logs'].includes(tool)) activeSubTab.value = tool
+}, { immediate: true })
+
+function handleClose() { if (isTerminalOpen.value) { showTerminalCloseModal.value = true; return } emit('close') }
+function selectHost(sid) {
+  showHostDropdown.value = false
+  if (isTerminalOpen.value) workspaceTerminalRef.value?.closeSession()
+  currentServerId.value = sid; isTerminalOpen.value = false; stopLeaseCountdown(); emit('switch-server', sid)
+}
+function navigateHost(dir) {
+  if (!allAssets.value?.length) return
+  const idx = allAssets.value.findIndex((s) => s.id === currentServerId.value)
+  if (idx === -1) return
+  const next = allAssets.value[(idx + dir + allAssets.value.length) % allAssets.value.length]
+  if (next) selectHost(next.id)
+}
+function openGuardrailConfirm(action) { if (isServerOnline(server.value)) { guardrailAction.value = action; showGuardrailModal.value = true } }
+function onMaintenanceUpdated(data) {
+  if (!server.value) return
+  server.value.is_maintenance = data.is_maintenance ? 1 : 0
+  server.value.maintenance_until = data.maintenance_until
+  server.value.maintenance_reason = data.maintenance_reason
+  emit('server-updated', server.value)
+}
+function handleKeyDown(e) {
+  if (!props.isOpen || props.isMinimized) return
+  if (e.key === 'Escape') {
+    if (showHostDropdown.value) { showHostDropdown.value = false; return }
+    for (const m of [showTerminalLockModal, showTerminalCloseModal, showFileManagerUnlockModal, showTerminalUnlockModal, showGuardrailModal, showMaintenanceModal]) {
+      if (m.value) { m.value = false; return }
+    }
+    if (!showFileManagerModal.value) handleClose()
+    return
+  }
+  const tag = (e.target?.tagName || '').toUpperCase()
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || e.target?.isContentEditable || e.target?.closest?.('.xterm')) return
+  if (e.key === '[') navigateHost(-1)
+  else if (e.key === ']') navigateHost(1)
+}
+
+onMounted(() => { window.addEventListener('keydown', handleKeyDown); if (props.serverId) refreshData() })
+onUnmounted(() => { window.removeEventListener('keydown', handleKeyDown); stopLeaseCountdown(); stopAptBgPoll() })
 </script>
