@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.170
+
+Extracted DashboardAssetsTable.vue (<250 lines) from DashboardView.vue, reducing DashboardView.vue from 864 to ~571 lines.
+
+
 ### Versi v0.1.169
 
 Teleported TerminalCloseConfirmModal and TerminalLockConfirmModal above fullscreen terminal (z-100050), fixed xterm.js Ctrl+V double-paste/HTTP paste and added copy fallback, and removed inconsistent count badges from ServerWorkspaceModal tabs.
