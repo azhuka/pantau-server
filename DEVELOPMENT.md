@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.196
+
+### v0.1.196 (2026-12-01)\n- **Compact Proportional Real-Time Metrics:** Redesigned `WorkspaceMetricsStrip.vue` into a single compact card with inline label/value chips, dynamic min/max auto-scaled 10m sparklines (fixing `mem_pct` hover readout), and balanced `7:5` grid proportions in `WorkspaceOverviewTab.vue`.
+
+
 ### Versi v0.1.195
 
 ### v0.1.195 (2026-12-01)\n- **WorkspaceCommandDeck Alignment:** Aligned the unified workspace control bar to the right (`justify-end`) in `WorkspaceCommandDeck.vue`.

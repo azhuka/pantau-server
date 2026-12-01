@@ -6,7 +6,7 @@
       <WorkspaceMetricsStrip :server="server" :processes-count="processesCount" />
 
       <!-- Right: Notes Card -->
-      <div class="lg:col-span-4 hud-tactical-card rounded-xl p-3.5 flex flex-col justify-between">
+      <div class="lg:col-span-5 hud-tactical-card rounded-xl p-3 flex flex-col justify-between">
         <span class="hud-corner-tr"></span>
         <span class="hud-corner-bl"></span>
         <div>
