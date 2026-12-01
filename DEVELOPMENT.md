@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.176
+
+Extracted useWorkspaceActions.js (<130 lines) from ServerWorkspaceModal.vue, reducing ServerWorkspaceModal.vue from 1073 to ~837 lines.
+
+
 ### Versi v0.1.175
 
 Extracted WorkspaceAptBanners.vue, WorkspaceSubTabsBar.vue, and useWorkspaceApt.js from ServerWorkspaceModal.vue, reducing ServerWorkspaceModal.vue from 1389 to ~1070 lines.
