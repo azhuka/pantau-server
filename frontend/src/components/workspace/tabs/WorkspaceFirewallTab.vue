@@ -273,9 +273,16 @@ async function submitPortRule(rule) {
   portInput.value = ''
 }
 
-function submitBlockIp() {
+async function submitBlockIp() {
   const ip = blockIpInput.value.trim()
   if (!ip) return
+  const ok = await confirmAction({
+    title: 'Block IP Address',
+    message: `Add DROP rule for ${ip} to host firewall?`,
+    confirmText: 'Block IP',
+    variant: 'danger',
+  })
+  if (!ok) return
   emit('firewall-action', { action: 'block_ip', params: { ip, ips: [ip], comment: blockCommentInput.value.trim() } })
   blockIpInput.value = ''
   blockCommentInput.value = ''

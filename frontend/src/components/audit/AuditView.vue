@@ -208,9 +208,10 @@ async function loadAuditLogs({ silent = false } = {}) {
 }
 
 onMounted(() => {
+  const hadParams = window.location.search.length > 1
   hydrateFromUrl()
   loadAuditMeta()
-  loadAuditLogs({ silent: false })
+  if (!hadParams) loadAuditLogs({ silent: false })
   pollTimer = setInterval(() => {
     if (!document.hidden) loadAuditLogs({ silent: true })
   }, 5000)

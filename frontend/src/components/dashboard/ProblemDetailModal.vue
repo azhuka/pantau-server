@@ -18,7 +18,7 @@
         </div>
         <div class="flex items-center gap-2">
           <span class="text-[10px] px-2 py-0.5 rounded font-bold uppercase" :class="sevBadgeClass">
-            {{ t(`sev_${problem.severity || 'info'}`) || problem.severity || 'INFO' }}
+            {{ t(`sev_${(problem.severity || 'info') === 'average' ? 'critical' : (problem.severity || 'info')}`) || ((problem.severity || 'info') === 'average' ? 'CRITICAL' : problem.severity) }}
           </span>
           <button
             type="button"

@@ -85,5 +85,5 @@ function accept() {
 function cancel() {
   resolveConfirm(state.value.requirePassword ? null : false)
 }
-useModalEsc(() => state.isOpen, cancel)
+useModalEsc(() => state.value.isOpen, cancel)
 </script>

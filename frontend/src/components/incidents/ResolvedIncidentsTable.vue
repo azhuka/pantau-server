@@ -81,7 +81,7 @@
               </td>
               <td class="py-2.5 px-3 whitespace-nowrap">
                 <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase border" :class="severityBadgeClass(prob.severity)">
-                  {{ prob.severity }}
+                  {{ prob.severity === 'average' ? 'critical' : prob.severity }}
                 </span>
               </td>
               <td class="py-2.5 px-3 text-gray-300">

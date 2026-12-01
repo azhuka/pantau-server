@@ -160,7 +160,9 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../../../i18n'
 import NocTablePagination from '../../common/NocTablePagination.vue'
-import { confirmAction } from '../../../utils/useToast'
+import { confirmAction, useToast } from '../../../utils/useToast'
+
+const toast = useToast()
 
 const { t } = useI18n()
 const props = defineProps({
@@ -217,7 +219,10 @@ function applyPreset(val) {
 
 function submitAddCron() {
   const parts = addForm.value.schedule.trim().split(/\s+/)
-  if (parts.length !== 5) return
+  if (parts.length !== 5) {
+    toast.error('Invalid cron schedule: expected 5 space-separated fields (e.g. 0 2 * * *).')
+    return
+  }
   emit('cron-action', {
     action: 'cron_add',
     params: {

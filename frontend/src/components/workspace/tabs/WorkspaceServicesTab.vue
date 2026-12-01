@@ -276,6 +276,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../../../i18n'
+import { confirmAction } from '../../../utils/useToast'
 import NocFilterPanel from '../../common/NocFilterPanel.vue'
 import NocTablePagination from '../../common/NocTablePagination.vue'
 import WorkspaceServiceHistoryPanel from './WorkspaceServiceHistoryPanel.vue'
@@ -427,26 +428,41 @@ async function submitAddService() {
 
 async function toggleIgnore(ms, ignore) {
   menuTarget.value = null
-  const token = localStorage.getItem('pantau_token')
-  const ep = ignore ? 'ignore' : 'unignore'
-  const res = await fetch(`/api/servers/${props.serverId}/services/${ms.id}/${ep}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ duration: 'permanent' }),
-  })
-  const data = await res.json()
-  emit('monitored-updated', { ok: res.ok && data.ok, message: data.message || data.detail })
+  try {
+    const token = localStorage.getItem('pantau_token')
+    const ep = ignore ? 'ignore' : 'unignore'
+    const res = await fetch(`/api/servers/${props.serverId}/services/${ms.id}/${ep}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ duration: 'permanent' }),
+    })
+    const data = await res.json().catch(() => ({}))
+    emit('monitored-updated', { ok: res.ok && data.ok, message: data.message || data.detail })
+  } catch (err) {
+    emit('monitored-updated', { ok: false, message: err.message || 'Network error' })
+  }
 }
 
 async function removeMonitored(ms) {
   menuTarget.value = null
-  const token = localStorage.getItem('pantau_token')
-  const res = await fetch(`/api/servers/${props.serverId}/services/${ms.id}`, {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` },
+  const ok = await confirmAction({
+    title: 'Remove Monitored Service',
+    message: `Stop monitoring '${ms.service_name}' and remove it from this host?`,
+    confirmText: 'Remove',
+    variant: 'danger',
   })
-  const data = await res.json()
-  emit('monitored-updated', { ok: res.ok && data.ok, message: data.message || data.detail })
+  if (!ok) return
+  try {
+    const token = localStorage.getItem('pantau_token')
+    const res = await fetch(`/api/servers/${props.serverId}/services/${ms.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    const data = await res.json().catch(() => ({}))
+    emit('monitored-updated', { ok: res.ok && data.ok, message: data.message || data.detail })
+  } catch (err) {
+    emit('monitored-updated', { ok: false, message: err.message || 'Network error' })
+  }
 }
 
 const closeMenu = () => { menuTarget.value = null }

@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="isOpen && problem"
-    class="fixed inset-0 z-70 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 font-mono select-none"
+    class="fixed inset-0 z-[20050] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 font-mono select-none"
   >
     <div class="hud-tactical-card rounded-xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-amber-500/50">
       <span class="hud-corner-tr"></span>
@@ -26,7 +26,7 @@
       <div class="space-y-1.5 text-xs">
         <div class="text-gray-400">{{ t('ipm_target_incident') }}</div>
         <div class="bg-[#060a14] p-2.5 rounded border border-gray-800 text-gray-200">
-          <div class="font-bold text-cyan-300">{{ problem.hostname || `Server #${problem.server_id}` }}</div>
+          <div class="font-bold text-cyan-300">{{ problem.hostname || problem.probe_name || (problem.server_id ? `Server #${problem.server_id}` : 'Endpoint') }}</div>
           <div class="text-xs text-gray-300 mt-0.5 line-clamp-2">{{ formatIncidentMessage(problem, locale) }}</div>
         </div>
       </div>

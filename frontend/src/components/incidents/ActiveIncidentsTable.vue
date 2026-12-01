@@ -60,7 +60,7 @@
               <td class="py-2.5 px-3 whitespace-nowrap">
                 <div class="inline-flex flex-col items-start gap-1">
                   <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase border" :class="severityBadgeClass(prob.severity)">
-                    {{ prob.severity }}
+                    {{ prob.severity === 'average' ? 'critical' : prob.severity }}
                   </span>
                   <span
                     v-if="prob.acknowledged_by"

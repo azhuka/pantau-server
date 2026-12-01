@@ -1048,7 +1048,7 @@ function handleIgnored(payload) {
       ...selectedProblem.value,
       is_ignored: true,
       ignored_until: payload.ignored_until || null,
-      ignored_reason: payload.ignored_reason || null,
+      ignored_reason: payload.ignored_reason ?? payload.reason ?? null,
     }
   }
   emit('refresh-problems')

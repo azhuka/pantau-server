@@ -27,9 +27,9 @@
       <!-- Target Info -->
       <div class="bg-[#060a14] p-2.5 rounded border border-gray-800 space-y-1 text-xs">
         <div class="font-bold text-cyan-300 flex items-center justify-between">
-          <span>{{ problem.hostname || `Server #${problem.server_id}` }}</span>
+          <span>{{ problem.hostname || problem.probe_name || (problem.server_id ? `Server #${problem.server_id}` : 'Endpoint') }}</span>
           <span class="text-[10px] px-1.5 py-0.2 rounded font-bold uppercase" :class="severityClass(problem.severity)">
-            {{ problem.severity }}
+            {{ problem.severity === 'average' ? 'critical' : problem.severity }}
           </span>
         </div>
         <div class="text-gray-300 line-clamp-2 text-[11px]">{{ formatIncidentMessage(problem, locale) }}</div>

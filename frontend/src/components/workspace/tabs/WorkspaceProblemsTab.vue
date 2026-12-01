@@ -86,13 +86,10 @@
               <td class="py-2.5 px-3 max-w-md" :class="prob.resolved_at ? 'text-gray-400' : 'text-gray-200'">
                 <div class="font-medium leading-snug flex items-start gap-1.5">
                   <svg v-if="prob.resolved_at" class="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="Closed / Resolved"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span v-else class="w-2 h-2 rounded-full mt-1.5 shrink-0" :class="prob.is_ignored ? 'bg-gray-500' : 'bg-rose-400 animate-pulse'" title="Active Incident"></span>
+                  <span v-else class="w-2 h-2 rounded-full mt-1.5 shrink-0" :class="prob.is_ignored ? 'bg-gray-500' : severityDotClass(prob.severity)" title="Active Incident"></span>
                   <span>{{ formatIncidentMessage(prob, locale) }}</span>
                 </div>
-                <div class="flex items-center gap-1.5 mt-1 flex-wrap pl-3.5">
-                  <span v-if="!prob.resolved_at && !prob.is_ignored" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-950/60 text-rose-300 border border-rose-700/50">
-                    ACTIVE
-                  </span>
+                <div class="flex items-center gap-1.5 mt-1 flex-wrap pl-3.5" v-if="prob.resolved_at || prob.acknowledged_by || prob.is_ignored">
                   <span v-if="prob.resolved_at" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-950/50 text-emerald-300 border border-emerald-700/50" :title="prob.resolved_note || 'Resolved'">
                     CLOSED
                   </span>
@@ -304,7 +301,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../../i18n'
-import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTime, formatIncidentDuration, severityBadgeClass } from '../../../utils/formatters'
+import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTime, formatIncidentDuration, severityBadgeClass, severityDotClass } from '../../../utils/formatters'
 import { useFloatingDropdown } from '../../../utils/useFloatingDropdown'
 import { useToast, confirmAction } from '../../../utils/useToast'
 import NocFilterPanel from '../../common/NocFilterPanel.vue'
@@ -338,7 +335,7 @@ const isViewer = computed(() => !props.currentUser || ['viewer', 'guest', 'tamu'
 
 function hasPerm(permKey) {
   if (!props.currentUser) return false
-  if (props.currentUser.is_master_admin) return true
+  if (props.currentUser.is_master_admin || props.currentUser.role === 'operator_utama') return true
   return Boolean(props.currentUser.permissions?.[permKey])
 }
 

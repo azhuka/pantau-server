@@ -41,13 +41,14 @@
               </span>
               <span
                 v-if="server?.is_maintenance"
-                class="inline-flex items-center gap-1.5 px-2 py-0.2 rounded text-[11px] font-bold bg-amber-950/80 text-amber-300 border border-amber-600/60 shrink-0 cursor-pointer hover:border-amber-400 transition"
-                @click="openMaintenanceModal"
-                :title="t('tooltip_view_maint')"
+                class="inline-flex items-center gap-1.5 px-2 py-0.2 rounded text-[11px] font-bold bg-amber-950/80 text-amber-300 border border-amber-600/60 shrink-0 transition"
+                :class="(currentUser?.role !== 'viewer' && (userPerms.can_manage_servers || userPerms.can_server_control)) ? 'cursor-pointer hover:border-amber-400' : ''"
+                @click="(currentUser?.role !== 'viewer' && (userPerms.can_manage_servers || userPerms.can_server_control)) ? openMaintenanceModal() : null"
+                :title="(currentUser?.role !== 'viewer' && (userPerms.can_manage_servers || userPerms.can_server_control)) ? t('tooltip_view_maint') : t('status_maint')"
               >
                 <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
                 <span>{{ t('status_maint') }}</span>
-                <span class="text-[10px] text-amber-200 underline font-semibold">{{ t('btn_view') || 'View' }}</span>
+                <span v-if="currentUser?.role !== 'viewer' && (userPerms.can_manage_servers || userPerms.can_server_control)" class="text-[10px] text-amber-200 underline font-semibold">{{ t('btn_view') || 'View' }}</span>
               </span>
               <span
                 v-else-if="isServerOnline(server)"
@@ -217,9 +218,9 @@
       </div>
 
       <!-- 2. COMMAND ACTION DECK (Dedicated Hero Toolbar) -->
-      <div v-if="userPerms.can_terminal || userPerms.can_file_manager || userPerms.can_maintenance || userPerms.can_server_control" class="bg-[#080d1a] border-b border-cyan-500/20 px-4 py-2 flex items-center justify-between select-none shrink-0 font-mono flex-wrap gap-2">
+      <div v-if="userPerms.can_terminal || userPerms.can_file_manager || userPerms.can_manage_servers || userPerms.can_server_control" class="bg-[#080d1a] border-b border-cyan-500/20 px-4 py-2 flex items-center justify-between select-none shrink-0 font-mono flex-wrap gap-2">
         <!-- Grup 1: Konsol Khusus (Terminal & File Manager) & Mode Pemeliharaan -->
-        <div v-if="userPerms.can_terminal || userPerms.can_file_manager || userPerms.can_maintenance" class="flex items-center gap-2">
+        <div v-if="userPerms.can_terminal || userPerms.can_file_manager || userPerms.can_manage_servers || userPerms.can_server_control" class="flex items-center gap-2">
           <div class="flex items-center bg-[#050811] border border-cyan-900/60 rounded p-0.5 gap-0.5">
             <button
               v-if="userPerms.can_terminal"
@@ -1565,7 +1566,7 @@ async function refreshPackagesOnDemand() {
   if (!currentServerId.value || !isServerOnline(server.value) || refreshingPackages.value) return
   refreshingPackages.value = true
   try {
-    const token = localStorage.getItem('token')
+    const token = localStorage.getItem('pantau_token')
     const headers = { 'Content-Type': 'application/json' }
     if (token) headers.Authorization = `Bearer ${token}`
     const res = await fetch('/api/logs/request', {
@@ -1611,7 +1612,7 @@ async function triggerClearPackageCache(pkgName) {
   })
   if (!ok) return
   try {
-    const token = localStorage.getItem('token')
+    const token = localStorage.getItem('pantau_token')
     const headers = { 'Content-Type': 'application/json' }
     if (token) headers.Authorization = `Bearer ${token}`
     const res = await fetch('/api/logs/request', {

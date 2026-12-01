@@ -30,7 +30,7 @@
             <span class="w-4 h-4 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></span>
             <span>Initializing cryptographic 2FA keys...</span>
           </div>
-          <div v-else class="space-y-4">
+          <div v-else-if="initData" class="space-y-4">
             <p class="text-gray-300 text-[11px] leading-relaxed">
               Scan the QR code below using your mobile authenticator app (Google Authenticator, Aegis, 2FAS, or Authy):
             </p>

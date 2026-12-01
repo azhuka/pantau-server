@@ -170,7 +170,7 @@
                   <span>{{ t('settings_2fa_enable_btn') }}</span>
                 </button>
               </template>
-              <template v-else>
+              <template v-else-if="profile?.totp_enabled">
                 <button
                   type="button"
                   @click="handleRegenerateRecoveryCodes"
@@ -368,7 +368,7 @@
                 </td>
                 <td class="py-2.5 px-3 text-right">
                   <!-- Icon-Only Action Dropdown Trigger (3-dots vertical SVG) -->
-                  <div class="relative inline-block text-left">
+                  <div v-if="canActOnUser(u)" class="relative inline-block text-left">
                     <button
                       type="button"
                       @click.stop="toggleActionDropdown(u, $event)"
@@ -589,6 +589,14 @@ onUnmounted(() => {
   window.removeEventListener('resize', closeDropdown)
 })
 
+function canActOnUser(u) {
+  if (!u || !profile.value) return false
+  if (profile.value.is_master_admin) return true
+  if (profile.value.permissions?.can_manage_users) return true
+  if (profile.value.permissions?.can_manage_viewers && u.role === 'viewer') return true
+  return false
+}
+
 function toggleActionDropdown(user, event) {
   if (openDropdownId.value === user.id) {
     closeDropdown()
@@ -603,10 +611,10 @@ function toggleActionDropdown(user, event) {
     const vw = window.innerWidth
 
     let itemCount = 0
-    if (user.role === 'operator' && (profile.value?.is_master_admin || profile.value?.permissions?.can_manage_users)) itemCount++
-    if (profile.value?.is_master_admin || profile.value?.permissions?.can_manage_users) itemCount++
+    if (user.role === 'operator' && profile.value?.is_master_admin) itemCount++
+    if (profile.value?.is_master_admin || profile.value?.permissions?.can_manage_users || (profile.value?.permissions?.can_manage_viewers && user.role === 'viewer')) itemCount++
     if (profile.value?.is_master_admin && user.id !== profile.value?.id && user.totp_enabled) itemCount++
-    if (user.role !== 'master_admin' && user.id !== profile.value?.id) itemCount += 2
+    if (user.role !== 'master_admin' && user.id !== profile.value?.id && (profile.value?.is_master_admin || profile.value?.permissions?.can_manage_users || (profile.value?.permissions?.can_manage_viewers && user.role === 'viewer'))) itemCount += 2
     const menuHeight = Math.max(80, itemCount * 32 + 16)
 
     const spaceBelow = vh - rect.bottom

@@ -3,7 +3,7 @@
     <div class="flex items-center justify-between flex-wrap gap-2">
       <div>
         <h4 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">
-          // Action History
+          Action History
         </h4>
         <p class="text-[11px] text-gray-500">Audit trail of operator actions and commands executed from Pantau Server</p>
       </div>
@@ -15,7 +15,7 @@
     </div>
 
     <div v-else-if="actions.length === 0" class="bg-[#0b1220] border border-gray-800/80 rounded-xl p-6 text-center text-xs text-gray-500">
-      No application action history recorded for this server.
+      No action history recorded.
     </div>
 
     <div v-else class="bg-[#0b1220] border border-gray-800/80 rounded-xl overflow-hidden">
