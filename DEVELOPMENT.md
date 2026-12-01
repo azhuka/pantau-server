@@ -627,6 +627,16 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.172
+
+Extracted AssetServersTable.vue, AssetActionDropdown.vue, and useAssetColumns.js from AssetTableView.vue, reducing AssetTableView.vue from 1020 lines to <250 lines.
+
+
+### Versi v0.1.172
+
+Extracted AssetServersTable.vue, AssetActionDropdown.vue, and useAssetColumns.js from AssetTableView.vue, reducing AssetTableView.vue from 1020 lines to <250 lines.
+
+
 ### Versi v0.1.171
 
 Extracted DashboardAssetsToolbar.vue and useDashboardIncidents.js, moved LED meter CSS to style.css, reducing DashboardView.vue to ~195 lines (<250).
