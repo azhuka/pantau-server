@@ -29,29 +29,29 @@
       </button>
     </div>
 
-    <AuditFilterBar
-      :users="metaUsers"
-      :servers="metaServers"
-      :categories="metaCategories"
-      v-model:user="filterUser"
-      v-model:serverId="filterServerId"
-      v-model:action="filterAction"
-      v-model:status="filterStatus"
-      v-model:period="filterPeriod"
-      v-model:startDate="filterStartDate"
-      v-model:endDate="filterEndDate"
-      v-model:search="searchKeyword"
-      v-model:limit="fetchLimit"
-      :total-rows="auditLogs.length"
-      :total-count="totalMatched"
-      :truncated="isTruncated"
-      @reset="resetAuditFilters"
-    />
-
-    <!-- Audit Table Card -->
-    <div class="hud-tactical-card rounded-xl overflow-hidden shadow-2xl mb-8">
+    <!-- Audit Table Card (Unified Filter + Table) -->
+    <div class="hud-tactical-card rounded-xl p-4 space-y-3 shadow-2xl mb-8">
       <span class="hud-corner-tr"></span>
       <span class="hud-corner-bl"></span>
+
+      <AuditFilterBar
+        :users="metaUsers"
+        :servers="metaServers"
+        :categories="metaCategories"
+        v-model:user="filterUser"
+        v-model:serverId="filterServerId"
+        v-model:action="filterAction"
+        v-model:status="filterStatus"
+        v-model:period="filterPeriod"
+        v-model:startDate="filterStartDate"
+        v-model:endDate="filterEndDate"
+        v-model:search="searchKeyword"
+        v-model:limit="fetchLimit"
+        :total-rows="auditLogs.length"
+        :total-count="totalMatched"
+        :truncated="isTruncated"
+        @reset="resetAuditFilters"
+      />
 
       <div v-if="loading && auditLogs.length === 0" class="p-8 text-center text-xs text-gray-400 font-mono">
         {{ t('audit_loading') }}

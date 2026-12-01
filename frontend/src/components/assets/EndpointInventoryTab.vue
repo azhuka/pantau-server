@@ -28,37 +28,39 @@
       </div>
     </div>
 
-    <!-- Filter Bar -->
-    <div class="hud-tactical-card p-3 rounded-xl flex flex-wrap items-center justify-between gap-2.5 text-xs font-mono">
-      <div class="flex flex-wrap items-center gap-2 flex-1">
-        <input v-model="searchQuery" type="search" placeholder="Search endpoint, URL, IP..." class="bg-[#060a14] border border-gray-700 focus:border-cyan-500 rounded px-2.5 py-1.5 text-gray-100 flex-1 min-w-[180px] max-w-xs outline-none" />
-        <select v-model="typeFilter" class="bg-[#060a14] border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
-          <option value="all">All Protocols</option>
-          <option value="web">Web (HTTP / HTTPS)</option>
-          <option value="icmp">Network Ping (ICMP)</option>
-          <option value="tcp">TCP Port</option>
-        </select>
-        <select v-model="statusFilter" class="bg-[#060a14] border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
-          <option value="all">All Statuses</option>
-          <option value="up">UP</option>
-          <option value="down">DOWN</option>
-          <option value="degraded">Degraded</option>
-          <option value="paused">Paused</option>
-        </select>
-        <select v-model="serverFilter" class="bg-[#060a14] border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
-          <option value="all">All Servers</option>
-          <option value="standalone">Standalone (No Server)</option>
-          <option v-for="srv in serverOptions" :key="srv.id" :value="String(srv.id)">{{ srv.hostname }}</option>
-        </select>
-        <button v-if="searchQuery || typeFilter !== 'all' || statusFilter !== 'all' || serverFilter !== 'all'" type="button" @click="resetFilters" class="px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-amber-300 font-bold cursor-pointer">Reset</button>
-      </div>
-      <button type="button" @click="fetchProbes" class="px-2.5 py-1.5 rounded bg-[#060a14] border border-gray-700 hover:border-cyan-500 text-gray-300 hover:text-cyan-300 cursor-pointer" title="Refresh Endpoints">
-        Refresh
-      </button>
-    </div>
+    <!-- Endpoints Table (Unified Filter + Table) -->
+    <div class="hud-tactical-card rounded-xl p-4 space-y-3 shadow-2xl mb-8">
+      <span class="hud-corner-tr"></span>
+      <span class="hud-corner-bl"></span>
 
-    <!-- Endpoints Table -->
-    <div class="hud-tactical-card rounded-xl overflow-hidden shadow-2xl mb-8">
+      <div class="p-3 rounded-lg bg-[#060a14]/80 border border-gray-800/80 flex flex-wrap items-center justify-between gap-2.5 text-xs font-mono">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+          <input v-model="searchQuery" type="search" placeholder="Search endpoint, URL, IP..." class="bg-[#050811] border border-gray-700 focus:border-cyan-500 rounded px-2.5 py-1.5 text-gray-100 flex-1 min-w-[180px] max-w-xs outline-none" />
+          <select v-model="typeFilter" class="bg-[#050811] border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
+            <option value="all">All Protocols</option>
+            <option value="web">Web (HTTP / HTTPS)</option>
+            <option value="icmp">Network Ping (ICMP)</option>
+            <option value="tcp">TCP Port</option>
+          </select>
+          <select v-model="statusFilter" class="bg-[#050811] border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
+            <option value="all">All Statuses</option>
+            <option value="up">UP</option>
+            <option value="down">DOWN</option>
+            <option value="degraded">Degraded</option>
+            <option value="paused">Paused</option>
+          </select>
+          <select v-model="serverFilter" class="bg-[#050811] border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
+            <option value="all">All Servers</option>
+            <option value="standalone">Standalone (No Server)</option>
+            <option v-for="srv in serverOptions" :key="srv.id" :value="String(srv.id)">{{ srv.hostname }}</option>
+          </select>
+          <button v-if="searchQuery || typeFilter !== 'all' || statusFilter !== 'all' || serverFilter !== 'all'" type="button" @click="resetFilters" class="px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-amber-300 font-bold cursor-pointer">Reset</button>
+        </div>
+        <button type="button" @click="fetchProbes" class="px-2.5 py-1.5 rounded bg-[#050811] border border-gray-700 hover:border-cyan-500 text-gray-300 hover:text-cyan-300 cursor-pointer" title="Refresh Endpoints">
+          Refresh
+        </button>
+      </div>
+
       <div class="overflow-x-auto custom-scrollbar">
         <table class="w-full text-left text-xs font-mono border-collapse">
           <thead>

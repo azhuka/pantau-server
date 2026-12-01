@@ -57,26 +57,25 @@
     </div>
 
     <template v-if="assetCategory === 'servers'">
-    <!-- BLUEPRINT UNIFIED FILTER BAR (Group, Status, Environment, Search, Reset, Columns) -->
-    <AssetFilterBar
-      :servers="servers"
-      v-model:group="groupFilter"
-      v-model:status="statusFilter"
-      v-model:environment="envFilter"
-      v-model:search="searchQuery"
-      :columns="columnsConfig"
-      :filtered-count="filteredServers.length"
-      :total-count="(servers || []).length"
-      @reset="resetAssetFilters"
-      @toggle-col="toggleColumn"
-      @preset-col="applyColumnPreset"
-      @reset-col="resetColumns"
-    />
-
-    <!-- HIGH-DENSITY ASSET TELEMETRY MATRIX TABLE -->
-    <div class="hud-tactical-card rounded-xl overflow-hidden shadow-2xl mb-8">
+    <!-- HIGH-DENSITY ASSET TELEMETRY MATRIX TABLE (Unified Filter + Table) -->
+    <div class="hud-tactical-card rounded-xl p-4 space-y-3 shadow-2xl mb-8">
       <span class="hud-corner-tr"></span>
       <span class="hud-corner-bl"></span>
+
+      <AssetFilterBar
+        :servers="servers"
+        v-model:group="groupFilter"
+        v-model:status="statusFilter"
+        v-model:environment="envFilter"
+        v-model:search="searchQuery"
+        :columns="columnsConfig"
+        :filtered-count="filteredServers.length"
+        :total-count="(servers || []).length"
+        @reset="resetAssetFilters"
+        @toggle-col="toggleColumn"
+        @preset-col="applyColumnPreset"
+        @reset-col="resetColumns"
+      />
 
       <div class="overflow-x-auto custom-scrollbar">
         <table class="w-full text-left text-xs font-mono border-collapse">

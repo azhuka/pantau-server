@@ -11,7 +11,7 @@
         :class="severity === pill.key ? pill.activeCls : 'bg-[#060a14] border-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-700'"
       >
         <span>{{ pill.label }}</span>
-        <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-black/40 border border-white/10">{{ pill.count }}</span>
+        <span class="px-1.5 py-0.5 leading-none rounded-full text-[10px] bg-black/40 border border-white/10">{{ pill.count }}</span>
       </button>
     </div>
 
@@ -51,24 +51,6 @@
             <option value="">{{ t('flt_all_groups') }}</option>
             <option v-for="g in groupMeta.groups" :key="g" :value="g">{{ g }}</option>
             <option v-if="groupMeta.ungroupedCount > 0" value="__none__">{{ t('flt_ungrouped') }}</option>
-          </select>
-        </div>
-
-        <!-- Severity Dropdown (Synced 2-way with Pills) -->
-        <div class="noc-filter-col" title="Filter by Incident Severity">
-          <label class="noc-filter-label" for="inc-active-sev">{{ t('flt_severity') }}</label>
-          <select
-            id="inc-active-sev"
-            :value="severity"
-            @change="$emit('update:severity', $event.target.value)"
-            class="noc-filter-select"
-          >
-            <option value="all">{{ t('flt_all_severities') }}</option>
-            <option value="danger">{{ t('inc_filter_danger') }}</option>
-            <option value="critical">{{ t('inc_filter_critical') }}</option>
-            <option value="warning">{{ t('inc_filter_warning') }}</option>
-            <option value="info">{{ t('inc_filter_info') }}</option>
-            <option value="ignored">{{ t('inc_filter_ignored') }}</option>
           </select>
         </div>
 
