@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.174
+
+Extracted WorkspaceTitlebar.vue (<250 lines) and WorkspaceCommandDeck.vue (<250 lines) from ServerWorkspaceModal.vue, reducing ServerWorkspaceModal.vue from 1676 to ~1389 lines.
+
+
 ### Versi v0.1.173
 
 Extracted SettingsProfile2FaGrid.vue, SettingsUsersDirectory.vue, SettingsUserActionDropdown.vue, and useSettingsUsers.js, reducing SettingsView.vue from 894 lines to 122 lines.
