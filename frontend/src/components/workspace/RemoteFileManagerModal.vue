@@ -63,257 +63,33 @@
         @dismiss-feedback="feedbackMsg = null"
       />
 
-      <!-- Directory Items Table (Canon ~/rj45 table structure) -->
-      <div class="flex-1 overflow-y-auto p-3 select-text">
-        <table class="w-full text-left text-xs border-collapse">
-          <thead class="border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider sticky top-0 bg-[#070b16] select-none z-10">
-            <tr>
-              <th class="py-2 px-3 w-8 text-center">
-                <input
-                  type="checkbox"
-                  :checked="isAllSelected"
-                  @change="toggleSelectAll"
-                  class="cursor-pointer accent-cyan-500 rounded"
-                  title="Select All"
-                />
-              </th>
-              <th class="py-2 px-3">{{ t('fm_col_name') || 'Name' }}</th>
-              <th class="py-2 px-3">{{ t('fm_col_size') || 'Size' }}</th>
-              <th class="py-2 px-3">{{ t('fm_col_perms') || 'Permissions' }}</th>
-              <th class="py-2 px-3">{{ t('fm_col_owner') || 'Owner : Group' }}</th>
-              <th class="py-2 px-3">{{ t('fm_col_mtime') || 'Modified' }}</th>
-              <th class="py-2 px-3 text-center w-24">{{ t('fm_col_actions') || 'Actions' }}</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-800/40">
-            <!-- Row: .. (Parent Directory) when currentPath !== '/' -->
-            <tr
-              v-if="currentPath !== '/' && currentPath !== ''"
-              class="hover:bg-cyan-950/20 transition cursor-pointer"
-              @click="navigateUp"
-            >
-              <td class="py-2 px-3 text-center text-gray-600">-</td>
-              <td colspan="6" class="py-2 px-3 font-semibold text-gray-400 hover:text-cyan-300 flex items-center gap-2">
-                <svg class="w-4 h-4 text-cyan-500/70 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
-                </svg>
-                <span>{{ t('fm_parent_dir') || '.. (Parent Directory)' }}</span>
-              </td>
-            </tr>
-
-            <!-- File and Folder Items -->
-            <tr
-              v-for="item in filteredItems"
-              :key="item.path || item.name"
-              class="hover:bg-cyan-950/20 transition group"
-              :class="{ 'bg-cyan-950/30': isSelected(item.path), 'opacity-40': isCut(item.path) }"
-            >
-              <!-- Checkbox -->
-              <td class="py-2 px-3 text-center" @click.stop>
-                <input
-                  type="checkbox"
-                  :checked="isSelected(item.path)"
-                  @change="toggleSelect(item.path)"
-                  class="cursor-pointer accent-cyan-500 rounded"
-                />
-              </td>
-
-              <!-- Nama & Icon: clicking folder navigates in; clicking file opens editor -->
-              <td
-                class="py-2 px-3 font-semibold flex items-center gap-2 cursor-pointer"
-                @click="handleItemClick(item)"
-              >
-                <!-- Folder Icon -->
-                <svg v-if="item.is_dir" class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
-                </svg>
-                <!-- File Icon -->
-                <svg v-else class="w-4 h-4 text-gray-400 shrink-0 group-hover:text-cyan-300 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                  <polyline points="14 2 14 8 20 8"/>
-                </svg>
-                <span :class="item.is_dir ? 'text-cyan-300 font-bold' : 'text-gray-200'">{{ item.name }}</span>
-              </td>
-
-              <!-- Ukuran (Size): '-' for directory, human size for file -->
-              <td class="py-2 px-3 text-gray-300 font-mono text-[11px]">
-                {{ item.is_dir ? '—' : (item.size_human || item.size) }}
-              </td>
-
-              <!-- Izin (Permissions) -->
-              <td class="py-2 px-3 text-gray-400 font-mono text-[11px]">{{ item.perms }}</td>
-
-              <!-- Pemilik : Grup -->
-              <td class="py-2 px-3 text-gray-400 font-mono text-[11px]">{{ item.owner }}</td>
-
-              <!-- Waktu Diubah (Modified Date) -->
-              <td class="py-2 px-3 text-gray-400 font-mono text-[11px]">{{ item.mtime }}</td>
-
-              <!-- Tindakan: Sleek 3-Dots Dropdown Menu -->
-              <td class="py-2 px-3 text-center" @click.stop>
-                <div class="relative inline-block text-left noc-act-dropdown">
-                  <button
-                    type="button"
-                    @click.stop="toggleDropdown(item.path, $event)"
-                    class="w-7 h-7 inline-flex items-center justify-center rounded text-gray-400 hover:text-cyan-300 hover:bg-cyan-950/80 border border-gray-800/80 hover:border-cyan-500/50 transition cursor-pointer"
-                    :title="t('fm_col_actions') || 'Actions'"
-                    aria-label="Actions"
-                  >
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
-                      <circle cx="19" cy="12" r="1.5" fill="currentColor"/>
-                      <circle cx="5" cy="12" r="1.5" fill="currentColor"/>
-                    </svg>
-                  </button>
-
-                  <!-- Dropdown Menu with Smart Drop-Up/Drop-Down (Teleported to body to eliminate modal clipping) -->
-                  <Teleport to="body">
-                    <div
-                      v-if="activeDropdownPath === item.path"
-                      class="noc-act-dropdown-menu fixed z-[100005] bg-[#0c1328] border border-cyan-500/50 rounded shadow-2xl py-1 text-xs w-44 font-sans overflow-y-auto scrollbar-thin"
-                      :style="dropdownPositionStyle"
-                      @click.stop
-                    >
-                    <!-- File Actions -->
-                    <template v-if="!item.is_dir">
-                      <button
-                        type="button"
-                        @click="openEditor(item); closeDropdown()"
-                        class="w-full text-left px-3 py-1.5 hover:bg-cyan-950 text-cyan-200 hover:text-white flex items-center gap-2 cursor-pointer"
-                      >
-                        <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
-                        </svg>
-                        <span>{{ t('fm_view_edit') || 'View & Edit' }}</span>
-                      </button>
-                      <button
-                        type="button"
-                        @click="downloadFile(item); closeDropdown()"
-                        class="w-full text-left px-3 py-1.5 hover:bg-cyan-950 text-gray-200 hover:text-white flex items-center gap-2 cursor-pointer"
-                      >
-                        <svg class="w-3.5 h-3.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                          <polyline points="7 10 12 15 17 10"/>
-                          <line x1="12" y1="15" x2="12" y2="3"/>
-                        </svg>
-                        <span>{{ t('fm_download') || 'Download' }}</span>
-                      </button>
-                      <div class="border-t border-gray-800 my-1"></div>
-                    </template>
-
-                    <!-- Directory-specific Actions: Open in Terminal -->
-                    <template v-else>
-                      <button
-                        type="button"
-                        @click="openTerminalAtFolder(item); closeDropdown()"
-                        class="w-full text-left px-3 py-1.5 hover:bg-cyan-950 text-cyan-200 hover:text-white flex items-center gap-2 cursor-pointer"
-                      >
-                        <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                          <polyline points="4 17 10 11 4 5"/>
-                          <line x1="12" y1="19" x2="20" y2="19"/>
-                        </svg>
-                        <span>{{ t('fm_open_terminal') || 'Open in Terminal' }}</span>
-                      </button>
-                      <div class="border-t border-gray-800 my-1"></div>
-                    </template>
-
-                    <!-- Common Actions (File & Directory) -->
-                    <button
-                      type="button"
-                      @click="copyItem(item); closeDropdown()"
-                      class="w-full text-left px-3 py-1.5 hover:bg-cyan-950 text-gray-200 hover:text-white flex items-center gap-2 cursor-pointer"
-                    >
-                      <svg class="w-3.5 h-3.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
-                        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
-                      </svg>
-                      <span>{{ t('fm_copy') || 'Copy' }}</span>
-                    </button>
-                    <button
-                      type="button"
-                      @click="openDuplicateModal(item); closeDropdown()"
-                      class="w-full text-left px-3 py-1.5 hover:bg-cyan-950 text-gray-200 hover:text-white flex items-center gap-2 cursor-pointer"
-                    >
-                      <svg class="w-3.5 h-3.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M15 12l5 5m-5 0 5-5"/>
-                        <rect width="12" height="12" x="2" y="2" rx="2"/>
-                      </svg>
-                      <span>{{ t('fm_duplicate') || 'Duplicate' }}</span>
-                    </button>
-                    <button
-                      type="button"
-                      @click="cutItem(item); closeDropdown()"
-                      class="w-full text-left px-3 py-1.5 hover:bg-cyan-950 text-gray-200 hover:text-white flex items-center gap-2 cursor-pointer"
-                    >
-                      <svg class="w-3.5 h-3.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="6" cy="6" r="3"/>
-                        <circle cx="6" cy="18" r="3"/>
-                        <line x1="20" y1="4" x2="8.12" y2="15.88"/>
-                        <line x1="14.47" y1="14.48" x2="20" y2="20"/>
-                        <line x1="8.12" y1="8.12" x2="12" y2="12"/>
-                      </svg>
-                      <span>{{ t('fm_cut') || 'Cut' }}</span>
-                    </button>
-                    <button
-                      type="button"
-                      @click="openChmodModal(item); closeDropdown()"
-                      class="w-full text-left px-3 py-1.5 hover:bg-cyan-950 text-gray-200 hover:text-white flex items-center gap-2 cursor-pointer"
-                    >
-                      <svg class="w-3.5 h-3.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                      </svg>
-                      <span>{{ t('fm_permissions') || 'Permissions' }}</span>
-                    </button>
-                    <button
-                      type="button"
-                      @click="openChownModal(item); closeDropdown()"
-                      class="w-full text-left px-3 py-1.5 hover:bg-cyan-950 text-gray-200 hover:text-white flex items-center gap-2 cursor-pointer"
-                    >
-                      <svg class="w-3.5 h-3.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                        <circle cx="12" cy="7" r="4"/>
-                      </svg>
-                      <span>Change Owner</span>
-                    </button>
-                    <button
-                      type="button"
-                      @click="openRenameModal(item); closeDropdown()"
-                      class="w-full text-left px-3 py-1.5 hover:bg-cyan-950 text-gray-200 hover:text-white flex items-center gap-2 cursor-pointer"
-                    >
-                      <svg class="w-3.5 h-3.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                      </svg>
-                      <span>{{ t('fm_rename') || 'Rename' }}</span>
-                    </button>
-                    <div class="border-t border-gray-800 my-1"></div>
-                    <button
-                      type="button"
-                      @click="confirmDeleteItem(item); closeDropdown()"
-                      class="w-full text-left px-3 py-1.5 hover:bg-rose-950/80 text-rose-400 hover:text-rose-200 flex items-center gap-2 cursor-pointer"
-                    >
-                      <svg class="w-3.5 h-3.5 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="3 6 5 6 21 6"/>
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                      </svg>
-                      <span>{{ t('fm_delete') || 'Delete' }}</span>
-                    </button>
-                  </div>
-                  </Teleport>
-                </div>
-              </td>
-            </tr>
-
-            <!-- Empty / No Items row -->
-            <tr v-if="filteredItems.length === 0 && !loading">
-              <td colspan="7" class="py-8 text-center text-gray-500 italic">
-                {{ searchFilter ? 'No matching files found' : (t('fm_empty_dir') || 'This directory is empty.') }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <FileManagerTable
+        :current-path="currentPath"
+        :filtered-items="filteredItems"
+        :loading="loading"
+        :search-filter="searchFilter"
+        :is-all-selected="isAllSelected"
+        :is-selected="isSelected"
+        :is-cut="isCut"
+        :active-dropdown-path="activeDropdownPath"
+        :dropdown-position-style="dropdownPositionStyle"
+        @toggle-select-all="toggleSelectAll"
+        @toggle-select="toggleSelect"
+        @navigate-up="navigateUp"
+        @item-click="handleItemClick"
+        @toggle-dropdown="toggleDropdown"
+        @close-dropdown="closeDropdown"
+        @open-editor="openEditor"
+        @download="downloadFile"
+        @open-terminal-at-folder="openTerminalAtFolder"
+        @copy="copyItem"
+        @duplicate="openDuplicateModal"
+        @cut="cutItem"
+        @chmod="openChmodModal"
+        @chown="openChownModal"
+        @rename="openRenameModal"
+        @delete="confirmDeleteItem"
+      />
 
       <!-- Status Bar Footer -->
       <div class="bg-[#050811] border-t border-cyan-500/20 px-3 py-1 flex items-center justify-between text-[11px] text-gray-400 select-none">
@@ -391,6 +167,7 @@ import FileManagerCreateRenameModals from './FileManagerCreateRenameModals.vue'
 import FileManagerPermissionsUploadModals from './FileManagerPermissionsUploadModals.vue'
 import FileManagerNavBar from './FileManagerNavBar.vue'
 import FileManagerActionBar from './FileManagerActionBar.vue'
+import FileManagerTable from './FileManagerTable.vue'
 
 const { t } = useI18n()
 
