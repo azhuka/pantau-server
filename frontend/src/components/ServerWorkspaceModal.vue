@@ -789,7 +789,7 @@ function onTerminalUnlocked(payload) {
 }
 
 function confirmCloseTerminal() {
-  workspaceTerminalRef.value?.closeSession()
+  // Detach terminal UI view only; keep backend PTY session & running processes alive until explicitly locked
   showTerminalCloseModal.value = false
   isTerminalOpen.value = false
 }
