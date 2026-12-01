@@ -192,6 +192,7 @@ def main():
     run_cmd("npm run build", cwd=ROOT_DIR / "frontend")
     run_cmd(f"PYTHONPATH={ROOT_DIR / 'server'} {py_exec} tools/test_v0146_zero_knowledge_and_rbac.py", cwd=ROOT_DIR)
     run_cmd(f"PYTHONPATH={ROOT_DIR / 'server'} {py_exec} tools/test_2fa_login_security.py", cwd=ROOT_DIR)
+    run_cmd(f"PYTHONPATH={ROOT_DIR / 'server'} {py_exec} tools/test_proxmox_ha_and_guardrails.py", cwd=ROOT_DIR)
     print("  -> Seluruh sintaks, quality gate, runtime security tests, dan build produksi lulus verifikasi 100%.")
 
     if args.skip_git:
