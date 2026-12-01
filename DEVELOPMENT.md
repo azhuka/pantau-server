@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.207
+
+### v0.1.207 (2026-12-02)\n- **Asset Inventory SLA Report Visibility:** Removed `v-if="assetCategory === 'servers'"` from the `SLA Report` button in `AssetTableView.vue` so it remains accessible in the Asset Inventory header, and updated `ReportPreviewModal.vue` labels to `Server SLA & Health Report`.
+
+
 ### Versi v0.1.206
 
 ### v0.1.206 (2026-12-02)\n- **SLA Report Scoping:** Removed SLA Report trigger/modal from `IncidentView.vue` (retaining CSV export), and scoped `SLA Report` in `AssetTableView.vue` and `exportReports.js` strictly to Server assets.

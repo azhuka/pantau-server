@@ -11,7 +11,7 @@
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
             <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
           </svg>
-          <h2 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">SLA &amp; Asset Health Report</h2>
+          <h2 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">Server SLA &amp; Health Report</h2>
         </div>
 
         <div class="flex items-center gap-2">
@@ -41,7 +41,7 @@
           <!-- KPI Summary Strip -->
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
-              <div class="text-[10px] text-gray-400 uppercase font-bold">Availability</div>
+              <div class="text-[10px] text-gray-400 uppercase font-bold">Servers Online</div>
               <div class="text-base font-black text-emerald-400 mt-0.5">{{ report.summary.availability_pct }}%</div>
               <div class="text-[10px] text-gray-500">{{ report.summary.online_assets }} / {{ report.summary.total_assets }} online</div>
             </div>
@@ -73,7 +73,7 @@
               <table class="w-full text-left border-collapse text-[11px]">
                 <thead>
                   <tr class="bg-[#080d1a] border-b border-gray-800 text-[10px] text-gray-400 uppercase font-bold">
-                    <th class="py-2 px-3">{{ t('col_asset') || 'Asset' }}</th>
+                    <th class="py-2 px-3">{{ t('col_server') || 'Server' }}</th>
                     <th class="py-2 px-3">{{ t('col_group') || 'Group' }}</th>
                     <th class="py-2 px-3">{{ t('col_status') || 'Status' }}</th>
                     <th class="py-2 px-3 text-right">{{ t('col_cpu_avg_max') || 'CPU Avg / Max' }}</th>
