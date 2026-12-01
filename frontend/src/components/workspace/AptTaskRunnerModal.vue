@@ -1,11 +1,10 @@
 <template>
-  <Teleport to="#apt-dock-slot" :disabled="!minimized">
-    <div
-      v-if="isOpen"
-      :class="minimized
-        ? 'bg-[#070b16] border-b border-cyan-500/30 flex flex-col overflow-hidden font-mono text-xs shrink-0'
-        : 'fixed inset-0 z-[36000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm select-none'"
-    >
+  <div
+    v-if="isOpen"
+    :class="minimized
+      ? 'bg-[#070b16] border-b border-cyan-500/30 flex flex-col overflow-hidden font-mono text-xs shrink-0'
+      : 'fixed inset-0 z-[36000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm select-none'"
+  >
       <div
         :class="minimized
           ? 'w-full flex flex-col overflow-hidden'
@@ -104,7 +103,6 @@
         </div>
       </div>
     </div>
-  </Teleport>
 </template>
 
 <script setup>

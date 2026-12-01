@@ -352,8 +352,23 @@
         />
       </div>
 
-      <!-- 2.6 DOCKED OS PACKAGE RUNNER TERMINAL SLOT (When minimized into Asset Details) -->
-      <div id="apt-dock-slot" class="shrink-0"></div>
+      <!-- 2.6 DOCKED OS PACKAGE RUNNER TERMINAL (Modal when detached, attached inside Asset Details when minimized) -->
+      <AptTaskRunnerModal
+        :is-open="aptRunnerOpen"
+        :minimized="aptRunnerMinimized"
+        :server-id="currentServerId"
+        :hostname="server?.hostname"
+        :task-id="aptTaskId"
+        :task-unit="aptTaskUnit"
+        :task-detail="aptTaskDetail"
+        :started-at="aptTaskStartedAt"
+        @minimize="aptRunnerMinimized = true"
+        @maximize="aptRunnerMinimized = false"
+        @close="aptRunnerOpen = false; aptRunnerMinimized = false"
+        @completed="onAptTaskCompleted"
+        @trigger-upgrade="triggerOSUpgrade"
+        @trigger-fix="startAptTask('APT_FIX')"
+      />
 
       <!-- Active Background OS Package Task Banner -->
       <div
@@ -645,24 +660,6 @@
       :server="server"
       @close="showTerminalLockModal = false"
       @confirm="confirmLockTerminal"
-    />
-
-    <!-- Isolated OS Package Task Runner Modal (Detached Modal or Docked in Asset Details) -->
-    <AptTaskRunnerModal
-      :is-open="aptRunnerOpen"
-      :minimized="aptRunnerMinimized"
-      :server-id="currentServerId"
-      :hostname="server?.hostname"
-      :task-id="aptTaskId"
-      :task-unit="aptTaskUnit"
-      :task-detail="aptTaskDetail"
-      :started-at="aptTaskStartedAt"
-      @minimize="aptRunnerMinimized = true"
-      @maximize="aptRunnerMinimized = false"
-      @close="aptRunnerOpen = false; aptRunnerMinimized = false"
-      @completed="onAptTaskCompleted"
-      @trigger-upgrade="triggerOSUpgrade"
-      @trigger-fix="startAptTask('APT_FIX')"
     />
 
     <!-- Package History Logs Modal -->
