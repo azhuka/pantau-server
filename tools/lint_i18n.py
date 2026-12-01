@@ -19,6 +19,12 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_SRC = ROOT_DIR / "frontend" / "src"
 AGENT_FILE = ROOT_DIR / "agent" / "agent_pantau.py"
+SERVER_DIR = ROOT_DIR / "server"
+
+BACKEND_ID_RE = re.compile(
+    r"\b(tidak|gagal|berhasil|silakan|dilarang|wajib|belum|sudah|harus|anda|pengguna|hak akses|kata sandi|masukkan|pilih|bukan|kosong)\b",
+    re.IGNORECASE,
+)
 
 FORBIDDEN_ID_WORDS = [
     "Nama", "Ukuran", "Izin", "Pemilik", "Waktu", "Tindakan",
@@ -153,6 +159,47 @@ def check_agent_stdlib() -> list[str]:
     return errors
 
 
+def check_docs_clean_slate() -> list[str]:
+    errors = []
+    for doc_name in ("README.md", "DEVELOPMENT.md"):
+        doc_path = ROOT_DIR / doc_name
+        if not doc_path.exists():
+            continue
+        for line_idx, line in enumerate(doc_path.read_text(encoding="utf-8").splitlines(), start=1):
+            if re.search(r"rj45|aplikasi lama|sistem lama|app lama", line, re.IGNORECASE):
+                errors.append(f"[{doc_name}:{line_idx}] Forbidden legacy-app comparison: {line.strip()[:80]}")
+    return errors
+
+
+def check_backend_api_english() -> list[str]:
+    errors = []
+    if not SERVER_DIR.exists():
+        return errors
+    for py_path in sorted(SERVER_DIR.rglob("*.py")):
+        for line_idx, line in enumerate(py_path.read_text(encoding="utf-8").splitlines(), start=1):
+            s = line.strip()
+            if s.startswith("#"):
+                continue
+            if any(k in s for k in ("HTTPException", "detail=", '"message":', "'message':", '"error":', "'error':")):
+                for m_str in re.findall(r"[\"']([^\"']+)[\"']", s):
+                    if BACKEND_ID_RE.search(m_str):
+                        errors.append(f"[{py_path.relative_to(ROOT_DIR)}:{line_idx}] Indonesian API message: {m_str[:80]}")
+    return errors
+
+
+def check_agent_err_exit_english() -> list[str]:
+    errors = []
+    if not AGENT_FILE.exists():
+        return errors
+    for line_idx, line in enumerate(AGENT_FILE.read_text(encoding="utf-8").splitlines(), start=1):
+        s = line.strip()
+        if "err_exit(" in s:
+            for m_str in re.findall(r"[\"']([^\"']+)[\"']", s):
+                if BACKEND_ID_RE.search(m_str):
+                    errors.append(f"[agent_pantau.py:{line_idx}] Indonesian err_exit message: {m_str[:80]}")
+    return errors
+
+
 def main():
     print("[*] Running Automated Project Rules & Quality Gate...")
     all_errors = []
@@ -164,6 +211,9 @@ def main():
 
     all_errors.extend(check_en_i18n())
     all_errors.extend(check_agent_stdlib())
+    all_errors.extend(check_docs_clean_slate())
+    all_errors.extend(check_backend_api_english())
+    all_errors.extend(check_agent_err_exit_english())
 
     if all_errors:
         print(f"\n[ERROR] Found {len(all_errors)} project rule violations:")
