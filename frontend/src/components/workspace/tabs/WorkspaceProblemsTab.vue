@@ -90,24 +90,14 @@
                   <span>{{ formatIncidentMessage(prob, locale) }}</span>
                 </div>
                 <div class="flex items-center gap-1.5 mt-1 flex-wrap pl-3.5" v-if="prob.resolved_at || prob.acknowledged_by || prob.is_ignored">
-                  <span v-if="prob.resolved_at" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-950/50 text-emerald-300 border border-emerald-700/50" :title="prob.resolved_note || 'Resolved'">
-                    CLOSED
-                  </span>
-                  <span v-if="prob.acknowledged_by" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" :title="t('dash_acked_by', { user: prob.acknowledged_by })">
-                    ACKNOWLEDGED
-                  </span>
-                  <span v-if="prob.is_ignored" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-gray-700/60 text-gray-300 border border-gray-600" :title="prob.ignored_reason || 'Ignored'">
-                    IGNORED
-                  </span>
+                  <span v-if="prob.resolved_at" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-950/50 text-emerald-300 border border-emerald-700/50" :title="prob.resolved_note || 'Resolved'">CLOSED</span>
+                  <span v-if="prob.acknowledged_by" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" :title="t('dash_acked_by', { user: prob.acknowledged_by })">ACKNOWLEDGED</span>
+                  <span v-if="prob.is_ignored" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-gray-700/60 text-gray-300 border border-gray-600" :title="prob.ignored_reason || 'Ignored'">IGNORED</span>
                 </div>
               </td>
-              <td class="py-2.5 px-3 text-gray-400 whitespace-nowrap">
-                {{ formatIncidentDuration(prob.started_at, locale, prob.resolved_at) }}
-              </td>
+              <td class="py-2.5 px-3 text-gray-400 whitespace-nowrap">{{ formatIncidentDuration(prob.started_at, locale, prob.resolved_at) }}</td>
               <td class="py-2.5 px-3 text-gray-400 max-w-xs">
-                <span class="block truncate cursor-help text-[11px]" :title="formatIncidentRootCause(prob)">
-                  {{ formatIncidentRootCause(prob) }}
-                </span>
+                <span class="block truncate cursor-help text-[11px]" :title="formatIncidentRootCause(prob)">{{ formatIncidentRootCause(prob) }}</span>
               </td>
               <td class="py-2.5 px-3 text-right whitespace-nowrap">
                 <button
@@ -142,143 +132,31 @@
       />
     </div>
 
-    <Teleport to="body">
-      <div
-        v-if="openActId && activeActProb"
-        @click.stop
-        :style="actDropdownStyle"
-        class="rounded-md bg-[#0a0f1d] border border-gray-700 shadow-2xl py-1 z-[100005] text-xs font-mono min-w-[185px]"
-      >
-        <button @click="openDetail(activeActProb); closeActDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer">
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <span>Diagnose & Details</span>
-        </button>
-
-        <button v-if="activeActProb.log_unit" @click="$emit('switch-tab', 'logs'); closeActDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-gray-200 flex items-center gap-2 cursor-pointer">
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-          <span>{{ activeActProb.log_unit === 'AUTH' ? 'View Auth Logs' : 'View Unit Logs' }}</span>
-        </button>
-
-        <!-- Direct Context-Aware Mitigation -->
-        <template v-if="!activeActProb.resolved_at">
-          <button
-            v-if="activeActProb.action === 'restart_service' && hasPerm('can_services')"
-            @click="mitigateRestartService(activeActProb); closeActDropdown()"
-            class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-            <span>Restart Service</span>
-          </button>
-
-          <button
-            v-else-if="activeActProb.action === 'terminate_session' && hasPerm('can_users_sys')"
-            @click="$emit('terminate-ssh-problem', activeActProb.id); closeActDropdown()"
-            class="w-full text-left px-3 py-1.5 hover:bg-rose-950/60 text-rose-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            <span>Terminate Session</span>
-          </button>
-
-          <button
-            v-else-if="activeActProb.action === 'block_ip' && hasPerm('can_firewall') && getAttackerIps(activeActProb).length > 0"
-            @click="mitigateBlockIps(activeActProb); closeActDropdown()"
-            class="w-full text-left px-3 py-1.5 hover:bg-rose-950/60 text-rose-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span>Block {{ getAttackerIps(activeActProb).length }} Attacker IP(s)</span>
-          </button>
-
-          <button
-            v-else-if="activeActProb.action === 'apt_update' && hasPerm('can_apt')"
-            @click="$emit('switch-tab', 'packages'); closeActDropdown()"
-            class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/></svg>
-            <span>Open Packages</span>
-          </button>
-
-          <button
-            v-else-if="activeActProb.action === 'fim_view'"
-            @click="$emit('switch-tab', 'fim'); closeActDropdown()"
-            class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-            <span>Review File Integrity</span>
-          </button>
-
-          <button
-            v-else-if="activeActProb.action === 'update_agent' && hasPerm('can_ota')"
-            @click="mitigateUpdateAgent(); closeActDropdown()"
-            class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-            <span>Update Agent (OTA)</span>
-          </button>
-
-          <button
-            v-else-if="activeActProb.action === 'inspect_processes'"
-            @click="$emit('switch-tab', 'processes'); closeActDropdown()"
-            class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-            <span>Inspect Processes</span>
-          </button>
-
-          <button
-            v-else-if="activeActProb.action === 'inspect_storage'"
-            @click="$emit('switch-tab', 'overview'); closeActDropdown()"
-            class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
-            <span>Inspect Storage</span>
-          </button>
-
-          <!-- Ack / Unack -->
-          <button
-            v-if="activeActProb.acknowledged_by"
-            @click="unackProblem(activeActProb.id); closeActDropdown()"
-            class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-emerald-400 flex items-center gap-2 cursor-pointer border-t border-gray-800/60"
-            :title="t('dash_acked_by', { user: activeActProb.acknowledged_by })"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Cancel Acknowledge</span>
-          </button>
-          <button
-            v-else
-            @click="$emit('ack-problem', activeActProb.id); closeActDropdown()"
-            class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-gray-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Acknowledge</span>
-          </button>
-
-          <!-- Ignore / Unignore -->
-          <button
-            v-if="activeActProb.is_ignored"
-            @click="unignoreProblem(activeActProb.id); closeActDropdown()"
-            class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-gray-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            <span>Cancel Ignore</span>
-          </button>
-          <button
-            v-else
-            @click="openIgnore(activeActProb); closeActDropdown()"
-            class="w-full text-left px-3 py-1.5 hover:bg-amber-950/50 text-amber-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
-            <span>Ignore Incident</span>
-          </button>
-        </template>
-      </div>
-    </Teleport>
+    <WorkspaceProblemActionMenu
+      :open-act-id="openActId"
+      :active-act-prob="activeActProb"
+      :act-dropdown-style="actDropdownStyle"
+      :has-perm="hasPerm"
+      :get-attacker-ips="getAttackerIps"
+      @close="closeActDropdown"
+      @open-detail="openDetail"
+      @switch-tab="emit('switch-tab', $event)"
+      @restart-service="mitigateRestartService"
+      @terminate-ssh="emit('terminate-ssh-problem', $event)"
+      @block-ips="mitigateBlockIps"
+      @update-agent="mitigateUpdateAgent"
+      @unack="unackProblem"
+      @ack="emit('ack-problem', $event)"
+      @unignore="unignoreProblem"
+      @open-ignore="openIgnore"
+    />
 
     <ProblemDetailModal
       :is-open="detailModalOpen"
       :problem="selectedProb"
       :current-user="currentUser"
       @close="detailModalOpen = false"
-      @ack-problem="$emit('ack-problem', $event); detailModalOpen = false"
+      @ack-problem="emit('ack-problem', $event); detailModalOpen = false"
       @ignore-problem="openIgnore($event); detailModalOpen = false"
       @open-server="detailModalOpen = false"
     />
@@ -290,28 +168,22 @@
       @ignored="onIgnored"
     />
 
-    <!-- Table 2: Action History -->
-    <WorkspaceActionHistoryTable
-      :server-id="serverId"
-      :refresh-key="actionRefreshKey"
-    />
+    <WorkspaceActionHistoryTable :server-id="serverId" :refresh-key="actionRefreshKey" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../../i18n'
-import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTime, formatIncidentDuration, severityBadgeClass, severityDotClass, isViewerUser } from '../../../utils/formatters'
-import { useFloatingDropdown } from '../../../utils/useFloatingDropdown'
-import { useToast, confirmAction } from '../../../utils/useToast'
+import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTime, formatIncidentDuration, severityBadgeClass, severityDotClass } from '../../../utils/formatters'
+import { useWorkspaceProblems } from '../../../utils/useWorkspaceProblems'
 import NocFilterPanel from '../../common/NocFilterPanel.vue'
 import NocTablePagination from '../../common/NocTablePagination.vue'
 import ProblemDetailModal from '../../dashboard/ProblemDetailModal.vue'
 import IgnoreIncidentModal from '../../incidents/modals/IgnoreIncidentModal.vue'
 import WorkspaceActionHistoryTable from './WorkspaceActionHistoryTable.vue'
+import WorkspaceProblemActionMenu from './WorkspaceProblemActionMenu.vue'
 
 const { t, locale } = useI18n()
-const toast = useToast()
 
 const props = defineProps({
   serverId: { type: Number, required: true },
@@ -321,162 +193,15 @@ const props = defineProps({
 
 const emit = defineEmits(['terminate-ssh-problem', 'ack-problem', 'switch-tab', 'refresh'])
 
-const sevFilter = ref('')
-const searchQuery = ref('')
-const currentPage = ref(1)
-const pageSize = ref(10)
-
-const detailModalOpen = ref(false)
-const ignoreModalOpen = ref(false)
-const selectedProb = ref(null)
-const actionRefreshKey = ref(0)
-
-const isViewer = computed(() => isViewerUser(props.currentUser))
-
-function hasPerm(permKey) {
-  if (!props.currentUser) return false
-  if (props.currentUser.is_master_admin || props.currentUser.role === 'operator_utama') return true
-  return Boolean(props.currentUser.permissions?.[permKey])
-}
-
-const displayList = computed(() => props.problems || [])
-const activeCount = computed(() => displayList.value.filter(p => !p.resolved_at && !p.is_ignored).length)
-const ignoredCount = computed(() => displayList.value.filter(p => !p.resolved_at && Boolean(p.is_ignored)).length)
-const closedCount = computed(() => displayList.value.filter(p => Boolean(p.resolved_at)).length)
-
-const filteredProblems = computed(() => {
-  return displayList.value.filter((p) => {
-    if (sevFilter.value === 'ignored') {
-      if (!p.is_ignored) return false
-    } else if (sevFilter.value) {
-      if (p.is_ignored) return false
-      const s = (p.severity || 'info').toLowerCase()
-      if (sevFilter.value === 'critical') {
-        if (s !== 'critical' && s !== 'average') return false
-      } else if (s !== sevFilter.value) {
-        return false
-      }
-    }
-    if (searchQuery.value.trim()) {
-      const q = searchQuery.value.toLowerCase()
-      const hay = `${p.message || ''} ${p.key || ''} ${p.tip || ''}`.toLowerCase()
-      if (!hay.includes(q)) return false
-    }
-    return true
-  })
-})
-
-const pagedProblems = computed(() => {
-  if (pageSize.value === 'all') return filteredProblems.value
-  const start = (currentPage.value - 1) * pageSize.value
-  return filteredProblems.value.slice(start, start + pageSize.value)
-})
-
-watch([sevFilter, searchQuery], () => { currentPage.value = 1 })
-
-const { openId: openActId, activeItem: activeActProb, dropdownStyle: actDropdownStyle, toggle: toggleActDropdown, close: closeActDropdown } = useFloatingDropdown()
-
-function openDetail(prob) {
-  selectedProb.value = prob
-  detailModalOpen.value = true
-}
-
-function openIgnore(prob) {
-  selectedProb.value = prob
-  ignoreModalOpen.value = true
-}
-
-function onIgnored() {
-  ignoreModalOpen.value = false
-  actionRefreshKey.value++
-  emit('refresh')
-}
-
-function getAttackerIps(prob) {
-  const src = prob?.context?.source_ips
-  if (!src || typeof src !== 'object') return []
-  return Object.keys(src).filter(Boolean).slice(0, 10)
-}
-
-async function dispatchAction(action, params, successMsg) {
-  try {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch(`/api/servers/${props.serverId}/actions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ action, params }),
-    })
-    const data = await res.json()
-    if (!res.ok || !data.ok) {
-      toast.error(data.detail || `Action '${action}' failed`)
-      return false
-    }
-    toast.success(successMsg || data.message || 'Command queued')
-    actionRefreshKey.value++
-    emit('refresh')
-    return true
-  } catch (e) {
-    toast.error(`Network error while executing '${action}'`)
-    return false
-  }
-}
-
-async function mitigateRestartService(prob) {
-  const svcName = prob.log_unit || prob.key.split(':')[1] || ''
-  if (!svcName) return
-  const ok = await confirmAction({ title: 'Restart Service', message: `Restart service '${svcName}' on this host?`, variant: 'warning' })
-  if (!ok) return
-  await dispatchAction('restart_service', { name: svcName }, `Restart queued for ${svcName}`)
-}
-
-async function mitigateBlockIps(prob) {
-  const ips = getAttackerIps(prob)
-  if (!ips.length) return
-  const ok = await confirmAction({ title: 'Block Attacker IPs', message: `Block ${ips.length} attacker IP(s) via host firewall: ${ips.join(', ')}?`, variant: 'danger' })
-  if (!ok) return
-  let blocked = 0
-  for (const ip of ips) {
-    const res = await dispatchAction('block_ip', { ip }, null)
-    if (res) blocked++
-  }
-  if (blocked > 0) toast.success(`Queued firewall block for ${blocked} IP(s)`)
-}
-
-async function mitigateUpdateAgent() {
-  const ok = await confirmAction({ title: 'Update Agent (OTA)', message: 'Dispatch OTA agent update to this host?', variant: 'warning' })
-  if (!ok) return
-  await dispatchAction('update_agent', {}, 'Agent OTA update queued')
-}
-
-async function unackProblem(pid) {
-  try {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch(`/api/problems/${pid}/unack`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
-    const data = await res.json()
-    if (data.ok) {
-      toast.success('Acknowledgement cleared')
-      emit('refresh')
-    } else {
-      toast.error(data.detail || 'Failed to clear acknowledgement')
-    }
-  } catch (e) {
-    toast.error('Network error')
-  }
-}
-
-async function unignoreProblem(pid) {
-  try {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch(`/api/problems/${pid}/unignore`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
-    const data = await res.json()
-    if (data.ok) {
-      toast.success('Incident monitoring resumed')
-      emit('refresh')
-    } else {
-      toast.error(data.detail || 'Failed to resume monitoring')
-    }
-  } catch (e) {
-    toast.error('Network error')
-  }
-}
+const {
+  sevFilter, searchQuery, currentPage, pageSize,
+  detailModalOpen, ignoreModalOpen, selectedProb, actionRefreshKey,
+  isViewer, hasPerm, displayList, activeCount, ignoredCount, closedCount,
+  filteredProblems, pagedProblems,
+  openId: openActId, activeItem: activeActProb, dropdownStyle: actDropdownStyle,
+  toggle: toggleActDropdown, close: closeActDropdown,
+  openDetail, openIgnore, onIgnored, getAttackerIps,
+  mitigateRestartService, mitigateBlockIps, mitigateUpdateAgent,
+  unackProblem, unignoreProblem,
+} = useWorkspaceProblems({ props, emit })
 </script>
