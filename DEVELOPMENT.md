@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.204
+
+### v0.1.204 (2026-12-02)\n- **CSV Export Accuracy Fixes:** Enforced `ACTIVE`/`CLOSED` status in `IncidentView.vue` CSV export (leaving `Ignored` in its dedicated column), normalized CSV timestamps for Excel, and aligned `AuditView.vue` CSV fields with `/api/audit` response keys.
+
+
 ### Versi v0.1.203
 
 ### v0.1.203 (2026-12-02)\n- **Reporting & Export Suite:** Added `server/services/report_service.py` and `server/routers/reports.py` (`GET /api/reports/sla`), `frontend/src/utils/exportReports.js` (UTF-8 BOM CSV + formula-injection guard + A4 print-to-PDF HTML generator), and `ReportPreviewModal.vue`; wired contextual `Export CSV` and `SLA Report` buttons into `IncidentView.vue`, `AssetTableView.vue`, and `AuditView.vue`.

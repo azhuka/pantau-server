@@ -136,17 +136,22 @@ const {
   refreshAll, handleAck, handleUnignore, openIgnoreModal, onIgnored, onThresholdsSaved, handleOpenWorkspace,
 } = useIncidentView({ props, emit })
 
+function fmtCsvTs(iso) {
+  if (!iso) return ''
+  return String(iso).replace('T', ' ').replace(/\.\d+Z?$/, '').replace(/Z$/, '')
+}
+
 function downloadIncidentsCsv() {
   const all = [...(activeProblems.value || []), ...(resolvedProblems.value || [])]
   const headers = ['ID', 'Status', 'Severity', 'Asset', 'Description', 'Started At', 'Resolved At', 'Acknowledged By', 'Ignored']
   const rows = all.map((p) => [
     p.id,
-    p.resolved_at ? 'CLOSED' : (p.is_ignored ? 'IGNORED' : 'ACTIVE'),
+    p.resolved_at ? 'CLOSED' : 'ACTIVE',
     (p.severity || 'info').toUpperCase(),
     p.hostname || p.probe_name || `Server #${p.server_id || '-'}`,
     formatIncidentMessage(p, locale.value),
-    p.started_at || '',
-    p.resolved_at || '',
+    fmtCsvTs(p.started_at),
+    fmtCsvTs(p.resolved_at),
     p.acknowledged_by || '',
     p.is_ignored ? 'Yes' : 'No',
   ])

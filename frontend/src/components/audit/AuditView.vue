@@ -222,11 +222,8 @@ async function loadAuditLogs({ silent = false } = {}) {
 }
 
 function downloadAuditCsv() {
-  const headers = ['Timestamp', 'Operator', 'Action', 'Target', 'Status', 'Detail']
-  const rows = (auditLogs.value || []).map((r) => [
-    r.timestamp || r.created_at || '', r.username || r.actor || '', r.action || '',
-    r.target_label || r.hostname || r.target || '', r.status || '', r.detail || r.output || '',
-  ])
+  const headers = ['Timestamp', 'Operator', 'Asset', 'Action', 'Parameter', 'Status', 'Result']
+  const rows = (auditLogs.value || []).map((r) => [r.created_at || '', r.username || '', r.server_name || '', r.action_label || r.action || '', r.target || '', r.result || 'SUCCESS', (r.result_detail && r.result_detail !== 'SUCCESS') ? r.result_detail : (r.result || '')])
   exportCsv(`pantau-audit-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows)
 }
 
