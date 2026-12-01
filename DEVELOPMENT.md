@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.171
+
+Extracted DashboardAssetsToolbar.vue and useDashboardIncidents.js, moved LED meter CSS to style.css, reducing DashboardView.vue to ~195 lines (<250).
+
+
 ### Versi v0.1.170
 
 Extracted DashboardAssetsTable.vue (<250 lines) from DashboardView.vue, reducing DashboardView.vue from 864 to ~571 lines.
