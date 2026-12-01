@@ -1,10 +1,10 @@
 import { ref, watch } from 'vue'
 
 export const PERF_RANGES = [
+  { id: 'today', label: 'Today' },
   { id: '1h', label: '1h' },
   { id: '6h', label: '6h' },
   { id: '24h', label: '24h' },
-  { id: 'today', label: 'Today' },
   { id: '7d', label: '7d' },
   { id: '30d', label: '30d' },
 ]
@@ -63,6 +63,7 @@ export function formatChartVal(v, unit, compact = false) {
   if (v == null || Number.isNaN(v)) return '-'
   const num = Number(v)
   if (unit === '%') return compact ? `${Math.round(num)}%` : `${num.toFixed(1)}%`
+  if (unit === 'ms') return `${Math.round(num)} ms`
   if (unit === 'rate') {
     if (num < 1024) return `${num.toFixed(0)} B/s`
     if (num < 1024 * 1024) return `${(num / 1024).toFixed(compact ? 0 : 1)} KB/s`

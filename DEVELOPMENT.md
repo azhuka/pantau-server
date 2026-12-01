@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.200
+
+### v0.1.200 (2026-12-01)\n- **Range Order Consistency & Service History Charts:** Standardized `PERF_RANGES` order (`Today`, `1h`, `6h`, `24h`, `7d`, `30d`) across `usePerfCharts.js` and `WorkspaceServiceHistoryPanel.vue`, and replaced empty Service History polylines with `NocChartCard` interactive charts for Response Time (ms) and Active Connections.
+
+
 ### Versi v0.1.199
 
 ### v0.1.199 (2026-12-01)\n- **Network Throughput Fix:** Updated `_extract_net_ifaces` in `server/services/workspace_service.py` to read `iface`, `rx_rate`, and `tx_rate` keys emitted by `pantau-agent` (with fallback to `name`/`rx_bps`/`tx_bps`), resolving `0 B/s` network throughput charts.

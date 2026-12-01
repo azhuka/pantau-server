@@ -4,8 +4,17 @@
       <div class="flex items-center gap-2">
         <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
         <h4 class="text-xs font-bold text-gray-100 uppercase tracking-wider">
-          Service History: <span class="text-cyan-300">{{ serviceName }}</span>
+          Service History:
         </h4>
+        <select
+          v-if="services && services.length > 1"
+          :value="serviceId"
+          @change="$emit('select-service', Number($event.target.value))"
+          class="bg-[#060a14] border border-cyan-900/50 rounded px-2 py-0.5 text-xs text-cyan-300 font-bold outline-none cursor-pointer"
+        >
+          <option v-for="s in services" :key="s.id" :value="s.id">{{ s.service_name }}</option>
+        </select>
+        <span v-else class="text-xs font-bold text-cyan-300">{{ serviceName }}</span>
         <span class="px-2 py-0.5 rounded text-[10px] font-bold" :class="uptimeBadgeClass">
           {{ uptimePct !== null ? `${uptimePct}% uptime` : 'No data' }}
         </span>
@@ -64,20 +73,22 @@
         ></div>
       </div>
 
-      <!-- Sparklines: Response Time & Active Connections -->
+      <!-- Interactive Charts: Response Time & Active Connections -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div class="bg-[#060a14] border border-gray-800/80 rounded p-2.5">
-          <div class="text-[10px] text-gray-400 uppercase font-bold mb-1">Response Time (ms)</div>
-          <svg viewBox="0 0 300 48" class="w-full h-12 overflow-visible">
-            <polyline v-if="rtPolyline" :points="rtPolyline" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round" />
-          </svg>
-        </div>
-        <div class="bg-[#060a14] border border-gray-800/80 rounded p-2.5">
-          <div class="text-[10px] text-gray-400 uppercase font-bold mb-1">Active Connections</div>
-          <svg viewBox="0 0 300 48" class="w-full h-12 overflow-visible">
-            <polyline v-if="connPolyline" :points="connPolyline" fill="none" stroke="#34d399" stroke-width="1.8" stroke-linejoin="round" />
-          </svg>
-        </div>
+        <NocChartCard
+          title="Response Time (ms)"
+          :points="points"
+          :series="rtSeries"
+          unit="ms"
+          :fixed-max="null"
+        />
+        <NocChartCard
+          title="Active Connections"
+          :points="points"
+          :series="connSeries"
+          unit=""
+          :fixed-max="null"
+        />
       </div>
     </template>
   </div>
@@ -85,22 +96,19 @@
 
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
+import { PERF_RANGES } from '../../../utils/usePerfCharts'
+import NocChartCard from './NocChartCard.vue'
 
 const props = defineProps({
   serverId: { type: [Number, String], required: true },
   serviceId: { type: [Number, String], required: true },
   serviceName: { type: String, default: '' },
+  services: { type: Array, default: () => [] },
 })
 
-defineEmits(['close'])
+defineEmits(['close', 'select-service'])
 
-const ranges = [
-  { id: 'today', label: 'Today' },
-  { id: '1h', label: '1h' },
-  { id: '24h', label: '24h' },
-  { id: '7d', label: '7d' },
-  { id: '30d', label: '30d' },
-]
+const ranges = PERF_RANGES
 
 const selectedRange = ref('24h')
 const loading = ref(false)
@@ -155,18 +163,8 @@ function stripColor(pt) {
   return 'bg-rose-500'
 }
 
-function buildPolyline(values) {
-  if (values.length < 2) return ''
-  const max = Math.max(...values, 1)
-  return values.map((v, i) => {
-    const x = (i / (values.length - 1)) * 300
-    const y = 44 - (v / max) * 40
-    return `${x.toFixed(1)},${y.toFixed(1)}`
-  }).join(' ')
-}
-
-const rtPolyline = computed(() => buildPolyline(points.value.map(p => p.rt ?? 0)))
-const connPolyline = computed(() => buildPolyline(points.value.map(p => p.conns ?? 0)))
+const rtSeries = [{ id: 'rt', name: 'Response Time', color: '#38bdf8', getValue: (p) => p?.rt ?? null }]
+const connSeries = [{ id: 'conns', name: 'Connections', color: '#34d399', getValue: (p) => p?.conns ?? 0 }]
 
 function formatTs(epochSec) {
   return new Date(epochSec * 1000).toLocaleString()
