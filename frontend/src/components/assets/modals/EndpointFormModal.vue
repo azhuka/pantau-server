@@ -154,7 +154,7 @@
           </button>
           <div class="flex items-center gap-2">
             <button type="button" @click="closeModal" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">Cancel</button>
-            <button type="submit" :disabled="saving" class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-50">
+            <button type="submit" :disabled="saving" :title="saving ? 'Saving endpoint...' : (isEdit ? 'Save endpoint changes' : 'Add endpoint')" class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
               {{ saving ? 'Saving...' : (isEdit ? 'Save Changes' : 'Add Endpoint') }}
             </button>
           </div>

@@ -25,7 +25,7 @@
 
     <form v-if="showAddForm && !isViewer" @submit.prevent="submitAddSslPath" class="flex items-center gap-2 flex-wrap p-2.5 rounded-lg bg-[#060a14] border border-cyan-800/50 text-xs">
       <input v-model="newPath" type="text" required placeholder="Certificate path (e.g. /etc/nginx/ssl)" class="flex-1 min-w-[240px] px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
-      <button type="submit" :disabled="!isOnline" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-50">Save</button>
+      <button type="submit" :disabled="!isOnline" :title="isOnline ? 'Save SSL certificate path' : 'Server offline — action disabled'" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Save</button>
       <button type="button" @click="showAddForm = false" class="px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">Cancel</button>
     </form>
 

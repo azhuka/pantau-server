@@ -76,7 +76,7 @@
           <span>Sudo Access</span>
         </label>
         <div class="flex items-center gap-1.5">
-          <button type="submit" :disabled="!isOnline" class="flex-1 px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-50">Create</button>
+          <button type="submit" :disabled="!isOnline" :title="isOnline ? 'Create Linux user account' : 'Server offline — action disabled'" class="flex-1 px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Create</button>
           <button type="button" @click="showCreateForm = false" class="px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">Cancel</button>
         </div>
       </form>
@@ -185,9 +185,9 @@
         </div>
         <div class="py-0.5">
           <template v-if="!isProtectedUser(menuTarget)">
-            <button v-if="menuTarget.is_locked" type="button" :disabled="!isOnline" @click="emitUserAction('user_unlock', menuTarget.user || menuTarget.name)" class="w-full px-3 py-1.5 text-left text-emerald-300 hover:bg-emerald-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Unlock Account</button>
-            <button v-else type="button" :disabled="!isOnline" @click="emitUserAction('user_lock', menuTarget.user || menuTarget.name)" class="w-full px-3 py-1.5 text-left text-amber-300 hover:bg-amber-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Lock Account</button>
-            <button type="button" :disabled="!isOnline" @click="emitUserAction('user_delete', menuTarget.user || menuTarget.name)" class="w-full px-3 py-1.5 text-left text-rose-400 hover:bg-rose-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Delete Account</button>
+            <button v-if="menuTarget.is_locked" type="button" :disabled="!isOnline" :title="isOnline ? 'Unlock account' : 'Server offline — action disabled'" @click="emitUserAction('user_unlock', menuTarget.user || menuTarget.name)" class="w-full px-3 py-1.5 text-left text-emerald-300 hover:bg-emerald-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Unlock Account</button>
+            <button v-else type="button" :disabled="!isOnline" :title="isOnline ? 'Lock account' : 'Server offline — action disabled'" @click="emitUserAction('user_lock', menuTarget.user || menuTarget.name)" class="w-full px-3 py-1.5 text-left text-amber-300 hover:bg-amber-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Lock Account</button>
+            <button type="button" :disabled="!isOnline" :title="isOnline ? 'Delete account' : 'Server offline — action disabled'" @click="emitUserAction('user_delete', menuTarget.user || menuTarget.name)" class="w-full px-3 py-1.5 text-left text-rose-400 hover:bg-rose-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Delete Account</button>
           </template>
           <div v-else class="px-3 py-1.5 text-[11px] text-gray-500">Protected System Account</div>
         </div>

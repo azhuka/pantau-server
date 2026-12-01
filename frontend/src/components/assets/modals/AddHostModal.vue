@@ -89,13 +89,17 @@
                 <input type="checkbox" v-model="form.allow_web_terminal" class="accent-cyan-500" />
                 <span>Allow Web Terminal Access (Interactive Shell)</span>
               </label>
+              <label class="flex items-center gap-2 text-gray-300 cursor-pointer">
+                <input type="checkbox" v-model="form.auto_heal_enabled" class="accent-cyan-500" />
+                <span>Auto-Heal Crashed Services (max 2x/15m, skips databases &amp; maintenance)</span>
+              </label>
             </div>
           </div>
         </div>
 
         <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-gray-800 bg-[#070c18]/80 shrink-0 text-xs">
           <button type="button" @click="closeModal" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">Cancel</button>
-          <button type="submit" :disabled="saving" class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-50">
+          <button type="submit" :disabled="saving" :title="saving ? 'Registration in progress...' : 'Register asset and generate agent API key'" class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
             {{ saving ? 'Registering...' : 'Register & Generate API Key' }}
           </button>
         </div>
@@ -156,6 +160,7 @@ const defaultForm = () => ({
   is_proxmox_ha: false,
   is_isolated_net: false,
   allow_web_terminal: true,
+  auto_heal_enabled: false,
 })
 
 const saving = ref(false)
