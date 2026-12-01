@@ -105,7 +105,6 @@
               <th v-if="isColVisible('uptime')" @click="setSort('uptime')" class="py-2 px-2 min-w-[75px] cursor-pointer hover:text-cyan-300 transition select-none">
                 {{ t('col_uptime') }} <span class="text-[10px] text-gray-500">↕</span>
               </th>
-              <th v-if="isColVisible('agent')" class="py-2 px-2 min-w-[85px] text-center">{{ t('col_agent') }}</th>
               <th v-if="isColVisible('last_seen')" @click="setSort('last_seen')" class="py-2 px-2 min-w-[80px] cursor-pointer hover:text-cyan-300 transition select-none">
                 {{ t('col_last_seen') }} <span class="text-[10px] text-gray-500">↕</span>
               </th>
@@ -184,34 +183,6 @@
                       <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
                     </svg>
                     <span>{{ s.group_name || t('flt_ungrouped') }}</span>
-                  </span>
-                  <span
-                    v-if="s.danger_count > 0"
-                    class="text-rose-400 font-bold ml-1 px-1 rounded bg-rose-950/80 border border-rose-700/60 radar-critical"
-                    :title="s.danger_msgs || 'Danger'"
-                  >
-                    ● {{ s.danger_count }} danger
-                  </span>
-                  <span
-                    v-else-if="s.critical_count > 0"
-                    class="text-orange-400 font-bold ml-1 px-1 rounded bg-orange-950/80 border border-orange-700/60 radar-critical"
-                    :title="s.critical_msgs || 'Critical'"
-                  >
-                    ● {{ s.critical_count }} critical
-                  </span>
-                  <span
-                    v-else-if="s.warning_count > 0"
-                    class="text-amber-400 font-bold ml-1 px-1 rounded bg-amber-950/80 border border-amber-700/60 radar-warning"
-                    :title="s.warning_msgs || 'Warning'"
-                  >
-                    ● {{ s.warning_count }} warning
-                  </span>
-                  <span
-                    v-else-if="s.info_count > 0"
-                    class="text-sky-400 font-bold ml-1 px-1 rounded bg-sky-950/80 border border-sky-700/60"
-                    :title="s.info_msgs || 'Info'"
-                  >
-                    ● {{ s.info_count }} info
                   </span>
                 </div>
               </td>
@@ -328,21 +299,7 @@
                 {{ formatUptime(s.uptime_secs) }}
               </td>
 
-              <!-- 10. AGENT & PACKAGES -->
-              <td v-if="isColVisible('agent')" class="py-2 px-2 whitespace-nowrap text-center">
-                <span v-if="s.agent_version" class="px-2 py-0.5 rounded text-[11px] bg-gray-900 text-gray-300 border border-gray-700/80 font-bold">
-                  v{{ s.agent_version }}
-                </span>
-                <span
-                  v-if="s.apt_upgradable > 0"
-                  class="ml-1 px-1.5 py-0.5 rounded text-[11px] font-bold bg-amber-950 text-amber-300 border border-amber-800 cursor-help"
-                  :title="`${s.apt_upgradable} ${t('tooltip_apt_upgradable')}`"
-                >
-                  {{ s.apt_upgradable }}
-                </span>
-              </td>
-
-              <!-- 11. LAST SEEN -->
+              <!-- 9. LAST SEEN -->
               <td v-if="isColVisible('last_seen')" class="py-2 px-2 whitespace-nowrap text-gray-400 text-xs">
                 <div>{{ formatRelativeTime(s.last_seen) }}</div>
               </td>
@@ -628,7 +585,7 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../../i18n'
 import { apiFetch } from '../../utils/api'
-import { formatBytes, formatUptime, formatRelativeTime } from '../../utils/formatters'
+import { formatBytes, formatUptime, formatRelativeTime, isViewerUser } from '../../utils/formatters'
 import EditHostModal from './modals/EditHostModal.vue'
 import AddHostModal from './modals/AddHostModal.vue'
 import EndpointFormModal from './modals/EndpointFormModal.vue'
@@ -706,7 +663,6 @@ const defaultColumns = [
   { id: 'memory', key: 'col_memory', locked: false, visible: true },
   { id: 'storage', key: 'col_storage', locked: false, visible: true },
   { id: 'uptime', key: 'col_uptime', locked: false, visible: true },
-  { id: 'agent', key: 'col_agent', locked: false, visible: true },
   { id: 'last_seen', key: 'col_last_seen', locked: false, visible: true },
   { id: 'actions', key: 'col_actions', locked: true, visible: true }
 ]
@@ -808,11 +764,7 @@ const userPerms = computed(() => {
   return props.currentUser.permissions || {}
 })
 
-const isViewer = computed(() => {
-  if (!props.currentUser) return true
-  const role = (props.currentUser.role || '').toLowerCase()
-  return ['viewer', 'guest', 'tamu'].includes(role) || props.currentUser.is_guest === true
-})
+const isViewer = computed(() => isViewerUser(props.currentUser))
 
 const hasDropdownActions = computed(() => {
   if (isViewer.value) return false

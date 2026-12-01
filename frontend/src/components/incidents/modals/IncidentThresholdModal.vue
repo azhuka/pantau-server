@@ -141,6 +141,7 @@ import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../../i18n'
 import { useToast } from '../../../utils/useToast'
+import { isViewerUser } from '../../../utils/formatters'
 
 const { t } = useI18n()
 
@@ -172,10 +173,7 @@ const form = ref({
 const saving = ref(false)
 const toast = useToast()
 
-const canEdit = computed(() => {
-  const r = (props.currentUser?.role || '').toLowerCase()
-  return !['viewer', 'guest', 'tamu'].includes(r)
-})
+const canEdit = computed(() => !isViewerUser(props.currentUser))
 
 watch(() => props.thresholds, (val) => {
   if (val && Object.keys(val).length > 0) {

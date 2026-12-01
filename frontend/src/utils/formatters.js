@@ -262,5 +262,5 @@ export function formatIncidentTip(prob) {
 export function isViewerUser(user) {
   if (!user) return true
   const role = String(user.role || '').toLowerCase()
-  return ['viewer', 'guest', 'tamu'].includes(role)
+  return user.is_guest === true || ['viewer', 'guest', 'tamu'].includes(role)
 }

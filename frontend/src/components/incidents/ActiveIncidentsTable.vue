@@ -162,7 +162,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../i18n'
-import { formatIncidentTime, formatIncidentDuration, formatIncidentMessage, formatIncidentTip, severityBadgeClass } from '../../utils/formatters'
+import { formatIncidentTime, formatIncidentDuration, formatIncidentMessage, formatIncidentTip, severityBadgeClass, isViewerUser } from '../../utils/formatters'
 import { matchesGroupFilter } from '../../utils/filterHelpers'
 import { useFloatingDropdown } from '../../utils/useFloatingDropdown'
 import NocTablePagination from '../common/NocTablePagination.vue'
@@ -195,7 +195,7 @@ function resetFilters() {
   searchQuery.value = ''
 }
 
-const canOperate = computed(() => !['viewer', 'guest', 'tamu'].includes((props.currentUser?.role || '').toLowerCase()))
+const canOperate = computed(() => !isViewerUser(props.currentUser))
 
 const scopedProblems = computed(() => {
   return props.problems.filter(p => {

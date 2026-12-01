@@ -78,17 +78,21 @@
       @close="showThresholdModal = false"
       @saved="onThresholdsSaved"
     />
+
+    <EndpointHistoryModal :probe="historyProbe" @close="historyProbe = null" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from '../../i18n'
 import ActiveIncidentsTable from './ActiveIncidentsTable.vue'
 import ResolvedIncidentsTable from './ResolvedIncidentsTable.vue'
 import IgnoreIncidentModal from './modals/IgnoreIncidentModal.vue'
 import IncidentThresholdModal from './modals/IncidentThresholdModal.vue'
+import EndpointHistoryModal from '../assets/modals/EndpointHistoryModal.vue'
 import { useToast } from '../../utils/useToast'
+import { isViewerUser } from '../../utils/formatters'
 
 const { t } = useI18n()
 const toast = useToast()
@@ -112,11 +116,9 @@ const loading = ref(false)
 const showIgnoreModal = ref(false)
 const selectedProblem = ref(null)
 const showThresholdModal = ref(false)
+const historyProbe = ref(null)
 
-const canManageThresholds = computed(() => {
-  const r = (props.currentUser?.role || '').toLowerCase()
-  return !['viewer', 'guest', 'tamu'].includes(r)
-})
+const canManageThresholds = computed(() => !isViewerUser(props.currentUser))
 
 function getAuthHeaders() {
   const token = localStorage.getItem('pantau_token')
@@ -228,6 +230,14 @@ function onThresholdsSaved(newTh) {
 }
 
 function handleOpenWorkspace(payload) {
+  if (payload?.problem?.probe_id && !payload?.forceServer) {
+    historyProbe.value = {
+      id: payload.problem.probe_id,
+      name: payload.problem.probe_name || payload.problem.hostname || 'Endpoint',
+    }
+    return
+  }
+  if (!payload?.server_id) return
   emit('open-workspace', payload)
 }
 
@@ -236,7 +246,20 @@ watch([resolvedPeriod, resolvedStartDate, resolvedEndDate], ([p, s, e]) => {
   fetchResolvedProblems()
 })
 
+let incPollTimer = null
+let incTickCount = 0
+
 onMounted(() => {
   refreshAll()
+  incPollTimer = setInterval(() => {
+    incTickCount += 1
+    fetchActiveProblems()
+    fetchStats()
+    if (incTickCount % 3 === 0) fetchResolvedProblems()
+  }, 5000)
+})
+
+onUnmounted(() => {
+  if (incPollTimer) clearInterval(incPollTimer)
 })
 </script>

@@ -17,6 +17,7 @@ from models.fim import FIMPath, FIMEvent
 from models.command import Command
 from models.misc import AuditLog
 from services.problem_service import check_all_servers_stale, sync_maintenance_state
+from services.workspace_service import get_server_services_payload, get_server_perf_history_payload
 
 router = APIRouter(prefix="/api/servers", tags=["Servers"])
 
@@ -415,95 +416,7 @@ def get_server_services(sid: int, user: User = Depends(get_current_user), db: Se
     check_server_access(user, sid)
     if not (user.is_master_admin or user.is_viewer() or user.has_perm("can_services")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Service Control permission (can_services) is required")
-    extras = db.query(ServerExtras).filter(ServerExtras.server_id == sid).first()
-
-    normalized_units = []
-    raw_units_json = (extras.units if extras and extras.units else None) or (extras.systemd_units if extras and extras.systemd_units else None)
-    if raw_units_json:
-        try:
-            data = json.loads(raw_units_json)
-            if isinstance(data, list):
-                for s in data:
-                    if isinstance(s, dict):
-                        name = s.get("name") or s.get("unit") or s.get("service_name") or "service"
-                        is_up = (s.get("status") == "up") or (s.get("active") == "active") or (s.get("sub") == "running")
-                        active = "active" if is_up else (s.get("active") or "inactive")
-                        sub = s.get("sub") or ("running" if is_up else "stopped")
-                        desc_val = s.get("description") or (f"Port {s.get('port')}" if s.get("port") else "-")
-                        normalized_units.append({
-                            "name": name,
-                            "active": active,
-                            "sub": sub,
-                            "status": s.get("status") or sub,
-                            "boot": s.get("boot") or "unknown",
-                            "memory": s.get("memory"),
-                            "description": desc_val,
-                            "port": s.get("port"),
-                        })
-                    elif isinstance(s, str):
-                        normalized_units.append({
-                            "name": s,
-                            "active": "active",
-                            "sub": "running",
-                            "status": "running",
-                            "boot": "unknown",
-                            "memory": None,
-                            "description": "System service unit",
-                            "port": None,
-                        })
-        except Exception:
-            pass
-
-    # Monitored services with latest metric + 24h uptime
-    monitored_rows = db.query(Service).filter(Service.server_id == sid).order_by(Service.service_name.asc()).all()
-    monitored_list = []
-    if monitored_rows:
-        svc_ids = [s.id for s in monitored_rows]
-        cutoff_24h = datetime.utcnow() - timedelta(hours=24)
-        # Two covering-index COUNT(*) queries avoid 13s+ clustered row scans on 12M+ metrics rows
-        tot_rows = (
-            db.query(Metric.service_id, func.count(Metric.id))
-            .filter(Metric.service_id.in_(svc_ids), Metric.timestamp >= cutoff_24h)
-            .group_by(Metric.service_id)
-            .all()
-        )
-        up_rows = (
-            db.query(Metric.service_id, func.count(Metric.id))
-            .filter(Metric.service_id.in_(svc_ids), Metric.status == "up", Metric.timestamp >= cutoff_24h)
-            .group_by(Metric.service_id)
-            .all()
-        )
-        up_count_map = {u_sid: int(up_n or 0) for u_sid, up_n in up_rows}
-        uptime_map = {}
-        for u_sid, total_n in tot_rows:
-            if total_n:
-                uptime_map[u_sid] = round((up_count_map.get(u_sid, 0) / int(total_n)) * 100, 2)
-
-        for s in monitored_rows:
-            latest = (
-                db.query(Metric)
-                .filter(Metric.service_id == s.id)
-                .order_by(desc(Metric.timestamp))
-                .first()
-            )
-            monitored_list.append({
-                "id": s.id,
-                "service_name": s.service_name,
-                "port": s.port,
-                "process_name": s.process_name,
-                "is_core": bool(s.is_core),
-                "is_ignored": bool(s.is_ignored),
-                "ignored_until": s.ignored_until.isoformat() if s.ignored_until else None,
-                "ignored_by": s.ignored_by,
-                "ignored_reason": s.ignored_reason,
-                "status": (latest.status if latest else "unknown"),
-                "connections": (latest.active_connections if latest else 0),
-                "response_time_ms": (latest.response_time_ms if latest else None),
-                "health_message": (latest.health_message if latest else None),
-                "uptime_24h": uptime_map.get(s.id),
-            })
-
-    return {"ok": True, "services": normalized_units, "monitored_services": monitored_list}
+    return get_server_services_payload(db, sid)
 
 
 @router.post("/{sid}/services/add")
@@ -2001,44 +1914,6 @@ def ack_all_fim_events(
     return {"ok": True, "acknowledged_count": updated}
 
 
-def _extract_max_disk_pct(disks_raw) -> float | None:
-    if not disks_raw:
-        return None
-    try:
-        items = json.loads(disks_raw) if isinstance(disks_raw, str) else disks_raw
-        if not isinstance(items, list) or not items:
-            return None
-        pcts = []
-        for d in items:
-            if isinstance(d, dict):
-                val = d.get("used_percent") or d.get("percent") or d.get("pct")
-                if val is not None:
-                    pcts.append(float(val))
-        return round(max(pcts), 1) if pcts else None
-    except Exception:
-        return None
-
-
-def _extract_net_bps(net_raw) -> tuple[float, float]:
-    if not net_raw:
-        return 0.0, 0.0
-    try:
-        items = json.loads(net_raw) if isinstance(net_raw, str) else net_raw
-        if not isinstance(items, list):
-            return 0.0, 0.0
-        rx, tx = 0.0, 0.0
-        for iface in items:
-            if isinstance(iface, dict):
-                name = str(iface.get("name") or "")
-                if name == "lo" or name.startswith(("veth", "br-", "docker")):
-                    continue
-                rx += float(iface.get("rx_bps") or iface.get("rx_bytes_sec") or 0.0)
-                tx += float(iface.get("tx_bps") or iface.get("tx_bytes_sec") or 0.0)
-        return round(rx, 1), round(tx, 1)
-    except Exception:
-        return 0.0, 0.0
-
-
 @router.get("/{sid}/perf")
 def get_server_perf_history(
     sid: int,
@@ -2048,86 +1923,10 @@ def get_server_perf_history(
 ):
     """Return downsampled performance telemetry history (hourly rollups + raw snapshots)."""
     check_server_access(user, sid)
-    server = db.query(Server).filter(Server.id == sid, Server.is_active == 1).first()
-    if not server:
+    try:
+        payload = get_server_perf_history_payload(db, sid, range)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if payload is None:
         raise HTTPException(status_code=404, detail="Server not found")
-
-    now = datetime.utcnow()
-    if range == "today":
-        start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-        span = max(now - start, timedelta(minutes=5))
-    else:
-        span = {
-            "1h": timedelta(hours=1),
-            "6h": timedelta(hours=6),
-            "24h": timedelta(hours=24),
-            "7d": timedelta(days=7),
-            "30d": timedelta(days=30),
-        }.get(range)
-        if not span:
-            raise HTTPException(status_code=400, detail="Unsupported range parameter")
-        start = now - span
-
-    points: list[dict] = []
-    if span <= timedelta(hours=24):
-        raw_from = start
-    else:
-        cutoff_raw = now - timedelta(hours=24)
-        hour_rows = (
-            db.query(SysSnapshotHour)
-            .filter(
-                SysSnapshotHour.server_id == sid,
-                SysSnapshotHour.bucket >= start,
-                SysSnapshotHour.bucket < cutoff_raw,
-            )
-            .order_by(SysSnapshotHour.bucket.asc())
-            .all()
-        )
-        for h in hour_rows:
-            mem_pct = round((h.mem_used_avg / h.mem_total) * 100.0, 1) if h.mem_total and h.mem_used_avg is not None else None
-            points.append({
-                "t": int(h.bucket.timestamp()),
-                "cpu": round(h.cpu_avg, 1) if h.cpu_avg is not None else None,
-                "mem_pct": mem_pct,
-                "disk": round(h.disk_max_pct, 1) if h.disk_max_pct is not None else None,
-                "load1": round(h.load1_avg, 2) if h.load1_avg is not None else None,
-                "net_rx": 0.0,
-                "net_tx": 0.0,
-            })
-        raw_from = cutoff_raw
-
-    step_secs = max(int(span.total_seconds() / 120), 30)
-    raw_rows = (
-        db.query(
-            (func.floor(func.unix_timestamp(SystemSnapshot.timestamp) / step_secs) * step_secs).label("tb"),
-            func.avg(SystemSnapshot.cpu),
-            func.avg(SystemSnapshot.load1),
-            func.max(SystemSnapshot.mem_total),
-            func.avg(SystemSnapshot.mem_used),
-            func.max(SystemSnapshot.disks),
-            func.max(SystemSnapshot.net),
-        )
-        .filter(
-            SystemSnapshot.server_id == sid,
-            SystemSnapshot.timestamp >= raw_from,
-            SystemSnapshot.timestamp <= now,
-        )
-        .group_by("tb")
-        .order_by("tb")
-        .all()
-    )
-
-    for tb_stamp, cpu_avg, load1_avg, mem_total, mem_used, disks_raw, net_raw in raw_rows:
-        mem_pct = round((float(mem_used) / float(mem_total)) * 100.0, 1) if mem_total and mem_used is not None else None
-        rx_bps, tx_bps = _extract_net_bps(net_raw)
-        points.append({
-            "t": int(tb_stamp),
-            "cpu": round(float(cpu_avg), 1) if cpu_avg is not None else None,
-            "mem_pct": mem_pct,
-            "disk": _extract_max_disk_pct(disks_raw),
-            "load1": round(float(load1_avg), 2) if load1_avg is not None else None,
-            "net_rx": rx_bps,
-            "net_tx": tx_bps,
-        })
-
-    return {"ok": True, "range": range, "points": points}
+    return payload

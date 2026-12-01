@@ -84,7 +84,7 @@
 import { useModalEsc } from '../../utils/useModalEsc'
 import { ref, watch } from 'vue'
 import { useI18n } from '../../i18n'
-import { formatIncidentMessage } from '../../utils/formatters'
+import { formatIncidentMessage, isViewerUser } from '../../utils/formatters'
 import { useToast } from '../../utils/useToast'
 
 const { t, locale } = useI18n()
@@ -111,8 +111,7 @@ watch(() => props.isOpen, (open) => {
 
 async function submitIgnore() {
   if (!props.problem) return
-  const r = (props.currentUser?.role || '').toLowerCase()
-  if (['viewer', 'guest', 'tamu'].includes(r)) {
+  if (isViewerUser(props.currentUser)) {
     toast.error('Access denied: Viewer accounts cannot ignore incidents.')
     emit('close')
     return

@@ -587,89 +587,14 @@
     </div>
 
     <!-- GUARDRAIL CONFIRMATION MODAL (Reboot & Power Off) -->
-    <div
-      v-if="showGuardrailModal"
-      class="fixed inset-0 z-60 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-mono select-none"
-    >
-      <div class="hud-tactical-card rounded-xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-rose-500/50">
-        <span class="hud-corner-tr"></span>
-        <span class="hud-corner-bl"></span>
-
-        <div class="flex items-center justify-between border-b border-rose-500/30 pb-2">
-          <div class="flex items-center gap-2 text-rose-400 font-bold text-xs uppercase">
-            <svg class="w-4 h-4 text-rose-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-            </svg>
-            <span>GUARDRAIL: POWER CONTROL CONFIRMATION</span>
-          </div>
-          <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-700">
-            {{ guardrailAction === 'reboot' ? 'SERVICE DISRUPTION' : 'CRITICAL IMPACT' }}
-          </span>
-        </div>
-
-        <form @submit.prevent="executeGuardrailAction" class="space-y-3">
-          <div class="text-xs text-gray-200 space-y-2">
-            <div class="text-gray-400">Target Host:</div>
-            <div class="text-cyan-300 font-bold text-sm bg-cyan-950/40 p-2 rounded border border-cyan-800/40">
-              {{ server?.hostname }} ({{ server?.ip_address }})
-            </div>
-            <div class="text-gray-300 leading-relaxed pt-1">
-              {{ guardrailAction === 'reboot'
-                ? 'Restart host operating system. All running services and active network connections will be interrupted temporarily until reboot completes.'
-                : 'Power off server (Shutdown). Host cannot be powered back on remotely via this dashboard (requires IPMI or hypervisor console access).'
-              }}
-            </div>
-          </div>
-
-          <div v-if="guardrailError" class="p-2 rounded bg-rose-950/60 border border-rose-500/50 text-rose-300 text-[11px]">
-            {{ guardrailError }}
-          </div>
-
-          <div>
-            <label class="block text-[11px] text-gray-300 font-bold mb-1">Operator Password</label>
-            <input
-              v-model="guardrailPassword"
-              type="password"
-              required
-              autocomplete="current-password"
-              placeholder="Enter your password to authorize"
-              class="w-full px-3 py-2 bg-[#060a12] border border-cyan-900/70 rounded text-xs text-gray-100 focus:outline-none focus:border-cyan-400"
-            />
-          </div>
-
-          <div v-if="currentUser?.totp_enabled || userHasTotp">
-            <label class="block text-[11px] text-gray-300 font-bold mb-1">2FA / TOTP Code</label>
-            <input
-              v-model="guardrailTotp"
-              type="text"
-              maxlength="6"
-              inputmode="numeric"
-              pattern="[0-9]*"
-              placeholder="6-digit code"
-              class="w-full px-3 py-2 bg-[#060a12] border border-cyan-900/70 rounded text-xs text-gray-100 tracking-widest focus:outline-none focus:border-cyan-400"
-            />
-          </div>
-
-          <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-800">
-            <button
-              type="button"
-              @click="showGuardrailModal = false"
-              class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 hover:text-white text-xs font-bold transition cursor-pointer"
-            >
-              CANCEL
-            </button>
-            <button
-              type="submit"
-              :disabled="guardrailSubmitting || !guardrailPassword"
-              class="px-4 py-1.5 rounded text-white text-xs font-bold transition cursor-pointer shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
-              :class="guardrailAction === 'reboot' ? 'bg-amber-600 hover:bg-amber-500' : 'bg-rose-600 hover:bg-rose-500'"
-            >
-              {{ guardrailSubmitting ? 'EXECUTING...' : (guardrailAction === 'reboot' ? 'EXECUTE REBOOT' : 'EXECUTE POWER OFF') }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <WorkspaceGuardrailModal
+      :is-open="showGuardrailModal"
+      :action="guardrailAction"
+      :server="server"
+      :require-totp="Boolean(currentUser?.totp_enabled || userHasTotp)"
+      @close="showGuardrailModal = false"
+      @executed="loadServerData()"
+    />
 
     <!-- DEDICATED FLOATING REMOTE FILE MANAGER MODAL -->
     <RemoteFileManagerModal
@@ -679,131 +604,13 @@
       @open-terminal="handleTerminalFromFm"
     />
 
-    <!-- MODAL MODE PEMELIHARAAN (Tactical Maintenance Mode Window) -->
-    <div
-      v-if="showMaintenanceModal"
-      class="fixed inset-0 z-[15000] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 font-mono select-none"
-      @keydown.esc="closeMaintenanceModal"
-    >
-      <div class="bg-[#080d19] border border-cyan-500/50 shadow-[0_20px_50px_rgba(0,0,0,0.9)] rounded-xl w-full max-w-[500px] overflow-hidden">
-        <!-- Titlebar -->
-        <div class="bg-[#060a14] border-b border-cyan-500/30 px-4 py-3 flex items-center justify-between">
-          <div class="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase">
-            <svg class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-            </svg>
-            <span>{{ t('maint_modal_title') }}</span>
-          </div>
-          <button
-            type="button"
-            @click="closeMaintenanceModal"
-            class="text-gray-400 hover:text-white transition cursor-pointer p-1"
-            title="Close (Esc)"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
-        </div>
-
-        <!-- Body -->
-        <div class="p-4 space-y-4 text-xs">
-          <p class="text-gray-400 leading-relaxed">
-            {{ t('maint_modal_desc') }}
-          </p>
-
-          <!-- Current Status Card -->
-          <div class="p-3 rounded-lg bg-[#040711] border border-cyan-900/60 space-y-1.5">
-            <div class="flex items-center justify-between">
-              <span class="text-gray-400">{{ t('maint_status_label') }}</span>
-              <span
-                v-if="server?.is_maintenance"
-                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold bg-amber-950/80 text-amber-300 border border-amber-600/60"
-              >
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-                {{ t('maint_active') }}
-              </span>
-              <span
-                v-else
-                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60"
-              >
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                {{ t('maint_inactive') }}
-              </span>
-            </div>
-
-            <div v-if="server?.maintenance_reason" class="text-[11px] text-gray-300 flex items-center justify-between">
-              <span class="text-gray-500">{{ t('maint_reason_label') }}</span>
-              <span class="text-cyan-200 font-medium truncate max-w-[280px]" :title="server.maintenance_reason">{{ server.maintenance_reason }}</span>
-            </div>
-
-            <div v-if="server?.maintenance_until" class="text-[11px] text-gray-300 flex items-center justify-between">
-              <span class="text-gray-500">{{ t('maint_until_label') }}</span>
-              <span class="text-amber-200 font-bold">{{ formatMaintenanceDate(server.maintenance_until) }}</span>
-            </div>
-          </div>
-
-          <!-- Duration Picker -->
-          <div>
-            <label class="block text-gray-300 font-bold mb-1.5">{{ t('maint_duration_label') }}</label>
-            <select
-              v-model="maintDurationMinutes"
-              class="w-full bg-[#03060f] border border-cyan-900 focus:border-cyan-400 rounded px-3 py-2 text-gray-200 text-xs focus:outline-none transition cursor-pointer"
-            >
-              <option :value="30">{{ t('maint_dur_30m') }}</option>
-              <option :value="60">{{ t('maint_dur_1h') }}</option>
-              <option :value="240">{{ t('maint_dur_4h') }}</option>
-              <option :value="1440">{{ t('maint_dur_24h') }}</option>
-              <option :value="0">{{ t('maint_dur_manual') }}</option>
-            </select>
-          </div>
-
-          <!-- Reason Input -->
-          <div>
-            <label class="block text-gray-300 font-bold mb-1.5">{{ t('maint_reason_input_label') }}</label>
-            <input
-              v-model="maintReasonInput"
-              type="text"
-              :placeholder="t('maint_reason_placeholder')"
-              class="w-full bg-[#03060f] border border-cyan-900 focus:border-cyan-400 rounded px-3 py-2 text-gray-100 text-xs focus:outline-none transition"
-            />
-          </div>
-        </div>
-
-        <!-- Footer Buttons -->
-        <div class="bg-[#060a14] border-t border-cyan-500/20 px-4 py-3 flex items-center justify-between gap-2">
-          <div>
-            <button
-              v-if="server?.is_maintenance"
-              type="button"
-              @click="submitMaintenance('disable')"
-              :disabled="maintSubmitting"
-              class="px-3 py-1.5 rounded bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800 transition cursor-pointer font-bold flex items-center gap-1.5 shadow"
-            >
-              <svg v-if="maintSubmitting" class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
-              <span>{{ t('maint_btn_disable') }}</span>
-            </button>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              @click="closeMaintenanceModal"
-              class="px-3 py-1.5 rounded bg-gray-900 text-gray-300 hover:text-white border border-gray-800 transition cursor-pointer font-bold"
-            >
-              {{ t('btn_close') || 'Close' }}
-            </button>
-            <button
-              type="button"
-              @click="submitMaintenance('enable')"
-              :disabled="maintSubmitting"
-              class="px-3.5 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white transition cursor-pointer font-bold flex items-center gap-1.5 shadow-lg"
-            >
-              <svg v-if="maintSubmitting" class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
-              <span>{{ server?.is_maintenance ? t('maint_btn_update') : t('maint_btn_enable') }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- MODAL MODE PEMELIHARAAN -->
+    <WorkspaceMaintenanceModal
+      :is-open="showMaintenanceModal"
+      :server="server"
+      @close="showMaintenanceModal = false"
+      @updated="onMaintenanceUpdated"
+    />
 
     <!-- Terminal / File Manager Unlock (Step-Up Auth) Modal -->
     <TerminalUnlockModal
@@ -868,6 +675,8 @@ import { useI18n } from '../i18n'
 import { formatBytes, formatUptime, isServerOnline } from '../utils/formatters'
 import { useToast, confirmAction } from '../utils/useToast'
 import RemoteFileManagerModal from './workspace/RemoteFileManagerModal.vue'
+import WorkspaceGuardrailModal from './workspace/WorkspaceGuardrailModal.vue'
+import WorkspaceMaintenanceModal from './workspace/WorkspaceMaintenanceModal.vue'
 import AptTaskRunnerModal from './workspace/AptTaskRunnerModal.vue'
 import PackageLogsModal from './workspace/tabs/PackageLogsModal.vue'
 import WorkspaceOverviewTab from './workspace/tabs/WorkspaceOverviewTab.vue'
@@ -1340,61 +1149,17 @@ onUnmounted(() => {
 
 // Mode Pemeliharaan (Maintenance Mode)
 const showMaintenanceModal = ref(false)
-const maintDurationMinutes = ref(60)
-const maintReasonInput = ref('')
-const maintSubmitting = ref(false)
 
 function openMaintenanceModal() {
-  if (server.value) {
-    maintReasonInput.value = server.value.maintenance_reason || ''
-  }
   showMaintenanceModal.value = true
 }
 
-function closeMaintenanceModal() {
-  showMaintenanceModal.value = false
-}
-
-function formatMaintenanceDate(val) {
-  if (!val) return '-'
-  try {
-    const d = new Date(val)
-    return d.toLocaleString()
-  } catch (e) {
-    return val
-  }
-}
-
-async function submitMaintenance(action) {
-  maintSubmitting.value = true
-  const token = localStorage.getItem('pantau_token')
-  try {
-    const res = await fetch(`/api/servers/${currentServerId.value}/maintenance`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`
-      },
-      body: JSON.stringify({
-        action: action,
-        duration_minutes: maintDurationMinutes.value,
-        reason: maintReasonInput.value.trim()
-      })
-    })
-    const data = await res.json()
-    if (data.ok && server.value) {
-      server.value.is_maintenance = data.is_maintenance ? 1 : 0
-      server.value.maintenance_until = data.maintenance_until
-      server.value.maintenance_reason = data.maintenance_reason
-      closeMaintenanceModal()
-      emit('server-updated', server.value)
-    } else {
-      toast.error(data.detail || data.message || 'Operation failed')
-    }
-  } catch (err) {
-    toast.error('Failed to update maintenance mode: ' + err.message)
-  } finally {
-    maintSubmitting.value = false
+function onMaintenanceUpdated(data) {
+  if (server.value) {
+    server.value.is_maintenance = data.is_maintenance ? 1 : 0
+    server.value.maintenance_until = data.maintenance_until
+    server.value.maintenance_reason = data.maintenance_reason
+    emit('server-updated', server.value)
   }
 }
 
@@ -1661,55 +1426,10 @@ async function onAptTaskCompleted() {
   if (server.value) emit('server-updated', server.value)
 }
 
-const guardrailPassword = ref('')
-const guardrailTotp = ref('')
-const guardrailError = ref('')
-const guardrailSubmitting = ref(false)
-
 function openGuardrailConfirm(action) {
   if (!isServerOnline(server.value)) return
   guardrailAction.value = action
-  guardrailPassword.value = ''
-  guardrailTotp.value = ''
-  guardrailError.value = ''
-  guardrailSubmitting.value = false
   showGuardrailModal.value = true
-}
-
-async function executeGuardrailAction() {
-  if (guardrailSubmitting.value || !guardrailPassword.value) return
-  guardrailSubmitting.value = true
-  guardrailError.value = ''
-  const actionName = guardrailAction.value === 'reboot' ? 'reboot_host' : 'poweroff_host'
-  try {
-    const token = localStorage.getItem('pantau_token') || ''
-    const res = await fetch(`/api/servers/${currentServerId.value}/actions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({
-        action: actionName,
-        params: {
-          password: guardrailPassword.value,
-          totp: guardrailTotp.value || undefined,
-        },
-      }),
-    })
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) {
-      guardrailError.value = data.detail || `Failed (${res.status})`
-      return
-    }
-    showGuardrailModal.value = false
-    toast.success(data.message || `Command '${actionName}' queued`)
-    loadServerData()
-  } catch (err) {
-    guardrailError.value = err.message || 'Network error'
-  } finally {
-    guardrailSubmitting.value = false
-  }
 }
 
 async function restartService(unitName) {
@@ -1941,10 +1661,10 @@ async function dispatchAction(action, params) {
     if (data.ok) {
       toast.success(data.message)
       loadServerData()
-      // Re-poll after agent executes async command so UI reflects updated state automatically
-      setTimeout(() => { if (props.isOpen) loadServerData() }, 1600)
-      setTimeout(() => { if (props.isOpen) loadServerData(); actionBusy.value = false }, 3400)
-      setTimeout(() => { if (props.isOpen) loadServerData() }, 5500)
+      setTimeout(() => {
+        if (props.isOpen) loadServerData()
+        actionBusy.value = false
+      }, 2200)
     } else {
       actionBusy.value = false
       toast.error(t('msg_failed') + (data.detail || 'Error'))
