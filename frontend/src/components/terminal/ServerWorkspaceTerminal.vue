@@ -143,6 +143,7 @@ import { Terminal } from 'xterm'
 import { FitAddon } from 'xterm-addon-fit'
 import 'xterm/css/xterm.css'
 import { useI18n } from '../../i18n'
+import { useToast } from '../../utils/useToast'
 
 const props = defineProps({
   server: { type: Object, required: true },
@@ -151,6 +152,23 @@ const props = defineProps({
 
 const emit = defineEmits(['request-close', 'request-lock'])
 const { t } = useI18n()
+const toast = useToast()
+
+function copyTextToClipboard(text) {
+  if (!text) return
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).catch(() => {})
+    return
+  }
+  const ta = document.createElement('textarea')
+  ta.value = text
+  ta.style.position = 'fixed'
+  ta.style.opacity = '0'
+  document.body.appendChild(ta)
+  ta.select()
+  try { document.execCommand('copy') } catch (e) {}
+  document.body.removeChild(ta)
+}
 
 const screenRef = ref(null)
 const terminalContainerRef = ref(null)
@@ -284,23 +302,16 @@ function initTerminal() {
   })
 
   term.attachCustomKeyEventHandler(e => {
-    if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C')) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
       if (term.hasSelection()) {
-        if (e.type === 'keydown' && navigator.clipboard) {
-          navigator.clipboard.writeText(term.getSelection()).catch(() => {})
-        }
+        if (e.type === 'keydown') copyTextToClipboard(term.getSelection())
         return false
       }
       return true
     }
-    if ((e.ctrlKey || e.metaKey) && (e.key === 'v' || e.key === 'V')) {
-      if (e.type === 'keydown' && navigator.clipboard) {
-        navigator.clipboard.readText().then(text => {
-          if (text && ws && ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'input', data: text }))
-          }
-        }).catch(() => {})
-      }
+    // Let browser native paste event on xterm textarea handle Ctrl+V / Cmd+V / Ctrl+Shift+V
+    // so pasting works over both HTTP and HTTPS without double-paste or permission prompts.
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
       return false
     }
     if (e.key === 'Escape' && isFullscreen.value) {
@@ -310,20 +321,23 @@ function initTerminal() {
     return true
   })
 
-  // Right-click contextmenu: copy if selected, else paste
+  // Right-click contextmenu: copy if selected, else paste via Clipboard API when permitted
   if (screenRef.value) {
     screenRef.value.addEventListener('contextmenu', (e) => {
       e.preventDefault()
       if (term && term.hasSelection()) {
-        const sel = term.getSelection()
-        if (navigator.clipboard) navigator.clipboard.writeText(sel).catch(() => {})
+        copyTextToClipboard(term.getSelection())
         term.clearSelection()
-      } else if (navigator.clipboard) {
+      } else if (navigator.clipboard?.readText) {
         navigator.clipboard.readText().then(text => {
           if (text && ws && ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({ type: 'input', data: text }))
           }
-        }).catch(() => {})
+        }).catch(() => {
+          toast.info('Clipboard read blocked by browser — press Ctrl+V to paste')
+        })
+      } else {
+        toast.info('Right-click paste requires HTTPS — press Ctrl+V to paste')
       }
       if (term) term.focus()
     })

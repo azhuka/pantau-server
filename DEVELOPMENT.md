@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.169
+
+Teleported TerminalCloseConfirmModal and TerminalLockConfirmModal above fullscreen terminal (z-100050), fixed xterm.js Ctrl+V double-paste/HTTP paste and added copy fallback, and removed inconsistent count badges from ServerWorkspaceModal tabs.
+
+
 ### Versi v0.1.168
 
 Extracted DashboardAssetGrid.vue (104 lines) from DashboardView.vue and removed non-standard 'UP //' prefix.

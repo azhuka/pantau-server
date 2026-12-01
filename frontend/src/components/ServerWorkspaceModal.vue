@@ -442,13 +442,6 @@
           <svg v-else-if="tab.id === 'ssl'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <svg v-else-if="tab.id === 'logs'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
           <span>{{ tab.label }}</span>
-          <span
-            v-if="tab.badge"
-            class="px-1.5 py-0.2 rounded-full text-[10px] font-bold leading-tight"
-            :class="activeSubTab === tab.id ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/40' : 'bg-gray-800 text-gray-300 border border-gray-700'"
-          >
-            {{ tab.badge }}
-          </span>
         </button>
       </div>
 
@@ -953,16 +946,16 @@ const activeNonIgnoredProblemsCount = computed(() => serverProblems.value.filter
 const subTabs = computed(() => {
   const allTabs = [
     { id: 'overview', label: t('tab_perf') },
-    { id: 'problems', label: t('tab_incidents'), badge: activeNonIgnoredProblemsCount.value || null },
-    { id: 'services', label: t('ws_tab_services'), badge: monitoredServicesList.value.length || servicesList.value.length || null },
-    { id: 'ports', label: t('ws_tab_ports'), badge: portsList.value.length || null },
-    { id: 'processes', label: t('tab_tasks'), badge: processesList.value.length || null },
+    { id: 'problems', label: t('tab_incidents') },
+    { id: 'services', label: t('ws_tab_services') },
+    { id: 'ports', label: t('ws_tab_ports') },
+    { id: 'processes', label: t('tab_tasks') },
     { id: 'firewall', label: t('tab_firewall') },
-    { id: 'accounts', label: t('tab_users_ssh'), badge: activeSSHSessions.value.length || null },
-    { id: 'cron', label: t('tab_cron'), badge: cronData.value?.jobs?.length || null },
-    { id: 'fim', label: t('tab_fim'), badge: fimPathsList.value.filter(p => ['CHANGED', 'MISSING', 'ERROR'].includes(p.status)).length || null },
-    { id: 'packages', label: t('tab_packages'), badge: server.value?.apt_upgradable || packagesList.value.length || null },
-    { id: 'ssl', label: t('tab_ssl'), badge: sslCertsList.value.length || null },
+    { id: 'accounts', label: t('tab_users_ssh') },
+    { id: 'cron', label: t('tab_cron') },
+    { id: 'fim', label: t('tab_fim') },
+    { id: 'packages', label: t('tab_packages') },
+    { id: 'ssl', label: t('tab_ssl') },
     { id: 'logs', label: t('tab_logs') },
   ]
   return allTabs.filter(tab => canAccessTab(tab.id))
