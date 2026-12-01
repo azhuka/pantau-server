@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.166
+
+Added descriptive title/:title attributes to all 24 disabled buttons across AddHostModal, EndpointFormModal, WorkspaceAccountsTab, WorkspaceCronTab, WorkspaceFimTab, WorkspaceServicesTab, and WorkspaceSslTab, and enforced this check in tools/lint_i18n.py.
+
+
 ### Versi v0.1.165
 
 Translated agent_pantau.py pantau-file, pantau-apt, and pantau-shell UI-facing error messages to standard NOC English, and expanded tools/lint_i18n.py to enforce backend API English, docs clean-slate rules, and agent err_exit English.
