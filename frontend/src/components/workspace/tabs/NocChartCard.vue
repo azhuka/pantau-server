@@ -67,10 +67,18 @@
               v-if="sr.vals[hoveredIdx] != null"
               :cx="xOf(points[hoveredIdx].t)"
               :cy="yOf(sr.vals[hoveredIdx])"
+              r="6.5"
+              :fill="sr.series.color"
+              fill-opacity="0.22"
+            />
+            <circle
+              v-if="sr.vals[hoveredIdx] != null"
+              :cx="xOf(points[hoveredIdx].t)"
+              :cy="yOf(sr.vals[hoveredIdx])"
               r="3.5"
               :fill="sr.series.color"
-              stroke="#050811"
-              stroke-width="1.5"
+              stroke="#0f172a"
+              stroke-width="1.8"
             />
           </template>
         </template>
@@ -79,38 +87,34 @@
       <!-- Floating Interactive Tooltip -->
       <div
         v-if="hoveredIdx !== null && points[hoveredIdx]"
-        class="pointer-events-none absolute z-30 bg-[#080e1c]/95 border border-cyan-500/40 rounded-md px-2.5 py-1.5 shadow-xl text-[10px] font-mono backdrop-blur-sm min-w-[140px]"
+        class="pointer-events-none absolute z-30 bg-[#0b1222]/95 border border-gray-600/80 rounded-md px-2.5 py-1.5 shadow-2xl text-[10.5px] font-mono backdrop-blur-sm whitespace-nowrap"
         :style="tooltipStyle"
       >
-        <div class="text-cyan-300 font-bold border-b border-gray-800 pb-0.5 mb-1">{{ fmtFullTime(points[hoveredIdx].t) }}</div>
-        <div v-for="sr in renderedSeries" :key="`tip-${sr.series.id}`" class="flex items-center justify-between gap-3 py-0.2">
-          <span class="flex items-center gap-1.5 text-gray-300 truncate">
-            <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: sr.series.color }"></span>
-            <span class="truncate max-w-[110px]">{{ sr.series.name }}</span>
-          </span>
-          <span class="font-bold text-gray-100">{{ sr.vals[hoveredIdx] != null ? fmtVal(sr.vals[hoveredIdx]) : '-' }}</span>
+        <div class="text-gray-400 text-[10px] mb-0.5">{{ fmtFullTime(points[hoveredIdx].t) }}</div>
+        <div v-for="sr in renderedSeries" :key="`tip-${sr.series.id}`" class="flex items-center gap-1.5 py-0.2">
+          <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: sr.series.color }"></span>
+          <span class="text-gray-200">{{ sr.series.name }}:</span>
+          <span class="font-bold text-white">{{ sr.vals[hoveredIdx] != null ? fmtVal(sr.vals[hoveredIdx]) : '-' }}</span>
         </div>
       </div>
     </div>
 
-    <!-- Interactive Legend & Min/Avg/Max Stats -->
-    <div v-if="points && points.length >= 2" class="mt-2 pt-2 border-t border-gray-800/70 flex flex-wrap items-center gap-2 text-[10px]">
+    <!-- Centered Compact Interactive Legend -->
+    <div v-if="showLegend && points && points.length >= 2" class="mt-2 pt-2 border-t border-gray-800/60 flex flex-wrap items-center justify-center gap-2 text-[10.5px]">
       <button
         v-for="st in seriesStats"
         :key="`leg-${st.id}`"
         type="button"
         @click="toggleSeries(st.id)"
-        class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border transition cursor-pointer"
+        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded border transition cursor-pointer"
         :class="hiddenIds[st.id]
           ? 'bg-gray-900/40 border-gray-800 text-gray-500 opacity-50'
           : 'bg-[#080d1a] border-gray-800/90 text-gray-300 hover:border-cyan-500/50'"
         title="Click to toggle series visibility"
       >
         <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: st.color }"></span>
-        <span class="font-bold text-gray-200">{{ st.name }}</span>
-        <span class="text-gray-400">Cur: <strong class="text-gray-100">{{ st.cur }}</strong></span>
-        <span class="text-gray-500 hidden sm:inline">Avg: {{ st.avg }}</span>
-        <span class="text-gray-500 hidden sm:inline">Max: {{ st.max }}</span>
+        <span class="text-gray-300">{{ st.name }}</span>
+        <span class="font-bold" :style="{ color: st.color }">{{ st.cur }}</span>
       </button>
     </div>
   </div>
@@ -128,6 +132,7 @@ const props = defineProps({
   unit: { type: String, default: '%' },
   fixedMax: { type: Number, default: null },
   wide: { type: Boolean, default: false },
+  showLegend: { type: Boolean, default: false },
 })
 
 const uid = Math.random().toString(36).slice(2, 7)
@@ -239,9 +244,7 @@ function onMouseMove(ev) {
 }
 
 const tooltipStyle = computed(() => {
-  const flipLeft = hoverRatio.value > 0.65
-  return flipLeft
-    ? { right: `${Math.round((1 - hoverRatio.value) * 90 + 4)}%`, top: '8px' }
-    : { left: `${Math.round(hoverRatio.value * 90 + 4)}%`, top: '8px' }
+  const xPct = Math.max(14, Math.min(86, (xOf(props.points[hoveredIdx.value]?.t || t0.value) / W.value) * 100))
+  return { left: `${xPct.toFixed(1)}%`, top: '6px', transform: 'translateX(-50%)' }
 })
 </script>

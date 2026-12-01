@@ -67,6 +67,7 @@
           :series="diskSeries"
           unit="%"
           :fixed-max="100"
+          :show-legend="true"
         />
         <NocChartCard
           title="Load Average"
@@ -75,6 +76,7 @@
           :series="loadSeries"
           unit=""
           :fixed-max="null"
+          :show-legend="true"
         />
       </div>
 
@@ -86,6 +88,7 @@
         unit="rate"
         :fixed-max="null"
         :wide="true"
+        :show-legend="true"
       >
         <template #header-right>
           <div class="flex items-center gap-1.5 text-[11px]">
@@ -142,13 +145,19 @@ const memSeries = [
 ]
 
 const diskSeries = computed(() => {
+  const diskList = props.server?.metrics?.disks || []
   if (diskMounts.value.length > 0) {
-    return diskMounts.value.slice(0, 6).map((mount, idx) => ({
-      id: `disk-${mount}`,
-      name: mount,
-      color: DISK_SERIES_COLORS[idx % DISK_SERIES_COLORS.length],
-      getValue: (p) => p?.disks?.[mount] ?? (idx === 0 ? p?.disk ?? null : null),
-    }))
+    return diskMounts.value.slice(0, 6).map((mount, idx) => {
+      const matched = diskList.find((d) => (d.mount || d.mounted_on) === mount)
+      const totBytes = matched?.total_bytes || matched?.total || 0
+      const sizeLabel = totBytes > 0 ? ` (${Math.round(totBytes / (1024 * 1024 * 1024))} GB)` : ''
+      return {
+        id: `disk-${mount}`,
+        name: `${mount}${sizeLabel}`,
+        color: DISK_SERIES_COLORS[idx % DISK_SERIES_COLORS.length],
+        getValue: (p) => p?.disks?.[mount] ?? (idx === 0 ? p?.disk ?? null : null),
+      }
+    })
   }
   return [{ id: 'disk', name: 'Max Disk', color: '#f59e0b', getValue: (p) => p?.disk ?? null }]
 })

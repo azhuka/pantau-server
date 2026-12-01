@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.197
+
+### v0.1.197 (2026-12-01)\n- **Performance Chart Blueprint Parity:** Refined `NocChartCard.vue` and `WorkspacePerfCharts.vue` with centered compact legend pills (`showLegend` only on multi-series/disk/network charts), mount size labels in Disk Usage, glowing outer hover ring, and centered floating tooltip.
+
+
 ### Versi v0.1.196
 
 ### v0.1.196 (2026-12-01)\n- **Compact Proportional Real-Time Metrics:** Redesigned `WorkspaceMetricsStrip.vue` into a single compact card with inline label/value chips, dynamic min/max auto-scaled 10m sparklines (fixing `mem_pct` hover readout), and balanced `7:5` grid proportions in `WorkspaceOverviewTab.vue`.
