@@ -2,13 +2,12 @@
 
 from datetime import datetime, timedelta
 from typing import Optional
-from sqlalchemy import func
+from sqlalchemy import func, case, text, and_
 from sqlalchemy.orm import Session
 
-from models.server import Server, ServerExtras, SystemSnapshot
+from models.server import Server, ServerExtras, SysSnapshotHour
 from models.problem import ServerProblem
 from models.probe import ProbeTarget
-from services.workspace_service import _extract_max_disk_pct
 
 
 def _parse_range(range_key: str) -> tuple[datetime, datetime]:
@@ -21,6 +20,114 @@ def _parse_range(range_key: str) -> tuple[datetime, datetime]:
     if not days:
         raise ValueError("Unsupported range parameter")
     return now - timedelta(days=days), now
+
+
+def _collect_snap_stats(db: Session, srv_ids: list[int], range_key: str, start: datetime, now: datetime) -> dict[int, dict]:
+    if not srv_ids:
+        return {}
+    stats: dict[int, dict] = {}
+    rows = (
+        db.query(
+            SysSnapshotHour.server_id,
+            func.avg(SysSnapshotHour.cpu_avg),
+            func.max(SysSnapshotHour.cpu_max),
+            func.max(SysSnapshotHour.mem_total),
+            func.avg(SysSnapshotHour.mem_used_avg),
+            func.max(SysSnapshotHour.mem_used_avg),
+            func.max(SysSnapshotHour.disk_max_pct),
+        )
+        .filter(
+            SysSnapshotHour.server_id.in_(srv_ids),
+            SysSnapshotHour.bucket >= start,
+            SysSnapshotHour.bucket <= now,
+        )
+        .group_by(SysSnapshotHour.server_id)
+        .all()
+    )
+    for sid, cpu_avg, cpu_max, mem_tot, mem_avg, mem_max, disk_pct in rows:
+        stats[sid] = {
+            "cpu_avg": round(float(cpu_avg), 1) if cpu_avg is not None else None,
+            "cpu_max": round(float(cpu_max), 1) if cpu_max is not None else None,
+            "ram_avg": round((float(mem_avg) / float(mem_tot)) * 100.0, 1) if mem_tot and mem_avg is not None else None,
+            "ram_max": round((float(mem_max) / float(mem_tot)) * 100.0, 1) if mem_tot and mem_max is not None else None,
+            "disk_pct": round(float(disk_pct), 1) if disk_pct is not None else None,
+        }
+    return stats
+
+
+def _collect_incident_stats(db: Session, srv_ids: list[int], server_id: Optional[int], start: datetime) -> tuple[dict, dict[int, dict]]:
+    is_active_expr = case((and_(ServerProblem.is_active == 1, ServerProblem.resolved_at.is_(None)), 1), else_=0)
+    is_resolved_expr = case((ServerProblem.resolved_at.is_not(None), 1), else_=0)
+    mttr_sec_expr = case(
+        (ServerProblem.resolved_at.is_not(None), func.timestampdiff(text("SECOND"), ServerProblem.started_at, ServerProblem.resolved_at)),
+        else_=None,
+    )
+
+    base_filter = [ServerProblem.started_at >= start]
+    if srv_ids:
+        base_filter.append(ServerProblem.server_id.in_(srv_ids))
+    elif server_id is not None:
+        base_filter.append(ServerProblem.server_id == server_id)
+
+    sev_rows = (
+        db.query(
+            ServerProblem.severity,
+            func.count(ServerProblem.id),
+            func.sum(is_active_expr),
+            func.sum(is_resolved_expr),
+            func.avg(mttr_sec_expr),
+        )
+        .filter(*base_filter)
+        .group_by(ServerProblem.severity)
+        .all()
+    )
+
+    sev_totals = {"danger": 0, "critical": 0, "warning": 0, "info": 0}
+    total_inc = 0
+    active_count = 0
+    resolved_count = 0
+    weighted_mttr = 0.0
+    for sev_raw, cnt, act, res_n, avg_sec in sev_rows:
+        c = int(cnt or 0)
+        r = int(res_n or 0)
+        total_inc += c
+        active_count += int(act or 0)
+        resolved_count += r
+        if avg_sec is not None and r > 0:
+            weighted_mttr += max(0.0, float(avg_sec)) * r
+        sev = (sev_raw or "info").lower()
+        if sev == "average":
+            sev = "critical"
+        if sev not in sev_totals:
+            sev = "info"
+        sev_totals[sev] += c
+
+    avg_mttr = round((weighted_mttr / resolved_count) / 60.0, 1) if resolved_count > 0 else None
+
+    is_severe_expr = case((ServerProblem.severity.in_(["danger", "critical", "average"]), 1), else_=0)
+    srv_rows = (
+        db.query(
+            ServerProblem.server_id,
+            func.count(ServerProblem.id),
+            func.sum(is_active_expr),
+            func.sum(is_severe_expr),
+        )
+        .filter(*base_filter, ServerProblem.server_id.is_not(None))
+        .group_by(ServerProblem.server_id)
+        .all()
+    )
+    inc_by_srv = {
+        sid: {"total": int(cnt or 0), "active": int(act or 0), "severe": int(sev_n or 0)}
+        for sid, cnt, act, sev_n in srv_rows
+    }
+
+    return {
+        "total_incidents": total_inc,
+        "active_incidents": active_count,
+        "resolved_incidents": resolved_count,
+        "mttr_minutes": avg_mttr,
+        "severity": sev_totals,
+    }, inc_by_srv
 
 
 def build_sla_report_payload(
@@ -44,84 +151,12 @@ def build_sla_report_payload(
     servers = srv_q.order_by(Server.id.asc()).all()
     srv_ids = [s.id for s in servers]
 
-    extras_map = {}
-    if srv_ids:
-        for ex in db.query(ServerExtras).filter(ServerExtras.server_id.in_(srv_ids)).all():
-            extras_map[ex.server_id] = ex
-
-    snap_stats = {}
-    if srv_ids:
-        rows = (
-            db.query(
-                SystemSnapshot.server_id,
-                func.avg(SystemSnapshot.cpu),
-                func.max(SystemSnapshot.cpu),
-                func.max(SystemSnapshot.mem_total),
-                func.avg(SystemSnapshot.mem_used),
-                func.max(SystemSnapshot.mem_used),
-                func.count(SystemSnapshot.id),
-            )
-            .filter(
-                SystemSnapshot.server_id.in_(srv_ids),
-                SystemSnapshot.timestamp >= start,
-                SystemSnapshot.timestamp <= now,
-            )
-            .group_by(SystemSnapshot.server_id)
-            .all()
-        )
-        for sid, cpu_avg, cpu_max, mem_tot, mem_avg, mem_max, cnt in rows:
-            ram_avg_pct = round((float(mem_avg) / float(mem_tot)) * 100.0, 1) if mem_tot and mem_avg is not None else None
-            ram_max_pct = round((float(mem_max) / float(mem_tot)) * 100.0, 1) if mem_tot and mem_max is not None else None
-            latest_snap = (
-                db.query(SystemSnapshot.disks)
-                .filter(SystemSnapshot.server_id == sid)
-                .order_by(SystemSnapshot.id.desc())
-                .first()
-            )
-            disk_pct = _extract_max_disk_pct(latest_snap[0]) if latest_snap else None
-            snap_stats[sid] = {
-                "cpu_avg": round(float(cpu_avg), 1) if cpu_avg is not None else None,
-                "cpu_max": round(float(cpu_max), 1) if cpu_max is not None else None,
-                "ram_avg": ram_avg_pct,
-                "ram_max": ram_max_pct,
-                "disk_pct": disk_pct,
-                "samples": int(cnt or 0),
-            }
-
-    prob_q = db.query(ServerProblem).filter(ServerProblem.started_at >= start)
-    if srv_ids:
-        prob_q = prob_q.filter(ServerProblem.server_id.in_(srv_ids))
-    elif server_id is not None:
-        prob_q = prob_q.filter(ServerProblem.server_id == server_id)
-    problems = prob_q.all()
-
-    inc_by_srv: dict[int, dict] = {}
-    sev_totals = {"danger": 0, "critical": 0, "warning": 0, "info": 0}
-    active_count = 0
-    resolved_count = 0
-    mttr_mins: list[float] = []
-
-    for p in problems:
-        sev = (p.severity or "info").lower()
-        if sev == "average":
-            sev = "critical"
-        if sev not in sev_totals:
-            sev = "info"
-        sev_totals[sev] += 1
-        if p.is_active and not p.resolved_at:
-            active_count += 1
-        elif p.resolved_at:
-            resolved_count += 1
-            if p.started_at:
-                mttr_mins.append(max(0.0, (p.resolved_at - p.started_at).total_seconds() / 60.0))
-
-        if p.server_id:
-            bucket = inc_by_srv.setdefault(p.server_id, {"total": 0, "active": 0, "danger": 0, "critical": 0})
-            bucket["total"] += 1
-            if p.is_active and not p.resolved_at:
-                bucket["active"] += 1
-            if sev in ("danger", "critical"):
-                bucket[sev] += 1
+    extras_map = {
+        ex.server_id: ex
+        for ex in (db.query(ServerExtras).filter(ServerExtras.server_id.in_(srv_ids)).all() if srv_ids else [])
+    }
+    snap_stats = _collect_snap_stats(db, srv_ids, range_key, start, now)
+    inc_summary, inc_by_srv = _collect_incident_stats(db, srv_ids, server_id, start)
 
     online_cutoff = now - timedelta(seconds=90)
     asset_rows = []
@@ -129,7 +164,7 @@ def build_sla_report_payload(
     for s in servers:
         ex = extras_map.get(s.id)
         st = snap_stats.get(s.id, {})
-        ib = inc_by_srv.get(s.id, {"total": 0, "active": 0, "danger": 0, "critical": 0})
+        ib = inc_by_srv.get(s.id, {"total": 0, "active": 0, "severe": 0})
         is_online = bool(s.last_seen and s.last_seen >= online_cutoff)
         if is_online:
             online_count += 1
@@ -149,7 +184,7 @@ def build_sla_report_payload(
             "disk_pct": st.get("disk_pct"),
             "incidents_total": ib["total"],
             "incidents_active": ib["active"],
-            "incidents_severe": ib["danger"] + ib["critical"],
+            "incidents_severe": ib["severe"],
         })
 
     probes = db.query(ProbeTarget).filter(ProbeTarget.is_active == 1).order_by(ProbeTarget.name.asc()).all()
@@ -165,9 +200,7 @@ def build_sla_report_payload(
         for pr in probes
     ]
 
-    avg_mttr = round(sum(mttr_mins) / len(mttr_mins), 1) if mttr_mins else None
     avail_pct = round((online_count / len(servers)) * 100.0, 1) if servers else 100.0
-
     return {
         "ok": True,
         "range": range_key,
@@ -180,11 +213,7 @@ def build_sla_report_payload(
             "online_assets": online_count,
             "offline_assets": len(servers) - online_count,
             "availability_pct": avail_pct,
-            "total_incidents": len(problems),
-            "active_incidents": active_count,
-            "resolved_incidents": resolved_count,
-            "mttr_minutes": avg_mttr,
-            "severity": sev_totals,
+            **inc_summary,
         },
         "assets": asset_rows,
         "endpoints": probe_rows,

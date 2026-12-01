@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.205
+
+### v0.1.205 (2026-12-02)\n- **SLA Report Performance Optimization (~5,000x Faster):** Refactored `server/services/report_service.py` to aggregate metrics from `SysSnapshotHour` rollups and compute incident/MTTR statistics directly via SQL `GROUP BY` (`10–71 ms` across all ranges `today`/`24h`/`7d`/`30d`/`90d`), preventing reverse-proxy 524 HTML timeouts; added content-type guard in `ReportPreviewModal.vue`.
+
+
 ### Versi v0.1.204
 
 ### v0.1.204 (2026-12-02)\n- **CSV Export Accuracy Fixes:** Enforced `ACTIVE`/`CLOSED` status in `IncidentView.vue` CSV export (leaving `Ignored` in its dedicated column), normalized CSV timestamps for Excel, and aligned `AuditView.vue` CSV fields with `/api/audit` response keys.

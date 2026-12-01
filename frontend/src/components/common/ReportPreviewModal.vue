@@ -181,6 +181,10 @@ async function fetchReport() {
     if (props.serverId) params.set('server_id', String(props.serverId))
     if (props.groupName) params.set('group_name', props.groupName)
     const res = await apiFetch(`/api/reports/sla?${params.toString()}`)
+    const ct = res.headers.get('content-type') || ''
+    if (!ct.includes('application/json')) {
+      throw new Error(`Server returned HTTP ${res.status} (non-JSON response)`)
+    }
     const data = await res.json()
     if (!res.ok) throw new Error(data.detail || 'Failed to generate report')
     report.value = data
