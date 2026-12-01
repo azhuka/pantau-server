@@ -102,7 +102,7 @@
             <div>
               <div class="text-gray-500">Status</div>
               <div class="font-bold" :class="problem.is_ignored ? 'text-amber-400' : (problem.acknowledged_by ? 'text-emerald-400' : 'text-rose-400')">
-                {{ problem.is_ignored ? 'IGNORED' : (problem.acknowledged_by ? `HANDLED (${problem.acknowledged_by})` : 'ACTIVE') }}
+                {{ problem.is_ignored ? 'IGNORED' : (problem.acknowledged_by ? `ACKNOWLEDGED (${problem.acknowledged_by})` : 'ACTIVE') }}
               </div>
             </div>
           </div>
@@ -133,9 +133,9 @@
             v-if="!isViewer && !problem.acknowledged_by && !problem.is_ignored"
             @click="$emit('ack-problem', problem.id)"
             class="px-3 py-1.5 rounded bg-emerald-900/60 border border-emerald-500/40 text-emerald-200 hover:bg-emerald-800/80 text-xs font-bold transition cursor-pointer"
-            title="Mark this incident as handled"
+            title="Acknowledge this incident"
           >
-            Mark Handled
+            Acknowledge
           </button>
 
           <button
