@@ -13,93 +13,17 @@
           : 'w-[95vw] max-w-[1260px] h-[84vh] min-h-[560px] rounded-xl'
       ]"
     >
-      <!-- FM Header -->
-      <div class="bg-[#090f20] border-b border-cyan-500/30 px-4 py-2 flex items-center justify-between select-none">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
-          </svg>
-          <span class="text-xs font-bold text-cyan-300 uppercase tracking-wider shrink-0">
-            REMOTE FILE MANAGER · {{ server?.hostname || 'Host' }}
-          </span>
-          <span
-            v-if="server?.ip_address"
-            class="text-[11px] px-1.5 py-0.5 rounded bg-cyan-950/80 border border-cyan-800 text-cyan-200 cursor-pointer hover:border-cyan-400 hidden sm:inline"
-            @click="copyIp(server.ip_address)"
-            title="Click to copy IP"
-          >
-            {{ server.ip_address }}
-          </span>
-        </div>
-
-        <!-- Window Controls -->
-        <div class="flex items-center gap-1 text-xs">
-          <!-- Lock Session -->
-          <button
-            type="button"
-            @click="lockFileManager"
-            class="px-2 h-7 flex items-center justify-center gap-1 rounded text-amber-300 hover:text-white bg-amber-950/50 hover:bg-amber-900 border border-amber-700/60 transition cursor-pointer font-bold mr-1"
-            title="Lock File Manager Session"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-            </svg>
-            <span class="hidden sm:inline">Lock</span>
-          </button>
-          <!-- Full Window -->
-          <button
-            @click="isFullWindow = !isFullWindow"
-            class="w-7 h-7 flex items-center justify-center rounded text-gray-400 hover:text-cyan-300 hover:bg-gray-800/80 transition cursor-pointer"
-            :title="isFullWindow ? 'Restore window' : 'Full Window'"
-          >
-            <svg v-if="!isFullWindow" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect width="18" height="18" x="3" y="3" rx="2"/>
-              <line x1="3" y1="9" x2="21" y2="9"/>
-            </svg>
-            <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect width="13" height="13" x="8" y="3" rx="1.5"/>
-              <path d="M4 8H3a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-1"/>
-            </svg>
-          </button>
-          <!-- Fullscreen -->
-          <button
-            @click="isFullscreen = !isFullscreen"
-            class="w-7 h-7 flex items-center justify-center rounded text-gray-400 hover:text-cyan-300 hover:bg-gray-800/80 transition cursor-pointer"
-            :title="isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 3 21 3 21 9"/>
-              <polyline points="9 21 3 21 3 15"/>
-              <line x1="21" y1="3" x2="14" y2="10"/>
-              <line x1="3" y1="21" x2="10" y2="14"/>
-            </svg>
-          </button>
-          <!-- Popout -->
-          <button
-            @click="popoutWindow"
-            class="w-7 h-7 flex items-center justify-center rounded text-cyan-400 hover:text-white bg-cyan-950/60 hover:bg-cyan-900 border border-cyan-800/50 hover:border-cyan-500 transition cursor-pointer"
-            title="Pop-out Window"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-              <polyline points="15 3 21 3 21 9"/>
-              <line x1="10" y1="14" x2="21" y2="3"/>
-            </svg>
-          </button>
-          <!-- Close -->
-          <button
-            @click="emit('close')"
-            class="w-7 h-7 flex items-center justify-center rounded text-gray-400 hover:text-rose-400 hover:bg-rose-950/60 transition cursor-pointer"
-            title="Close (Esc)"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"/>
-              <line x1="6" y1="6" x2="18" y2="18"/>
-            </svg>
-          </button>
-        </div>
-      </div>
+      <FileManagerHeaderBar
+        :server="server"
+        :is-full-window="isFullWindow"
+        :is-fullscreen="isFullscreen"
+        @copy-ip="copyIp"
+        @lock="lockFileManager"
+        @toggle-full-window="isFullWindow = !isFullWindow"
+        @toggle-fullscreen="isFullscreen = !isFullscreen"
+        @popout="popoutWindow"
+        @close="emit('close')"
+      />
 
       <!-- Navigation & Address Bar (Dual Mode) -->
       <div class="bg-[#050812] border-b border-cyan-500/20 px-3 py-1.5 flex items-center gap-2 flex-wrap">
@@ -1051,63 +975,14 @@
         </div>
       </div>
 
-      <!-- INTEGRATED FILE TEXT EDITOR OVERLAY -->
-      <div
-        v-if="editingFile"
-        class="absolute inset-0 bg-[#060a15] z-40 flex flex-col p-4 space-y-2 select-text"
-        @keydown.ctrl.s.prevent="saveEditor"
-        @keydown.meta.s.prevent="saveEditor"
-      >
-        <!-- Editor Header -->
-        <div class="flex items-center justify-between border-b border-cyan-500/30 pb-2 select-none">
-          <div class="flex items-center gap-2 min-w-0">
-            <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
-            </svg>
-            <span class="text-xs font-bold text-cyan-300 font-mono truncate">
-              Editor: {{ editingFile.name }}
-            </span>
-            <span class="text-[10px] text-emerald-400 font-mono bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800 hidden sm:inline shrink-0">
-              auto .bak backup
-            </span>
-            <span class="text-[10px] text-gray-400 font-mono hidden md:inline shrink-0">
-              Lines: {{ editorLineCount }} · Chars: {{ editorContent.length }}
-            </span>
-          </div>
-
-          <!-- Editor Actions -->
-          <div class="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              @click="saveEditor"
-              class="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded text-xs cursor-pointer flex items-center gap-1.5 transition"
-              :disabled="savingFile"
-            >
-              <svg v-if="!savingFile" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-                <polyline points="17 21 17 13 7 13 7 21"/>
-                <polyline points="7 3 7 8 15 8"/>
-              </svg>
-              <span>{{ savingFile ? 'Saving...' : 'Save (Ctrl+S)' }}</span>
-            </button>
-            <button
-              type="button"
-              @click="closeEditor"
-              class="px-3 py-1 bg-gray-800 hover:bg-gray-700 text-gray-200 rounded text-xs cursor-pointer transition"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-
-        <!-- Editor Textarea -->
-        <textarea
-          v-model="editorContent"
-          class="flex-1 w-full bg-[#03050a] border border-cyan-900/80 rounded p-3 text-xs font-mono text-gray-100 focus:outline-none focus:border-cyan-400 resize-none leading-relaxed tab-4"
-          spellcheck="false"
-          placeholder="File content..."
-        ></textarea>
-      </div>
+      <FileManagerTextEditorOverlay
+        :editing-file="editingFile"
+        v-model="editorContent"
+        :editor-line-count="editorLineCount"
+        :saving-file="savingFile"
+        @save="saveEditor"
+        @close="closeEditor"
+      />
     </div>
     <StorageTriageModal
       :is-open="showStorageTriage"
@@ -1125,6 +1000,8 @@ import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../../i18n'
 import { confirmAction } from '../../utils/useToast'
 import StorageTriageModal from './StorageTriageModal.vue'
+import FileManagerHeaderBar from './FileManagerHeaderBar.vue'
+import FileManagerTextEditorOverlay from './FileManagerTextEditorOverlay.vue'
 
 const { t } = useI18n()
 
