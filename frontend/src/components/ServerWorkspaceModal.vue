@@ -81,80 +81,20 @@
         @trigger-fix="startAptTask('APT_FIX')"
       />
 
-      <!-- Active Background OS Package Task Banner -->
-      <div
-        v-if="aptTaskRunning && !aptRunnerOpen"
-        class="bg-cyan-950/70 border-b border-cyan-500/50 px-4 py-2 flex items-center justify-between gap-3 text-xs font-mono shrink-0"
-      >
-        <div class="flex items-center gap-2 text-cyan-200 min-w-0">
-          <svg class="w-3.5 h-3.5 text-cyan-400 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
-          </svg>
-          <span class="truncate">{{ aptTaskLabel }} is running in the background...</span>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <span class="px-2 py-0.5 rounded bg-gray-900/90 border border-cyan-800/60 text-cyan-300 text-[11px] tabular-nums">
-            {{ aptElapsedFormatted }}
-          </span>
-          <button
-            type="button"
-            @click="aptRunnerOpen = true"
-            class="px-2.5 py-1 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold text-[11px] cursor-pointer transition"
-          >
-            View Output
-          </button>
-        </div>
-      </div>
+      <WorkspaceAptBanners
+        :server="server"
+        :apt-task-running="aptTaskRunning"
+        :apt-runner-open="aptRunnerOpen"
+        :apt-task-label="aptTaskLabel"
+        :apt-elapsed-formatted="aptElapsedFormatted"
+        @view-output="aptRunnerOpen = true"
+        @view-packages="activeSubTab = 'packages'"
+      />
 
-      <!-- APT Upgradable Summary Banner -->
-      <div
-        v-if="server && (server.apt_upgradable || 0) > 0 && !aptTaskRunning"
-        class="bg-amber-950/35 border-b border-amber-500/30 px-4 py-1.5 flex items-center justify-between gap-3 text-xs font-mono shrink-0"
-      >
-        <div class="flex items-center gap-2 text-amber-200 min-w-0">
-          <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m16.5 9.4-9-5.19M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-          </svg>
-          <span class="truncate">{{ server.apt_upgradable }} OS package(s) upgradable on {{ server.hostname }}</span>
-        </div>
-        <button
-          type="button"
-          @click="activeSubTab = 'packages'"
-          class="px-2.5 py-0.5 rounded bg-amber-900/60 hover:bg-amber-800/80 border border-amber-500/40 text-amber-200 font-bold text-[11px] cursor-pointer transition shrink-0"
-        >
-          View Packages
-        </button>
-      </div>
-
-      <!-- 3. SUB-TABS NAVIGATION BAR (Tab Taktis Ramping) -->
-      <div class="bg-[#070b16] border-b border-cyan-500/20 px-4 flex items-center gap-1 overflow-x-auto shrink-0 select-none py-1.5 font-mono text-xs">
-        <button
-          v-for="tab in subTabs"
-          :key="tab.id"
-          @click="activeSubTab = tab.id"
-          class="px-2.5 py-1.5 rounded text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap border"
-          :class="[
-            activeSubTab === tab.id
-              ? 'bg-cyan-950/80 text-cyan-300 border-cyan-500/60 shadow-[0_0_8px_rgba(56,189,248,0.2)] font-bold'
-              : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800/40 border-transparent'
-          ]"
-        >
-          <!-- Tab Icon SVG -->
-          <svg v-if="tab.id === 'overview'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          <svg v-else-if="tab.id === 'problems'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          <svg v-else-if="tab.id === 'services'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <svg v-else-if="tab.id === 'ports'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-          <svg v-else-if="tab.id === 'processes'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></svg>
-          <svg v-else-if="tab.id === 'firewall'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <svg v-else-if="tab.id === 'accounts'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <svg v-else-if="tab.id === 'cron'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <svg v-else-if="tab.id === 'fim'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <svg v-else-if="tab.id === 'packages'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16.5 9.4-9-5.19M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-          <svg v-else-if="tab.id === 'ssl'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <svg v-else-if="tab.id === 'logs'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          <span>{{ tab.label }}</span>
-        </button>
-      </div>
+      <WorkspaceSubTabsBar
+        :sub-tabs="subTabs"
+        v-model:active-sub-tab="activeSubTab"
+      />
 
       <!-- 3. MODAL CONTENT BODY -->
       <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
@@ -388,6 +328,9 @@ import AptTaskRunnerModal from './workspace/AptTaskRunnerModal.vue'
 import PackageLogsModal from './workspace/tabs/PackageLogsModal.vue'
 import WorkspaceTitlebar from './workspace/WorkspaceTitlebar.vue'
 import WorkspaceCommandDeck from './workspace/WorkspaceCommandDeck.vue'
+import WorkspaceAptBanners from './workspace/WorkspaceAptBanners.vue'
+import WorkspaceSubTabsBar from './workspace/WorkspaceSubTabsBar.vue'
+import { useWorkspaceApt } from '../utils/useWorkspaceApt'
 import WorkspaceOverviewTab from './workspace/tabs/WorkspaceOverviewTab.vue'
 import WorkspaceProblemsTab from './workspace/tabs/WorkspaceProblemsTab.vue'
 import WorkspaceServicesTab from './workspace/tabs/WorkspaceServicesTab.vue'
@@ -872,271 +815,12 @@ function onMaintenanceUpdated(data) {
   }
 }
 
-const aptRunnerOpen = ref(false)
-const aptRunnerMinimized = ref(false)
-const aptTaskRunning = ref(false)
-const aptTaskId = ref(null)
-const aptTaskUnit = ref('APT_UPDATE')
-const aptTaskDetail = ref('')
-const aptTaskStartedAt = ref(null)
-const aptElapsedSec = ref(0)
-let aptBgPollTimer = null
-let aptElapsedTimer = null
-
-const aptTaskLabel = computed(() => {
-  if (aptTaskUnit.value === 'APT_UPDATE') return 'Update OS Package Index'
-  if (aptTaskUnit.value === 'APT_UPGRADE' || aptTaskUnit.value === 'APT_UPGRADE_INTERACT') return 'Upgrade OS Packages'
-  if (aptTaskUnit.value === 'APT_FIX') return 'Repair OS Packages'
-  if (aptTaskUnit.value === 'PKG_UPGRADE') return `Upgrade Package: ${aptTaskDetail.value || ''}`
-  if (aptTaskUnit.value === 'PKG_CLEAN') return 'Clean Package Cache'
-  return 'OS Package Operation'
-})
-
-const aptElapsedFormatted = computed(() => {
-  const m = Math.floor(aptElapsedSec.value / 60)
-  const s = aptElapsedSec.value % 60
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-})
-
-function stopAptBgPoll() {
-  if (aptBgPollTimer) { clearInterval(aptBgPollTimer); aptBgPollTimer = null }
-  if (aptElapsedTimer) { clearInterval(aptElapsedTimer); aptElapsedTimer = null }
-}
-
-function startAptBgPoll() {
-  stopAptBgPoll()
-  const updateElapsed = () => {
-    if (!aptTaskStartedAt.value) return
-    const ms = typeof aptTaskStartedAt.value === 'number'
-      ? aptTaskStartedAt.value
-      : Date.parse(String(aptTaskStartedAt.value).endsWith('Z') ? aptTaskStartedAt.value : `${aptTaskStartedAt.value}Z`)
-    if (ms && !Number.isNaN(ms)) aptElapsedSec.value = Math.max(0, Math.floor((Date.now() - ms) / 1000))
-  }
-  updateElapsed()
-  aptElapsedTimer = setInterval(updateElapsed, 1000)
-  aptBgPollTimer = setInterval(async () => {
-    if (!aptTaskRunning.value || aptRunnerOpen.value || !aptTaskId.value) return
-    const token = localStorage.getItem('pantau_token') || ''
-    try {
-      const res = await fetch(`/api/logs/request/${aptTaskId.value}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      })
-      const data = await res.json().catch(() => ({}))
-      if (res.ok && (data.status === 'success' || data.status === 'failed')) {
-        stopAptBgPoll()
-        aptTaskRunning.value = false
-        const ok = data.status === 'success'
-        toast.notify({
-          type: ok ? 'success' : 'error',
-          title: ok ? `${aptTaskLabel.value} Completed` : `${aptTaskLabel.value} Failed`,
-          message: ok ? 'OS package operation finished. Click to view output.' : 'OS package operation failed. Click to inspect output.',
-          serverName: server.value?.hostname || 'Host',
-          durationSecs: aptElapsedSec.value,
-          desktop: true,
-          onClick: () => { aptRunnerOpen.value = true },
-        })
-        await onAptTaskCompleted({ ok })
-      }
-    } catch (_) {}
-  }, 2500)
-}
-
-async function checkActiveAptTask() {
-  if (!currentServerId.value || !userPerms.value.can_apt) return
-  const token = localStorage.getItem('pantau_token') || ''
-  try {
-    const res = await fetch(`/api/servers/${currentServerId.value}/apt/active`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
-    const data = await res.json().catch(() => ({}))
-    if (res.ok && data?.active?.id) {
-      aptTaskId.value = data.active.id
-      aptTaskUnit.value = data.active.unit
-      aptTaskDetail.value = data.active.detail || ''
-      aptTaskStartedAt.value = data.active.created_at || Date.now()
-      aptTaskRunning.value = true
-      startAptBgPoll()
-    } else {
-      aptTaskRunning.value = false
-      stopAptBgPoll()
-    }
-  } catch (_) {}
-}
-
-async function startAptTask(unit, detail = '') {
-  if (!currentServerId.value || !isServerOnline(server.value)) return
-  try {
-    const token = localStorage.getItem('pantau_token') || ''
-    const res = await fetch('/api/logs/request', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({
-        server_id: currentServerId.value,
-        unit,
-        detail: detail || undefined,
-      }),
-    })
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) {
-      if (res.status === 409) {
-        const activeRes = await fetch(`/api/servers/${currentServerId.value}/apt/active`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        })
-        const activeData = await activeRes.json().catch(() => ({}))
-        if (activeData?.active?.id) {
-          aptTaskId.value = activeData.active.id
-          aptTaskUnit.value = activeData.active.unit
-          aptTaskDetail.value = activeData.active.detail || ''
-          aptTaskStartedAt.value = activeData.active.created_at || Date.now()
-          aptTaskRunning.value = true
-          aptRunnerMinimized.value = false
-          aptRunnerOpen.value = true
-          startAptBgPoll()
-          return
-        }
-      }
-      toast.error(data.detail || 'Failed to start OS package operation')
-      return
-    }
-    aptTaskId.value = data.id
-    aptTaskUnit.value = unit
-    aptTaskDetail.value = detail || ''
-    aptTaskStartedAt.value = Date.now()
-    aptTaskRunning.value = true
-    aptRunnerMinimized.value = false
-    aptRunnerOpen.value = true
-    startAptBgPoll()
-  } catch (err) {
-    toast.error('Failed to start OS package operation: ' + (err.message || 'Error'))
-  }
-}
-
-async function triggerOSUpdate() {
-  if (!isServerOnline(server.value) || aptTaskRunning.value) return
-  await startAptTask('APT_UPDATE')
-}
-
-async function triggerOSUpgrade() {
-  if (!isServerOnline(server.value) || aptTaskRunning.value || (server.value?.apt_upgradable || 0) <= 0) return
-  const ok = await confirmAction({
-    title: 'Upgrade OS Packages',
-    message: `Upgrade ${server.value?.apt_upgradable || 0} operating system packages on ${server.value?.hostname}?`,
-    confirmText: 'Upgrade Packages',
-    variant: 'warning',
-  })
-  if (!ok) return
-  await startAptTask('APT_UPGRADE')
-}
-
-const refreshingPackages = ref(false)
-const pkgLogTarget = ref('')
-
-function openPackageLogs(pkgName) {
-  if (!pkgName) return
-  pkgLogTarget.value = pkgName
-}
-
-async function refreshPackagesOnDemand() {
-  if (!currentServerId.value || !isServerOnline(server.value) || refreshingPackages.value) return
-  refreshingPackages.value = true
-  try {
-    const token = localStorage.getItem('pantau_token')
-    const headers = { 'Content-Type': 'application/json' }
-    if (token) headers.Authorization = `Bearer ${token}`
-    const res = await fetch('/api/logs/request', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ server_id: currentServerId.value, unit: 'PKG_LIST' }),
-    })
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`)
-
-    for (let i = 0; i < 60; i++) {
-      await new Promise(r => setTimeout(r, 600))
-      const poll = await fetch(`/api/logs/request/${data.id}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
-      const pData = await poll.json().catch(() => ({}))
-      if (pData.status === 'success') {
-        const pkgRes = await fetch(`/api/servers/${currentServerId.value}/packages`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        })
-        const pkgJson = await pkgRes.json().catch(() => ({}))
-        if (pkgJson.packages) packagesList.value = pkgJson.packages
-        toast.success(`Package inventory refreshed (${(packagesList.value || []).length} packages)`)
-        return
-      }
-      if (pData.status === 'failed') {
-        throw new Error(pData.result || 'Failed to scan packages on host')
-      }
-    }
-    throw new Error('Timed out waiting for package inventory scan')
-  } catch (err) {
-    toast.error('Failed to refresh packages: ' + (err.message || 'Error'))
-  } finally {
-    refreshingPackages.value = false
-  }
-}
-
-async function triggerClearPackageCache(pkgName) {
-  if (!pkgName || !currentServerId.value || !isServerOnline(server.value)) return
-  const ok = await confirmAction({
-    title: 'Clear Package Cache',
-    message: `Clear cached .deb archive files for '${pkgName}' on ${server.value?.hostname}?`,
-    confirmText: 'Clear Cache',
-    variant: 'warning',
-  })
-  if (!ok) return
-  try {
-    const token = localStorage.getItem('pantau_token')
-    const headers = { 'Content-Type': 'application/json' }
-    if (token) headers.Authorization = `Bearer ${token}`
-    const res = await fetch('/api/logs/request', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ server_id: currentServerId.value, unit: 'PKG_CLEAR_CACHE', detail: pkgName }),
-    })
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`)
-
-    for (let i = 0; i < 20; i++) {
-      await new Promise(r => setTimeout(r, 500))
-      const poll = await fetch(`/api/logs/request/${data.id}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
-      const pData = await poll.json().catch(() => ({}))
-      if (pData.status === 'success') {
-        toast.success(pData.result || `Package cache cleared for ${pkgName}`)
-        return
-      }
-      if (pData.status === 'failed') {
-        throw new Error(pData.result || 'Failed to clear package cache')
-      }
-    }
-    throw new Error('Timed out waiting for cache cleanup')
-  } catch (err) {
-    toast.error('Failed to clear package cache: ' + (err.message || 'Error'))
-  }
-}
-
-async function triggerPackageUpgrade(pkgName) {
-  if (!pkgName || !isServerOnline(server.value) || aptTaskRunning.value) return
-  const ok = await confirmAction({
-    title: 'Upgrade Package',
-    message: `Upgrade package '${pkgName}' on ${server.value?.hostname}?`,
-    confirmText: 'Upgrade Package',
-    variant: 'warning',
-  })
-  if (!ok) return
-  await startAptTask('PKG_UPGRADE', pkgName)
-}
-
-async function onAptTaskCompleted() {
-  aptTaskRunning.value = false
-  stopAptBgPoll()
-  await loadServerData()
-  emit('refresh-problems')
-  if (server.value) emit('server-updated', server.value)
-}
+const {
+  aptRunnerOpen, aptRunnerMinimized, aptTaskRunning, aptTaskId, aptTaskUnit, aptTaskDetail,
+  aptTaskStartedAt, refreshingPackages, pkgLogTarget, aptTaskLabel, aptElapsedFormatted,
+  stopAptBgPoll, checkActiveAptTask, startAptTask, triggerOSUpdate, triggerOSUpgrade,
+  openPackageLogs, refreshPackagesOnDemand, triggerClearPackageCache, triggerPackageUpgrade, onAptTaskCompleted
+} = useWorkspaceApt({ currentServerId, server, userPerms, isServerOnline, packagesList, loadServerData, emit })
 
 function openGuardrailConfirm(action) {
   if (!isServerOnline(server.value)) return
