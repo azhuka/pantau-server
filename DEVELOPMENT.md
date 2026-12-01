@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.168
+
+Extracted DashboardAssetGrid.vue (104 lines) from DashboardView.vue and removed non-standard 'UP //' prefix.
+
+
 ### Versi v0.1.167
 
 Extracted DashboardKpiBanner.vue (190 lines) and DashboardIncidentsPanel.vue (175 lines) from DashboardView.vue, verified with lint_i18n.py, build, and automated RBAC/2FA/Proxmox-HA runtime tests.
