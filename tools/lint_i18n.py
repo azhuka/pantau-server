@@ -116,6 +116,14 @@ def check_vue_file(file_path: Path) -> list[str]:
                     f"[{file_path.name}:{line_idx}] Raw table header '{raw_text}' must use {{{{ t(...) }}}}: {clean_line[:80]}"
                 )
 
+        # 6. Disabled buttons must provide a title/:title explaining why
+        if "<button" in clean_line and (":disabled=" in clean_line or re.search(r"\bdisabled\b", clean_line)):
+            chunk = " ".join(lines[line_idx - 1 : line_idx + 4])
+            if "title=" not in chunk and ":title=" not in chunk:
+                errors.append(
+                    f"[{file_path.name}:{line_idx}] Disabled button missing title/:title reason: {clean_line[:80]}"
+                )
+
     return errors
 
 
