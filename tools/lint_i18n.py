@@ -87,10 +87,11 @@ def check_vue_file(file_path: Path) -> list[str]:
                         f"[{file_path.name}:{line_idx}] Hardcoded Indonesian word '{word}': {clean_line[:80]}"
                     )
 
-        # 2. Forbidden non-standard lexicon (skip attribute/comment-only lines)
+        # 2. Forbidden non-standard lexicon (skip attribute/comment-only lines and {{ ... }} bindings)
         text_only = re.sub(r"<[^>]+>", " ", clean_line)
+        text_no_expr = re.sub(r"\{\{[^}]+\}\}", " ", text_only)
         for pat, hint in FORBIDDEN_LEXICON_PATTERNS:
-            if re.search(pat, text_only, re.IGNORECASE):
+            if re.search(pat, text_no_expr, re.IGNORECASE):
                 errors.append(
                     f"[{file_path.name}:{line_idx}] Non-standard term matching /{pat}/ ({hint}): {text_only.strip()[:80]}"
                 )

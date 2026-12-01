@@ -25,338 +25,43 @@
         @close="emit('close')"
       />
 
-      <!-- Navigation & Address Bar (Dual Mode) -->
-      <div class="bg-[#050812] border-b border-cyan-500/20 px-3 py-1.5 flex items-center gap-2 flex-wrap">
-        <!-- Navigation Buttons -->
-        <div class="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            class="w-7 h-7 rounded border border-gray-700 bg-gray-900/80 hover:bg-gray-800 text-gray-300 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer transition"
-            :disabled="historyIndex <= 0"
-            @click="goBack"
-            title="Back"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 18 9 12 15 6"/>
-            </svg>
-          </button>
-          <button
-            type="button"
-            class="w-7 h-7 rounded border border-gray-700 bg-gray-900/80 hover:bg-gray-800 text-gray-300 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer transition"
-            :disabled="historyIndex >= historyStack.length - 1"
-            @click="goForward"
-            title="Forward"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6"/>
-            </svg>
-          </button>
-          <button
-            type="button"
-            class="w-7 h-7 rounded border border-gray-700 bg-gray-900/80 hover:bg-gray-800 text-gray-300 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer transition"
-            :disabled="currentPath === '/' || !currentPath"
-            @click="navigateUp"
-            title="Up One Level"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="18 15 12 9 6 15"/>
-            </svg>
-          </button>
-          <button
-            type="button"
-            class="w-7 h-7 rounded border border-gray-700 bg-gray-900/80 hover:bg-gray-800 text-gray-300 flex items-center justify-center cursor-pointer transition"
-            @click="loadDirectory('/root')"
-            title="Home (~)"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-              <polyline points="9 22 9 12 15 12 15 22"/>
-            </svg>
-          </button>
-          <button
-            type="button"
-            class="w-7 h-7 rounded border border-gray-700 bg-gray-900/80 hover:bg-gray-800 text-gray-300 flex items-center justify-center cursor-pointer transition"
-            @click="refreshCurrent"
-            title="Refresh Directory"
-          >
-            <svg class="w-3.5 h-3.5" :class="{ 'animate-spin': loading }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-              <path d="M3 3v5h5"/>
-              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
-              <path d="M16 21h5v-5"/>
-            </svg>
-          </button>
-        </div>
+      <FileManagerNavBar
+        :history-index="historyIndex"
+        :history-stack-length="historyStack.length"
+        :current-path="currentPath"
+        :loading="loading"
+        v-model:is-manual-path-input="isManualPathInput"
+        v-model:manual-path-input-value="manualPathInputValue"
+        :breadcrumb-segments="breadcrumbSegments"
+        :bookmarks="bookmarks"
+        @go-back="goBack"
+        @go-forward="goForward"
+        @navigate-up="navigateUp"
+        @load-directory="loadDirectory"
+        @refresh="refreshCurrent"
+        @submit-manual-path="submitManualPath"
+        @toggle-manual-path="toggleManualPathInput"
+        @open-terminal-at-path="emitTerminalAtPath"
+      />
 
-        <!-- Address Bar Container -->
-        <div class="flex-1 min-w-[260px] bg-[#020409] border border-cyan-900/80 focus-within:border-cyan-400 rounded px-2.5 py-1 flex items-center gap-1.5 transition text-xs">
-          <!-- Mode 1: Interactive Breadcrumbs -->
-          <div v-if="!isManualPathInput" class="flex items-center gap-1 overflow-x-auto whitespace-nowrap scrollbar-none flex-1 select-none">
-            <span
-              @click="loadDirectory('/')"
-              class="px-1.5 py-0.5 rounded text-gray-400 hover:text-cyan-300 hover:bg-cyan-950/60 cursor-pointer font-bold"
-              :class="{ '!text-cyan-300 font-extrabold': currentPath === '/' }"
-            >
-              /
-            </span>
-            <template v-for="(seg, idx) in breadcrumbSegments" :key="idx">
-              <span class="text-cyan-800 text-[11px]">&gt;</span>
-              <span
-                @click="loadDirectory(seg.path)"
-                class="px-1.5 py-0.5 rounded cursor-pointer transition"
-                :class="idx === breadcrumbSegments.length - 1 ? 'text-gray-100 font-bold bg-cyan-950/40' : 'text-gray-400 hover:text-cyan-300 hover:bg-cyan-950/40'"
-              >
-                {{ seg.name }}
-              </span>
-            </template>
-          </div>
-
-          <!-- Mode 2: Manual Path Input Form -->
-          <form v-else class="flex items-center gap-1.5 flex-1" @submit.prevent="submitManualPath">
-            <span class="text-cyan-400 font-bold">&gt;</span>
-            <input
-              ref="manualPathInputRef"
-              v-model="manualPathInputValue"
-              type="text"
-              class="flex-1 bg-transparent border-none text-gray-100 text-xs font-mono focus:outline-none"
-              placeholder="/enter/path/here"
-              @keydown.esc="isManualPathInput = false"
-            />
-            <button
-              type="button"
-              class="text-gray-400 hover:text-gray-200 px-1 cursor-pointer"
-              @click="isManualPathInput = false"
-              title="Cancel"
-            >
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </form>
-
-          <!-- Toggle Manual Input Button -->
-          <button
-            type="button"
-            class="text-gray-400 hover:text-cyan-300 p-1 rounded hover:bg-gray-800 transition cursor-pointer shrink-0"
-            @click="toggleManualPathInput"
-            title="Edit / Paste Path Manually"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
-            </svg>
-          </button>
-
-          <!-- Open Terminal at Path -->
-          <button
-            type="button"
-            class="text-gray-400 hover:text-cyan-300 p-1 rounded hover:bg-gray-800 transition cursor-pointer shrink-0"
-            @click="emitTerminalAtPath"
-            :title="t('fm_terminal_at_path') || 'Open Web Terminal at this path'"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="4 17 10 11 4 5"/>
-              <line x1="12" y1="19" x2="20" y2="19"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Dynamic Bookmarks Bar (Physically verified on host) -->
-      <div v-if="bookmarks.length > 0" class="bg-[#04060d] border-b border-cyan-500/15 px-3 py-1 flex items-center gap-1.5 flex-wrap text-[11px] select-none">
-        <span class="text-[10px] uppercase font-bold text-gray-400 flex items-center gap-1 tracking-wider mr-1">
-          <svg class="w-3 h-3 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
-          </svg>
-          {{ t('fm_bookmarks_label') || 'Bookmarks:' }}
-        </span>
-        <button
-          v-for="bm in bookmarks"
-          :key="bm.path"
-          type="button"
-          class="px-2 py-0.5 rounded border transition cursor-pointer"
-          :class="currentPath === bm.path ? 'bg-cyan-950 text-cyan-300 border-cyan-600 font-bold' : 'bg-gray-900/60 text-gray-400 border-gray-800 hover:text-cyan-200 hover:border-cyan-800'"
-          @click="loadDirectory(bm.path)"
-          :title="bm.title"
-        >
-          {{ bm.label }}
-        </button>
-      </div>
-
-      <!-- Action & Filter Bar -->
-      <div class="bg-[#050811] border-b border-cyan-500/20 px-3 py-1.5 flex items-center justify-between gap-3 text-xs flex-wrap">
-        <div class="flex items-center gap-1.5">
-          <!-- + New File -->
-          <button
-            type="button"
-            @click="showNewFileDialog = true"
-            class="px-2.5 py-1 rounded bg-gray-900 hover:bg-cyan-950 text-cyan-300 border border-cyan-800 hover:border-cyan-500 transition flex items-center gap-1 cursor-pointer font-bold"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19"/>
-              <line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
-            <span>{{ t('fm_new_file') || 'New File' }}</span>
-          </button>
-          <!-- + New Folder -->
-          <button
-            type="button"
-            @click="showNewDirDialog = true"
-            class="px-2.5 py-1 rounded bg-gray-900 hover:bg-cyan-950 text-cyan-300 border border-cyan-800 hover:border-cyan-500 transition flex items-center gap-1 cursor-pointer font-bold"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
-              <line x1="12" y1="10" x2="12" y2="16"/>
-              <line x1="9" y1="13" x2="15" y2="13"/>
-            </svg>
-            <span>{{ t('fm_new_dir') || 'New Folder' }}</span>
-          </button>
-          <!-- Upload File -->
-          <button
-            type="button"
-            @click="openUploadModal"
-            class="px-2.5 py-1 rounded bg-gray-900 hover:bg-cyan-950 text-cyan-300 border border-cyan-800 hover:border-cyan-500 transition flex items-center gap-1 cursor-pointer font-bold"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="17 8 12 3 7 8"/>
-              <line x1="12" y1="3" x2="12" y2="15"/>
-            </svg>
-            <span>{{ t('fm_upload_file') || 'Upload File' }}</span>
-          </button>
-          <!-- Storage Analysis -->
-          <button
-            type="button"
-            @click="showStorageTriage = true"
-            class="px-2.5 py-1 rounded bg-gray-900 hover:bg-cyan-950 text-amber-300 border border-amber-800/70 hover:border-amber-500 transition flex items-center gap-1 cursor-pointer font-bold"
-            title="Storage Analysis &amp; Space Reclaim"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>
-            </svg>
-            <span>Storage Analysis</span>
-          </button>
-          <!-- Open Terminal Here -->
-          <button
-            type="button"
-            @click="$emit('open-terminal', currentPath)"
-            class="px-2.5 py-1 rounded bg-gray-900 hover:bg-cyan-950 text-emerald-300 border border-emerald-800/70 hover:border-emerald-500 transition flex items-center gap-1 cursor-pointer font-bold"
-            title="Open Web Terminal at current path"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>
-            </svg>
-            <span>Terminal</span>
-          </button>
-          <!-- Paste (visible when clipboard has items) -->
-          <button
-            v-if="clipboard && clipboard.items && clipboard.items.length > 0"
-            type="button"
-            @click="pasteClipboard"
-            class="px-2.5 py-1 rounded bg-cyan-900/80 hover:bg-cyan-800 text-cyan-200 border border-cyan-500 transition flex items-center gap-1 cursor-pointer font-bold"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
-              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
-            </svg>
-            <span>{{ t('fm_paste') || 'Paste' }} ({{ clipboard.items.length }})</span>
-          </button>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <!-- Filter input -->
-          <div class="relative flex items-center">
-            <input
-              v-model="searchFilter"
-              type="text"
-              placeholder="Filter files..."
-              class="w-48 bg-[#020409] border border-cyan-900 focus:border-cyan-400 rounded px-2.5 py-1 text-xs text-gray-100 placeholder-gray-500 focus:outline-none transition"
-            />
-            <button
-              v-if="searchFilter"
-              @click="searchFilter = ''"
-              class="absolute right-2 text-gray-500 hover:text-gray-300 cursor-pointer"
-              title="Clear"
-            >
-              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </div>
-          <!-- Auto .bak Badge -->
-          <span class="text-[10px] text-amber-400 font-bold px-2 py-0.5 rounded bg-amber-950/60 border border-amber-800/60 hidden sm:inline select-none">
-            AUTO .bak ENABLED
-          </span>
-        </div>
-      </div>
-
-      <!-- Floating Clipboard Bar -->
-      <div
-        v-if="clipboard && clipboard.items && clipboard.items.length > 0"
-        class="bg-cyan-950/60 border-b border-cyan-500/30 px-3 py-1.5 flex items-center justify-between text-xs transition"
-      >
-        <div class="flex items-center gap-2">
-          <span class="font-bold text-cyan-300">
-            {{ clipboard.items.length }} {{ t('fm_ready_to_paste') || 'item(s) ready to paste' }}
-            <span class="text-cyan-400/70 font-mono text-[11px]">({{ clipboard.mode === 'cut' ? 'cut' : 'copied' }})</span>
-          </span>
-        </div>
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            @click="pasteClipboard"
-            class="px-2.5 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer transition text-xs flex items-center gap-1"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
-              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
-            </svg>
-            <span>{{ t('fm_paste_here') || 'Paste Here' }}</span>
-          </button>
-          <button
-            type="button"
-            @click="clearClipboard"
-            class="px-2 py-1 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer text-xs"
-          >
-            {{ t('fm_cancel') || 'Cancel' }}
-          </button>
-        </div>
-      </div>
-
-      <!-- Bulk Action Bar (when items are selected) -->
-      <div
-        v-if="selectedPaths.length > 0"
-        class="bg-cyan-950/40 border-b border-cyan-500/40 px-3 py-1.5 flex items-center justify-between text-xs transition"
-      >
-        <div class="flex items-center gap-2">
-          <span class="font-bold text-cyan-300">{{ selectedPaths.length }} items selected</span>
-          <button
-            @click="clearSelection"
-            class="text-[11px] text-gray-400 hover:text-gray-200 underline cursor-pointer"
-          >
-            Clear (Esc)
-          </button>
-        </div>
-        <div class="flex items-center gap-2">
-          <button
-            @click="openBatchChmodModal"
-            class="px-2.5 py-1 rounded bg-cyan-950 text-cyan-300 border border-cyan-800 hover:bg-cyan-900 cursor-pointer font-bold text-xs transition"
-          >
-            Batch Chmod
-          </button>
-          <button
-            @click="confirmBulkDelete"
-            class="px-2.5 py-1 rounded bg-rose-950 text-rose-300 border border-rose-800 hover:bg-rose-900 cursor-pointer font-bold text-xs transition"
-          >
-            Delete Selected
-          </button>
-        </div>
-      </div>
-
-      <!-- Feedback Notification Toast -->
-      <div
-        v-if="feedbackMsg"
-        class="mx-3 mt-2 px-3 py-1.5 rounded text-xs flex items-center justify-between border"
-        :class="feedbackMsg.type === 'error' ? 'bg-rose-950/80 border-rose-800 text-rose-300' : 'bg-emerald-950/80 border-emerald-800 text-emerald-300'"
-      >
-        <span>{{ feedbackMsg.text }}</span>
-        <button @click="feedbackMsg = null" class="ml-2 cursor-pointer" title="Dismiss"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-      </div>
+      <FileManagerActionBar
+        :current-path="currentPath"
+        :clipboard="clipboard"
+        v-model:search-filter="searchFilter"
+        :selected-count="selectedPaths.length"
+        :feedback-msg="feedbackMsg"
+        @new-file="showNewFileDialog = true"
+        @new-dir="showNewDirDialog = true"
+        @open-upload="openUploadModal"
+        @open-storage-triage="showStorageTriage = true"
+        @open-terminal="emit('open-terminal', $event)"
+        @paste-clipboard="pasteClipboard"
+        @clear-clipboard="clearClipboard"
+        @clear-selection="clearSelection"
+        @open-batch-chmod="openBatchChmodModal"
+        @confirm-bulk-delete="confirmBulkDelete"
+        @dismiss-feedback="feedbackMsg = null"
+      />
 
       <!-- Directory Items Table (Canon ~/rj45 table structure) -->
       <div class="flex-1 overflow-y-auto p-3 select-text">
@@ -684,6 +389,8 @@ import FileManagerHeaderBar from './FileManagerHeaderBar.vue'
 import FileManagerTextEditorOverlay from './FileManagerTextEditorOverlay.vue'
 import FileManagerCreateRenameModals from './FileManagerCreateRenameModals.vue'
 import FileManagerPermissionsUploadModals from './FileManagerPermissionsUploadModals.vue'
+import FileManagerNavBar from './FileManagerNavBar.vue'
+import FileManagerActionBar from './FileManagerActionBar.vue'
 
 const { t } = useI18n()
 
