@@ -174,6 +174,7 @@ import WorkspaceSubTabsBar from './workspace/WorkspaceSubTabsBar.vue'
 import WorkspaceTabsBody from './workspace/WorkspaceTabsBody.vue'
 import WorkspaceChildModals from './workspace/WorkspaceChildModals.vue'
 import { useWorkspaceState } from '../utils/useWorkspaceState'
+import { useWorkspaceModalNav } from '../utils/useWorkspaceModalNav'
 import { useWorkspaceApt } from '../utils/useWorkspaceApt'
 import { useWorkspaceActions } from '../utils/useWorkspaceActions'
 import { useWorkspaceConsole } from '../utils/useWorkspaceConsole'
@@ -231,53 +232,18 @@ const {
   killProcess, terminateSSHSession, terminateSSHSessionFromProblem, handleWorkspaceProblemAck
 } = useWorkspaceActions({ props, currentServerId, actionBusy, loadServerData: refreshData, emit, t })
 
-watch(subTabs, (available) => { if (!available.some(tb => tb.id === activeSubTab.value)) activeSubTab.value = 'overview' })
-watch(() => props.serverId, (newId) => { if (newId) { currentServerId.value = newId; refreshData() } })
-watch(currentServerId, (newId) => { if (newId) refreshData() })
-watch(() => props.initialFloatingTool, (tool) => {
-  if (tool === 'terminal') openTerminalModal()
-  else if (tool === 'files') openFileManagerModal()
-  else if (tool === 'maintenance') showMaintenanceModal.value = true
-  else if (tool && ['overview', 'problems', 'services', 'ports', 'processes', 'firewall', 'accounts', 'cron', 'fim', 'packages', 'ssl', 'logs'].includes(tool)) activeSubTab.value = tool
-}, { immediate: true })
-
-function handleClose() { if (isTerminalOpen.value) { showTerminalCloseModal.value = true; return } emit('close') }
-function selectHost(sid) {
-  showHostDropdown.value = false
-  if (isTerminalOpen.value) workspaceTerminalRef.value?.closeSession()
-  currentServerId.value = sid; isTerminalOpen.value = false; stopLeaseCountdown(); emit('switch-server', sid)
-}
-function navigateHost(dir) {
-  if (!allAssets.value?.length) return
-  const idx = allAssets.value.findIndex((s) => s.id === currentServerId.value)
-  if (idx === -1) return
-  const next = allAssets.value[(idx + dir + allAssets.value.length) % allAssets.value.length]
-  if (next) selectHost(next.id)
-}
-function openGuardrailConfirm(action) { if (isServerOnline(server.value)) { guardrailAction.value = action; showGuardrailModal.value = true } }
-function onMaintenanceUpdated(data) {
-  if (!server.value) return
-  server.value.is_maintenance = data.is_maintenance ? 1 : 0
-  server.value.maintenance_until = data.maintenance_until
-  server.value.maintenance_reason = data.maintenance_reason
-  emit('server-updated', server.value)
-}
-function handleKeyDown(e) {
-  if (!props.isOpen || props.isMinimized) return
-  if (e.key === 'Escape') {
-    if (showHostDropdown.value) { showHostDropdown.value = false; return }
-    for (const m of [showTerminalLockModal, showTerminalCloseModal, showFileManagerUnlockModal, showTerminalUnlockModal, showGuardrailModal, showMaintenanceModal]) {
-      if (m.value) { m.value = false; return }
-    }
-    if (!showFileManagerModal.value) handleClose()
-    return
-  }
-  const tag = (e.target?.tagName || '').toUpperCase()
-  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || e.target?.isContentEditable || e.target?.closest?.('.xterm')) return
-  if (e.key === '[') navigateHost(-1)
-  else if (e.key === ']') navigateHost(1)
-}
-
-onMounted(() => { window.addEventListener('keydown', handleKeyDown); if (props.serverId) refreshData() })
-onUnmounted(() => { window.removeEventListener('keydown', handleKeyDown); stopLeaseCountdown(); stopAptBgPoll() })
+// Handles 'Escape' & host switching via useWorkspaceModalNav
+const {
+  handleClose, selectHost, navigateHost, openGuardrailConfirm, onMaintenanceUpdated,
+} = useWorkspaceModalNav({
+  props, emit, currentServerId, showHostDropdown, allAssets,
+  isTerminalOpen, workspaceTerminalRef, stopLeaseCountdown, stopAptBgPoll,
+  refreshData, server, guardrailAction, showGuardrailModal,
+  modalRefs: {
+    showTerminalLockModal, showTerminalCloseModal, showFileManagerUnlockModal,
+    showTerminalUnlockModal, showGuardrailModal, showMaintenanceModal,
+  },
+  showFileManagerModal, subTabs, activeSubTab,
+  openTerminalModal, openFileManagerModal, showMaintenanceModal,
+})
 </script>

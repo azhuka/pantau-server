@@ -106,7 +106,7 @@ import { apiFetch } from '../../utils/api'
 import { isViewerUser } from '../../utils/formatters'
 import { useToast } from '../../utils/useToast'
 import { useAssetColumns, computeDropdownStyle } from '../../utils/useAssetColumns'
-import { matchesGroupFilter, matchesAssetStatus, buildAssetSearchHaystack } from '../../utils/filterHelpers'
+import { useAssetTableFilters } from '../../utils/useAssetTableFilters'
 import EditHostModal from './modals/EditHostModal.vue'
 import AddHostModal from './modals/AddHostModal.vue'
 import EndpointFormModal from './modals/EndpointFormModal.vue'
@@ -154,11 +154,11 @@ const userPerms = computed(() => {
 const isViewer = computed(() => isViewerUser(props.currentUser))
 const hasDropdownActions = computed(() => !isViewer.value && Boolean(userPerms.value.can_server_control || userPerms.value.can_manage_servers))
 
-const groupFilter = ref('')
-const envFilter = ref('')
-const searchQuery = ref('')
-const statusFilter = ref('all')
-function resetAssetFilters() { groupFilter.value = ''; envFilter.value = ''; statusFilter.value = 'all'; searchQuery.value = '' }
+const {
+  groupFilter, envFilter, searchQuery, statusFilter,
+  sortCol, sortAsc, pageSize, currentPage,
+  resetAssetFilters, setSort, filteredServers, sortedServers, paginatedServers,
+} = useAssetTableFilters(props)
 
 const activeDropdownId = ref(null)
 const activeDropdownServer = ref(null)
@@ -216,39 +216,4 @@ onUnmounted(() => {
   window.removeEventListener('scroll', closeDropdown, true)
 })
 
-const sortCol = ref('id')
-const sortAsc = ref(true)
-function setSort(col) { if (sortCol.value === col) sortAsc.value = !sortAsc.value; else { sortCol.value = col; sortAsc.value = true } }
-
-const filteredServers = computed(() => {
-  let list = props.servers || []
-  if (groupFilter.value) list = list.filter(s => matchesGroupFilter(s.group_name, groupFilter.value))
-  if (statusFilter.value && statusFilter.value !== 'all') list = list.filter(s => matchesAssetStatus(s, statusFilter.value))
-  if (envFilter.value) list = list.filter(s => String(s.tier || 2) === envFilter.value)
-  if (!searchQuery.value.trim()) return list
-  const q = searchQuery.value.toLowerCase().trim()
-  return list.filter(s => buildAssetSearchHaystack(s).includes(q))
-})
-
-const sortedServers = computed(() => {
-  const list = [...filteredServers.value]
-  if (!sortCol.value || sortCol.value === 'id') return list
-  return list.sort((a, b) => {
-    let aVal = sortCol.value === 'uptime' ? (a.uptime_secs || 0) : (sortCol.value === 'last_seen' ? (a.last_seen ? new Date(a.last_seen).getTime() : 0) : a[sortCol.value])
-    let bVal = sortCol.value === 'uptime' ? (b.uptime_secs || 0) : (sortCol.value === 'last_seen' ? (b.last_seen ? new Date(b.last_seen).getTime() : 0) : b[sortCol.value])
-    if (sortCol.value === 'hostname' || typeof aVal === 'string') { aVal = (aVal || '').toLowerCase(); bVal = (bVal || '').toLowerCase() }
-    if (aVal < bVal) return sortAsc.value ? -1 : 1
-    if (aVal > bVal) return sortAsc.value ? 1 : -1
-    return 0
-  })
-})
-
-const pageSize = ref(10)
-const currentPage = ref(1)
-const paginatedServers = computed(() => {
-  if (pageSize.value === 'all') return sortedServers.value
-  const limit = parseInt(pageSize.value, 10) || 10
-  return sortedServers.value.slice((currentPage.value - 1) * limit, currentPage.value * limit)
-})
-watch([groupFilter, envFilter, searchQuery, statusFilter], () => { currentPage.value = 1 })
 </script>
