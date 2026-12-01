@@ -66,7 +66,7 @@ def _require_server_manage(user: User, detail: str) -> None:
 
 
 def _require_services_write(user: User) -> None:
-    if user.is_viewer() or not (user.is_master_admin or user.has_perm("can_services")):
+    if user.is_viewer or not (user.is_master_admin or user.has_perm("can_services")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Service Control permission (can_services) is required")
 
 
@@ -87,7 +87,7 @@ def get_server_detail(sid: int, user: User = Depends(get_current_user), db: Sess
 @router.get("/{sid}/services")
 def get_server_services(sid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
-    if not (user.is_master_admin or user.is_viewer() or user.has_perm("can_services")):
+    if not (user.is_master_admin or user.is_viewer or user.has_perm("can_services")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Service Control permission (can_services) is required")
     return get_server_services_payload(db, sid)
 
@@ -143,7 +143,7 @@ def get_server_ports(sid: int, user: User = Depends(get_current_user), db: Sessi
 @router.get("/{sid}/accounts")
 def get_server_accounts(sid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
-    if not (user.is_master_admin or user.is_viewer() or user.has_perm("can_users_sys")):
+    if not (user.is_master_admin or user.is_viewer or user.has_perm("can_users_sys")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: System Users permission (can_users_sys) is required")
     return get_server_accounts_payload(db, sid)
 
@@ -159,7 +159,7 @@ def get_server_firewall(sid: int, user: User = Depends(get_current_user), db: Se
 @router.get("/{sid}/cron")
 def get_server_cron(sid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
-    if not (user.is_master_admin or user.is_viewer() or user.has_perm("can_cron")):
+    if not (user.is_master_admin or user.is_viewer or user.has_perm("can_cron")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Cron Jobs permission (can_cron) is required")
     return get_server_cron_payload(db, sid)
 
@@ -200,7 +200,7 @@ def toggle_server_maintenance(sid: int, body: dict = Body(default={}), user: Use
 @router.get("/{sid}/packages")
 def get_server_packages(sid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
-    if not (user.is_master_admin or user.is_viewer() or user.has_perm("can_apt")):
+    if not (user.is_master_admin or user.is_viewer or user.has_perm("can_apt")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Package Manager permission (can_apt) is required")
     return get_server_packages_payload(db, sid)
 
@@ -208,7 +208,7 @@ def get_server_packages(sid: int, user: User = Depends(get_current_user), db: Se
 @router.get("/{sid}/ssl")
 def get_server_ssl(sid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
-    if not (user.is_master_admin or user.is_viewer() or user.has_perm("can_ssl")):
+    if not (user.is_master_admin or user.is_viewer or user.has_perm("can_ssl")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: SSL Certificates permission (can_ssl) is required")
     return get_server_ssl_payload(db, sid)
 
@@ -224,7 +224,7 @@ def get_server_logs(sid: int, user: User = Depends(get_current_user), db: Sessio
 @router.get("/{sid}/fim")
 def get_server_fim(sid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
-    if not (user.is_master_admin or user.is_viewer() or user.has_perm("can_audit")):
+    if not (user.is_master_admin or user.is_viewer or user.has_perm("can_audit")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Security/FIM audit permission is required")
     return get_server_fim_payload(db, sid)
 
@@ -232,7 +232,7 @@ def get_server_fim(sid: int, user: User = Depends(get_current_user), db: Session
 @router.post("/{sid}/fim/{event_id}/ack")
 def acknowledge_fim_event(sid: int, event_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
-    if user.is_viewer() or not (user.is_master_admin or user.has_perm("can_audit")):
+    if user.is_viewer or not (user.is_master_admin or user.has_perm("can_audit")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Security/FIM audit permission is required")
     return ack_fim_event_entry(db, sid, event_id, user.username, with_audit=False)
 
@@ -240,7 +240,7 @@ def acknowledge_fim_event(sid: int, event_id: int, user: User = Depends(get_curr
 @router.post("/{sid}/fim/{event_id}/unack")
 def unacknowledge_fim_event(sid: int, event_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
-    if user.is_viewer() or not (user.is_master_admin or user.has_perm("can_audit")):
+    if user.is_viewer or not (user.is_master_admin or user.has_perm("can_audit")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Security/FIM audit permission is required")
     return unack_fim_event_entry(db, sid, event_id)
 
@@ -248,7 +248,7 @@ def unacknowledge_fim_event(sid: int, event_id: int, user: User = Depends(get_cu
 @router.post("/{sid}/fim/ack-all")
 def acknowledge_all_fim_events(sid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
-    if user.is_viewer() or not (user.is_master_admin or user.has_perm("can_audit")):
+    if user.is_viewer or not (user.is_master_admin or user.has_perm("can_audit")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Security/FIM audit permission is required")
     return ack_all_fim_events_entry(db, sid, user.username, with_audit=False)
 
@@ -337,7 +337,7 @@ def regenerate_server_key(sid: int, user: User = Depends(get_current_user), db: 
 @router.post("/{sid}/fim/events/{event_id}/ack")
 def ack_fim_event(sid: int, event_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
-    if user.is_viewer():
+    if user.is_viewer:
         raise HTTPException(status_code=403, detail="Access denied: Viewers cannot acknowledge FIM events")
     return ack_fim_event_entry(db, sid, event_id, user.username, with_audit=True)
 
@@ -345,7 +345,7 @@ def ack_fim_event(sid: int, event_id: int, user: User = Depends(get_current_user
 @router.post("/{sid}/fim/events/ack-all")
 def ack_all_fim_events(sid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
-    if user.is_viewer():
+    if user.is_viewer:
         raise HTTPException(status_code=403, detail="Access denied: Viewers cannot acknowledge FIM events")
     return ack_all_fim_events_entry(db, sid, user.username, with_audit=True)
 

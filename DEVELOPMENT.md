@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.202
+
+### v0.1.202 (2026-12-02)\n- **Fix `user.is_viewer` Property Access:** Replaced 13 invalid `user.is_viewer()` method calls with `user.is_viewer` property access in `server/routers/servers.py` (12 endpoints including `fim/ack-all`, `fim/ack`, `services`, `cron`, `packages`, `ssl`, `storage`) and `server/services/agent_dispatch_service.py`.
+
+
 ### Versi v0.1.201
 
 ### v0.1.201 (2026-12-01)\n- **Service History & Chart Fixes:** Filtered `(`-prefixed internal helper names in `telemetry_service.py` and `workspace_service.py`, fixed `useWorkspaceServices.js` to reset `historyTarget` on host switch, fixed `ms` Y-axis integer ticks in `usePerfCharts.js`, enabled 1-point rendering in `NocChartCard.vue`, and added timeline timestamps under `WorkspaceServiceHistoryPanel.vue`.

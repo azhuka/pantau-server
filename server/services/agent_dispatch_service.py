@@ -332,7 +332,7 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
         if not (user.is_master_admin or user.has_perm("can_apt")):
             raise HTTPException(status_code=403, detail="Permission can_apt is required for OS package operations")
     elif unit in ("PKG_LIST", "PKG_LOGS"):
-        if not (user.is_master_admin or user.is_viewer() or user.has_perm("can_apt") or user.has_perm("can_audit") or user.has_perm("can_services")):
+        if not (user.is_master_admin or user.is_viewer or user.has_perm("can_apt") or user.has_perm("can_audit") or user.has_perm("can_services")):
             raise HTTPException(status_code=403, detail="Permission can_apt, can_audit, or can_services is required")
     elif not (user.is_master_admin or user.has_perm("can_audit") or user.has_perm("can_services")):
         raise HTTPException(status_code=403, detail="Permission can_audit or can_services is required")
