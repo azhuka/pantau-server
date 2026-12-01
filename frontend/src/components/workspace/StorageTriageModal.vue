@@ -98,7 +98,8 @@
 </template>
 
 <script setup>
-import { onUnmounted, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
+import { useModalEsc } from '../../utils/useModalEsc'
 import { useToast } from '../../utils/useToast'
 
 const props = defineProps({
@@ -187,19 +188,11 @@ async function reclaimTarget(target) {
   }
 }
 
-function onEsc(e) {
-  if (props.isOpen && e.key === 'Escape') emit('close')
-}
-
 watch(() => props.isOpen, (open) => {
   if (open) {
     activeTab.value = 'hogs'
     loadTriage()
-    window.addEventListener('keydown', onEsc)
-  } else {
-    window.removeEventListener('keydown', onEsc)
   }
 })
-
-onUnmounted(() => window.removeEventListener('keydown', onEsc))
+useModalEsc(() => props.isOpen, () => emit('close'))
 </script>

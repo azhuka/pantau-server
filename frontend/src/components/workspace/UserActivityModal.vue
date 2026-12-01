@@ -166,8 +166,9 @@
 </template>
 
 <script setup>
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from '../../i18n'
+import { useModalEsc } from '../../utils/useModalEsc'
 import NocTablePagination from '../common/NocTablePagination.vue'
 
 const { t } = useI18n()
@@ -297,10 +298,8 @@ function exportCsv() {
   URL.revokeObjectURL(url)
 }
 
-function onEsc(e) { if (props.isOpen && e.key === 'Escape') emit('close') }
 watch(() => props.isOpen, (open) => {
-  if (open) { typeFilter.value = ''; search.value = ''; fetchActivity(); window.addEventListener('keydown', onEsc) }
-  else { window.removeEventListener('keydown', onEsc) }
+  if (open) { typeFilter.value = ''; search.value = ''; fetchActivity() }
 })
-onUnmounted(() => window.removeEventListener('keydown', onEsc))
+useModalEsc(() => props.isOpen, () => emit('close'))
 </script>
