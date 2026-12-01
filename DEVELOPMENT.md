@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.210
+
+### v0.1.210 (2026-12-02)\n- **Full Per-Server Report:** Added `build_server_full_report_payload` in `server/services/report_service.py` and `GET /api/reports/server/{sid}` in `server/routers/reports.py`, `exportServerFullReportCsv` / `printServerFullReportHtml` in `exportReports.js`, `ServerFullReportModal.vue`, and wired the `Download` trigger into `WorkspaceCommandDeck.vue` / `ServerWorkspaceModal.vue` / `WorkspaceChildModals.vue`.
+
+
 ### Versi v0.1.209
 
 ### v0.1.209 (2026-12-02)\n- **Unified Download Trigger:** Consolidated `Export CSV` and `SLA Report` in `AssetTableView.vue` into a single `Download` button that opens `ReportPreviewModal.vue` with `Export CSV` and `SLA Report (PDF)` actions.

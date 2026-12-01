@@ -7,9 +7,27 @@ from sqlalchemy.orm import Session
 from core.database import get_db
 from routers.auth import get_current_user
 from models.user import User
-from services.report_service import build_sla_report_payload
+from services.report_service import build_sla_report_payload, build_server_full_report_payload
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
+
+
+@router.get("/server/{sid}")
+def get_server_full_report(
+    sid: int,
+    range: str = Query("30d"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return comprehensive per-server report (identity, hardware, performance, storage, network, services, security, incidents)."""
+    gen_by = "System" if user.is_master_admin else user.username
+    try:
+        payload = build_server_full_report_payload(db, sid=sid, range_key=range, generated_by=gen_by)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not payload:
+        raise HTTPException(status_code=404, detail="Server not found")
+    return payload
 
 
 @router.get("/sla")

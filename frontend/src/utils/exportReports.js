@@ -149,3 +149,121 @@ export function printSlaReportHtml(report, scope = 'servers') {
   win.focus()
   setTimeout(() => win.print(), 250)
 }
+
+function fmtBytesShort(b) {
+  const n = Number(b || 0)
+  if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(1)} GB`
+  if (n >= 1024 ** 2) return `${(n / 1024 ** 2).toFixed(1)} MB`
+  return `${n} B`
+}
+
+/**
+ * Export comprehensive per-server report as structured multi-section CSV.
+ */
+export function exportServerFullReportCsv(report) {
+  if (!report || !report.host) return
+  const h = report.host
+  const p = report.performance || {}
+  const sec = report.security || {}
+  const inc = report.incident_summary || {}
+  const rows = [
+    ['SECTION', 'KEY', 'VALUE', 'EXTRA'],
+    ['HOST', 'Hostname / IP', h.hostname, h.ip_address],
+    ['HOST', 'Group / Platform', h.group_name, h.platform],
+    ['HOST', 'OS / Kernel', h.os_label, h.kernel],
+    ['HOST', 'CPU / RAM', `${h.cpu_model} (${h.cpu_cores || '-'} cores)`, fmtBytesShort(h.ram_total_bytes)],
+    ['HOST', 'Agent / Status', `v${h.agent_version}`, h.is_online ? 'ONLINE' : 'OFFLINE'],
+    ['PERFORMANCE', `Range (${report.range})`, `CPU Avg ${p.cpu_avg ?? '-'}% / Max ${p.cpu_max ?? '-'}%`, `RAM Avg ${p.ram_avg ?? '-'}% / Max ${p.ram_max ?? '-'}%`],
+    ['PERFORMANCE', 'Load & Disk', `Load1 Avg ${p.load1_avg ?? '-'} / Max ${p.load1_max ?? '-'}`, `Disk Max ${p.disk_pct ?? '-'}%`],
+    ['SECURITY', 'Posture', `Pending Upgrades: ${sec.apt_upgradable ?? 0}`, `Ports: ${sec.listening_ports ?? 0} | SSL: ${sec.ssl_certs ?? 0} | FIM Unacked: ${sec.fim_unacked ?? 0}`],
+    ['INCIDENTS', 'Summary', `Total: ${inc.total_incidents ?? 0} (${inc.active_incidents ?? 0} active)`, `MTTR: ${inc.mttr_minutes != null ? `${inc.mttr_minutes} min` : '-'}`],
+  ]
+  for (const d of report.storage || []) {
+    rows.push(['STORAGE', d.mount, `${d.used_pct}% used`, `${fmtBytesShort(d.used_bytes)} / ${fmtBytesShort(d.total_bytes)} (${d.fs})`])
+  }
+  for (const n of report.network || []) {
+    rows.push(['NETWORK', n.iface, n.is_up ? 'UP' : 'DOWN', `RX ${n.rx_rate} B/s | TX ${n.tx_rate} B/s | Speed ${n.speed}`])
+  }
+  for (const s of report.services || []) {
+    rows.push(['SERVICE', s.service_name, s.status, `Port ${s.port ?? '-'} | Uptime ${s.uptime_pct ?? '-'}% | Conns ${s.connections} | RT ${s.response_time_ms ?? '-'}ms`])
+  }
+  for (const i of report.incidents || []) {
+    rows.push(['INCIDENT', `#${i.id} [${i.status}/${i.severity}]`, i.message, `Started: ${i.started_at} | Resolved: ${i.resolved_at || '-'}`])
+  }
+  const day = new Date().toISOString().slice(0, 10)
+  exportCsv(`pantau-server-report-${h.hostname}-${report.range}-${day}.csv`, ['Section', 'Item', 'Value', 'Details'], rows.slice(1))
+}
+
+/**
+ * Open a comprehensive A4 print-ready HTML/PDF report for a single server.
+ */
+export function printServerFullReportHtml(report) {
+  if (!report || !report.host) return
+  const h = report.host
+  const p = report.performance || {}
+  const sec = report.security || {}
+  const inc = report.incident_summary || {}
+  const fmtDate = (iso) => (iso ? new Date(iso).toLocaleString() : '-')
+  const fmtPct = (v) => (v == null ? '-' : `${Number(v).toFixed(1)}%`)
+
+  const storageHtml = (report.storage || []).map((d) => `
+    <tr><td><strong>${escHtml(d.mount)}</strong></td><td>${escHtml(d.fs)}</td><td class="num">${fmtBytesShort(d.total_bytes)}</td><td class="num">${fmtBytesShort(d.used_bytes)}</td><td class="num">${fmtPct(d.used_pct)}</td></tr>
+  `).join('')
+
+  const netHtml = (report.network || []).map((n) => `
+    <tr><td><strong>${escHtml(n.iface)}</strong></td><td><span class="badge ${n.is_up ? 'up' : 'down'}">${n.is_up ? 'UP' : 'DOWN'}</span></td><td>${escHtml(n.speed)}</td><td class="num">${Math.round(n.rx_rate)} B/s</td><td class="num">${Math.round(n.tx_rate)} B/s</td></tr>
+  `).join('')
+
+  const svcHtml = (report.services || []).map((s) => `
+    <tr><td><strong>${escHtml(s.service_name)}</strong></td><td class="num">${s.port ?? '-'}</td><td><span class="badge ${s.status === 'UP' ? 'up' : 'down'}">${escHtml(s.status)}</span></td><td class="num">${s.uptime_pct != null ? `${s.uptime_pct}%` : '-'}</td><td class="num">${s.connections}</td><td class="num">${s.response_time_ms != null ? `${s.response_time_ms} ms` : '-'}</td></tr>
+  `).join('')
+
+  const incHtml = (report.incidents || []).slice(0, 30).map((i) => `
+    <tr><td><span class="badge ${i.status === 'CLOSED' ? 'up' : 'down'}">${escHtml(i.status)}</span></td><td>${escHtml(i.severity)}</td><td>${escHtml(i.message)}</td><td>${escHtml(fmtDate(i.started_at))}</td><td>${escHtml(i.resolved_at ? fmtDate(i.resolved_at) : '-')}</td></tr>
+  `).join('')
+
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>Server Report - ${escHtml(h.hostname)}</title><style>
+  @page { size: A4 portrait; margin: 12mm; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 0; font-size: 10.5px; line-height: 1.4; }
+  .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0284c7; padding-bottom: 8px; margin-bottom: 12px; }
+  .title { font-size: 16px; font-weight: 800; margin: 0; } .sub { font-size: 10.5px; color: #475569; margin-top: 2px; } .meta { text-align: right; font-size: 9.5px; color: #475569; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 9px; background: #f8fafc; }
+  .lbl { font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700; } .val { font-size: 13px; font-weight: 800; margin-top: 2px; }
+  h3 { font-size: 11px; text-transform: uppercase; color: #0369a1; margin: 12px 0 5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 8px; }
+  th { background: #f1f5f9; color: #334155; text-align: left; padding: 5px 6px; border-bottom: 1px solid #cbd5e1; font-size: 9px; text-transform: uppercase; }
+  td { padding: 4px 6px; border-bottom: 1px solid #e2e8f0; } .num { text-align: right; } .muted { color: #64748b; }
+  .badge { display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 8.5px; font-weight: 700; }
+  .badge.up { background: #dcfce7; color: #166534; } .badge.down { background: #fee2e2; color: #991b1b; }
+  </style></head><body>
+  <div class="header">
+    <div><h1 class="title">SERVER FULL DIAGNOSTIC &amp; SLA REPORT — ${escHtml(h.hostname)}</h1>
+    <div class="sub">${escHtml(h.ip_address)} · ${escHtml(h.os_label)} · Kernel ${escHtml(h.kernel)} · Agent v${escHtml(h.agent_version)} · Period: ${escHtml(report.range)}</div></div>
+    <div class="meta"><div>Generated: ${escHtml(fmtDate(report.generated_at))}</div><div>Prepared by: ${escHtml(report.generated_by)}</div></div>
+  </div>
+  <div class="grid">
+    <div class="box"><div class="lbl">CPU (${h.cpu_cores || '-'} Cores)</div><div class="val">${fmtPct(p.cpu_avg)} avg / ${fmtPct(p.cpu_max)} max</div></div>
+    <div class="box"><div class="lbl">Memory (${fmtBytesShort(h.ram_total_bytes)})</div><div class="val">${fmtPct(p.ram_avg)} avg / ${fmtPct(p.ram_max)} max</div></div>
+    <div class="box"><div class="lbl">Incidents &amp; MTTR</div><div class="val">${inc.total_incidents ?? 0} (${inc.active_incidents ?? 0} active) · ${inc.mttr_minutes != null ? `${inc.mttr_minutes}m` : '-'}</div></div>
+    <div class="box"><div class="lbl">Security &amp; Packages</div><div class="val">${sec.apt_upgradable ?? 0} updates · ${sec.fim_unacked ?? 0} FIM alerts</div></div>
+  </div>
+  <h3>Hardware &amp; Host Identity</h3>
+  <table><tbody>
+    <tr><td><strong>CPU Model</strong></td><td>${escHtml(h.cpu_model)}</td><td><strong>Platform / Group</strong></td><td>${escHtml(h.platform)} / ${escHtml(h.group_name)}</td></tr>
+    <tr><td><strong>Status</strong></td><td>${h.is_online ? 'ONLINE' : 'OFFLINE'}${h.is_maintenance ? ' (MAINTENANCE)' : ''}</td><td><strong>Listening Ports / SSL</strong></td><td>${sec.listening_ports ?? 0} ports / ${sec.ssl_certs ?? 0} certs</td></tr>
+  </tbody></table>
+  <h3>Storage Partitions</h3><table><thead><tr><th>Mount</th><th>Filesystem</th><th class="num">Total</th><th class="num">Used</th><th class="num">Util (%)</th></tr></thead><tbody>${storageHtml || '<tr><td colspan="5" class="muted">No storage data.</td></tr>'}</tbody></table>
+  <h3>Network Interfaces</h3><table><thead><tr><th>Interface</th><th>Status</th><th>Speed</th><th class="num">RX Rate</th><th class="num">TX Rate</th></tr></thead><tbody>${netHtml || '<tr><td colspan="5" class="muted">No network interfaces.</td></tr>'}</tbody></table>
+  <h3>Monitored Services</h3><table><thead><tr><th>Service</th><th class="num">Port</th><th>Status</th><th class="num">Uptime</th><th class="num">Conns</th><th class="num">RT</th></tr></thead><tbody>${svcHtml || '<tr><td colspan="6" class="muted">No monitored services.</td></tr>'}</tbody></table>
+  <h3>Recent Incidents (Up to 30)</h3><table><thead><tr><th>Status</th><th>Severity</th><th>Description</th><th>Started</th><th>Resolved</th></tr></thead><tbody>${incHtml || '<tr><td colspan="5" class="muted">No incidents in this period.</td></tr>'}</tbody></table>
+  </body></html>`
+
+  const win = window.open('', '_blank', 'width=980,height=820')
+  if (!win) return
+  win.document.open()
+  win.document.write(html)
+  win.document.close()
+  win.focus()
+  setTimeout(() => win.print(), 250)
+}

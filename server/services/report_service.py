@@ -1,13 +1,15 @@
 """Domain service for generating executive SLA, asset health, and incident summary reports."""
 
+import json
 from datetime import datetime, timedelta
 from typing import Optional
-from sqlalchemy import func, case, text, and_
+from sqlalchemy import func, case, text, and_, desc
 from sqlalchemy.orm import Session
 
-from models.server import Server, ServerExtras, SysSnapshotHour
+from models.server import Server, ServerExtras, SystemSnapshot, SysSnapshotHour, Service, Metric
 from models.problem import ServerProblem
 from models.probe import ProbeTarget
+from models.fim import FIMPath, FIMEvent
 
 
 def _parse_range(range_key: str) -> tuple[datetime, datetime]:
@@ -217,4 +219,192 @@ def build_sla_report_payload(
         },
         "assets": asset_rows,
         "endpoints": probe_rows,
+    }
+
+
+def _safe_json(raw, default):
+    if not raw:
+        return default
+    if isinstance(raw, (dict, list)):
+        return raw
+    try:
+        return json.loads(raw)
+    except Exception:
+        return default
+
+
+def build_server_full_report_payload(
+    db: Session,
+    sid: int,
+    range_key: str = "30d",
+    generated_by: str = "Operator",
+) -> dict | None:
+    """Build comprehensive per-server report: identity, hardware, SLA, storage, network, services, security, incidents."""
+    start, now = _parse_range(range_key)
+    srv = db.query(Server).filter(Server.id == sid, Server.is_active == 1).first()
+    if not srv:
+        return None
+
+    ex = db.query(ServerExtras).filter(ServerExtras.server_id == sid).first()
+    hw = _safe_json(ex.hardware_specs if ex else None, {})
+    ports = _safe_json(ex.listening_ports if ex else None, [])
+    ssl_list = _safe_json(ex.ssl_certs if ex else None, [])
+
+    max_snap_id = db.query(func.max(SystemSnapshot.id)).filter(SystemSnapshot.server_id == sid).scalar()
+    latest_snap = db.query(SystemSnapshot).filter(SystemSnapshot.id == max_snap_id).first() if max_snap_id else None
+    disks_raw = _safe_json(latest_snap.disks if latest_snap else None, [])
+    net_raw = _safe_json(latest_snap.net if latest_snap else None, [])
+
+    snap_stats = _collect_snap_stats(db, [sid], range_key, start, now).get(sid, {})
+    load_row = (
+        db.query(func.avg(SysSnapshotHour.load1_avg), func.max(SysSnapshotHour.load1_avg))
+        .filter(SysSnapshotHour.server_id == sid, SysSnapshotHour.bucket >= start, SysSnapshotHour.bucket <= now)
+        .first()
+    )
+
+    inc_summary, _ = _collect_incident_stats(db, [sid], sid, start)
+    recent_probs = (
+        db.query(ServerProblem)
+        .filter(ServerProblem.server_id == sid, ServerProblem.started_at >= start)
+        .order_by(desc(ServerProblem.started_at))
+        .limit(50)
+        .all()
+    )
+
+    svc_rows = [
+        s for s in db.query(Service).filter(Service.server_id == sid).order_by(Service.service_name.asc()).all()
+        if not (s.service_name or "").startswith("(")
+    ]
+    services_out = []
+    if svc_rows:
+        svc_ids = [s.id for s in svc_rows]
+        svc_uptime_from = max(start, now - timedelta(hours=24))
+        tot_map = dict(
+            db.query(Metric.service_id, func.count(Metric.id))
+            .filter(Metric.service_id.in_(svc_ids), Metric.timestamp >= svc_uptime_from)
+            .group_by(Metric.service_id)
+            .all()
+        )
+        up_map = dict(
+            db.query(Metric.service_id, func.count(Metric.id))
+            .filter(Metric.service_id.in_(svc_ids), Metric.status == "up", Metric.timestamp >= svc_uptime_from)
+            .group_by(Metric.service_id)
+            .all()
+        )
+        max_m_ids = [
+            mid for _, mid in (
+                db.query(Metric.service_id, func.max(Metric.id))
+                .filter(Metric.service_id.in_(svc_ids))
+                .group_by(Metric.service_id)
+                .all()
+            ) if mid is not None
+        ]
+        latest_m_map = {
+            m.service_id: m
+            for m in (db.query(Metric).filter(Metric.id.in_(max_m_ids)).all() if max_m_ids else [])
+        }
+        for s in svc_rows:
+            latest_m = latest_m_map.get(s.id)
+            tot_n = int(tot_map.get(s.id, 0) or 0)
+            up_n = int(up_map.get(s.id, 0) or 0)
+            services_out.append({
+                "service_name": s.service_name,
+                "port": s.port,
+                "status": (latest_m.status if latest_m else "unknown").upper(),
+                "connections": int(latest_m.active_connections or 0) if latest_m else 0,
+                "response_time_ms": latest_m.response_time_ms if latest_m else None,
+                "uptime_pct": round((up_n / tot_n) * 100.0, 2) if tot_n else None,
+            })
+
+    fim_paths = db.query(func.count(FIMPath.id)).filter(FIMPath.server_id == sid).scalar() or 0
+    fim_unacked = (
+        db.query(func.count(FIMEvent.id))
+        .filter(FIMEvent.server_id == sid, FIMEvent.acknowledged == 0)
+        .scalar()
+        or 0
+    )
+
+    is_online = bool(srv.last_seen and srv.last_seen >= now - timedelta(seconds=90))
+    cpu_info = hw.get("cpu") if isinstance(hw.get("cpu"), dict) else {}
+    plat_info = hw.get("platform") if isinstance(hw.get("platform"), dict) else {}
+
+    return {
+        "ok": True,
+        "range": range_key,
+        "period_start": start.isoformat() + "Z",
+        "period_end": now.isoformat() + "Z",
+        "generated_at": now.isoformat() + "Z",
+        "generated_by": generated_by,
+        "host": {
+            "id": srv.id,
+            "hostname": srv.hostname,
+            "ip_address": srv.ip_address,
+            "group_name": srv.group_name or "Ungrouped",
+            "os_label": (ex.os_label if ex else None) or "Linux",
+            "kernel": (ex.kernel if ex else None) or "-",
+            "arch": (ex.arch if ex else None) or "-",
+            "agent_version": (ex.agent_version if ex else None) or "-",
+            "is_online": is_online,
+            "is_maintenance": bool(srv.is_maintenance),
+            "is_proxmox_ha": bool(srv.is_proxmox_ha),
+            "uptime_secs": int(latest_snap.uptime_secs or 0) if latest_snap else 0,
+            "procs": int(latest_snap.procs or 0) if latest_snap else 0,
+            "cpu_model": cpu_info.get("model") or "-",
+            "cpu_cores": cpu_info.get("cores") or None,
+            "ram_total_bytes": int(latest_snap.mem_total or 0) if latest_snap else 0,
+            "swap_total_bytes": int(latest_snap.swap_total or 0) if latest_snap else 0,
+            "platform": plat_info.get("virt") or "Host",
+            "notes": srv.notes or "",
+        },
+        "performance": {
+            **snap_stats,
+            "load1_avg": round(float(load_row[0]), 2) if load_row and load_row[0] is not None else None,
+            "load1_max": round(float(load_row[1]), 2) if load_row and load_row[1] is not None else None,
+            "live_cpu": round(float(latest_snap.cpu or 0.0), 1) if latest_snap else None,
+            "live_ram_pct": round((latest_snap.mem_used / latest_snap.mem_total) * 100.0, 1) if latest_snap and latest_snap.mem_total else None,
+        },
+        "storage": [
+            {
+                "mount": d.get("mount") or d.get("mounted_on") or "/",
+                "fs": d.get("type") or d.get("filesystem") or d.get("device") or "-",
+                "total_bytes": int(d.get("total_bytes") or d.get("total") or 0),
+                "used_bytes": int(d.get("used_bytes") or d.get("used") or 0),
+                "used_pct": round(float(d.get("used_percent") or d.get("percent") or d.get("pct") or 0), 1),
+            }
+            for d in disks_raw if isinstance(d, dict)
+        ],
+        "network": [
+            {
+                "iface": n.get("iface") or n.get("name") or "-",
+                "is_up": bool(n.get("is_up", 1)),
+                "speed": n.get("speed") or "-",
+                "rx_rate": float(n.get("rx_rate") or 0),
+                "tx_rate": float(n.get("tx_rate") or 0),
+                "rx_total": int(n.get("rx") or 0),
+                "tx_total": int(n.get("tx") or 0),
+            }
+            for n in net_raw if isinstance(n, dict) and (n.get("iface") or n.get("name")) != "lo"
+        ],
+        "services": services_out,
+        "security": {
+            "apt_upgradable": int(ex.apt_upgradable or 0) if ex else 0,
+            "listening_ports": len(ports) if isinstance(ports, list) else 0,
+            "ssl_certs": len(ssl_list) if isinstance(ssl_list, list) else 0,
+            "fim_paths": int(fim_paths),
+            "fim_unacked": int(fim_unacked),
+        },
+        "incident_summary": inc_summary,
+        "incidents": [
+            {
+                "id": p.id,
+                "status": "CLOSED" if p.resolved_at else "ACTIVE",
+                "severity": ("CRITICAL" if (p.severity or "").lower() == "average" else (p.severity or "info")).upper(),
+                "message": p.message,
+                "started_at": p.started_at.isoformat() + "Z" if p.started_at else "",
+                "resolved_at": p.resolved_at.isoformat() + "Z" if p.resolved_at else "",
+                "acknowledged_by": p.acknowledged_by or "",
+                "is_ignored": bool(p.is_ignored),
+            }
+            for p in recent_probs
+        ],
     }

@@ -58,17 +58,29 @@
       :is-online="isOnline"
       @close="$emit('update:pkgLogTarget', '')"
     />
+
+    <ServerFullReportModal
+      :is-open="showReportModal"
+      :server-id="serverId"
+      :server="server"
+      @close="showReportModal = false"
+    />
   </div>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import RemoteFileManagerModal from './RemoteFileManagerModal.vue'
 import WorkspaceGuardrailModal from './WorkspaceGuardrailModal.vue'
 import WorkspaceMaintenanceModal from './WorkspaceMaintenanceModal.vue'
+import ServerFullReportModal from './ServerFullReportModal.vue'
 import PackageLogsModal from './tabs/PackageLogsModal.vue'
 import TerminalUnlockModal from '../terminal/TerminalUnlockModal.vue'
 import TerminalCloseConfirmModal from '../terminal/TerminalCloseConfirmModal.vue'
 import TerminalLockConfirmModal from '../terminal/TerminalLockConfirmModal.vue'
+
+const showReportModal = ref(false)
+defineExpose({ openReportModal: () => { showReportModal.value = true } })
 
 defineProps({
   serverId: { type: Number, default: null },

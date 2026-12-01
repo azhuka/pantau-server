@@ -30,6 +30,7 @@
         :is-online="isServerOnline(server)"
         :is-terminal-open="isTerminalOpen"
         :apt-task-running="aptTaskRunning"
+        @open-report="childModalsRef?.openReportModal()"
         @open-terminal="openTerminalModal"
         @open-file-manager="openFileManagerModal"
         @open-maintenance="showMaintenanceModal = true"
@@ -41,7 +42,6 @@
       <div v-if="isTerminalOpen && server" class="px-4 bg-[#080d1a] border-b border-cyan-500/20">
         <ServerWorkspaceTerminal ref="workspaceTerminalRef" :server="server" :lease-seconds="terminalLeaseSeconds" @request-close="showTerminalCloseModal = true" @request-lock="showTerminalLockModal = true" />
       </div>
-
       <AptTaskRunnerModal
         :is-open="aptRunnerOpen"
         :minimized="aptRunnerMinimized"
@@ -58,7 +58,6 @@
         @trigger-upgrade="triggerOSUpgrade"
         @trigger-fix="startAptTask('APT_FIX')"
       />
-
       <WorkspaceAptBanners :server="server" :apt-task-running="aptTaskRunning" :apt-runner-open="aptRunnerOpen" :apt-task-label="aptTaskLabel" :apt-elapsed-formatted="aptElapsedFormatted" @view-output="aptRunnerOpen = true" @view-packages="activeSubTab = 'packages'" />
       <WorkspaceSubTabsBar :sub-tabs="subTabs" v-model:active-sub-tab="activeSubTab" />
 
@@ -136,6 +135,7 @@
     </div>
 
     <WorkspaceChildModals
+      ref="childModalsRef"
       :server-id="currentServerId"
       :server="server"
       :current-user="currentUser"
@@ -190,7 +190,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close', 'minimize', 'switch-server', 'open-terminal', 'server-updated', 'refresh-problems'])
-const { t } = useI18n()
+const { t } = useI18n(); const childModalsRef = ref(null)
 
 const currentServerId = ref(props.serverId)
 const isMaximized = ref(false)

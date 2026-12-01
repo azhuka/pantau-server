@@ -1,9 +1,17 @@
 <template>
   <div
-    v-if="permissions.can_terminal || permissions.can_file_manager || permissions.can_manage_servers || permissions.can_server_control || permissions.can_apt"
     class="bg-[#080d1a] border-b border-cyan-500/20 px-4 py-2 flex items-center justify-end select-none shrink-0 font-mono flex-wrap gap-2"
   >
     <div class="flex items-center bg-[#050811] border border-cyan-900/60 rounded p-0.5 gap-0.5 flex-wrap">
+      <button
+        type="button"
+        @click="$emit('open-report')"
+        class="w-[28px] h-[28px] text-cyan-300 hover:text-white hover:bg-cyan-950/60 rounded transition cursor-pointer flex items-center justify-center"
+        title="Download Full Server Report (CSV / PDF)"
+        aria-label="Download Full Server Report"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
       <button
         v-if="permissions.can_terminal"
         @click="$emit('open-terminal')"
@@ -109,7 +117,7 @@ defineProps({
   aptTaskRunning: { type: Boolean, default: false }
 })
 
-defineEmits(['open-terminal', 'open-file-manager', 'open-maintenance', 'os-update', 'os-upgrade', 'guardrail-confirm'])
+defineEmits(['open-report', 'open-terminal', 'open-file-manager', 'open-maintenance', 'os-update', 'os-upgrade', 'guardrail-confirm'])
 
 const { t } = useI18n()
 </script>
