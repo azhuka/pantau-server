@@ -111,127 +111,56 @@
           <div>{{ t('ws_loading_telemetry') }}</div>
         </div>
 
-        <template v-else-if="server">
-          <WorkspaceOverviewTab
-            v-if="activeSubTab === 'overview'"
-            :server="server"
-            :processes-count="processesList.length"
-            :can-edit-notes="Boolean(currentUser?.is_master_admin || userPerms.can_manage_servers || userPerms.can_server_control)"
-            @note-updated="loadServerData()"
-          />
-          <WorkspaceProblemsTab
-            v-else-if="activeSubTab === 'problems'"
-            :server-id="currentServerId"
-            :problems="serverProblems"
-            :current-user="currentUser"
-            @terminate-ssh-problem="terminateSSHSessionFromProblem"
-            @ack-problem="handleWorkspaceProblemAck"
-            @switch-tab="activeSubTab = $event"
-            @refresh="loadServerData(); emit('refresh-problems')"
-          />
-          <WorkspaceServicesTab
-            v-else-if="activeSubTab === 'services'"
-            :server-id="currentServerId"
-            :is-online="Boolean(server?.is_online)"
-            :is-viewer="currentUser?.role === 'viewer'"
-            :can-manage="Boolean(currentUser?.is_master_admin || currentUser?.role === 'operator_utama' || userPerms.can_services)"
-            :services="servicesList"
-            :monitored-services="monitoredServicesList"
-            :available-logs="availableLogsList"
-            @service-action="handleServiceAction"
-            @refresh="loadServerData()"
-            @monitored-updated="handleMonitoredUpdated"
-            @open-logs-tab="src => { initialLogSource = src; activeSubTab = 'logs' }"
-          />
-          <WorkspacePortsTab
-            v-else-if="activeSubTab === 'ports'"
-            :ports="portsList"
-            :monitored-services="monitoredServicesList"
-            :is-online="Boolean(server?.is_online)"
-            :is-viewer="currentUser?.role === 'viewer'"
-            :can-services="Boolean(currentUser?.is_master_admin || currentUser?.role === 'operator_utama' || userPerms.can_services)"
-            :can-processes="Boolean(currentUser?.is_master_admin || currentUser?.role === 'operator_utama' || userPerms.can_processes)"
-            :can-firewall="Boolean(currentUser?.is_master_admin || currentUser?.role === 'operator_utama' || userPerms.can_firewall)"
-            @monitor-port="handleMonitorPort"
-            @kill-process="killProcess"
-            @firewall-port="handleFirewallPort"
-          />
-          <WorkspaceProcessesTab
-            v-else-if="activeSubTab === 'processes'"
-            :processes="processesList"
-            :is-online="Boolean(server?.is_online)"
-            :is-viewer="currentUser?.role === 'viewer'"
-            @kill-process="killProcess"
-            @refresh="loadServerData()"
-          />
-          <WorkspaceFirewallTab
-            v-else-if="activeSubTab === 'firewall'"
-            :firewall-data="firewallData"
-            :is-online="Boolean(server?.is_online)"
-            :is-viewer="currentUser?.role === 'viewer'"
-            :busy="actionBusy"
-            @firewall-action="handleGenericAction"
-          />
-          <WorkspaceAccountsTab
-            v-else-if="activeSubTab === 'accounts'"
-            :server-id="currentServerId"
-            :active-s-s-h-sessions="activeSSHSessions"
-            :accounts-list="accountsList"
-            :groups-list="groupsList"
-            :is-online="Boolean(server?.is_online)"
-            :is-viewer="currentUser?.role === 'viewer'"
-            @terminate-ssh="terminateSSHSession"
-            @user-action="handleUserAction"
-          />
-          <WorkspaceCronTab
-            v-else-if="activeSubTab === 'cron'"
-            :cron-data="cronData"
-            :is-online="Boolean(server?.is_online)"
-            :is-viewer="currentUser?.role === 'viewer'"
-            @cron-action="handleGenericAction"
-          />
-          <WorkspaceFimTab
-            v-else-if="activeSubTab === 'fim'"
-            :fim-paths="fimPathsList"
-            :fim-events="fimEventsList"
-            :is-online="Boolean(server?.is_online)"
-            :is-viewer="currentUser?.role === 'viewer'"
-            @fim-action="handleGenericAction"
-            @fim-ack="handleFimAck"
-            @fim-unack="handleFimUnack"
-            @fim-ack-all="handleFimAckAll"
-          />
-          <WorkspacePackagesTab
-            v-else-if="activeSubTab === 'packages'"
-            :server="server"
-            :packages-list="packagesList"
-            :can-apt="userPerms.can_apt"
-            :is-viewer="currentUser?.role === 'viewer'"
-            :is-online="isServerOnline(server)"
-            :apt-task-running="aptTaskRunning"
-            :refreshing="refreshingPackages"
-            @upgrade-package="triggerPackageUpgrade"
-            @upgrade-all="triggerOSUpgrade"
-            @refresh-packages="refreshPackagesOnDemand"
-            @clear-cache="triggerClearPackageCache"
-            @view-logs="openPackageLogs"
-          />
-          <WorkspaceSslTab
-            v-else-if="activeSubTab === 'ssl'"
-            :ssl-certs-list="sslCertsList"
-            :is-online="Boolean(server?.is_online)"
-            :is-viewer="currentUser?.role === 'viewer'"
-            @ssl-action="handleGenericAction"
-          />
-          <WorkspaceLogsTab
-            v-else-if="activeSubTab === 'logs'"
-            :server-id="currentServerId"
-            :server-online="Boolean(server?.is_online)"
-            :logs-list="logsList"
-            :available-logs="availableLogsList"
-            :initial-source="initialLogSource"
-          />
-        </template>
+        <WorkspaceTabsBody
+          v-else-if="server"
+          v-model:active-sub-tab="activeSubTab"
+          :server-id="currentServerId"
+          :server="server"
+          :current-user="currentUser"
+          :permissions="userPerms"
+          :is-online="isServerOnline(server)"
+          :action-busy="actionBusy"
+          :apt-task-running="aptTaskRunning"
+          :refreshing-packages="refreshingPackages"
+          :initial-log-source="initialLogSource"
+          :server-problems="serverProblems"
+          :services-list="servicesList"
+          :monitored-services-list="monitoredServicesList"
+          :available-logs-list="availableLogsList"
+          :ports-list="portsList"
+          :processes-list="processesList"
+          :firewall-data="firewallData"
+          :active-ssh-sessions="activeSSHSessions"
+          :accounts-list="accountsList"
+          :groups-list="groupsList"
+          :cron-data="cronData"
+          :fim-paths-list="fimPathsList"
+          :fim-events-list="fimEventsList"
+          :packages-list="packagesList"
+          :ssl-certs-list="sslCertsList"
+          :logs-list="logsList"
+          @refresh="loadServerData()"
+          @refresh-problems="loadServerData(); emit('refresh-problems')"
+          @terminate-ssh-problem="terminateSSHSessionFromProblem"
+          @ack-problem="handleWorkspaceProblemAck"
+          @service-action="handleServiceAction"
+          @monitored-updated="handleMonitoredUpdated"
+          @open-logs-tab="src => { initialLogSource = src; activeSubTab = 'logs' }"
+          @monitor-port="handleMonitorPort"
+          @kill-process="killProcess"
+          @firewall-port="handleFirewallPort"
+          @generic-action="handleGenericAction"
+          @terminate-ssh="terminateSSHSession"
+          @user-action="handleUserAction"
+          @fim-ack="handleFimAck"
+          @fim-unack="handleFimUnack"
+          @fim-ack-all="handleFimAckAll"
+          @upgrade-package="triggerPackageUpgrade"
+          @upgrade-all="triggerOSUpgrade"
+          @refresh-packages="refreshPackagesOnDemand"
+          @clear-cache="triggerClearPackageCache"
+          @view-logs="openPackageLogs"
+        />
       </div>
 
       <!-- 4. MODAL FOOTER BAR -->
@@ -330,20 +259,10 @@ import WorkspaceTitlebar from './workspace/WorkspaceTitlebar.vue'
 import WorkspaceCommandDeck from './workspace/WorkspaceCommandDeck.vue'
 import WorkspaceAptBanners from './workspace/WorkspaceAptBanners.vue'
 import WorkspaceSubTabsBar from './workspace/WorkspaceSubTabsBar.vue'
+import WorkspaceTabsBody from './workspace/WorkspaceTabsBody.vue'
 import { useWorkspaceApt } from '../utils/useWorkspaceApt'
 import { useWorkspaceActions } from '../utils/useWorkspaceActions'
-import WorkspaceOverviewTab from './workspace/tabs/WorkspaceOverviewTab.vue'
-import WorkspaceProblemsTab from './workspace/tabs/WorkspaceProblemsTab.vue'
-import WorkspaceServicesTab from './workspace/tabs/WorkspaceServicesTab.vue'
-import WorkspacePortsTab from './workspace/tabs/WorkspacePortsTab.vue'
-import WorkspaceProcessesTab from './workspace/tabs/WorkspaceProcessesTab.vue'
-import WorkspaceFirewallTab from './workspace/tabs/WorkspaceFirewallTab.vue'
-import WorkspaceAccountsTab from './workspace/tabs/WorkspaceAccountsTab.vue'
-import WorkspaceCronTab from './workspace/tabs/WorkspaceCronTab.vue'
-import WorkspaceFimTab from './workspace/tabs/WorkspaceFimTab.vue'
-import WorkspacePackagesTab from './workspace/tabs/WorkspacePackagesTab.vue'
-import WorkspaceSslTab from './workspace/tabs/WorkspaceSslTab.vue'
-import WorkspaceLogsTab from './workspace/tabs/WorkspaceLogsTab.vue'
+import { useWorkspaceConsole } from '../utils/useWorkspaceConsole'
 import ServerWorkspaceTerminal from './terminal/ServerWorkspaceTerminal.vue'
 import TerminalUnlockModal from './terminal/TerminalUnlockModal.vue'
 import TerminalCloseConfirmModal from './terminal/TerminalCloseConfirmModal.vue'
@@ -383,143 +302,14 @@ const initialLogSource = ref('')
 const showGuardrailModal = ref(false)
 const guardrailAction = ref('reboot') // 'reboot' or 'poweroff'
 
-// Integrated Terminal State (Matches original blueprint)
-const isTerminalOpen = ref(false)
-const showTerminalUnlockModal = ref(false)
-const showTerminalCloseModal = ref(false)
-const showTerminalLockModal = ref(false)
-const workspaceTerminalRef = ref(null)
-const userHasTotp = ref(false)
-const terminalLeaseSeconds = ref(0)
-let terminalLeaseTimer = null
-
-async function openTerminalModal() {
-  if (!server.value || !currentServerId.value) return
-
-  if (isTerminalOpen.value) {
-    showTerminalCloseModal.value = true
-    return
-  }
-
-  try {
-    const token = localStorage.getItem('pantau_token') || ''
-    const headers = token ? { Authorization: `Bearer ${token}` } : {}
-    const res = await fetch(`/api/servers/${currentServerId.value}/terminal/status`, { headers })
-    const data = await res.json().catch(() => ({}))
-
-    if (!res.ok) {
-      toast.error(data.detail || 'Failed to check terminal status')
-      return
-    }
-
-    if (!data.allow_web_terminal) {
-      toast.warning(t('term_disabled_msg') || 'Web Terminal is disabled for this asset.')
-      return
-    }
-    if (!data.can_terminal) {
-      toast.error(t('term_no_permission_msg') || 'Access denied: Web Terminal permission is required.')
-      return
-    }
-
-    if (data.is_unlocked && data.remaining_seconds > 0) {
-      isTerminalOpen.value = true
-      startLeaseCountdown(data.remaining_seconds)
-    } else {
-      userHasTotp.value = Boolean(data.user_has_totp)
-      showTerminalUnlockModal.value = true
-    }
-  } catch (err) {
-    toast.error('Failed to initialize terminal session: ' + (err.message || 'Error'))
-  }
-}
-
-function onTerminalUnlocked(payload) {
-  isTerminalOpen.value = true
-  startLeaseCountdown(payload?.remaining_seconds || 900)
-}
-
-function confirmCloseTerminal() {
-  // Detach terminal UI view only; keep backend PTY session & running processes alive until explicitly locked
-  showTerminalCloseModal.value = false
-  isTerminalOpen.value = false
-}
-
-async function confirmLockTerminal() {
-  showTerminalLockModal.value = false
-  try {
-    const token = localStorage.getItem('pantau_token') || ''
-    const headers = {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    }
-    await fetch(`/api/servers/${currentServerId.value}/terminal/lock`, {
-      method: 'POST',
-      headers
-    })
-  } catch (err) {
-    console.error('Failed to lock terminal:', err)
-  }
-  isTerminalOpen.value = false
-  stopLeaseCountdown()
-}
-
-function startLeaseCountdown(seconds) {
-  stopLeaseCountdown()
-  terminalLeaseSeconds.value = seconds
-  terminalLeaseTimer = setInterval(() => {
-    if (terminalLeaseSeconds.value > 0) {
-      terminalLeaseSeconds.value -= 1
-    } else {
-      stopLeaseCountdown()
-      isTerminalOpen.value = false
-    }
-  }, 1000)
-}
-
-function stopLeaseCountdown() {
-  if (terminalLeaseTimer) {
-    clearInterval(terminalLeaseTimer)
-    terminalLeaseTimer = null
-  }
-}
-
-// Dedicated Floating File Manager State
-const showFileManagerModal = ref(false)
-const showFileManagerUnlockModal = ref(false)
-
-async function openFileManagerModal() {
-  if (!server.value || !currentServerId.value) return
-  try {
-    const token = localStorage.getItem('pantau_token') || ''
-    const headers = token ? { Authorization: `Bearer ${token}` } : {}
-    const res = await fetch(`/api/servers/${currentServerId.value}/files/status`, { headers })
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) {
-      toast.error(data.detail || 'Failed to check File Manager status')
-      return
-    }
-    if (!data.can_file_manager) {
-      toast.error('Access denied: File Manager permission (can_file_manager) is required.')
-      return
-    }
-    if (data.is_unlocked && data.remaining_seconds > 0) {
-      showFileManagerModal.value = true
-    } else {
-      userHasTotp.value = Boolean(data.user_has_totp)
-      showFileManagerUnlockModal.value = true
-    }
-  } catch (err) {
-    toast.error('Failed to initialize File Manager: ' + (err.message || 'Error'))
-  }
-}
-
-function onFileManagerUnlocked() {
-  showFileManagerModal.value = true
-}
-
-function handleTerminalFromFm(payload) {
-  openTerminalModal()
-}
+const {
+  isTerminalOpen, showTerminalUnlockModal, showTerminalCloseModal, showTerminalLockModal,
+  workspaceTerminalRef, userHasTotp, terminalLeaseSeconds, showFileManagerModal, showFileManagerUnlockModal,
+  startLeaseCountdown, stopLeaseCountdown, openTerminalModal, onTerminalUnlocked,
+  confirmCloseTerminal, confirmLockTerminal, openFileManagerModal
+} = useWorkspaceConsole({ currentServerId, server, t })
+const onFileManagerUnlocked = () => { showFileManagerModal.value = true }
+const handleTerminalFromFm = () => openTerminalModal()
 
 const servicesList = ref([])
 const monitoredServicesList = ref([])
