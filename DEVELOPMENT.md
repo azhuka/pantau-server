@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.193
+
+Refactored servers.py (1932->362L), users.py (736->187L), files.py (716->249L), api_agent.py (648->147L), terminal.py (642->209L), problems.py (576->105L), and probes.py (464->81L) into dedicated service modules.
+
+
 ### Versi v0.1.178
 
 Extracted WorkspaceChildModals.vue and useWorkspaceState.js from ServerWorkspaceModal.vue, reducing ServerWorkspaceModal.vue from 1683 lines originally to <250 lines.
@@ -1732,11 +1737,21 @@ Memperbaiki kalkulasi posisi dropdown menu aksi pada Remote File Manager agar ot
   - Perbaikan navigasi `probing`, `maintenance`, dan `status` di `App.vue`, perbaikan impor `useToast` di modal aset, penyelarasan prop/emit `ProblemDetailModal` & `confirmAction`, penghapusan dialog ganda *restart service*, serta *keep-alive* sesi terminal saat jendela workspace diminimalkan (`v-show`).
   - Penambahan **Mobile Navigation Drawer** (`Navbar.vue`), **Activity Console Drawer** (`Ctrl+\``), **Theme & Density Customizer**, **Storage Analysis** di File Manager, **User Activity Modal** di tab akun, serta pembersihan prefiks `// ` dan ikon non-SVG di seluruh antarmuka.
 
-### Pembaruan Modularisasi Frontend & Quality Gate (`v0.1.165`–`v0.1.191`)
+### Pembaruan Modularisasi Frontend & Quality Gate (`v0.1.165`–`v0.1.192`)
 
 - **Modularisasi Komponen Vue (`<= 250` Baris per Berkas):**
-  - Seluruh komponen di `frontend/src/components/` dipecah menjadi sub-komponen terfokus dan *composables* di `frontend/src/utils/use*.js` (`useDashboardIncidents.js`, `useAssetColumns.js`, `useAssetTableFilters.js`, `useSettingsUsers.js`, `useWorkspaceState.js`, `useWorkspaceApt.js`, `useWorkspaceActions.js`, `useWorkspaceConsole.js`, `useWorkspaceModalNav.js`, `useFileManagerNav.js`, `useFileManagerOps.js`, `useWorkspaceTerminal.js`, `useWorkspaceProblems.js`, `useWorkspaceServices.js`, `useServiceLogModal.js`, `useWorkspaceFim.js`, `useWorkspaceAccounts.js`, `useWorkspacePorts.js`, `useWorkspacePackages.js`, `useWorkspaceFirewall.js`, `useMasterControl.js`, `useUserActivity.js`, `useAptTaskRunner.js`, `useEndpointForm.js`, `useEndpointInventory.js`, `useWorkspaceCron.js`, `usePerfCharts.js`, `useWorkspaceProcesses.js`, `useIncidentView.js`).
-  - Komponen induk besar seperti `DashboardView.vue`, `AssetTableView.vue`, `SettingsView.vue`, `ServerWorkspaceModal.vue`, `RemoteFileManagerModal.vue`, dan `ServerWorkspaceTerminal.vue` kini seluruhnya berada di bawah batas `250` baris.
+  - Seluruh komponen di `frontend/src/components/` dan `frontend/src/App.vue` (`148` baris via `WorkspaceShelfTray.vue` + `useAppControlPlane.js`) dipecah menjadi sub-komponen terfokus dan *composables* di `frontend/src/utils/use*.js` (`useDashboardIncidents.js`, `useAssetColumns.js`, `useAssetTableFilters.js`, `useSettingsUsers.js`, `useWorkspaceState.js`, `useWorkspaceApt.js`, `useWorkspaceActions.js`, `useWorkspaceConsole.js`, `useWorkspaceModalNav.js`, `useFileManagerNav.js`, `useFileManagerOps.js`, `useWorkspaceTerminal.js`, `useWorkspaceProblems.js`, `useWorkspaceServices.js`, `useServiceLogModal.js`, `useWorkspaceFim.js`, `useWorkspaceAccounts.js`, `useWorkspacePorts.js`, `useWorkspacePackages.js`, `useWorkspaceFirewall.js`, `useMasterControl.js`, `useUserActivity.js`, `useAptTaskRunner.js`, `useEndpointForm.js`, `useEndpointInventory.js`, `useWorkspaceCron.js`, `usePerfCharts.js`, `useWorkspaceProcesses.js`, `useIncidentView.js`, `useAppControlPlane.js`).
+  - Seluruh berkas `.vue` di `frontend/src/` kini berada pada `<= 250` baris dan dikunci otomatis oleh `tools/lint_i18n.py`.
 - **Otomasi Quality Gate & Uji Runtime (`tools/lint_i18n.py` & `tools/sop_release.py`):**
   - `tools/lint_i18n.py` menegakkan: batas `<= 250` baris per berkas `.vue`, bahasa Inggris baku NOC pada template UI, respons API backend, dan `agent/agent_pantau.py`, larangan emoji/prefiks `// `, aturan `NocTablePagination`, keamanan modal (`Esc` wajib, larangan *backdrop click-to-close*), serta kewajiban `title`/`:title` pada setiap tombol `:disabled`.
   - `tools/sop_release.py` menjalankan `tools/lint_i18n.py`, `py_compile`, `npm run build`, serta suite uji runtime `test_v0146_zero_knowledge_and_rbac.py`, `test_2fa_login_security.py`, dan `test_proxmox_ha_and_guardrails.py` sebelum membuat commit, tag, dan GitHub Release.
+
+### Pembaruan Pemisahan Lapisan Backend (`v0.1.193`)
+
+- **Pemisahan Ketat `routers/` (Transport Only) vs `services/` (Domain Logic & DB Queries):**
+  - `server/routers/servers.py` (`1,932` → `362` baris): logika inventaris, provisioning SSH, inspeksi workspace, aksi ber-guardrail, dan FIM diekstrak ke `server_inventory_service.py`, `server_provisioning_service.py`, `server_workspace_inspect_service.py`, `server_actions_service.py`, dan `server_fim_service.py` (sekaligus memperbaiki pemanggilan `user.is_viewer()` pada endpoint ack FIM).
+  - `server/routers/users.py` (`736` → `187` baris): manajemen pengguna, isolasi cakupan aset, kebijakan sandi, dan 2FA dipindahkan ke `server/services/user_service.py`.
+  - `server/routers/files.py` (`716` → `249` baris): `FileManagerDispatcher`, step-up lease auth, dan helper RPC dipindahkan ke `server/services/file_manager_service.py`.
+  - `server/routers/api_agent.py` (`648` → `147` baris): antrean command OTA, sinkronisasi status APT, dan task log interaktif dipindahkan ke `server/services/agent_dispatch_service.py`.
+  - `server/routers/terminal.py` (`642` → `209` baris): `TerminalBridgeDispatcher`, otorisasi WebSocket PTY, dan step-up lease terminal dipindahkan ke `server/services/terminal_bridge_service.py`.
+  - `server/routers/problems.py` (`576` → `105` baris) & `server/routers/probes.py` (`464` → `81` baris): kueri insiden/MTTR/triase dipindahkan ke `server/services/problem_query_service.py` dan CRUD/eksekusi probe ke `server/services/probe_crud_service.py`.
