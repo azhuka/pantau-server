@@ -12,7 +12,29 @@
         </p>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Export Incidents CSV -->
+        <button
+          type="button"
+          @click="downloadIncidentsCsv"
+          class="px-2.5 py-1.5 rounded bg-[#060a14] border border-gray-700 hover:border-cyan-500/60 text-gray-200 hover:text-cyan-300 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
+          title="Export Active & Resolved Incidents to CSV"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export CSV</span>
+        </button>
+
+        <!-- SLA Report Modal Trigger -->
+        <button
+          type="button"
+          @click="showReportModal = true"
+          class="px-2.5 py-1.5 rounded bg-[#060a14] border border-emerald-700/60 hover:border-emerald-400 text-emerald-300 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
+          title="Open SLA & Asset Health Report (CSV / PDF)"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span>SLA Report</span>
+        </button>
+
         <!-- Global Thresholds Button -->
         <button
           v-if="canManageThresholds"
@@ -80,19 +102,25 @@
     />
 
     <EndpointHistoryModal :probe="historyProbe" @close="historyProbe = null" />
+    <ReportPreviewModal :is-open="showReportModal" @close="showReportModal = false" />
   </div>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useI18n } from '../../i18n'
 import { useIncidentView } from '../../utils/useIncidentView'
+import { exportCsv } from '../../utils/exportReports'
+import { formatIncidentMessage } from '../../utils/formatters'
 import ActiveIncidentsTable from './ActiveIncidentsTable.vue'
 import ResolvedIncidentsTable from './ResolvedIncidentsTable.vue'
 import IgnoreIncidentModal from './modals/IgnoreIncidentModal.vue'
 import IncidentThresholdModal from './modals/IncidentThresholdModal.vue'
 import EndpointHistoryModal from '../assets/modals/EndpointHistoryModal.vue'
+import ReportPreviewModal from '../common/ReportPreviewModal.vue'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const showReportModal = ref(false)
 
 const props = defineProps({
   servers: { type: Array, default: () => [] },
@@ -107,4 +135,21 @@ const {
   showIgnoreModal, selectedProblem, showThresholdModal, historyProbe, canManageThresholds,
   refreshAll, handleAck, handleUnignore, openIgnoreModal, onIgnored, onThresholdsSaved, handleOpenWorkspace,
 } = useIncidentView({ props, emit })
+
+function downloadIncidentsCsv() {
+  const all = [...(activeProblems.value || []), ...(resolvedProblems.value || [])]
+  const headers = ['ID', 'Status', 'Severity', 'Asset', 'Description', 'Started At', 'Resolved At', 'Acknowledged By', 'Ignored']
+  const rows = all.map((p) => [
+    p.id,
+    p.resolved_at ? 'CLOSED' : (p.is_ignored ? 'IGNORED' : 'ACTIVE'),
+    (p.severity || 'info').toUpperCase(),
+    p.hostname || p.probe_name || `Server #${p.server_id || '-'}`,
+    formatIncidentMessage(p, locale.value),
+    p.started_at || '',
+    p.resolved_at || '',
+    p.acknowledged_by || '',
+    p.is_ignored ? 'Yes' : 'No',
+  ])
+  exportCsv(`pantau-incidents-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows)
+}
 </script>

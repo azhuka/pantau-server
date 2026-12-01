@@ -16,17 +16,30 @@
         <p class="text-xs text-gray-400 font-mono mt-0.5">{{ t('audit_subtitle') }}</p>
       </div>
 
-      <button
-        type="button"
-        @click="loadAuditLogs({ silent: false })"
-        class="px-2.5 py-1 text-xs font-mono font-bold rounded bg-cyan-950/80 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-800 hover:text-white transition cursor-pointer flex items-center gap-1.5"
-      >
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
-          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/>
-        </svg>
-        <span>{{ t('audit_reload') }}</span>
-      </button>
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          :disabled="auditLogs.length === 0"
+          @click="downloadAuditCsv"
+          class="px-2.5 py-1 text-xs font-mono font-bold rounded bg-[#060a14] text-gray-200 border border-gray-700 hover:border-cyan-500/60 hover:text-cyan-300 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-40"
+          title="Export Filtered Audit Logs to CSV"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export CSV</span>
+        </button>
+
+        <button
+          type="button"
+          @click="loadAuditLogs({ silent: false })"
+          class="px-2.5 py-1 text-xs font-mono font-bold rounded bg-cyan-950/80 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-800 hover:text-white transition cursor-pointer flex items-center gap-1.5"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/>
+          </svg>
+          <span>{{ t('audit_reload') }}</span>
+        </button>
+      </div>
     </div>
 
     <!-- Audit Table Card (Unified Filter + Table) -->
@@ -76,6 +89,7 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../../i18n'
 import { apiFetch } from '../../utils/api'
+import { exportCsv } from '../../utils/exportReports'
 import NocTablePagination from '../common/NocTablePagination.vue'
 import AuditFilterBar from './AuditFilterBar.vue'
 import AuditTable from './AuditTable.vue'
@@ -205,6 +219,15 @@ async function loadAuditLogs({ silent = false } = {}) {
   } finally {
     loading.value = false
   }
+}
+
+function downloadAuditCsv() {
+  const headers = ['Timestamp', 'Operator', 'Action', 'Target', 'Status', 'Detail']
+  const rows = (auditLogs.value || []).map((r) => [
+    r.timestamp || r.created_at || '', r.username || r.actor || '', r.action || '',
+    r.target_label || r.hostname || r.target || '', r.status || '', r.detail || r.output || '',
+  ])
+  exportCsv(`pantau-audit-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows)
 }
 
 onMounted(() => {
