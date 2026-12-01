@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.199
+
+### v0.1.199 (2026-12-01)\n- **Network Throughput Fix:** Updated `_extract_net_ifaces` in `server/services/workspace_service.py` to read `iface`, `rx_rate`, and `tx_rate` keys emitted by `pantau-agent` (with fallback to `name`/`rx_bps`/`tx_bps`), resolving `0 B/s` network throughput charts.
+
+
 ### Versi v0.1.198
 
 ### v0.1.198 (2026-12-01)\n- **Chart Crosshair Timestamp Snapping:** Replaced index-based hover lookup with timestamp-based `findNearestPointIndex` in `NocChartCard.vue` / `usePerfCharts.js` so crosshair & dot stay aligned with the mouse cursor on `7d`/`30d` ranges, positioned tooltips dynamically above hovered points, and fixed `server.hardware.cpu.cores` capacity badge lookup in `WorkspacePerfCharts.vue`.

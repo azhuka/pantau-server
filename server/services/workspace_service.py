@@ -45,11 +45,11 @@ def _extract_net_ifaces(net_raw) -> dict[str, list[float]]:
         out: dict[str, list[float]] = {}
         for iface in items:
             if isinstance(iface, dict):
-                name = str(iface.get("name") or "").strip()
+                name = str(iface.get("iface") or iface.get("name") or "").strip()
                 if not name or name == "lo" or name.startswith(("veth", "br-", "docker")):
                     continue
-                rx = round(float(iface.get("rx_bps") or iface.get("rx_bytes_sec") or 0.0), 1)
-                tx = round(float(iface.get("tx_bps") or iface.get("tx_bytes_sec") or 0.0), 1)
+                rx = round(float(iface.get("rx_rate") if iface.get("rx_rate") is not None else (iface.get("rx_bps") or iface.get("rx_bytes_sec") or 0.0)), 1)
+                tx = round(float(iface.get("tx_rate") if iface.get("tx_rate") is not None else (iface.get("tx_bps") or iface.get("tx_bytes_sec") or 0.0)), 1)
                 out[name] = [rx, tx]
         return out
     except Exception:
