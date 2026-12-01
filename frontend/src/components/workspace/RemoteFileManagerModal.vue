@@ -620,360 +620,40 @@
         </div>
       </div>
 
-      <!-- MODAL: NEW FILE PROMPT -->
-      <div
-        v-if="showNewFileDialog"
-        class="absolute inset-0 bg-black/75 z-30 flex items-center justify-center p-4"
-      >
-        <div class="bg-[#0b1226] border border-cyan-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
-          <div class="text-xs font-bold text-cyan-300 flex items-center gap-2">
-            <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19"/>
-              <line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
-            <span>Create New File</span>
-          </div>
-          <div class="text-[11px] text-gray-400">
-            Inside: <span class="font-mono text-cyan-200">{{ currentPath }}</span>
-          </div>
-          <input
-            v-model="newFileName"
-            type="text"
-            placeholder="filename.txt"
-            class="bg-[#030612] border border-cyan-900 rounded px-3 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-cyan-400 font-mono"
-            @keydown.enter="submitNewFile"
-            autofocus
-          />
-          <div class="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              @click="showNewFileDialog = false"
-              class="px-3 py-1 rounded bg-gray-800 text-gray-300 hover:bg-gray-700 text-xs cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              @click="submitNewFile"
-              class="px-3 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs cursor-pointer"
-            >
-              Create
-            </button>
-          </div>
-        </div>
-      </div>
+      <FileManagerCreateRenameModals
+        :current-path="currentPath"
+        v-model:show-new-file-dialog="showNewFileDialog"
+        v-model:new-file-name="newFileName"
+        v-model:show-new-dir-dialog="showNewDirDialog"
+        v-model:new-dir-name="newDirName"
+        v-model:item-to-rename="itemToRename"
+        v-model:rename-new-name="renameNewName"
+        v-model:item-to-duplicate="itemToDuplicate"
+        v-model:duplicate-new-name="duplicateNewName"
+        @submit-new-file="submitNewFile"
+        @submit-new-dir="submitNewDir"
+        @submit-rename="submitRename"
+        @submit-duplicate="submitDuplicate"
+      />
 
-      <!-- MODAL: NEW FOLDER PROMPT -->
-      <div
-        v-if="showNewDirDialog"
-        class="absolute inset-0 bg-black/75 z-30 flex items-center justify-center p-4"
-      >
-        <div class="bg-[#0b1226] border border-cyan-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
-          <div class="text-xs font-bold text-cyan-300 flex items-center gap-2">
-            <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
-              <line x1="12" y1="10" x2="12" y2="16"/>
-              <line x1="9" y1="13" x2="15" y2="13"/>
-            </svg>
-            <span>Create New Folder</span>
-          </div>
-          <div class="text-[11px] text-gray-400">
-            Inside: <span class="font-mono text-cyan-200">{{ currentPath }}</span>
-          </div>
-          <input
-            v-model="newDirName"
-            type="text"
-            placeholder="folder_name"
-            class="bg-[#030612] border border-cyan-900 rounded px-3 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-cyan-400 font-mono"
-            @keydown.enter="submitNewDir"
-            autofocus
-          />
-          <div class="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              @click="showNewDirDialog = false"
-              class="px-3 py-1 rounded bg-gray-800 text-gray-300 hover:bg-gray-700 text-xs cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              @click="submitNewDir"
-              class="px-3 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs cursor-pointer"
-            >
-              Create
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- MODAL: RENAME PROMPT -->
-      <div
-        v-if="itemToRename"
-        class="absolute inset-0 bg-black/75 z-30 flex items-center justify-center p-4"
-      >
-        <div class="bg-[#0b1226] border border-cyan-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
-          <div class="text-xs font-bold text-cyan-300 flex items-center gap-2">
-            <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-            </svg>
-            <span>Rename {{ itemToRename.is_dir ? 'Folder' : 'File' }}</span>
-          </div>
-          <div class="text-[11px] text-gray-400 truncate">
-            Current: <span class="font-mono text-cyan-200">{{ itemToRename.name }}</span>
-          </div>
-          <input
-            v-model="renameNewName"
-            type="text"
-            class="bg-[#030612] border border-cyan-900 rounded px-3 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-cyan-400 font-mono"
-            @keydown.enter="submitRename"
-            autofocus
-          />
-          <div class="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              @click="itemToRename = null"
-              class="px-3 py-1 rounded bg-gray-800 text-gray-300 hover:bg-gray-700 text-xs cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              @click="submitRename"
-              class="px-3 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs cursor-pointer"
-            >
-              Rename
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- MODAL: CHMOD PROMPT -->
-      <div
-        v-if="itemToChmod"
-        class="absolute inset-0 bg-black/75 z-30 flex items-center justify-center p-4"
-      >
-        <div class="bg-[#0b1226] border border-cyan-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
-          <div class="text-xs font-bold text-cyan-300 flex items-center gap-2">
-            <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-            </svg>
-            <span>Change Permissions (chmod)</span>
-          </div>
-          <div class="text-[11px] text-gray-400 truncate">
-            Target: <span class="font-mono text-cyan-200">{{ itemToChmod.name }}</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <label class="text-xs text-gray-300">Octal Mode:</label>
-            <input
-              v-model="chmodOctalMode"
-              type="text"
-              placeholder="0644"
-              class="w-24 bg-[#030612] border border-cyan-900 rounded px-2.5 py-1 text-xs text-gray-100 focus:outline-none focus:border-cyan-400 font-mono"
-              @keydown.enter="submitChmod"
-              autofocus
-            />
-            <span class="text-[11px] text-gray-500 font-mono">e.g. 0644, 0755</span>
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              @click="itemToChmod = null; isBatchChmod = false"
-              class="px-3 py-1 rounded bg-gray-800 text-gray-300 hover:bg-gray-700 text-xs cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              @click="submitChmod"
-              class="px-3 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs cursor-pointer"
-            >
-              Update Mode
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- MODAL: CHOWN -->
-      <div
-        v-if="itemToChown"
-        class="absolute inset-0 bg-black/70 z-30 flex items-center justify-center p-4"
-      >
-        <div class="bg-[#0b1325] border border-cyan-500/50 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
-          <div class="text-xs font-bold text-cyan-300">Change Owner (chown)</div>
-          <div class="text-[11px] text-gray-400 font-mono truncate">{{ itemToChown.path }}</div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[10px] text-gray-400 uppercase mb-1">Owner</label>
-              <input
-                v-model="chownOwner"
-                type="text"
-                placeholder="e.g. www-data"
-                class="w-full bg-[#030612] border border-cyan-900 rounded px-2.5 py-1 text-xs text-gray-100 focus:outline-none focus:border-cyan-400 font-mono"
-                @keydown.enter="submitChown"
-                autofocus
-              />
-            </div>
-            <div>
-              <label class="block text-[10px] text-gray-400 uppercase mb-1">Group (optional)</label>
-              <input
-                v-model="chownGroup"
-                type="text"
-                placeholder="e.g. www-data"
-                class="w-full bg-[#030612] border border-cyan-900 rounded px-2.5 py-1 text-xs text-gray-100 focus:outline-none focus:border-cyan-400 font-mono"
-                @keydown.enter="submitChown"
-              />
-            </div>
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              @click="itemToChown = null"
-              class="px-3 py-1 rounded bg-gray-800 text-gray-300 hover:bg-gray-700 text-xs cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              @click="submitChown"
-              class="px-3 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs cursor-pointer"
-            >
-              Update Owner
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- MODAL: DELETE CONFIRMATION -->
-      <div
-        v-if="itemToDelete"
-        class="absolute inset-0 bg-black/75 z-30 flex items-center justify-center p-4"
-      >
-        <div class="bg-[#130d14] border border-rose-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
-          <div class="text-xs font-bold text-rose-400 flex items-center gap-2">
-            <svg class="w-4 h-4 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-              <line x1="12" y1="9" x2="12" y2="13"/>
-              <line x1="12" y1="17" x2="12.01" y2="17"/>
-            </svg>
-            <span>Confirm Deletion</span>
-          </div>
-          <div class="text-xs text-gray-300">
-            Are you sure you want to delete this {{ itemToDelete.is_dir ? 'folder and all its contents' : 'file' }}?
-          </div>
-          <div class="font-mono text-xs text-rose-300 bg-rose-950/40 p-2 rounded border border-rose-900 break-all">
-            {{ itemToDelete.path }}
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              @click="itemToDelete = null"
-              class="px-3 py-1 rounded bg-gray-800 text-gray-300 hover:bg-gray-700 text-xs cursor-pointer"
-            >
-              {{ t('fm_cancel') || 'Cancel' }}
-            </button>
-            <button
-              type="button"
-              @click="executeDeleteItem"
-              class="px-3 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer"
-            >
-              Delete Permanently
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- MODAL: DUPLICATE PROMPT -->
-      <div
-        v-if="itemToDuplicate"
-        class="absolute inset-0 bg-black/75 z-30 flex items-center justify-center p-4"
-      >
-        <div class="bg-[#0b1226] border border-cyan-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
-          <div class="text-xs font-bold text-cyan-300 flex items-center gap-2">
-            <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M15 12l5 5m-5 0 5-5"/>
-              <rect width="12" height="12" x="2" y="2" rx="2"/>
-            </svg>
-            <span>{{ t('fm_duplicate_title') || 'Duplicate File / Folder' }}</span>
-          </div>
-          <div class="text-[11px] text-gray-400 truncate">
-            Source: <span class="font-mono text-cyan-200">{{ itemToDuplicate.name }}</span>
-          </div>
-          <input
-            v-model="duplicateNewName"
-            type="text"
-            class="bg-[#030612] border border-cyan-900 rounded px-3 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-cyan-400 font-mono"
-            @keydown.enter="submitDuplicate"
-            autofocus
-          />
-          <div class="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              @click="itemToDuplicate = null"
-              class="px-3 py-1 rounded bg-gray-800 text-gray-300 hover:bg-gray-700 text-xs cursor-pointer"
-            >
-              {{ t('fm_cancel') || 'Cancel' }}
-            </button>
-            <button
-              type="button"
-              @click="submitDuplicate"
-              class="px-3 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs cursor-pointer"
-            >
-              {{ t('fm_duplicate') || 'Duplicate' }}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- MODAL: UPLOAD FILE -->
-      <div
-        v-if="showUploadDialog"
-        class="absolute inset-0 bg-black/75 z-30 flex items-center justify-center p-4"
-      >
-        <div class="bg-[#0b1226] border border-cyan-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
-          <div class="text-xs font-bold text-cyan-300 flex items-center gap-2">
-            <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="17 8 12 3 7 8"/>
-              <line x1="12" y1="3" x2="12" y2="15"/>
-            </svg>
-            <span>{{ t('fm_upload_title') || 'Upload File to Server' }}</span>
-          </div>
-          <div class="text-[11px] text-gray-400">
-            Destination: <span class="font-mono text-cyan-200">{{ currentPath }}</span>
-          </div>
-          <div class="border-2 border-dashed border-gray-700 hover:border-cyan-500/60 rounded p-4 text-center cursor-pointer bg-[#02040a]">
-            <input
-              type="file"
-              ref="uploadFileInputRef"
-              @change="onFileSelected"
-              class="text-xs text-gray-300 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-cyan-950 file:text-cyan-300 cursor-pointer w-full"
-            />
-          </div>
-          <div v-if="selectedUploadFile" class="text-[11px] text-gray-300 font-mono truncate">
-            {{ selectedUploadFile.name }} ({{ selectedUploadFile.size }} bytes)
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              @click="showUploadDialog = false"
-              class="px-3 py-1 rounded bg-gray-800 text-gray-300 hover:bg-gray-700 text-xs cursor-pointer"
-            >
-              {{ t('fm_cancel') || 'Cancel' }}
-            </button>
-            <button
-              type="button"
-              @click="submitUpload"
-              :disabled="!selectedUploadFile || uploading"
-              class="px-3 py-1 rounded bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs cursor-pointer flex items-center gap-1"
-            >
-              <span>{{ uploading ? 'Uploading...' : (t('fm_upload') || 'Upload') }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
+      <FileManagerPermissionsUploadModals
+        :current-path="currentPath"
+        :item-to-chmod="itemToChmod"
+        v-model:chmod-octal-mode="chmodOctalMode"
+        v-model:item-to-chown="itemToChown"
+        v-model:chown-owner="chownOwner"
+        v-model:chown-group="chownGroup"
+        v-model:item-to-delete="itemToDelete"
+        v-model:show-upload-dialog="showUploadDialog"
+        :selected-upload-file="selectedUploadFile"
+        :uploading="uploading"
+        @cancel-chmod="itemToChmod = null; isBatchChmod = false"
+        @submit-chmod="submitChmod"
+        @submit-chown="submitChown"
+        @execute-delete="executeDeleteItem"
+        @file-selected="onFileSelected"
+        @submit-upload="submitUpload"
+      />
 
       <FileManagerTextEditorOverlay
         :editing-file="editingFile"
@@ -1002,6 +682,8 @@ import { confirmAction } from '../../utils/useToast'
 import StorageTriageModal from './StorageTriageModal.vue'
 import FileManagerHeaderBar from './FileManagerHeaderBar.vue'
 import FileManagerTextEditorOverlay from './FileManagerTextEditorOverlay.vue'
+import FileManagerCreateRenameModals from './FileManagerCreateRenameModals.vue'
+import FileManagerPermissionsUploadModals from './FileManagerPermissionsUploadModals.vue'
 
 const { t } = useI18n()
 
