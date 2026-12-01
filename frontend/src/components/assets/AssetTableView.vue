@@ -19,7 +19,7 @@
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Export CSV</span>
         </button>
-        <button type="button" @click="showReportModal = true" class="px-2.5 py-1.5 rounded bg-[#060a14] border border-emerald-700/60 hover:border-emerald-400 text-emerald-300 text-xs font-bold font-mono transition cursor-pointer flex items-center gap-1.5" title="Open Server SLA & Health Report (CSV / PDF)">
+        <button type="button" @click="showReportModal = true" class="px-2.5 py-1.5 rounded bg-[#060a14] border border-emerald-700/60 hover:border-emerald-400 text-emerald-300 text-xs font-bold font-mono transition cursor-pointer flex items-center gap-1.5" :title="assetCategory === 'endpoints' ? 'Open Endpoint SLA Report (CSV / PDF)' : 'Open Server SLA & Health Report (CSV / PDF)'">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
           <span>SLA Report</span>
         </button>
@@ -104,7 +104,7 @@
     <Teleport to="body">
       <EndpointFormModal :is-open="showEndpointModal" :probe="editingProbe" :servers="servers" :is-scoped-operator="isScopedOperator" @close="showEndpointModal = false; editingProbe = null" @saved="onEndpointSaved" />
     </Teleport>
-    <ReportPreviewModal :is-open="showReportModal" :group-name="groupFilter" @close="showReportModal = false" />
+    <ReportPreviewModal :is-open="showReportModal" :scope="assetCategory" :group-name="groupFilter" @close="showReportModal = false" />
   </div>
 </template>
 

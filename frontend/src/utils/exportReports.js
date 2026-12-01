@@ -46,12 +46,16 @@ function escHtml(str) {
 /**
  * Open a clean A4 print-ready SLA & Asset Health Report window for Save-as-PDF or printing.
  */
-export function printSlaReportHtml(report) {
+export function printSlaReportHtml(report, scope = 'servers') {
   if (!report) return
   const s = report.summary || {}
   const sev = s.severity || {}
   const fmtDate = (iso) => (iso ? new Date(iso).toLocaleString() : '-')
   const fmtPct = (v) => (v == null ? '-' : `${Number(v).toFixed(1)}%`)
+  const isEp = scope === 'endpoints'
+  const eps = report.endpoints || []
+  const epUp = eps.filter((e) => e.status === 'UP').length
+  const epAvail = eps.length ? ((epUp / eps.length) * 100).toFixed(1) : '100.0'
 
   const assetRowsHtml = (report.assets || []).map((a) => `
     <tr>
@@ -65,6 +69,34 @@ export function printSlaReportHtml(report) {
       <td class="num">${a.incidents_total} (${a.incidents_active} active)</td>
     </tr>
   `).join('')
+
+  const epRowsHtml = eps.map((e) => `
+    <tr>
+      <td><strong>${escHtml(e.name)}</strong></td>
+      <td>${escHtml(e.type)}</td>
+      <td>${escHtml(e.target)}</td>
+      <td><span class="badge ${e.status === 'UP' ? 'up' : 'down'}">${escHtml(e.status)}</span></td>
+      <td class="num">${e.latency_ms != null ? `${e.latency_ms} ms` : '-'}</td>
+    </tr>
+  `).join('')
+
+  const kpisHtml = isEp
+    ? `<div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+         <div class="kpi"><div class="kpi-lbl">Endpoint Availability</div><div class="kpi-val">${epUp} / ${eps.length} (${epAvail}%)</div></div>
+         <div class="kpi"><div class="kpi-lbl">Unreachable / Down</div><div class="kpi-val">${eps.length - epUp}</div></div>
+         <div class="kpi"><div class="kpi-lbl">Total Active Probes</div><div class="kpi-val">${eps.length}</div></div>
+       </div>`
+    : `<div class="kpis">
+         <div class="kpi"><div class="kpi-lbl">Servers Online</div><div class="kpi-val">${s.online_assets ?? 0} / ${s.total_assets ?? 0} (${fmtPct(s.availability_pct)})</div></div>
+         <div class="kpi"><div class="kpi-lbl">Total Incidents</div><div class="kpi-val">${s.total_incidents ?? 0} (${s.active_incidents ?? 0} active)</div></div>
+         <div class="kpi"><div class="kpi-lbl">Severity Breakdown</div><div class="kpi-val" style="font-size:11px">D:${sev.danger ?? 0} · C:${sev.critical ?? 0} · W:${sev.warning ?? 0} · I:${sev.info ?? 0}</div></div>
+         <div class="kpi"><div class="kpi-lbl">Resolved Incidents</div><div class="kpi-val">${s.resolved_incidents ?? 0}</div></div>
+         <div class="kpi"><div class="kpi-lbl">Mean Time to Recovery</div><div class="kpi-val">${s.mttr_minutes != null ? `${s.mttr_minutes} min` : '-'}</div></div>
+       </div>`
+
+  const tableHtml = isEp
+    ? `<h3>Synthetic Endpoint Probes</h3><table><thead><tr><th>Endpoint</th><th>Type</th><th>Target</th><th>Status</th><th class="num">Latency</th></tr></thead><tbody>${epRowsHtml || '<tr><td colspan="5" class="muted">No endpoints found.</td></tr>'}</tbody></table>`
+    : `<h3>Server Health &amp; Resource Utilization</h3><table><thead><tr><th>Server / IP</th><th>Group</th><th>OS</th><th>Status</th><th class="num">CPU Avg / Max</th><th class="num">RAM Avg / Max</th><th class="num">Disk Max</th><th class="num">Incidents</th></tr></thead><tbody>${assetRowsHtml || '<tr><td colspan="8" class="muted">No servers found.</td></tr>'}</tbody></table>`
 
   const html = `<!DOCTYPE html>
 <html>
@@ -96,7 +128,7 @@ export function printSlaReportHtml(report) {
 <body>
   <div class="header">
     <div>
-      <h1 class="title">PANTAU SERVER — SLA &amp; ASSET HEALTH REPORT</h1>
+      <h1 class="title">PANTAU SERVER — ${isEp ? 'ENDPOINT SLA &amp; AVAILABILITY' : 'SERVER SLA &amp; HEALTH'} REPORT</h1>
       <div class="sub">Period: ${escHtml(fmtDate(report.period_start))} to ${escHtml(fmtDate(report.period_end))} (${escHtml(report.range)})</div>
     </div>
     <div class="meta">
@@ -104,18 +136,8 @@ export function printSlaReportHtml(report) {
       <div>Prepared by: ${escHtml(report.generated_by)}</div>
     </div>
   </div>
-  <div class="kpis">
-    <div class="kpi"><div class="kpi-lbl">Assets Online</div><div class="kpi-val">${s.online_assets ?? 0} / ${s.total_assets ?? 0} (${fmtPct(s.availability_pct)})</div></div>
-    <div class="kpi"><div class="kpi-lbl">Total Incidents</div><div class="kpi-val">${s.total_incidents ?? 0} (${s.active_incidents ?? 0} active)</div></div>
-    <div class="kpi"><div class="kpi-lbl">Severity Breakdown</div><div class="kpi-val" style="font-size:11px">D:${sev.danger ?? 0} · C:${sev.critical ?? 0} · W:${sev.warning ?? 0} · I:${sev.info ?? 0}</div></div>
-    <div class="kpi"><div class="kpi-lbl">Resolved Incidents</div><div class="kpi-val">${s.resolved_incidents ?? 0}</div></div>
-    <div class="kpi"><div class="kpi-lbl">Mean Time to Recovery</div><div class="kpi-val">${s.mttr_minutes != null ? `${s.mttr_minutes} min` : '-'}</div></div>
-  </div>
-  <h3>Server Health &amp; Resource Utilization</h3>
-  <table>
-    <thead><tr><th>Server / IP</th><th>Group</th><th>OS</th><th>Status</th><th class="num">CPU Avg / Max</th><th class="num">RAM Avg / Max</th><th class="num">Disk Max</th><th class="num">Incidents</th></tr></thead>
-    <tbody>${assetRowsHtml || '<tr><td colspan="8" class="muted">No servers found.</td></tr>'}</tbody>
-  </table>
+  ${kpisHtml}
+  ${tableHtml}
 </body>
 </html>`
 

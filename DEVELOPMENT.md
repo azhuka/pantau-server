@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.208
+
+### v0.1.208 (2026-12-02)\n- **Contextual Server vs Endpoint SLA Report:** Passed `:scope="assetCategory"` from `AssetTableView.vue` into `ReportPreviewModal.vue` and `printSlaReportHtml` in `exportReports.js`, so the `Servers` tab renders/exports the Server SLA & Health Report and the `Endpoints & Network` tab renders/exports the Endpoint SLA & Availability Report.
+
+
 ### Versi v0.1.207
 
 ### v0.1.207 (2026-12-02)\n- **Asset Inventory SLA Report Visibility:** Removed `v-if="assetCategory === 'servers'"` from the `SLA Report` button in `AssetTableView.vue` so it remains accessible in the Asset Inventory header, and updated `ReportPreviewModal.vue` labels to `Server SLA & Health Report`.
