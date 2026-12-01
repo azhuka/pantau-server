@@ -28,7 +28,7 @@
           <div class="font-bold text-sm tracking-wider text-gray-100 flex items-center gap-2 font-mono whitespace-nowrap">
             <span class="text-cyan-400 font-extrabold">{{ t('app_name') }}</span>
             <span class="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-cyan-950/80 text-cyan-300 border border-cyan-800/60 tracking-normal">
-              v0.1.193
+              v0.1.194
             </span>
           </div>
           <div class="text-[10px] text-gray-400 tracking-wider font-mono uppercase whitespace-nowrap">
@@ -108,13 +108,33 @@
       </nav>
     </div>
 
-    <!-- RIGHT: LIVE STATUS & OPERATOR PROFILE -->
+    <!-- RIGHT: LIVE STATUS, FULLSCREEN & OPERATOR PROFILE -->
     <div class="flex items-center gap-2 shrink-0">
       <!-- Live Heartbeat Beacon -->
       <div class="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded bg-[#060a14] border border-cyan-900/40 text-xs font-mono font-semibold text-emerald-400 whitespace-nowrap shrink-0">
         <span class="w-2 h-2 rounded-full bg-emerald-400 beacon-live beacon-radar shrink-0"></span>
         <span class="tracking-wider text-[11px]">LIVE</span>
       </div>
+
+      <!-- NOC Wallboard Fullscreen Toggle (Dashboard) -->
+      <button
+        v-if="activeTab === 'dashboard'"
+        type="button"
+        @click="toggleFullscreen"
+        class="w-[28px] h-[28px] rounded border border-cyan-900/50 bg-[#060a14] text-gray-300 hover:text-cyan-300 hover:border-cyan-500/50 transition cursor-pointer inline-flex items-center justify-center shrink-0"
+        :class="{ 'border-cyan-500/70 text-cyan-300 bg-cyan-950/60': isFullscreen }"
+        :title="isFullscreen ? 'Exit Fullscreen (NOC Wallboard)' : 'NOC Wallboard (Fullscreen)'"
+        :aria-label="isFullscreen ? 'Exit Fullscreen' : 'NOC Wallboard (Fullscreen)'"
+      >
+        <svg v-if="!isFullscreen" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+          <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+        </svg>
+        <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>
+          <line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>
+        </svg>
+      </button>
 
       <NavbarUserMenu
         :user="user"
@@ -159,7 +179,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../i18n'
 import NavbarUserMenu from './NavbarUserMenu.vue'
 
@@ -175,6 +195,22 @@ defineEmits(['nav', 'logout', 'login-click', 'open-theme'])
 
 const { t } = useI18n()
 const mobileMenuOpen = ref(false)
+const isFullscreen = ref(Boolean(document.fullscreenElement))
+
+function syncFullscreen() {
+  isFullscreen.value = Boolean(document.fullscreenElement)
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {})
+  } else {
+    document.exitFullscreen?.().catch(() => {})
+  }
+}
+
+onMounted(() => document.addEventListener('fullscreenchange', syncFullscreen))
+onUnmounted(() => document.removeEventListener('fullscreenchange', syncFullscreen))
 
 const mobileNavItems = computed(() => {
   const items = [

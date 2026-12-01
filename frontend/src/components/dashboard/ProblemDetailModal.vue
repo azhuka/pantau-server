@@ -17,6 +17,9 @@
           <h2 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">{{ t('pdm_title') }}</h2>
         </div>
         <div class="flex items-center gap-2">
+          <span v-if="isClosed" class="text-[10px] px-2 py-0.5 rounded font-bold uppercase bg-emerald-950/70 text-emerald-300 border border-emerald-700/60">
+            CLOSED
+          </span>
           <span class="text-[10px] px-2 py-0.5 rounded font-bold uppercase" :class="sevBadgeClass">
             {{ t(`sev_${(problem.severity || 'info') === 'average' ? 'critical' : (problem.severity || 'info')}`) || ((problem.severity || 'info') === 'average' ? 'CRITICAL' : problem.severity) }}
           </span>
@@ -41,6 +44,10 @@
           <div class="text-[11px] text-gray-400 uppercase font-bold">{{ t('pdm_target_host') }}</div>
           <div class="text-sm font-bold text-cyan-300 mt-0.5">{{ problem.hostname || problem.probe_name || (problem.server_id ? `Server #${problem.server_id}` : 'Endpoint') }}</div>
           <div class="text-xs text-gray-200 mt-1 font-medium leading-relaxed">{{ formatIncidentMessage(problem, locale) }}</div>
+          <div v-if="isClosed" class="mt-2 px-2.5 py-1.5 rounded bg-emerald-950/40 border border-emerald-700/50 text-[11px] text-emerald-300 flex items-center justify-between flex-wrap gap-2">
+            <span class="font-bold">Incident Closed / Resolved</span>
+            <span class="text-emerald-400/90">Resolved at: {{ formatIncidentTime(problem.resolved_at) }}</span>
+          </div>
         </div>
 
         <!-- 1. Root Cause -->
@@ -101,8 +108,8 @@
             </div>
             <div>
               <div class="text-gray-500">Status</div>
-              <div class="font-bold" :class="problem.is_ignored ? 'text-amber-400' : (problem.acknowledged_by ? 'text-emerald-400' : 'text-rose-400')">
-                {{ problem.is_ignored ? 'IGNORED' : (problem.acknowledged_by ? `ACKNOWLEDGED (${problem.acknowledged_by})` : 'ACTIVE') }}
+              <div class="font-bold" :class="isClosed ? 'text-emerald-400' : (problem.is_ignored ? 'text-amber-400' : (problem.acknowledged_by ? 'text-emerald-400' : 'text-rose-400'))">
+                {{ isClosed ? 'CLOSED' : (problem.is_ignored ? 'IGNORED' : (problem.acknowledged_by ? `ACKNOWLEDGED (${problem.acknowledged_by})` : 'ACTIVE')) }}
               </div>
             </div>
           </div>
@@ -113,7 +120,7 @@
       <div class="p-4 border-t border-gray-800 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-[#070c18]">
         <div class="flex flex-wrap items-center gap-2">
           <button
-            v-if="problem.probe_id"
+            v-if="problem.probe_id && !insideWorkspace"
             @click="$emit('open-endpoint-history', problem)"
             class="px-3 py-1.5 rounded bg-gray-800 text-gray-200 hover:bg-gray-700 hover:text-white text-xs font-bold transition cursor-pointer"
             title="Open Endpoint History & Latency Chart"
@@ -121,7 +128,7 @@
             Endpoint History
           </button>
           <button
-            v-else-if="problem.server_id"
+            v-else-if="problem.server_id && !insideWorkspace"
             @click="$emit('open-server', problem.server_id)"
             class="px-3 py-1.5 rounded bg-gray-800 text-gray-200 hover:bg-gray-700 hover:text-white text-xs font-bold transition cursor-pointer"
             :title="t('pdm_btn_open_workspace_tooltip')"
@@ -130,7 +137,7 @@
           </button>
 
           <button
-            v-if="!isViewer && !problem.acknowledged_by && !problem.is_ignored"
+            v-if="!isViewer && !isClosed && !problem.acknowledged_by && !problem.is_ignored"
             @click="$emit('ack-problem', problem.id)"
             class="px-3 py-1.5 rounded bg-emerald-900/60 border border-emerald-500/40 text-emerald-200 hover:bg-emerald-800/80 text-xs font-bold transition cursor-pointer"
             title="Acknowledge this incident"
@@ -139,7 +146,7 @@
           </button>
 
           <button
-            v-if="!isViewer && !problem.is_ignored"
+            v-if="!isViewer && !isClosed && !problem.is_ignored"
             @click="$emit('ignore-problem', problem)"
             class="px-3 py-1.5 rounded bg-amber-900/50 border border-amber-500/40 text-amber-200 hover:bg-amber-800/70 text-xs font-bold transition cursor-pointer"
             title="Ignore this incident temporarily or permanently"
@@ -148,7 +155,7 @@
           </button>
 
           <button
-            v-if="!isViewer && isSshProblem"
+            v-if="!isViewer && !isClosed && isSshProblem"
             @click="$emit('terminate-ssh', problem)"
             class="px-3 py-1.5 rounded bg-rose-900/60 border border-rose-500/40 text-rose-200 hover:bg-rose-800/80 text-xs font-bold transition cursor-pointer"
             title="Terminate this active SSH session"
@@ -173,19 +180,21 @@
 import { useModalEsc } from '../../utils/useModalEsc'
 import { ref, computed } from 'vue'
 import { useI18n } from '../../i18n'
-import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTip, severityBadgeClass, isViewerUser } from '../../utils/formatters'
+import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTip, formatIncidentTime, severityBadgeClass, isViewerUser } from '../../utils/formatters'
 
 const { t, locale } = useI18n()
 
 const props = defineProps({
   isOpen: Boolean,
   problem: { type: Object, default: null },
-  currentUser: { type: Object, default: null }
+  currentUser: { type: Object, default: null },
+  insideWorkspace: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['close', 'open-server', 'open-endpoint-history', 'ack-problem', 'ignore-problem', 'terminate-ssh'])
 
 const isViewer = computed(() => isViewerUser(props.currentUser))
+const isClosed = computed(() => Boolean(props.problem?.resolved_at))
 
 const isSshProblem = computed(() => (props.problem?.key || '').startsWith('ssh_active_session:'))
 

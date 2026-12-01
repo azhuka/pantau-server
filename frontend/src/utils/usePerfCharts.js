@@ -9,21 +9,84 @@ export const PERF_RANGES = [
   { id: '30d', label: '30d' },
 ]
 
-export const PERF_CHARTS = [
-  { key: 'cpu', title: 'CPU Usage (%)', unit: '%', color: '#38bdf8', fixedMax: 100 },
-  { key: 'mem_pct', title: 'Memory Usage (%)', unit: '%', color: '#10b981', fixedMax: 100 },
-  { key: 'disk', title: 'Disk Usage (%)', unit: '%', color: '#f59e0b', fixedMax: 100 },
-  { key: 'load1', title: 'Load Average (1m)', unit: '', color: '#a855f7', fixedMax: null },
-]
+export const DISK_SERIES_COLORS = ['#f59e0b', '#38bdf8', '#10b981', '#a855f7', '#f43f5e', '#06b6d4']
 
 /**
- * Manages performance metric history fetching, SVG path math, and hover tooltips.
+ * Catmull-Rom cubic spline generator for smooth NOC time-series curves.
+ */
+export function buildSmoothSpline(ptsList) {
+  if (!ptsList || ptsList.length === 0) return ''
+  if (ptsList.length === 1) return `M ${ptsList[0].x.toFixed(1)} ${ptsList[0].y.toFixed(1)}`
+  if (ptsList.length === 2) {
+    return `M ${ptsList[0].x.toFixed(1)} ${ptsList[0].y.toFixed(1)} L ${ptsList[1].x.toFixed(1)} ${ptsList[1].y.toFixed(1)}`
+  }
+  let d = `M ${ptsList[0].x.toFixed(1)} ${ptsList[0].y.toFixed(1)}`
+  const n = ptsList.length
+  const tension = 0.2
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = i > 0 ? ptsList[i - 1] : ptsList[i]
+    const p1 = ptsList[i]
+    const p2 = ptsList[i + 1]
+    const p3 = i < n - 2 ? ptsList[i + 2] : p2
+    const cp1x = p1.x + (p2.x - p0.x) * tension
+    const cp1y = p1.y + (p2.y - p0.y) * tension
+    const cp2x = p2.x - (p3.x - p1.x) * tension
+    const cp2y = p2.y - (p3.y - p1.y) * tension
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`
+  }
+  return d
+}
+
+/**
+ * Compute clean Y-axis scale and 4-5 tick values for dynamic metrics (Load / Rate).
+ */
+export function computeNiceScale(maxVal, unit) {
+  if (unit === 'rate') {
+    const rawMax = Math.max(maxVal * 1.15, 1024)
+    const exp = Math.pow(2, Math.floor(Math.log2(rawMax)))
+    const step = rawMax / exp <= 1.5 ? exp / 4 : exp / 2
+    const yMax = Math.ceil(rawMax / step) * step
+    return { yMax, yTicks: [0, yMax * 0.25, yMax * 0.5, yMax * 0.75, yMax] }
+  }
+  if (maxVal <= 0.05) return { yMax: 1.0, yTicks: [0, 0.5, 1.0] }
+  if (maxVal <= 2.2) return { yMax: 3.0, yTicks: [0, 1.0, 2.0, 3.0] }
+  const rough = Math.ceil(maxVal * 1.15)
+  const step = Math.max(1, Math.ceil(rough / 4))
+  const yMax = step * 4
+  return { yMax, yTicks: [0, step, step * 2, step * 3, yMax] }
+}
+
+/**
+ * Format chart values consistently for axis ticks, legends, and tooltips.
+ */
+export function formatChartVal(v, unit, compact = false) {
+  if (v == null || Number.isNaN(v)) return '-'
+  const num = Number(v)
+  if (unit === '%') return compact ? `${Math.round(num)}%` : `${num.toFixed(1)}%`
+  if (unit === 'rate') {
+    if (num < 1024) return `${num.toFixed(0)} B/s`
+    if (num < 1024 * 1024) return `${(num / 1024).toFixed(compact ? 0 : 1)} KB/s`
+    return `${(num / (1024 * 1024)).toFixed(compact ? 1 : 2)} MB/s`
+  }
+  return num.toFixed(compact && num >= 10 ? 0 : 2)
+}
+
+export function fmtChartFullTime(epochSec) {
+  if (!epochSec) return '-'
+  const d = new Date(epochSec * 1000)
+  return d.toLocaleDateString([], { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+}
+
+/**
+ * Manages performance metric history fetching for a server workspace.
  */
 export function usePerfCharts(props) {
   const selectedRange = ref('24h')
+  const selectedIface = ref('all')
   const points = ref([])
+  const diskMounts = ref([])
+  const netIfaces = ref([])
   const loading = ref(false)
-  const hoveredIdx = ref(null)
   let abortCtrl = null
 
   async function fetchPerf() {
@@ -40,91 +103,33 @@ export function usePerfCharts(props) {
       if (res.ok) {
         const data = await res.json()
         points.value = data.points || []
+        diskMounts.value = data.disk_mounts || []
+        netIfaces.value = data.net_ifaces || []
+        if (selectedIface.value !== 'all' && !netIfaces.value.includes(selectedIface.value)) {
+          selectedIface.value = 'all'
+        }
       }
     } catch (err) {
-      if (err.name !== 'AbortError') points.value = []
+      if (err.name !== 'AbortError') {
+        points.value = []
+        diskMounts.value = []
+        netIfaces.value = []
+      }
     } finally {
       loading.value = false
     }
   }
 
   watch(() => [props.serverId, selectedRange.value], () => {
-    hoveredIdx.value = null
     fetchPerf()
   }, { immediate: true })
 
-  function latestVal(key) {
-    for (let i = points.value.length - 1; i >= 0; i--) {
-      if (points.value[i]?.[key] != null) return points.value[i][key]
-    }
-    return null
-  }
-
-  function maxFor(key, fixedMax) {
-    if (fixedMax) return fixedMax
-    let max = 0
-    for (const p of points.value) {
-      const v = Number(p?.[key] ?? 0)
-      if (v > max) max = v
-    }
-    return Math.max(max * 1.15, 1)
-  }
-
-  function xAt(idx, width = 360) {
-    const n = points.value.length
-    if (n <= 1) return 0
-    return (idx / (n - 1)) * width
-  }
-
-  function yAt(val, key, fixedMax, height = 84) {
-    const m = maxFor(key, fixedMax)
-    const clamped = Math.max(0, Math.min(Number(val ?? 0), m))
-    return height - (clamped / m) * (height - 6) - 3
-  }
-
-  function buildLinePath(key, fixedMax, width = 360, height = 84) {
-    let d = ''
-    points.value.forEach((p, idx) => {
-      if (p?.[key] == null) return
-      const cmd = d ? 'L' : 'M'
-      d += `${cmd}${xAt(idx, width).toFixed(1)},${yAt(p[key], key, fixedMax, height).toFixed(1)} `
-    })
-    return d.trim()
-  }
-
-  function buildAreaPath(key, fixedMax, width = 360, height = 84) {
-    const line = buildLinePath(key, fixedMax, width, height)
-    if (!line) return ''
-    return `${line} L${width},${height} L0,${height} Z`
-  }
-
-  function onHover(ev) {
-    const rect = ev.currentTarget.getBoundingClientRect()
-    if (!rect.width || points.value.length < 2) return
-    const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width))
-    hoveredIdx.value = Math.round(ratio * (points.value.length - 1))
-  }
-
-  function formatVal(v, unit) {
-    if (v == null) return '-'
-    return unit === '%' ? `${Number(v).toFixed(1)}%` : Number(v).toFixed(2)
-  }
-
-  function formatBps(bps) {
-    if (bps == null) return '-'
-    const v = Number(bps)
-    if (v < 1024) return `${v.toFixed(0)} B/s`
-    if (v < 1024 * 1024) return `${(v / 1024).toFixed(1)} KB/s`
-    return `${(v / (1024 * 1024)).toFixed(2)} MB/s`
-  }
-
-  function fmtTime(epochSec) {
-    if (!epochSec) return ''
-    return new Date(epochSec * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  }
-
   return {
-    selectedRange, points, loading, hoveredIdx,
-    latestVal, xAt, yAt, buildLinePath, buildAreaPath, onHover, formatVal, formatBps, fmtTime,
+    selectedRange,
+    selectedIface,
+    points,
+    diskMounts,
+    netIfaces,
+    loading,
   }
 }

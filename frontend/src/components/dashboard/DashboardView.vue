@@ -34,7 +34,6 @@
         v-model:selected-group="selectedGroup"
         v-model:asset-filter="assetFilter"
         :group-meta="groupMeta"
-        @toggle-kiosk="toggleKioskMode"
         @reset-filters="selectedGroup = ''; assetFilter = ''"
       />
 
@@ -132,11 +131,6 @@ const sortAsc = ref(true)
 function setSort(col) {
   if (sortCol.value === col) sortAsc.value = !sortAsc.value
   else { sortCol.value = col; sortAsc.value = true }
-}
-
-function toggleKioskMode() {
-  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {})
-  else document.exitFullscreen?.().catch(() => {})
 }
 
 function handleKeyDown(e) {

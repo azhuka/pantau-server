@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.194
+
+### v0.1.194 (2026-12-01)\n- **UI/UX Ergonomics & Layout:** Relocated Dashboard NOC Wallboard Fullscreen toggle to top-right `Navbar.vue`, standardized all table `Actions` triggers to `26x26px` icon-only buttons, and unified `WorkspaceCommandDeck.vue` controls into a single toolbar layout.\n- **Asset Incidents Workflow:** Updated `ProblemDetailModal.vue` (`insideWorkspace` prop & `isClosed` state) so closed incidents opened from `WorkspaceProblemsTab.vue` display a `CLOSED` status banner/badge and hide `Open Asset Details`, `Acknowledge`, `Ignore Incident`, and `Terminate SSH Session`, leaving only `Close`.\n- **Interactive Performance Charts:** Enriched `/api/servers/{sid}/perf` in `server/services/workspace_service.py` with `load5`, `load15`, per-mount disk percentages, and per-interface network rates; added `NocChartCard.vue` and upgraded `WorkspacePerfCharts.vue` with Catmull-Rom cubic splines, Y/X axis ticks, capacity badges, network interface selector, clickable series legends with Cur/Avg/Max stats, and floating hover tooltips.
+
+
 ### Versi v0.1.193
 
 Refactored servers.py (1932->362L), users.py (736->187L), files.py (716->249L), api_agent.py (648->147L), terminal.py (642->209L), problems.py (576->105L), and probes.py (464->81L) into dedicated service modules.

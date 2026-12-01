@@ -115,7 +115,7 @@
     <WorkspaceNetworkCard :server="server" />
 
     <!-- Performance Metric History (2x2 Grid + Network Throughput) -->
-    <WorkspacePerfCharts :server-id="server?.id" />
+    <WorkspacePerfCharts :server-id="server?.id" :server="server" />
 
     <StorageTriageModal
       :is-open="storageTriageOpen"

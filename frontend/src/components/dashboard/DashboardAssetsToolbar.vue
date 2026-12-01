@@ -48,19 +48,6 @@
         >≡</button>
       </div>
 
-      <button
-        type="button"
-        @click="$emit('toggle-kiosk')"
-        class="w-[28px] h-[28px] rounded border border-cyan-900/50 bg-[#060a14] text-gray-300 hover:text-cyan-300 hover:border-cyan-500/50 transition cursor-pointer inline-flex items-center justify-center"
-        title="NOC Wallboard (Fullscreen)"
-        aria-label="NOC Wallboard (Fullscreen)"
-      >
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
-          <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
-        </svg>
-      </button>
-
       <select
         :value="selectedGroup"
         @change="$emit('update:selectedGroup', $event.target.value)"
@@ -103,7 +90,7 @@ defineProps({
   groupMeta: { type: Object, default: () => ({ groups: [], counts: {}, ungroupedCount: 0 }) }
 })
 
-defineEmits(['update:assetViewMode', 'update:tableDensity', 'update:selectedGroup', 'update:assetFilter', 'toggle-kiosk', 'reset-filters'])
+defineEmits(['update:assetViewMode', 'update:tableDensity', 'update:selectedGroup', 'update:assetFilter', 'reset-filters'])
 
 const { t } = useI18n()
 </script>

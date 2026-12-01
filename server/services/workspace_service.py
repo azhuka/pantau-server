@@ -11,42 +11,58 @@ from models.server import Server, ServerExtras, SystemSnapshot, SysSnapshotHour,
 logger = logging.getLogger("pantau")
 
 
-def _extract_max_disk_pct(disks_raw) -> float | None:
+def _extract_disk_mounts(disks_raw) -> dict[str, float]:
     if not disks_raw:
-        return None
+        return {}
     try:
         items = json.loads(disks_raw) if isinstance(disks_raw, str) else disks_raw
-        if not isinstance(items, list) or not items:
-            return None
-        pcts = []
+        if not isinstance(items, list):
+            return {}
+        out: dict[str, float] = {}
         for d in items:
             if isinstance(d, dict):
-                val = d.get("used_percent") or d.get("percent") or d.get("pct")
-                if val is not None:
-                    pcts.append(float(val))
-        return round(max(pcts), 1) if pcts else None
+                mount = str(d.get("mount") or d.get("mounted_on") or "").strip()
+                val = d.get("used_percent") if d.get("used_percent") is not None else (d.get("percent") if d.get("percent") is not None else d.get("pct"))
+                if mount and val is not None:
+                    out[mount] = round(float(val), 1)
+        return out
     except Exception:
-        return None
+        return {}
 
 
-def _extract_net_bps(net_raw) -> tuple[float, float]:
+def _extract_max_disk_pct(disks_raw) -> float | None:
+    mounts = _extract_disk_mounts(disks_raw)
+    return round(max(mounts.values()), 1) if mounts else None
+
+
+def _extract_net_ifaces(net_raw) -> dict[str, list[float]]:
     if not net_raw:
-        return 0.0, 0.0
+        return {}
     try:
         items = json.loads(net_raw) if isinstance(net_raw, str) else net_raw
         if not isinstance(items, list):
-            return 0.0, 0.0
-        rx, tx = 0.0, 0.0
+            return {}
+        out: dict[str, list[float]] = {}
         for iface in items:
             if isinstance(iface, dict):
-                name = str(iface.get("name") or "")
-                if name == "lo" or name.startswith(("veth", "br-", "docker")):
+                name = str(iface.get("name") or "").strip()
+                if not name or name == "lo" or name.startswith(("veth", "br-", "docker")):
                     continue
-                rx += float(iface.get("rx_bps") or iface.get("rx_bytes_sec") or 0.0)
-                tx += float(iface.get("tx_bps") or iface.get("tx_bytes_sec") or 0.0)
-        return round(rx, 1), round(tx, 1)
+                rx = round(float(iface.get("rx_bps") or iface.get("rx_bytes_sec") or 0.0), 1)
+                tx = round(float(iface.get("tx_bps") or iface.get("tx_bytes_sec") or 0.0), 1)
+                out[name] = [rx, tx]
+        return out
     except Exception:
+        return {}
+
+
+def _extract_net_bps(net_raw) -> tuple[float, float]:
+    ifaces = _extract_net_ifaces(net_raw)
+    if not ifaces:
         return 0.0, 0.0
+    rx = sum(v[0] for v in ifaces.values())
+    tx = sum(v[1] for v in ifaces.values())
+    return round(rx, 1), round(tx, 1)
 
 
 def get_server_services_payload(db: Session, sid: int) -> dict:
@@ -198,6 +214,8 @@ def get_server_perf_history_payload(db: Session, sid: int, range_key: str) -> di
             (func.floor(func.unix_timestamp(SystemSnapshot.timestamp) / step_secs) * step_secs).label("tb"),
             func.avg(SystemSnapshot.cpu),
             func.avg(SystemSnapshot.load1),
+            func.avg(SystemSnapshot.load5),
+            func.avg(SystemSnapshot.load15),
             func.max(SystemSnapshot.mem_total),
             func.avg(SystemSnapshot.mem_used),
             func.max(SystemSnapshot.disks),
@@ -213,17 +231,33 @@ def get_server_perf_history_payload(db: Session, sid: int, range_key: str) -> di
         .all()
     )
 
-    for tb_stamp, cpu_avg, load1_avg, mem_total, mem_used, disks_raw, net_raw in raw_rows:
+    seen_mounts: set[str] = set()
+    seen_ifaces: set[str] = set()
+    for tb_stamp, cpu_avg, load1_avg, load5_avg, load15_avg, mem_total, mem_used, disks_raw, net_raw in raw_rows:
         mem_pct = round((float(mem_used) / float(mem_total)) * 100.0, 1) if mem_total and mem_used is not None else None
+        disks_map = _extract_disk_mounts(disks_raw)
+        ifaces_map = _extract_net_ifaces(net_raw)
+        seen_mounts.update(disks_map.keys())
+        seen_ifaces.update(ifaces_map.keys())
         rx_bps, tx_bps = _extract_net_bps(net_raw)
         points.append({
             "t": int(tb_stamp),
             "cpu": round(float(cpu_avg), 1) if cpu_avg is not None else None,
             "mem_pct": mem_pct,
-            "disk": _extract_max_disk_pct(disks_raw),
+            "disk": round(max(disks_map.values()), 1) if disks_map else None,
+            "disks": disks_map,
             "load1": round(float(load1_avg), 2) if load1_avg is not None else None,
+            "load5": round(float(load5_avg), 2) if load5_avg is not None else None,
+            "load15": round(float(load15_avg), 2) if load15_avg is not None else None,
             "net_rx": rx_bps,
             "net_tx": tx_bps,
+            "net_ifaces": ifaces_map,
         })
 
-    return {"ok": True, "range": range_key, "points": points}
+    return {
+        "ok": True,
+        "range": range_key,
+        "points": points,
+        "disk_mounts": sorted(seen_mounts),
+        "net_ifaces": sorted(seen_ifaces),
+    }

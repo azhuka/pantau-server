@@ -110,10 +110,11 @@
                   v-else
                   type="button"
                   @click.stop="toggleActDropdown(prob, $event)"
-                  class="h-6 min-w-[58px] px-2 py-0.5 rounded bg-[#0b1324] hover:bg-cyan-950/60 text-cyan-300 border border-gray-700 hover:border-cyan-500 font-bold text-[11px] transition cursor-pointer inline-flex items-center justify-between gap-1 select-none"
+                  class="w-[26px] h-[26px] min-w-[26px] p-0 inline-flex items-center justify-center rounded bg-[#0b1324] hover:bg-cyan-950/60 text-cyan-300 border border-gray-700 hover:border-cyan-500 transition cursor-pointer select-none"
+                  :title="t('inc_act_dropdown') || 'Actions'"
+                  aria-label="Actions"
                 >
-                  <span>{{ t('inc_act_dropdown') }}</span>
-                  <svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
                 </button>
               </td>
             </tr>

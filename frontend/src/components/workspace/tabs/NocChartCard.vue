@@ -1,0 +1,247 @@
+<template>
+  <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-3 relative select-none flex flex-col">
+    <!-- Card Header -->
+    <div class="flex items-center justify-between gap-2 mb-2 min-h-[22px]">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-[11px] font-bold text-gray-200 tracking-wide truncate">{{ title }}</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <slot name="header-right" />
+        <span v-if="capacity" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-950/60 text-cyan-300 border border-cyan-800/50">
+          {{ capacity }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div v-if="!points || points.length < 2" class="flex-1 min-h-[140px] flex items-center justify-center text-[11px] text-gray-500">
+      Not enough telemetry snapshots collected yet.
+    </div>
+
+    <!-- SVG Chart + Floating Tooltip -->
+    <div v-else class="relative w-full" ref="boxRef" @mousemove="onMouseMove" @mouseleave="hoveredIdx = null">
+      <svg :viewBox="`0 0 ${W} ${H}`" class="w-full h-auto block overflow-visible cursor-crosshair">
+        <defs>
+          <linearGradient v-for="s in visibleSeries" :key="`g-${s.id}`" :id="gradId(s.id)" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" :stop-color="s.color" stop-opacity="0.24" />
+            <stop offset="75%" :stop-color="s.color" stop-opacity="0.04" />
+            <stop offset="100%" :stop-color="s.color" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+
+        <!-- Y-Axis Gridlines & Labels -->
+        <g v-for="tk in yTicks" :key="`yt-${tk}`">
+          <line :x1="PL" :y1="yOf(tk)" :x2="W - PR" :y2="yOf(tk)" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 3" />
+          <text :x="PL - 6" :y="yOf(tk) + 3" text-anchor="end" font-size="9.5" fill="#64748b" class="font-mono">
+            {{ fmtVal(tk, true) }}
+          </text>
+        </g>
+
+        <!-- X-Axis Baseline & Time Ticks -->
+        <line :x1="PL" :y1="PT + ih" :x2="W - PR" :y2="PT + ih" stroke="rgba(148,163,184,0.22)" />
+        <g v-for="xt in xTicks" :key="`xt-${xt.idx}`">
+          <line :x1="xt.x" :y1="PT + ih" :x2="xt.x" :y2="PT + ih + 3" stroke="rgba(148,163,184,0.35)" />
+          <text :x="xt.x" :y="H - 5" :text-anchor="xt.anchor" font-size="9.5" fill="#64748b" class="font-mono">
+            {{ xt.label }}
+          </text>
+        </g>
+
+        <!-- Area Fills & Smooth Spline Curves -->
+        <template v-for="sr in renderedSeries" :key="sr.series.id">
+          <path v-if="sr.areaPath" :d="sr.areaPath" :fill="`url(#${gradId(sr.series.id)})`" />
+          <path v-if="sr.linePath" :d="sr.linePath" fill="none" :stroke="sr.series.color" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </template>
+
+        <!-- Hover Crosshair & Active Dots -->
+        <template v-if="hoveredIdx !== null && points[hoveredIdx]">
+          <line
+            :x1="xOf(points[hoveredIdx].t)"
+            :y1="PT"
+            :x2="xOf(points[hoveredIdx].t)"
+            :y2="PT + ih"
+            stroke="rgba(56,189,248,0.5)"
+            stroke-dasharray="2 2"
+          />
+          <template v-for="sr in renderedSeries" :key="`dot-${sr.series.id}`">
+            <circle
+              v-if="sr.vals[hoveredIdx] != null"
+              :cx="xOf(points[hoveredIdx].t)"
+              :cy="yOf(sr.vals[hoveredIdx])"
+              r="3.5"
+              :fill="sr.series.color"
+              stroke="#050811"
+              stroke-width="1.5"
+            />
+          </template>
+        </template>
+      </svg>
+
+      <!-- Floating Interactive Tooltip -->
+      <div
+        v-if="hoveredIdx !== null && points[hoveredIdx]"
+        class="pointer-events-none absolute z-30 bg-[#080e1c]/95 border border-cyan-500/40 rounded-md px-2.5 py-1.5 shadow-xl text-[10px] font-mono backdrop-blur-sm min-w-[140px]"
+        :style="tooltipStyle"
+      >
+        <div class="text-cyan-300 font-bold border-b border-gray-800 pb-0.5 mb-1">{{ fmtFullTime(points[hoveredIdx].t) }}</div>
+        <div v-for="sr in renderedSeries" :key="`tip-${sr.series.id}`" class="flex items-center justify-between gap-3 py-0.2">
+          <span class="flex items-center gap-1.5 text-gray-300 truncate">
+            <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: sr.series.color }"></span>
+            <span class="truncate max-w-[110px]">{{ sr.series.name }}</span>
+          </span>
+          <span class="font-bold text-gray-100">{{ sr.vals[hoveredIdx] != null ? fmtVal(sr.vals[hoveredIdx]) : '-' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Legend & Min/Avg/Max Stats -->
+    <div v-if="points && points.length >= 2" class="mt-2 pt-2 border-t border-gray-800/70 flex flex-wrap items-center gap-2 text-[10px]">
+      <button
+        v-for="st in seriesStats"
+        :key="`leg-${st.id}`"
+        type="button"
+        @click="toggleSeries(st.id)"
+        class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border transition cursor-pointer"
+        :class="hiddenIds[st.id]
+          ? 'bg-gray-900/40 border-gray-800 text-gray-500 opacity-50'
+          : 'bg-[#080d1a] border-gray-800/90 text-gray-300 hover:border-cyan-500/50'"
+        title="Click to toggle series visibility"
+      >
+        <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: st.color }"></span>
+        <span class="font-bold text-gray-200">{{ st.name }}</span>
+        <span class="text-gray-400">Cur: <strong class="text-gray-100">{{ st.cur }}</strong></span>
+        <span class="text-gray-500 hidden sm:inline">Avg: {{ st.avg }}</span>
+        <span class="text-gray-500 hidden sm:inline">Max: {{ st.max }}</span>
+      </button>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, reactive } from 'vue'
+import { buildSmoothSpline, computeNiceScale, formatChartVal, fmtChartFullTime } from '../../../utils/usePerfCharts'
+
+const props = defineProps({
+  title: { type: String, required: true },
+  capacity: { type: String, default: '' },
+  points: { type: Array, default: () => [] },
+  series: { type: Array, default: () => [] },
+  unit: { type: String, default: '%' },
+  fixedMax: { type: Number, default: null },
+  wide: { type: Boolean, default: false },
+})
+
+const uid = Math.random().toString(36).slice(2, 7)
+const gradId = (id) => `noc-grad-${uid}-${String(id).replace(/[^a-zA-Z0-9]/g, '_')}`
+
+const W = computed(() => (props.wide ? 880 : 440))
+const H = computed(() => (props.wide ? 180 : 160))
+const PL = computed(() => (props.unit === 'rate' ? 58 : 40))
+const PR = 12
+const PT = 10
+const PB = 20
+const iw = computed(() => W.value - PL.value - PR)
+const ih = computed(() => H.value - PT - PB)
+
+const hiddenIds = reactive({})
+const hoveredIdx = ref(null)
+const hoverRatio = ref(0.5)
+const boxRef = ref(null)
+
+function toggleSeries(id) {
+  hiddenIds[id] = !hiddenIds[id]
+}
+
+const visibleSeries = computed(() => props.series.filter((s) => !hiddenIds[s.id]))
+
+const scale = computed(() => {
+  if (props.fixedMax != null) {
+    const m = props.fixedMax
+    return { yMax: m, yTicks: [0, m * 0.25, m * 0.5, m * 0.75, m] }
+  }
+  let maxVal = 0
+  for (const s of visibleSeries.value) {
+    for (const p of props.points) {
+      const v = s.getValue(p)
+      if (v != null && !Number.isNaN(v) && v > maxVal) maxVal = v
+    }
+  }
+  return computeNiceScale(maxVal, props.unit)
+})
+
+const yTicks = computed(() => scale.value.yTicks)
+const yMax = computed(() => scale.value.yMax)
+
+const t0 = computed(() => props.points[0]?.t || 0)
+const t1 = computed(() => Math.max(props.points[props.points.length - 1]?.t || 1, t0.value + 1))
+
+const xOf = (t) => PL.value + ((t - t0.value) / (t1.value - t0.value)) * iw.value
+const yOf = (v) => PT + ih.value - (Math.max(0, Math.min(Number(v || 0), yMax.value)) / yMax.value) * ih.value
+
+const xTicks = computed(() => {
+  const n = props.points.length
+  if (n < 2) return []
+  const count = Math.min(5, n)
+  const out = []
+  for (let i = 0; i < count; i++) {
+    const idx = i === count - 1 ? n - 1 : Math.round((i / (count - 1)) * (n - 1))
+    const t = props.points[idx].t
+    const d = new Date(t * 1000)
+    const span = t1.value - t0.value
+    const label = span > 48 * 3600
+      ? d.toLocaleDateString([], { day: '2-digit', month: 'short' })
+      : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+    out.push({ idx, x: xOf(t), label, anchor: i === 0 ? 'start' : (i === count - 1 ? 'end' : 'middle') })
+  }
+  return out
+})
+
+const renderedSeries = computed(() => {
+  const baseY = PT + ih.value
+  return visibleSeries.value.map((s) => {
+    const vals = props.points.map((p) => {
+      const v = s.getValue(p)
+      return v != null && !Number.isNaN(v) ? Number(v) : null
+    })
+    const ptsList = []
+    vals.forEach((v, idx) => {
+      if (v != null) ptsList.push({ x: xOf(props.points[idx].t), y: yOf(v) })
+    })
+    const linePath = buildSmoothSpline(ptsList)
+    const areaPath = linePath && ptsList.length > 1
+      ? `${linePath} L ${ptsList[ptsList.length - 1].x.toFixed(1)} ${baseY.toFixed(1)} L ${ptsList[0].x.toFixed(1)} ${baseY.toFixed(1)} Z`
+      : ''
+    return { series: s, vals, linePath, areaPath }
+  })
+})
+
+const seriesStats = computed(() => props.series.map((s) => {
+  const nums = props.points.map((p) => s.getValue(p)).filter((v) => v != null && !Number.isNaN(v)).map(Number)
+  if (!nums.length) return { id: s.id, name: s.name, color: s.color, cur: '-', avg: '-', max: '-' }
+  const cur = nums[nums.length - 1]
+  const avg = nums.reduce((a, b) => a + b, 0) / nums.length
+  const max = Math.max(...nums)
+  return { id: s.id, name: s.name, color: s.color, cur: fmtVal(cur), avg: fmtVal(avg), max: fmtVal(max) }
+}))
+
+const fmtVal = (v, compact = false) => formatChartVal(v, props.unit, compact)
+const fmtFullTime = fmtChartFullTime
+
+function onMouseMove(ev) {
+  const rect = ev.currentTarget.getBoundingClientRect()
+  const n = props.points.length
+  if (!rect.width || n < 2) return
+  const relX = ev.clientX - rect.left
+  const leftFrac = PL.value / W.value
+  const rightFrac = (W.value - PR) / W.value
+  const ratio = Math.max(0, Math.min(1, (relX / rect.width - leftFrac) / Math.max(0.01, rightFrac - leftFrac)))
+  hoverRatio.value = ratio
+  hoveredIdx.value = Math.round(ratio * (n - 1))
+}
+
+const tooltipStyle = computed(() => {
+  const flipLeft = hoverRatio.value > 0.65
+  return flipLeft
+    ? { right: `${Math.round((1 - hoverRatio.value) * 90 + 4)}%`, top: '8px' }
+    : { left: `${Math.round(hoverRatio.value * 90 + 4)}%`, top: '8px' }
+})
+</script>
