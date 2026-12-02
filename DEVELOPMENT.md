@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.238
+
+Fixed _is_server_online in auto_fix_service.py to evaluate Server.last_seen rather than a non-existent status column.
+
+
 ### Versi v0.1.237
 
 Replaced Auto-Heal with deterministic Smart Auto-Fix engine (auto_fix_service.py), added root-cause classification and guardrails for service_down, failed_logins, disk_usage (cleanup_disk_safe in agent_pantau.py), and agent_outdated, plus AutoFixPolicyModal.vue and 1-click Run Auto-Fix in ActiveIncidentsTable.vue.

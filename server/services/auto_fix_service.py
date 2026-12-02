@@ -71,6 +71,13 @@ def _naive(dt: Optional[datetime]) -> Optional[datetime]:
     return dt.replace(tzinfo=None) if dt.tzinfo else dt
 
 
+def _is_server_online(srv: Server, now: datetime) -> bool:
+    last_seen = _naive(getattr(srv, "last_seen", None))
+    if not last_seen:
+        return False
+    return (now - last_seen).total_seconds() <= 90
+
+
 def get_auto_fix_policy(db: Session) -> dict[str, Any]:
     """Load global Auto-Fix policy merged safely with factory defaults."""
     policy = deepcopy(DEFAULT_AUTO_FIX_POLICY)
@@ -282,6 +289,7 @@ def evaluate_auto_fix_plan(
         return _plan("skipped", reason="Server is in Maintenance Mode")
 
     host_auto_enabled = bool(getattr(srv, "auto_fix_enabled", 0))
+    host_online = _is_server_online(srv, now)
 
     # 1. Service Down Playbook
     if key.startswith("service_down:"):
@@ -353,7 +361,7 @@ def evaluate_auto_fix_plan(
                 action_list, summary, len(matching), max_att,
             )
 
-        if mode == "auto" and host_auto_enabled and srv.status == "online":
+        if mode == "auto" and host_auto_enabled and host_online:
             return _plan("auto_ready", "service_down", root_cause, f"Auto-Fix ready to restart '{svc_name}'", action_list, summary, len(matching), max_att)
         return _plan("suggested", "service_down", root_cause, f"Ready to restart '{svc_name}' via 1-click Auto-Fix", action_list, summary, len(matching), max_att)
 
@@ -411,7 +419,7 @@ def evaluate_auto_fix_plan(
 
         actions = [{"action": "block_ip", "params": {"ip": ip, "reason": "Auto-Fix SSH brute-force"}} for ip in targets]
         summary = f"Block {len(targets)} offending IP(s): {', '.join(targets)}"
-        if mode == "auto" and host_auto_enabled and srv.status == "online":
+        if mode == "auto" and host_auto_enabled and host_online:
             return _plan("auto_ready", "failed_logins", "ssh_brute_force", summary, actions, summary)
         return _plan("suggested", "failed_logins", "ssh_brute_force", summary, actions, summary)
 
@@ -434,7 +442,7 @@ def evaluate_auto_fix_plan(
 
         actions = [{"action": "cleanup_disk_safe", "params": {"mount": mount}}]
         summary = f"Safe disk cleanup on {mount} (journal vacuum, package cache, stale /tmp)"
-        if mode == "auto" and host_auto_enabled and srv.status == "online":
+        if mode == "auto" and host_auto_enabled and host_online:
             return _plan("auto_ready", "disk_usage", "disk_full", summary, actions, summary, 0, 1)
         return _plan("suggested", "disk_usage", "disk_full", summary, actions, summary, 0, 1)
 
@@ -443,6 +451,8 @@ def evaluate_auto_fix_plan(
         mode = policy["modes"].get("agent_outdated", "auto")
         if mode == "off":
             return _plan(None)
+        if not host_online:
+            return _plan("skipped", "agent_outdated", "host_offline", "Server is currently offline")
         max_ota = int(policy.get("agent_ota_max_attempts_24h", 2))
         recent_ota = _recent_autofix_commands(db, srv.id, "update_agent", now - timedelta(hours=24))
         for c in recent_ota:
@@ -454,7 +464,7 @@ def evaluate_auto_fix_plan(
 
         actions = [{"action": "update_agent", "params": {}}]
         summary = "Update pantau-agent to latest server version"
-        if mode == "auto" and host_auto_enabled and srv.status == "online":
+        if mode == "auto" and host_auto_enabled and host_online:
             return _plan("auto_ready", "agent_outdated", "version_mismatch", summary, actions, summary, len(failed_ota), max_ota)
         return _plan("suggested", "agent_outdated", "version_mismatch", summary, actions, summary, len(failed_ota), max_ota)
 
@@ -516,7 +526,8 @@ def execute_manual_auto_fix(db: Session, user: User, pid: int) -> dict[str, Any]
     srv = db.query(Server).filter(Server.id == prob.server_id).first()
     if not srv:
         raise HTTPException(status_code=404, detail="Target server not found")
-    if srv.status != "online":
+    now = utcnow()
+    if not _is_server_online(srv, now):
         raise HTTPException(status_code=400, detail="Cannot run Auto-Fix while target server is offline")
 
     # Granular RBAC check per incident category

@@ -21,7 +21,7 @@ def _mock_server(**kwargs):
     srv.id = kwargs.get("id", 1)
     srv.hostname = kwargs.get("hostname", "web-01")
     srv.ip_address = kwargs.get("ip_address", "10.10.10.5")
-    srv.status = kwargs.get("status", "online")
+    srv.last_seen = kwargs.get("last_seen", datetime(2026, 12, 3, 7, 59, 45))
     srv.auto_fix_enabled = kwargs.get("auto_fix_enabled", 1)
     srv.maintenance_until = kwargs.get("maintenance_until", None)
     return srv
