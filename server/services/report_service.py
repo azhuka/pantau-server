@@ -248,7 +248,12 @@ def build_server_full_report_payload(
     ex = db.query(ServerExtras).filter(ServerExtras.server_id == sid).first()
     hw = _safe_json(ex.hardware_specs if ex else None, {})
     ports = _safe_json(ex.listening_ports if ex else None, [])
+    fw_raw = _safe_json(ex.firewall if ex else None, {})
+    accts_raw = _safe_json(ex.accounts if ex else None, [])
+    cron_raw = _safe_json(ex.cron_jobs if ex else None, {})
+    apt_pkgs = _safe_json(ex.apt_packages if ex else None, [])
     ssl_list = _safe_json(ex.ssl_certs if ex else None, [])
+    procs_raw = _safe_json(ex.top_procs if ex else None, {})
 
     max_snap_id = db.query(func.max(SystemSnapshot.id)).filter(SystemSnapshot.server_id == sid).scalar()
     latest_snap = db.query(SystemSnapshot).filter(SystemSnapshot.id == max_snap_id).first() if max_snap_id else None
@@ -267,7 +272,7 @@ def build_server_full_report_payload(
         db.query(ServerProblem)
         .filter(ServerProblem.server_id == sid, ServerProblem.started_at >= start)
         .order_by(desc(ServerProblem.started_at))
-        .limit(50)
+        .limit(200)
         .all()
     )
 
@@ -316,17 +321,25 @@ def build_server_full_report_payload(
                 "uptime_pct": round((up_n / tot_n) * 100.0, 2) if tot_n else None,
             })
 
-    fim_paths = db.query(func.count(FIMPath.id)).filter(FIMPath.server_id == sid).scalar() or 0
-    fim_unacked = (
-        db.query(func.count(FIMEvent.id))
-        .filter(FIMEvent.server_id == sid, FIMEvent.acknowledged == 0)
-        .scalar()
-        or 0
+    fim_path_rows = db.query(FIMPath).filter(FIMPath.server_id == sid).order_by(FIMPath.path.asc()).all()
+    fim_event_rows = (
+        db.query(FIMEvent)
+        .filter(FIMEvent.server_id == sid, FIMEvent.detected_at >= start)
+        .order_by(desc(FIMEvent.detected_at))
+        .limit(100)
+        .all()
     )
+    fim_unacked = sum(1 for e in fim_event_rows if not e.acknowledged)
 
     is_online = bool(srv.last_seen and srv.last_seen >= now - timedelta(seconds=90))
     cpu_info = hw.get("cpu") if isinstance(hw.get("cpu"), dict) else {}
     plat_info = hw.get("platform") if isinstance(hw.get("platform"), dict) else {}
+    hw_disks = hw.get("disks") if isinstance(hw.get("disks"), list) else []
+    fw_rules = fw_raw.get("rules") if isinstance(fw_raw, dict) and isinstance(fw_raw.get("rules"), list) else []
+    fw_blocked = fw_raw.get("blocked_ips") if isinstance(fw_raw, dict) and isinstance(fw_raw.get("blocked_ips"), list) else []
+    cron_jobs = cron_raw.get("jobs") if isinstance(cron_raw, dict) and isinstance(cron_raw.get("jobs"), list) else []
+    cron_timers = cron_raw.get("timers") if isinstance(cron_raw, dict) and isinstance(cron_raw.get("timers"), list) else []
+    top_cpu = procs_raw.get("cpu") if isinstance(procs_raw, dict) and isinstance(procs_raw.get("cpu"), list) else []
 
     return {
         "ok": True,
@@ -351,9 +364,12 @@ def build_server_full_report_payload(
             "procs": int(latest_snap.procs or 0) if latest_snap else 0,
             "cpu_model": cpu_info.get("model") or "-",
             "cpu_cores": cpu_info.get("cores") or None,
+            "cpu_mhz": cpu_info.get("mhz") or None,
             "ram_total_bytes": int(latest_snap.mem_total or 0) if latest_snap else 0,
             "swap_total_bytes": int(latest_snap.swap_total or 0) if latest_snap else 0,
             "platform": plat_info.get("virt") or "Host",
+            "vendor": plat_info.get("vendor") or "-",
+            "model": plat_info.get("model") or "-",
             "notes": srv.notes or "",
         },
         "performance": {
@@ -362,7 +378,20 @@ def build_server_full_report_payload(
             "load1_max": round(float(load_row[1]), 2) if load_row and load_row[1] is not None else None,
             "live_cpu": round(float(latest_snap.cpu or 0.0), 1) if latest_snap else None,
             "live_ram_pct": round((latest_snap.mem_used / latest_snap.mem_total) * 100.0, 1) if latest_snap and latest_snap.mem_total else None,
+            "live_load": [round(float(latest_snap.load1 or 0), 2), round(float(latest_snap.load5 or 0), 2), round(float(latest_snap.load15 or 0), 2)] if latest_snap else [],
         },
+        "hardware_disks": [
+            {
+                "device": dk.get("device") or dk.get("name") or "-",
+                "type": dk.get("type") or "-",
+                "model": dk.get("model") or "-",
+                "size_bytes": int(dk.get("size_bytes") or 0),
+                "smart_health": (dk.get("smart") or {}).get("status_label") or (dk.get("smart") or {}).get("health") or "-",
+                "temp_c": (dk.get("smart") or {}).get("temp_c"),
+                "wearout_pct": (dk.get("smart") or {}).get("wearout_remaining") if (dk.get("smart") or {}).get("wearout_remaining") is not None else (dk.get("smart") or {}).get("wearout_pct"),
+            }
+            for dk in hw_disks if isinstance(dk, dict)
+        ],
         "storage": [
             {
                 "mount": d.get("mount") or d.get("mounted_on") or "/",
@@ -378,6 +407,8 @@ def build_server_full_report_payload(
                 "iface": n.get("iface") or n.get("name") or "-",
                 "is_up": bool(n.get("is_up", 1)),
                 "speed": n.get("speed") or "-",
+                "mac": n.get("mac") or "-",
+                "ip_addrs": n.get("ip_addrs") or [],
                 "rx_rate": float(n.get("rx_rate") or 0),
                 "tx_rate": float(n.get("tx_rate") or 0),
                 "rx_total": int(n.get("rx") or 0),
@@ -386,11 +417,67 @@ def build_server_full_report_payload(
             for n in net_raw if isinstance(n, dict) and (n.get("iface") or n.get("name")) != "lo"
         ],
         "services": services_out,
+        "listening_ports": [
+            {
+                "proto": (pt.get("proto") or "tcp").upper(),
+                "ip": pt.get("ip") or "*",
+                "port": pt.get("port"),
+                "process": pt.get("pname") or pt.get("proc") or "-",
+                "pid": pt.get("pid"),
+                "scope": "PUBLIC" if pt.get("is_public") else ("LOOPBACK" if pt.get("is_loopback") else "INTERNAL"),
+            }
+            for pt in (ports if isinstance(ports, list) else []) if isinstance(pt, dict)
+        ],
+        "firewall": {
+            "backend": fw_raw.get("backend") or "-",
+            "status": fw_raw.get("status") or "unknown",
+            "rules_count": len(fw_rules),
+            "blocked_ips": fw_blocked[:50],
+            "rules": fw_rules[:60],
+        },
+        "accounts": [
+            {
+                "user": a.get("user") or "-",
+                "uid": a.get("uid"),
+                "shell": a.get("shell") or "-",
+                "is_sudo": bool(a.get("is_sudo")),
+                "is_locked": bool(a.get("is_locked")),
+                "active_sessions": len(a.get("sessions") or []),
+            }
+            for a in (accts_raw if isinstance(accts_raw, list) else [])
+            if isinstance(a, dict) and (not a.get("is_system") or a.get("is_sudo") or len(a.get("sessions") or []) > 0)
+        ],
+        "cron": {"jobs_count": len(cron_jobs), "timers_count": len(cron_timers), "jobs": cron_jobs[:50]},
+        "pending_packages": [
+            {"name": pk.get("name") or "-", "version": pk.get("version") or "-"}
+            for pk in (apt_pkgs if isinstance(apt_pkgs, list) else [])[:100] if isinstance(pk, dict)
+        ],
+        "ssl_certs": [
+            {
+                "path": c.get("path") or "-",
+                "domains": ", ".join(c.get("domains") or []) or c.get("subject") or "-",
+                "not_after": c.get("not_after") or "-",
+                "days_left": c.get("days_left"),
+                "status": "EXPIRED" if c.get("is_expired") else ("CRITICAL" if c.get("is_critical") else ("WARNING" if c.get("is_warning") else "VALID")),
+            }
+            for c in (ssl_list if isinstance(ssl_list, list) else []) if isinstance(c, dict)
+        ],
+        "fim": {
+            "paths": [
+                {"path": fp.path, "status": fp.status or "ok", "sha256": (fp.sha256_hash or "-")[:16], "last_checked": fp.last_checked_at.isoformat() + "Z" if fp.last_checked_at else "-"}
+                for fp in fim_path_rows
+            ],
+            "events": [
+                {"path": ev.path, "event_type": ev.event_type or "modified", "acknowledged": bool(ev.acknowledged), "detected_at": ev.detected_at.isoformat() + "Z" if ev.detected_at else "-"}
+                for ev in fim_event_rows
+            ],
+        },
+        "top_processes": top_cpu[:15],
         "security": {
             "apt_upgradable": int(ex.apt_upgradable or 0) if ex else 0,
             "listening_ports": len(ports) if isinstance(ports, list) else 0,
             "ssl_certs": len(ssl_list) if isinstance(ssl_list, list) else 0,
-            "fim_paths": int(fim_paths),
+            "fim_paths": len(fim_path_rows),
             "fim_unacked": int(fim_unacked),
         },
         "incident_summary": inc_summary,

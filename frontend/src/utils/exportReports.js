@@ -178,17 +178,36 @@ export function exportServerFullReportCsv(report) {
     ['SECURITY', 'Posture', `Pending Upgrades: ${sec.apt_upgradable ?? 0}`, `Ports: ${sec.listening_ports ?? 0} | SSL: ${sec.ssl_certs ?? 0} | FIM Unacked: ${sec.fim_unacked ?? 0}`],
     ['INCIDENTS', 'Summary', `Total: ${inc.total_incidents ?? 0} (${inc.active_incidents ?? 0} active)`, `MTTR: ${inc.mttr_minutes != null ? `${inc.mttr_minutes} min` : '-'}`],
   ]
+  for (const dk of report.hardware_disks || []) {
+    rows.push(['HARDWARE_DISK', dk.device, `${dk.model} (${dk.type})`, `Size: ${fmtBytesShort(dk.size_bytes)} | SMART: ${dk.smart_health} | Temp: ${dk.temp_c ?? '-'}C`])
+  }
   for (const d of report.storage || []) {
     rows.push(['STORAGE', d.mount, `${d.used_pct}% used`, `${fmtBytesShort(d.used_bytes)} / ${fmtBytesShort(d.total_bytes)} (${d.fs})`])
   }
   for (const n of report.network || []) {
-    rows.push(['NETWORK', n.iface, n.is_up ? 'UP' : 'DOWN', `RX ${n.rx_rate} B/s | TX ${n.tx_rate} B/s | Speed ${n.speed}`])
+    rows.push(['NETWORK', n.iface, n.is_up ? 'UP' : 'DOWN', `MAC ${n.mac} | RX ${n.rx_rate} B/s | TX ${n.tx_rate} B/s | Speed ${n.speed}`])
   }
   for (const s of report.services || []) {
     rows.push(['SERVICE', s.service_name, s.status, `Port ${s.port ?? '-'} | Uptime ${s.uptime_pct ?? '-'}% | Conns ${s.connections} | RT ${s.response_time_ms ?? '-'}ms`])
   }
+  for (const pt of report.listening_ports || []) {
+    rows.push(['PORT', `${pt.proto} ${pt.ip}:${pt.port}`, pt.scope, `${pt.process} (PID ${pt.pid ?? '-'})`])
+  }
+  rows.push(['FIREWALL', report.firewall?.backend || '-', report.firewall?.status || '-', `Rules: ${report.firewall?.rules_count ?? 0} | Blocked IPs: ${(report.firewall?.blocked_ips || []).length}`])
+  for (const ac of report.accounts || []) {
+    rows.push(['ACCOUNT', ac.user, ac.is_sudo ? 'SUDO' : 'USER', `UID ${ac.uid} | Shell ${ac.shell} | Locked: ${ac.is_locked ? 'Yes' : 'No'} | Sessions: ${ac.active_sessions}`])
+  }
+  for (const pk of report.pending_packages || []) {
+    rows.push(['PACKAGE_UPDATE', pk.name, pk.version, 'Pending upgrade'])
+  }
+  for (const sc of report.ssl_certs || []) {
+    rows.push(['SSL_CERT', sc.domains, sc.status, `Days left: ${sc.days_left ?? '-'} | Path: ${sc.path}`])
+  }
+  for (const fp of report.fim?.paths || []) {
+    rows.push(['FIM_PATH', fp.path, fp.status, `SHA256: ${fp.sha256}`])
+  }
   for (const i of report.incidents || []) {
-    rows.push(['INCIDENT', `#${i.id} [${i.status}/${i.severity}]`, i.message, `Started: ${i.started_at} | Resolved: ${i.resolved_at || '-'}`])
+    rows.push(['INCIDENT', `#${i.id} [${i.status}/${i.severity}]`, i.message, `Started: ${i.started_at} | Resolved: ${i.resolved_at || '-'} | Ack: ${i.acknowledged_by || '-'}`])
   }
   const day = new Date().toISOString().slice(0, 10)
   exportCsv(`pantau-server-report-${h.hostname}-${report.range}-${day}.csv`, ['Section', 'Item', 'Value', 'Details'], rows.slice(1))
@@ -218,7 +237,31 @@ export function printServerFullReportHtml(report) {
     <tr><td><strong>${escHtml(s.service_name)}</strong></td><td class="num">${s.port ?? '-'}</td><td><span class="badge ${s.status === 'UP' ? 'up' : 'down'}">${escHtml(s.status)}</span></td><td class="num">${s.uptime_pct != null ? `${s.uptime_pct}%` : '-'}</td><td class="num">${s.connections}</td><td class="num">${s.response_time_ms != null ? `${s.response_time_ms} ms` : '-'}</td></tr>
   `).join('')
 
-  const incHtml = (report.incidents || []).slice(0, 30).map((i) => `
+  const hwDiskHtml = (report.hardware_disks || []).map((dk) => `
+    <tr><td><strong>${escHtml(dk.device)}</strong></td><td>${escHtml(dk.type)}</td><td>${escHtml(dk.model)}</td><td class="num">${fmtBytesShort(dk.size_bytes)}</td><td>${escHtml(dk.smart_health)}</td><td class="num">${dk.temp_c != null ? `${dk.temp_c}°C` : '-'}</td></tr>
+  `).join('')
+
+  const portsHtml = (report.listening_ports || []).map((pt) => `
+    <tr><td>${escHtml(pt.proto)}</td><td>${escHtml(pt.ip)}:${pt.port ?? '-'}</td><td>${escHtml(pt.scope)}</td><td>${escHtml(pt.process)}</td><td class="num">${pt.pid ?? '-'}</td></tr>
+  `).join('')
+
+  const acctHtml = (report.accounts || []).map((a) => `
+    <tr><td><strong>${escHtml(a.user)}</strong></td><td class="num">${a.uid ?? '-'}</td><td>${escHtml(a.shell)}</td><td>${a.is_sudo ? 'YES' : 'NO'}</td><td>${a.is_locked ? 'LOCKED' : 'ACTIVE'}</td><td class="num">${a.active_sessions}</td></tr>
+  `).join('')
+
+  const pkgHtml = (report.pending_packages || []).map((pk) => `
+    <tr><td><strong>${escHtml(pk.name)}</strong></td><td>${escHtml(pk.version)}</td></tr>
+  `).join('')
+
+  const sslHtml = (report.ssl_certs || []).map((c) => `
+    <tr><td>${escHtml(c.domains)}</td><td>${escHtml(c.path)}</td><td><span class="badge ${c.status === 'VALID' ? 'up' : 'down'}">${escHtml(c.status)}</span></td><td class="num">${c.days_left ?? '-'} d</td></tr>
+  `).join('')
+
+  const fimHtml = (report.fim?.paths || []).map((fp) => `
+    <tr><td>${escHtml(fp.path)}</td><td>${escHtml(fp.status)}</td><td>${escHtml(fp.sha256)}</td><td>${escHtml(fmtDate(fp.last_checked))}</td></tr>
+  `).join('')
+
+  const incHtml = (report.incidents || []).map((i) => `
     <tr><td><span class="badge ${i.status === 'CLOSED' ? 'up' : 'down'}">${escHtml(i.status)}</span></td><td>${escHtml(i.severity)}</td><td>${escHtml(i.message)}</td><td>${escHtml(fmtDate(i.started_at))}</td><td>${escHtml(i.resolved_at ? fmtDate(i.resolved_at) : '-')}</td></tr>
   `).join('')
 
@@ -250,13 +293,19 @@ export function printServerFullReportHtml(report) {
   </div>
   <h3>Hardware &amp; Host Identity</h3>
   <table><tbody>
-    <tr><td><strong>CPU Model</strong></td><td>${escHtml(h.cpu_model)}</td><td><strong>Platform / Group</strong></td><td>${escHtml(h.platform)} / ${escHtml(h.group_name)}</td></tr>
-    <tr><td><strong>Status</strong></td><td>${h.is_online ? 'ONLINE' : 'OFFLINE'}${h.is_maintenance ? ' (MAINTENANCE)' : ''}</td><td><strong>Listening Ports / SSL</strong></td><td>${sec.listening_ports ?? 0} ports / ${sec.ssl_certs ?? 0} certs</td></tr>
+    <tr><td><strong>CPU Model</strong></td><td>${escHtml(h.cpu_model)}</td><td><strong>Platform / Group</strong></td><td>${escHtml(h.platform)} (${escHtml(h.vendor)}) / ${escHtml(h.group_name)}</td></tr>
+    <tr><td><strong>Status</strong></td><td>${h.is_online ? 'ONLINE' : 'OFFLINE'}${h.is_maintenance ? ' (MAINTENANCE)' : ''}</td><td><strong>Firewall</strong></td><td>${escHtml(report.firewall?.backend || '-')} (${escHtml(report.firewall?.status || '-')}) · ${report.firewall?.rules_count ?? 0} rules</td></tr>
   </tbody></table>
+  ${hwDiskHtml ? `<h3>Physical Disks &amp; SMART Health</h3><table><thead><tr><th>Device</th><th>Type</th><th>Model</th><th class="num">Size</th><th>SMART</th><th class="num">Temp</th></tr></thead><tbody>${hwDiskHtml}</tbody></table>` : ''}
   <h3>Storage Partitions</h3><table><thead><tr><th>Mount</th><th>Filesystem</th><th class="num">Total</th><th class="num">Used</th><th class="num">Util (%)</th></tr></thead><tbody>${storageHtml || '<tr><td colspan="5" class="muted">No storage data.</td></tr>'}</tbody></table>
   <h3>Network Interfaces</h3><table><thead><tr><th>Interface</th><th>Status</th><th>Speed</th><th class="num">RX Rate</th><th class="num">TX Rate</th></tr></thead><tbody>${netHtml || '<tr><td colspan="5" class="muted">No network interfaces.</td></tr>'}</tbody></table>
   <h3>Monitored Services</h3><table><thead><tr><th>Service</th><th class="num">Port</th><th>Status</th><th class="num">Uptime</th><th class="num">Conns</th><th class="num">RT</th></tr></thead><tbody>${svcHtml || '<tr><td colspan="6" class="muted">No monitored services.</td></tr>'}</tbody></table>
-  <h3>Recent Incidents (Up to 30)</h3><table><thead><tr><th>Status</th><th>Severity</th><th>Description</th><th>Started</th><th>Resolved</th></tr></thead><tbody>${incHtml || '<tr><td colspan="5" class="muted">No incidents in this period.</td></tr>'}</tbody></table>
+  <h3>Listening Ports (${(report.listening_ports || []).length})</h3><table><thead><tr><th>Proto</th><th>Bind</th><th>Scope</th><th>Process</th><th class="num">PID</th></tr></thead><tbody>${portsHtml || '<tr><td colspan="5" class="muted">No listening ports.</td></tr>'}</tbody></table>
+  <h3>User Accounts (${(report.accounts || []).length})</h3><table><thead><tr><th>User</th><th class="num">UID</th><th>Shell</th><th>Sudo</th><th>Status</th><th class="num">Sessions</th></tr></thead><tbody>${acctHtml || '<tr><td colspan="6" class="muted">No accounts.</td></tr>'}</tbody></table>
+  ${pkgHtml ? `<h3>Pending OS Package Upgrades (${(report.pending_packages || []).length})</h3><table><thead><tr><th>Package</th><th>Target Version</th></tr></thead><tbody>${pkgHtml}</tbody></table>` : ''}
+  ${sslHtml ? `<h3>SSL Certificates (${(report.ssl_certs || []).length})</h3><table><thead><tr><th>Domains</th><th>Path</th><th>Status</th><th class="num">Days Left</th></tr></thead><tbody>${sslHtml}</tbody></table>` : ''}
+  ${fimHtml ? `<h3>File Integrity Monitoring (${(report.fim?.paths || []).length} Paths)</h3><table><thead><tr><th>Path</th><th>Status</th><th>SHA-256</th><th>Last Checked</th></tr></thead><tbody>${fimHtml}</tbody></table>` : ''}
+  <h3>Incidents (${(report.incidents || []).length})</h3><table><thead><tr><th>Status</th><th>Severity</th><th>Description</th><th>Started</th><th>Resolved</th></tr></thead><tbody>${incHtml || '<tr><td colspan="5" class="muted">No incidents in this period.</td></tr>'}</tbody></table>
   </body></html>`
 
   const win = window.open('', '_blank', 'width=980,height=820')

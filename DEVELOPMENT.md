@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.214
+
+- Expanded per-server report payload (`build_server_full_report_payload`), CSV/PDF exporters (`exportReports.js`), and `ServerFullReportModal.vue` to include complete diagnostic details (hardware disks, storage, network, services, listening ports, firewall, user accounts, cron jobs, pending packages, SSL certs, FIM, top processes, and up to 200 incidents).
+
+
 ### Versi v0.1.213
 
 ### v0.1.213 (2026-12-02)\n- **NOC Label Hygiene:** Replaced exaggerated `Full Server Report` / `Full Report (PDF)` labels with concise, accurate NOC-standard labels (`Server Report`, `Save PDF`, `Server Diagnostic & SLA Summary`) across `WorkspaceTitlebar.vue`, `ServerFullReportModal.vue`, and `exportReports.js`.
