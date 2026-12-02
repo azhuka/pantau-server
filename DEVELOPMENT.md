@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.224
+
+- Fixed missing constant imports (`_NON_DAEMON_UNITS`, `CRITICAL_SERVICES`, `_SERVICE_ALIASES`, `_NON_HEALABLE_DB_SERVICES`) in `problem_service.py`.
+
+
 ### Versi v0.1.223
 
 - Added route-level lazy loading in `router/index.ts`, async `ServerWorkspaceModal`, and `manualChunks` in `vite.config.js` (zero chunk-size warnings).\n- Added `server/core/time_utils.py` (`utcnow()`) and replaced deprecated `datetime.utcnow()` across 29 backend modules.\n- Added `.github/workflows/ci.yml` for automated Python compile, quality gate, TypeScript typecheck, and Vite production build.
