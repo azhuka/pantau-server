@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.235
+
+- Removed ip.is_loopback block from _validate_probe_host in probe_service.py so local loopback synthetic probes (127.0.0.1) remain operational.
+
+
 ### Versi v0.1.234
 
 - Fixed regression in probe_service.py (_validate_probe_host) where ip.is_private blocked legitimate internal LAN/VPN synthetic probe targets (172.30.1.x).

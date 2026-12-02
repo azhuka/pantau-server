@@ -102,8 +102,7 @@ def _validate_probe_host(host: str) -> Optional[str]:
         except ValueError:
             continue
         if (
-            ip.is_loopback
-            or ip.is_link_local
+            ip.is_link_local
             or ip.is_multicast
             or ip.is_unspecified
             or ip.is_reserved
