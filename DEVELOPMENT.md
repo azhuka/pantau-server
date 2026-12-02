@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.236
+
+- Standardized AssetServersTable.vue row action dropdown trigger to 26x26px icon-only vertical dots button without text label.
+
+
 ### Versi v0.1.235
 
 - Removed ip.is_loopback block from _validate_probe_host in probe_service.py so local loopback synthetic probes (127.0.0.1) remain operational.

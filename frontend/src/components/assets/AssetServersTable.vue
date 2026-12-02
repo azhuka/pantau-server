@@ -127,13 +127,12 @@
                 <button
                   type="button"
                   @click.stop="$emit('toggle-dropdown', s, $event)"
-                  class="h-[24px] min-w-[58px] px-2 flex items-center justify-center gap-1 rounded text-[11px] font-bold transition cursor-pointer border"
-                  :class="activeDropdownId === s.id ? 'bg-cyan-950 text-cyan-300 border-cyan-500/60' : 'bg-noc-card hover:bg-gray-800 text-gray-200 hover:text-white border-gray-700/80'"
+                  class="w-[26px] h-[26px] min-w-[26px] p-0 inline-flex items-center justify-center rounded transition cursor-pointer border select-none"
+                  :class="activeDropdownId === s.id ? 'bg-cyan-950 text-cyan-300 border-cyan-500/60' : 'bg-noc-card hover:bg-cyan-950/60 text-cyan-300 border-gray-700 hover:border-cyan-500'"
                   :title="t('btn_more') || 'Actions'"
                   aria-label="Actions"
                 >
-                  <span>{{ t('th_actions') || 'Actions' }}</span>
-                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
                 </button>
               </div>
               <template v-else>
