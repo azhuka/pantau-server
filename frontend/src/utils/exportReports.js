@@ -241,7 +241,7 @@ export function exportServerIncidentsReportCsv(report) {
     rows.push([`#${i.id}`, i.status, i.severity, i.message, i.started_at || '', i.resolved_at || '-', i.acknowledged_by || '-'])
   }
   const day = new Date().toISOString().slice(0, 10)
-  exportCsv(`pantau-incident-report-${h.hostname}-${report.range}-${day}.csv`, ['ID', 'Status', 'Severity', 'Description', 'Started At', 'Resolved At', 'Handled By'], rows)
+  exportCsv(`pantau-incident-report-${h.hostname}-${report.range}-${day}.csv`, ['ID', 'Status', 'Severity', 'Description', 'Started At', 'Resolved At', 'Acknowledged By'], rows)
 }
 
 /**
@@ -413,7 +413,7 @@ export function printServerIncidentsReportHtml(report) {
     <div class="box"><div class="lbl">Severity Breakdown</div><div class="val">D:${sev.danger ?? 0} C:${sev.critical ?? 0} W:${sev.warning ?? 0} I:${sev.info ?? 0}</div></div>
   </div>
   <h3>All Recorded Incidents (${(report.incidents || []).length})</h3>
-  <table><thead><tr><th>ID</th><th>Status</th><th>Severity</th><th>Description</th><th>Started</th><th>Resolved</th><th>Handled By</th></tr></thead>
+  <table><thead><tr><th>ID</th><th>Status</th><th>Severity</th><th>Description</th><th>Started</th><th>Resolved</th><th>Acknowledged By</th></tr></thead>
   <tbody>${incHtml || '<tr><td colspan="7" class="muted">No incidents recorded in this period.</td></tr>'}</tbody></table>
   </body></html>`
 

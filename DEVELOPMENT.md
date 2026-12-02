@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.218
+
+- Standardized incident report column header from 'Handled By' to 'Acknowledged By' in `ServerReportIncidentsSection.vue` and `exportReports.js`.
+
+
 ### Versi v0.1.217
 
 - Added search input and dropdown filters (Operator, Action, Status, Reset) to `WorkspaceActionHistoryTable.vue`.

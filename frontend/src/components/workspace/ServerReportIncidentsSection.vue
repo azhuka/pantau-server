@@ -41,7 +41,7 @@
             <th class="py-1.5 px-3">{{ t('col_description') || 'Description' }}</th>
             <th class="py-1.5 px-3">{{ t('col_started') || 'Started' }}</th>
             <th class="py-1.5 px-3">{{ t('col_resolved') || 'Resolved' }}</th>
-            <th class="py-1.5 px-3">{{ t('col_ack') || 'Handled By' }}</th>
+            <th class="py-1.5 px-3">{{ t('col_ack') || 'Acknowledged By' }}</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-800/50">
