@@ -1,6 +1,6 @@
 <template>
   <div v-if="isOpen" class="fixed inset-0 z-[100000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" @keydown.esc="closeModal">
-    <div class="hud-tactical-card rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-cyan-500/40 bg-[#0a0f1d] text-gray-200 font-mono overflow-hidden">
+    <div class="hud-tactical-card rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-cyan-500/40 bg-noc-surface text-gray-200 font-mono overflow-hidden">
       <div class="flex items-center justify-between border-b border-gray-800 px-5 py-3.5 shrink-0">
         <h3 class="text-sm font-bold text-cyan-300 uppercase tracking-wider">
           {{ revealedKey ? `API Key — ${revealedHostname}` : 'Register New Server Asset' }}
@@ -16,18 +16,18 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-gray-400 font-bold mb-1">Hostname *</label>
-              <input v-model="form.hostname" required placeholder="e.g. web-prod-01" class="w-full bg-[#070c18] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none" />
+              <input v-model="form.hostname" required placeholder="e.g. web-prod-01" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none" />
             </div>
             <div>
               <label class="block text-gray-400 font-bold mb-1">IP Address</label>
-              <input v-model="form.ip_address" placeholder="e.g. 172.30.1.50" class="w-full bg-[#070c18] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none" />
+              <input v-model="form.ip_address" placeholder="e.g. 172.30.1.50" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-gray-400 font-bold mb-1">Asset Group</label>
-              <input v-model="form.group_name" placeholder="e.g. Production, Web, Core" class="w-full bg-[#070c18] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none" />
+              <input v-model="form.group_name" placeholder="e.g. Production, Web, Core" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none" />
               <div v-if="existingGroups.length" class="flex flex-wrap items-center gap-1.5 mt-1.5">
                 <button
                   v-for="grp in existingGroups"
@@ -35,7 +35,7 @@
                   type="button"
                   @click="form.group_name = grp"
                   class="px-2 py-0.5 rounded-full text-[10px] border transition cursor-pointer"
-                  :class="form.group_name === grp ? 'bg-cyan-950 border-cyan-500 text-cyan-200 font-bold' : 'bg-[#070c18] border-gray-700 text-gray-400 hover:text-gray-200'"
+                  :class="form.group_name === grp ? 'bg-cyan-950 border-cyan-500 text-cyan-200 font-bold' : 'bg-noc-surface border-gray-700 text-gray-400 hover:text-gray-200'"
                 >
                   {{ grp }}
                 </button>
@@ -44,22 +44,22 @@
             </div>
             <div>
               <label class="block text-gray-400 font-bold mb-1">Tags (Optional)</label>
-              <input v-model="form.tags" placeholder="e.g. web, nginx, primary" class="w-full bg-[#070c18] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none" />
+              <input v-model="form.tags" placeholder="e.g. web, nginx, primary" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none" />
             </div>
           </div>
 
           <div>
             <label class="block text-gray-400 font-bold mb-1">Description / Notes</label>
-            <textarea v-model="form.notes" rows="2" placeholder="Optional server role, backup schedule, or PIC contact..." class="w-full bg-[#070c18] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none"></textarea>
+            <textarea v-model="form.notes" rows="2" placeholder="Optional server role, backup schedule, or PIC contact..." class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none"></textarea>
           </div>
 
           <!-- Operational Policies -->
-          <div class="p-3 rounded-lg border border-gray-800 bg-[#070c18]/60 space-y-3">
+          <div class="p-3 rounded-lg border border-gray-800 bg-noc-surface/60 space-y-3">
             <div class="text-[11px] font-bold uppercase text-cyan-300 tracking-wider">Operational Policies</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-gray-400 font-bold mb-1">Environment &amp; Criticality</label>
-                <select v-model="form.tier" class="w-full bg-[#0a0f1d] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none">
+                <select v-model="form.tier" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none">
                   <option :value="1">Production — Crucial (Core)</option>
                   <option :value="3">Production — Standard (Supporting)</option>
                   <option :value="2">Non-Production (Staging / Test)</option>
@@ -67,7 +67,7 @@
               </div>
               <div>
                 <label class="block text-gray-400 font-bold mb-1">Platform Type</label>
-                <select v-model="form.platform_override" class="w-full bg-[#0a0f1d] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none">
+                <select v-model="form.platform_override" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none">
                   <option value="auto">Auto Detect (Agent Report)</option>
                   <option value="baremetal">Physical / Baremetal</option>
                   <option value="vm">Virtual Machine (VM)</option>
@@ -97,7 +97,7 @@
           </div>
         </div>
 
-        <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-gray-800 bg-[#070c18]/80 shrink-0 text-xs">
+        <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-gray-800 bg-noc-surface/80 shrink-0 text-xs">
           <button type="button" @click="closeModal" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">Cancel</button>
           <button type="submit" :disabled="saving" :title="saving ? 'Registration in progress...' : 'Register asset and generate agent API key'" class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
             {{ saving ? 'Registering...' : 'Register & Generate API Key' }}
@@ -114,7 +114,7 @@
         <div>
           <label class="block text-gray-400 font-bold mb-1">Agent API Key ({{ revealedHostname }})</label>
           <div class="flex gap-2">
-            <input :value="revealedKey" readonly class="flex-1 bg-[#070c18] border border-gray-700 rounded px-2.5 py-1.5 text-cyan-300 select-all" />
+            <input :value="revealedKey" readonly class="flex-1 bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-cyan-300 select-all" />
             <button type="button" @click="copyText(revealedKey)" class="px-3 py-1.5 rounded bg-cyan-950 hover:bg-cyan-800 text-cyan-300 border border-cyan-700 font-bold cursor-pointer">Copy</button>
           </div>
         </div>
@@ -122,7 +122,7 @@
         <div>
           <label class="block text-gray-400 font-bold mb-1">Step 1 — Write Agent Config (Linux)</label>
           <div class="flex gap-2">
-            <input :value="setupHint" readonly class="flex-1 bg-[#070c18] border border-gray-800 rounded px-2.5 py-1.5 text-gray-300 select-all" />
+            <input :value="setupHint" readonly class="flex-1 bg-noc-surface border border-gray-800 rounded px-2.5 py-1.5 text-gray-300 select-all" />
             <button type="button" @click="copyText(setupHint)" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-cyan-950 text-cyan-300 border border-gray-700 font-bold cursor-pointer">Copy</button>
           </div>
           <p class="text-[11px] text-gray-400 mt-1.5">Step 2 — Restart daemon on target host: <code class="text-cyan-300">sudo systemctl restart agent_pantau</code></p>

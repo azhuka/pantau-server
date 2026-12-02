@@ -7,7 +7,7 @@
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-cyan-400 beacon-live"></span>
         <h3 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">SYSTEM JOURNAL &amp; LOG STREAM</h3>
-        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#060a14] border border-gray-800 text-cyan-300">{{ selectedSource }}</span>
+        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-noc-void border border-gray-800 text-cyan-300">{{ selectedSource }}</span>
         <span v-if="pollStatus" class="text-[11px] text-amber-300">{{ pollStatus }}</span>
       </div>
       <div class="flex items-center gap-1.5">
@@ -71,7 +71,7 @@
     </NocFilterPanel>
 
     <!-- Precision Row-by-Row Log Viewport (Zero-Fake Data) -->
-    <div class="bg-[#050811] border border-cyan-900/60 rounded-lg max-h-[430px] overflow-y-auto">
+    <div class="bg-noc-void border border-cyan-900/60 rounded-lg max-h-[430px] overflow-y-auto">
       <div v-if="filteredLines.length === 0" class="py-10 px-4 text-center text-xs text-gray-400">
         {{ fetching ? 'Polling real-time logs from Pantau Agent...' : (rawLines.length === 0 ? 'Select a log source or click Refresh to stream logs from host.' : 'No log lines match the active level/keyword filter.') }}
       </div>

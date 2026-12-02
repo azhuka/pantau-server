@@ -45,7 +45,7 @@ function toggleServer(id, checked) {
 
 <template>
   <!-- Operator Permissions Matrix -->
-  <div class="p-3 rounded-lg bg-[#0c1322] border border-cyan-900/40 space-y-3">
+  <div class="p-3 rounded-lg bg-noc-card border border-cyan-900/40 space-y-3">
     <div class="flex items-center justify-between flex-wrap gap-2">
       <span class="text-[11px] font-bold text-cyan-400 uppercase tracking-wider">
         {{ t('settings_section_perms') || 'Operator Permissions Matrix' }}
@@ -62,7 +62,7 @@ function toggleServer(id, checked) {
       <label
         v-for="(meta, permKey) in permissionsMeta"
         :key="permKey"
-        class="flex items-start gap-2 p-2 rounded bg-[#131c2e] border border-gray-800 hover:border-cyan-800/60 transition cursor-pointer"
+        class="flex items-start gap-2 p-2 rounded bg-noc-card-hover border border-gray-800 hover:border-cyan-800/60 transition cursor-pointer"
       >
         <input type="checkbox" v-model="permissions[permKey]" class="mt-0.5 rounded text-cyan-500 focus:ring-0 cursor-pointer" />
         <div class="text-[11px] leading-tight">
@@ -74,7 +74,7 @@ function toggleServer(id, checked) {
   </div>
 
   <!-- Monitored Assets Scope -->
-  <div class="p-3 rounded-lg bg-[#0c1322] border border-gray-800 space-y-3">
+  <div class="p-3 rounded-lg bg-noc-card border border-gray-800 space-y-3">
     <div class="flex items-center justify-between">
       <span class="text-[11px] font-bold text-cyan-400 uppercase tracking-wider">
         {{ t('settings_section_scope') || 'Monitored Assets Scope' }}
@@ -105,7 +105,7 @@ function toggleServer(id, checked) {
         <label
           v-for="s in serversList"
           :key="s.id"
-          class="flex items-center gap-2 p-1.5 rounded bg-[#131c2e] border border-gray-800 text-[11px] cursor-pointer hover:border-cyan-800/60"
+          class="flex items-center gap-2 p-1.5 rounded bg-noc-card-hover border border-gray-800 text-[11px] cursor-pointer hover:border-cyan-800/60"
         >
           <input
             type="checkbox"

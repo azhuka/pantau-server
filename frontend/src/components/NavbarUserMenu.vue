@@ -59,7 +59,7 @@ onUnmounted(() => {
     </button>
 
     <!-- Floating Operator Menu -->
-    <div v-if="userMenuOpen" role="menu" class="absolute right-0 mt-2 w-48 rounded-lg border border-cyan-500/30 bg-[#0b1220] shadow-2xl py-1.5 font-mono text-xs z-50">
+    <div v-if="userMenuOpen" role="menu" class="absolute right-0 mt-2 w-48 rounded-lg border border-cyan-500/30 bg-noc-card shadow-2xl py-1.5 font-mono text-xs z-50">
       <button type="button" role="menuitem" @click="userMenuOpen = false; emit('open-theme')" class="w-full px-3 py-2 text-left text-gray-200 hover:bg-cyan-950/50 hover:text-cyan-300 flex items-center gap-2.5 transition cursor-pointer">
         <svg class="w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>

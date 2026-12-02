@@ -3,7 +3,7 @@
     <span class="hud-corner-tr"></span>
     <span class="hud-corner-bl"></span>
 
-    <div class="bg-[#0b1324] border-b border-cyan-500/20 px-4 py-2.5 flex items-center justify-between flex-wrap gap-2">
+    <div class="bg-noc-card border-b border-cyan-500/20 px-4 py-2.5 flex items-center justify-between flex-wrap gap-2">
       <div class="flex items-center gap-2.5 font-mono">
         <span class="w-2.5 h-2.5 rounded-full shrink-0" :class="incidentDotClass"></span>
         <h3 class="text-xs font-bold text-gray-100 tracking-wider uppercase">
@@ -24,7 +24,7 @@
 
     <div
       v-if="activeProblems.length === 0"
-      class="p-6 text-center text-xs font-mono flex items-center justify-center gap-2.5 bg-[#070c18]/50"
+      class="p-6 text-center text-xs font-mono flex items-center justify-center gap-2.5 bg-noc-surface/50"
     >
       <span
         class="w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold"
@@ -43,7 +43,7 @@
     <div v-else class="overflow-x-auto">
       <table class="w-full text-left text-xs font-mono border-collapse">
         <thead>
-          <tr class="border-b border-cyan-500/20 text-gray-400 bg-[#070c18]/80 font-bold tracking-wider select-none">
+          <tr class="border-b border-cyan-500/20 text-gray-400 bg-noc-surface/80 font-bold tracking-wider select-none">
             <th class="py-2 pl-4 pr-3 w-28">{{ t('dash_col_time') }}</th>
             <th class="py-2 px-3 w-48">{{ t('dash_col_server') }}</th>
             <th class="py-2 px-3 w-28 text-center">{{ t('dash_col_severity') }}</th>
@@ -52,7 +52,7 @@
             <th class="py-2 pl-2 pr-4 w-9 text-center"></th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-gray-800/40 bg-[#090e1c]/40">
+        <tbody class="divide-y divide-gray-800/40 bg-noc-surface/40">
           <tr
             v-for="prob in activeProblems"
             :key="prob.id"

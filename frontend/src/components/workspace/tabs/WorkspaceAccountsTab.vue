@@ -41,7 +41,7 @@
           <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">{{ subView === 'users' ? t('ws_accounts_title') : 'System Groups (/etc/group)' }}</h3>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
-          <div class="inline-flex bg-[#060a14] border border-cyan-900/50 rounded p-0.5 text-[11px]">
+          <div class="inline-flex bg-noc-void border border-cyan-900/50 rounded p-0.5 text-[11px]">
             <button type="button" @click="subView = 'users'" class="px-2.5 py-1 rounded transition cursor-pointer" :class="subView === 'users' ? 'bg-cyan-950 text-cyan-300 font-bold' : 'text-gray-400 hover:text-white'">
               Users ({{ (accountsList || []).length }})
             </button>
@@ -63,7 +63,7 @@
       </div>
 
       <!-- Create User Form -->
-      <form v-if="showCreateForm && subView === 'users' && !isViewer" @submit.prevent="submitCreateUser" class="grid grid-cols-1 sm:grid-cols-5 gap-2 p-3 rounded-lg bg-[#060a14] border border-cyan-800/50 text-xs">
+      <form v-if="showCreateForm && subView === 'users' && !isViewer" @submit.prevent="submitCreateUser" class="grid grid-cols-1 sm:grid-cols-5 gap-2 p-3 rounded-lg bg-noc-void border border-cyan-800/50 text-xs">
         <input v-model="createForm.username" type="text" required placeholder="Username (lowercase)" class="px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
         <input v-model="createForm.password" type="password" required placeholder="Password" class="px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
         <select v-model="createForm.shell" class="px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none">
@@ -83,7 +83,7 @@
 
       <template v-if="subView === 'users'">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <div class="inline-flex bg-[#060a14] border border-cyan-900/50 rounded p-0.5 text-[11px]">
+          <div class="inline-flex bg-noc-void border border-cyan-900/50 rounded p-0.5 text-[11px]">
             <button v-for="f in userFilters" :key="f.id" type="button" @click="userCategory = f.id" class="px-2.5 py-1 rounded transition cursor-pointer" :class="userCategory === f.id ? 'bg-cyan-950 text-cyan-300 font-bold' : 'text-gray-400 hover:text-white'">
               {{ f.label }}
             </button>
@@ -96,7 +96,7 @@
 
         <div class="overflow-x-auto max-h-[380px]">
           <table class="w-full text-left text-xs border-collapse">
-            <thead class="sticky top-0 bg-[#070c18] z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
+            <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
               <tr>
                 <th class="py-2 px-3">{{ t('ws_col_username') }}</th>
                 <th class="py-2 px-3">{{ t('ws_col_uid') || 'UID' }}</th>
@@ -169,7 +169,7 @@
 
     <!-- Floating User Actions Dropdown -->
     <Teleport to="body">
-      <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-[#0b1326] border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
+      <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-noc-card border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
         <div class="py-0.5">
           <button type="button" @click="openUserActivity(menuTarget.user || menuTarget.name); menuTarget = null" class="w-full px-3 py-1.5 text-left text-cyan-300 hover:bg-cyan-950/80 cursor-pointer">View Activity</button>
           <button

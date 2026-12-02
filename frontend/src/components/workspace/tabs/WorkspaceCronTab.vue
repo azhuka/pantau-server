@@ -25,7 +25,7 @@
       </div>
 
       <!-- Inline Add Cron Job Form -->
-      <form v-if="showAddForm && !isViewer" @submit.prevent="submitAddCron" class="p-3 rounded-lg bg-[#060a14] border border-cyan-800/50 space-y-2 text-xs">
+      <form v-if="showAddForm && !isViewer" @submit.prevent="submitAddCron" class="p-3 rounded-lg bg-noc-void border border-cyan-800/50 space-y-2 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
           <input v-model="addForm.ident" type="text" required placeholder="Job ID (e.g. backup-db)" class="px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
           <input v-model="addForm.user" type="text" required placeholder="Run as user (e.g. root)" class="px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
@@ -50,7 +50,7 @@
       </div>
       <div v-else class="overflow-x-auto max-h-[380px]">
         <table class="w-full text-left text-xs border-collapse">
-          <thead class="sticky top-0 bg-[#070c18] z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
+          <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
             <tr>
               <th class="py-2 px-3 text-center">{{ t('col_status') }}</th>
               <th class="py-2 px-3">{{ t('ws_col_schedule') }}</th>
@@ -119,7 +119,7 @@
       </div>
       <div v-else class="overflow-x-auto max-h-[300px]">
         <table class="w-full text-left text-xs border-collapse">
-          <thead class="sticky top-0 bg-[#070c18] z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
+          <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
             <tr>
               <th class="py-2 px-3">{{ t('ws_col_timer') }}</th>
               <th class="py-2 px-3">{{ t('ws_col_activates') }}</th>
@@ -140,7 +140,7 @@
 
     <!-- Floating Cron Actions Dropdown -->
     <Teleport to="body">
-      <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-[#0b1326] border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
+      <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-noc-card border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
         <div class="py-0.5">
           <button type="button" :disabled="!isOnline" :title="isOnline ? 'Run cron job now' : 'Server offline — action disabled'" @click="runCron(menuTarget)" class="w-full px-3 py-1.5 text-left text-cyan-300 hover:bg-cyan-950/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Run Now</button>
           <template v-if="menuTarget.is_managed && menuTarget.ident">

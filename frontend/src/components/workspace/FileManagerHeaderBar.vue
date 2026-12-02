@@ -17,7 +17,7 @@ const emit = defineEmits([
 
 <template>
   <!-- FM Header -->
-  <div class="bg-[#090f20] border-b border-cyan-500/30 px-4 py-2 flex items-center justify-between select-none">
+  <div class="bg-noc-surface border-b border-cyan-500/30 px-4 py-2 flex items-center justify-between select-none">
     <div class="flex items-center gap-2.5 min-w-0">
       <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>

@@ -1,6 +1,6 @@
 <template>
   <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-[#111827] border border-[#1f2937] rounded-xl w-full max-w-md p-5 shadow-2xl my-8 font-mono text-xs">
+    <div class="bg-noc-card border border-gray-800 rounded-xl w-full max-w-md p-5 shadow-2xl my-8 font-mono text-xs">
       <!-- Header -->
       <div class="flex items-center justify-between pb-3 border-b border-gray-800 mb-4">
         <div>
@@ -32,7 +32,7 @@
             required
             minlength="3"
             maxlength="50"
-            class="w-full bg-[#161f30] border border-[#1f2937] text-gray-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500"
+            class="w-full bg-noc-card-hover border border-gray-800 text-gray-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500"
           />
         </div>
 
@@ -46,7 +46,7 @@
             type="password"
             required
             placeholder="Enter current password to authorize changes"
-            class="w-full bg-[#161f30] border border-[#1f2937] text-gray-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500"
+            class="w-full bg-noc-card-hover border border-gray-800 text-gray-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500"
           />
           <p class="text-[10px] text-gray-400 mt-1">
             {{ t('settings_current_pwd_hint') || 'Required to verify your identity before saving changes.' }}
@@ -54,7 +54,7 @@
         </div>
 
         <!-- New Password & Confirm Password (Optional) -->
-        <div class="p-3 rounded-lg bg-[#0c1322] border border-gray-800 space-y-2">
+        <div class="p-3 rounded-lg bg-noc-card border border-gray-800 space-y-2">
           <div class="flex items-center justify-between flex-wrap gap-1">
             <span class="text-xs font-bold text-gray-300">
               {{ t('settings_new_pwd') || 'New Password' }} <span class="text-gray-500 font-normal text-[11px]">{{ t('settings_opt_optional') || '(Optional)' }}</span>
@@ -70,14 +70,14 @@
               type="password"
               minlength="8"
               placeholder="New password (optional)"
-              class="w-full bg-[#161f30] border border-[#1f2937] text-gray-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500"
+              class="w-full bg-noc-card-hover border border-gray-800 text-gray-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500"
             />
             <input
               v-model="form.confirm_password"
               type="password"
               minlength="8"
               placeholder="Confirm new password"
-              class="w-full bg-[#161f30] border border-[#1f2937] text-gray-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500"
+              class="w-full bg-noc-card-hover border border-gray-800 text-gray-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500"
             />
           </div>
         </div>

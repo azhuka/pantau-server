@@ -1,6 +1,6 @@
 <template>
   <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto font-mono text-xs">
-    <div class="bg-[#111827] border border-[#1f2937] rounded-xl w-full max-w-xl p-5 shadow-2xl my-8 space-y-4">
+    <div class="bg-noc-card border border-gray-800 rounded-xl w-full max-w-xl p-5 shadow-2xl my-8 space-y-4">
       <!-- Header -->
       <div class="flex items-center justify-between pb-3 border-b border-gray-800">
         <div>
@@ -23,11 +23,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">{{ t('settings_col_username') || 'Username' }} *</label>
-            <input v-model="form.username" type="text" required minlength="3" maxlength="50" placeholder="e.g. sysops-andi" autocomplete="off" class="w-full bg-[#161f30] border border-[#1f2937] focus:border-cyan-500 rounded px-3 py-2 text-xs text-gray-100 outline-none" />
+            <input v-model="form.username" type="text" required minlength="3" maxlength="50" placeholder="e.g. sysops-andi" autocomplete="off" class="w-full bg-noc-card-hover border border-gray-800 focus:border-cyan-500 rounded px-3 py-2 text-xs text-gray-100 outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">{{ t('login_password') || 'Initial Password' }} *</label>
-            <input v-model="form.password" type="password" required minlength="8" placeholder="Min. 8 characters" autocomplete="new-password" class="w-full bg-[#161f30] border border-[#1f2937] focus:border-cyan-500 rounded px-3 py-2 text-xs text-gray-100 outline-none" />
+            <input v-model="form.password" type="password" required minlength="8" placeholder="Min. 8 characters" autocomplete="new-password" class="w-full bg-noc-card-hover border border-gray-800 focus:border-cyan-500 rounded px-3 py-2 text-xs text-gray-100 outline-none" />
           </div>
         </div>
 
@@ -35,7 +35,7 @@
 
         <div>
           <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">{{ t('settings_col_role') || 'Role / Authority' }} *</label>
-          <select v-model="form.role" class="w-full bg-[#161f30] border border-[#1f2937] focus:border-cyan-500 rounded px-3 py-2 text-xs text-gray-100 outline-none cursor-pointer">
+          <select v-model="form.role" class="w-full bg-noc-card-hover border border-gray-800 focus:border-cyan-500 rounded px-3 py-2 text-xs text-gray-100 outline-none cursor-pointer">
             <option value="operator">{{ t('settings_role_operator') || 'Operator (Custom granular permissions)' }}</option>
             <option value="viewer">{{ t('settings_role_viewer') || 'Viewer (Read-only monitoring)' }}</option>
           </select>

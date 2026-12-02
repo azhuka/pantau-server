@@ -3,7 +3,7 @@
     v-if="isOpen"
     class="fixed inset-0 z-70 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 font-mono select-none"
   >
-    <div class="hud-tactical-card rounded-xl max-w-lg w-full p-5 space-y-4 shadow-2xl border border-cyan-500/40 bg-[#0a0f1d] text-gray-200">
+    <div class="hud-tactical-card rounded-xl max-w-lg w-full p-5 space-y-4 shadow-2xl border border-cyan-500/40 bg-noc-surface text-gray-200">
       <span class="hud-corner-tr"></span>
       <span class="hud-corner-bl"></span>
 
@@ -26,7 +26,7 @@
 
       <!-- Form Grid -->
       <div class="grid grid-cols-2 gap-3 text-xs">
-        <div class="bg-[#060a14] p-3 rounded border border-gray-800 space-y-2">
+        <div class="bg-noc-void p-3 rounded border border-gray-800 space-y-2">
           <div class="text-cyan-300 font-bold flex items-center justify-between">
             <span>CPU Thresholds</span>
             <span class="text-[10px] text-gray-500">%</span>
@@ -47,7 +47,7 @@
           </div>
         </div>
 
-        <div class="bg-[#060a14] p-3 rounded border border-gray-800 space-y-2">
+        <div class="bg-noc-void p-3 rounded border border-gray-800 space-y-2">
           <div class="text-cyan-300 font-bold flex items-center justify-between">
             <span>RAM Thresholds</span>
             <span class="text-[10px] text-gray-500">%</span>
@@ -68,7 +68,7 @@
           </div>
         </div>
 
-        <div class="bg-[#060a14] p-3 rounded border border-gray-800 space-y-2">
+        <div class="bg-noc-void p-3 rounded border border-gray-800 space-y-2">
           <div class="text-cyan-300 font-bold flex items-center justify-between">
             <span>Disk Thresholds</span>
             <span class="text-[10px] text-gray-500">%</span>
@@ -89,7 +89,7 @@
           </div>
         </div>
 
-        <div class="bg-[#060a14] p-3 rounded border border-gray-800 space-y-2">
+        <div class="bg-noc-void p-3 rounded border border-gray-800 space-y-2">
           <div class="text-cyan-300 font-bold flex items-center justify-between">
             <span>Swap & SSH</span>
             <span class="text-[10px] text-gray-500">Rules</span>

@@ -34,7 +34,7 @@ const emit = defineEmits([
         <p class="text-[11px] text-gray-400">Chronological log of file modifications, permission changes, and missing baselines</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
-        <div class="inline-flex bg-[#060a14] border border-cyan-900/50 rounded p-0.5 text-[11px]">
+        <div class="inline-flex bg-noc-void border border-cyan-900/50 rounded p-0.5 text-[11px]">
           <button v-for="f in eventFilters" :key="f.id" type="button" @click="emit('update:eventFilter', f.id)" class="px-2.5 py-1 rounded transition cursor-pointer" :class="eventFilter === f.id ? 'bg-cyan-950 text-cyan-300 font-bold' : 'text-gray-400 hover:text-white'">
             {{ f.label }}
           </button>
@@ -55,7 +55,7 @@ const emit = defineEmits([
     </div>
     <div v-else class="overflow-x-auto max-h-[320px]">
       <table class="w-full text-left text-xs border-collapse">
-        <thead class="sticky top-0 bg-[#070c18] z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
+        <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
           <tr>
             <th class="py-2 px-3">{{ t('th_time') }}</th>
             <th class="py-2 px-3">{{ t('fim_col_path') }}</th>

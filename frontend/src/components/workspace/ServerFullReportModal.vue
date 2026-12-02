@@ -5,7 +5,7 @@
       <span class="hud-corner-bl"></span>
 
       <!-- Header -->
-      <div class="p-4 border-b border-gray-800 flex items-center justify-between gap-3 shrink-0 bg-[#070c18] flex-wrap">
+      <div class="p-4 border-b border-gray-800 flex items-center justify-between gap-3 shrink-0 bg-noc-surface flex-wrap">
         <div class="flex items-center gap-2">
           <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
@@ -15,11 +15,11 @@
 
         <!-- 2 Separated Report Mode Buttons -->
         <div class="flex items-center gap-2 flex-wrap">
-          <div class="inline-flex bg-[#050811] border border-cyan-900/50 rounded p-0.5 text-[11px] gap-0.5">
+          <div class="inline-flex bg-noc-void border border-cyan-900/50 rounded p-0.5 text-[11px] gap-0.5">
             <button type="button" @click="reportMode = 'host'" class="px-2.5 py-1 rounded transition cursor-pointer" :class="reportMode === 'host' ? 'bg-cyan-900/80 text-cyan-200 font-bold' : 'text-gray-400 hover:text-white'">Host &amp; System Report</button>
             <button type="button" @click="reportMode = 'incidents'" class="px-2.5 py-1 rounded transition cursor-pointer" :class="reportMode === 'incidents' ? 'bg-amber-900/70 text-amber-200 font-bold' : 'text-gray-400 hover:text-white'">Incident History Report</button>
           </div>
-          <div class="inline-flex bg-[#050811] border border-cyan-900/50 rounded p-0.5 text-[11px]">
+          <div class="inline-flex bg-noc-void border border-cyan-900/50 rounded p-0.5 text-[11px]">
             <button v-for="r in ranges" :key="r.id" type="button" @click="selectedRange = r.id" class="px-2 py-0.5 rounded transition cursor-pointer" :class="selectedRange === r.id ? 'bg-cyan-950 text-cyan-300 font-bold' : 'text-gray-400 hover:text-white'">{{ r.label }}</button>
           </div>
           <button type="button" @click="$emit('close')" class="p-1 text-gray-400 hover:text-white rounded hover:bg-gray-800/70 transition cursor-pointer" title="Close">
@@ -34,22 +34,22 @@
         <div v-else-if="errorMsg" class="py-10 text-center text-rose-400">{{ errorMsg }}</div>
         <template v-else-if="report && reportMode === 'host'">
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
+            <div class="bg-noc-void border border-cyan-900/40 rounded-lg p-2.5">
               <div class="text-[10px] text-gray-400 uppercase font-bold">CPU ({{ report.host.cpu_cores || '-' }} Cores)</div>
               <div class="text-sm font-black text-cyan-300 mt-0.5">{{ fmtPct(report.performance.cpu_avg) }} avg / {{ fmtPct(report.performance.cpu_max) }} max</div>
               <div class="text-[10px] text-gray-500 truncate">{{ report.host.cpu_model }}</div>
             </div>
-            <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
+            <div class="bg-noc-void border border-cyan-900/40 rounded-lg p-2.5">
               <div class="text-[10px] text-gray-400 uppercase font-bold">RAM ({{ fmtBytes(report.host.ram_total_bytes) }})</div>
               <div class="text-sm font-black text-emerald-400 mt-0.5">{{ fmtPct(report.performance.ram_avg) }} avg / {{ fmtPct(report.performance.ram_max) }} max</div>
               <div class="text-[10px] text-gray-500">Load1 avg: {{ report.performance.load1_avg ?? '-' }}</div>
             </div>
-            <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
+            <div class="bg-noc-void border border-cyan-900/40 rounded-lg p-2.5">
               <div class="text-[10px] text-gray-400 uppercase font-bold">Services &amp; Ports</div>
               <div class="text-sm font-black text-cyan-300 mt-0.5">{{ report.services.length }} services · {{ report.listening_ports.length }} ports</div>
               <div class="text-[10px] text-gray-500">{{ report.accounts.length }} accounts · {{ report.cron?.jobs_count ?? 0 }} cron</div>
             </div>
-            <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
+            <div class="bg-noc-void border border-cyan-900/40 rounded-lg p-2.5">
               <div class="text-[10px] text-gray-400 uppercase font-bold">Firewall &amp; Updates</div>
               <div class="text-sm font-black text-gray-100 mt-0.5">{{ report.firewall?.backend || '-' }} ({{ report.firewall?.status }})</div>
               <div class="text-[10px] text-gray-500">{{ report.pending_packages.length }} updates · {{ report.fim?.paths?.length ?? 0 }} FIM paths</div>
@@ -62,7 +62,7 @@
       </div>
 
       <!-- Footer -->
-      <div class="p-4 border-t border-gray-800 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-[#070c18]">
+      <div class="p-4 border-t border-gray-800 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-noc-surface">
         <div class="text-[10px] text-gray-500" v-if="report">
           <span v-if="reportMode === 'host'">Host Identity &amp; State · {{ report.services.length }} services, {{ report.listening_ports.length }} ports, {{ report.pending_packages.length }} updates</span>
           <span v-else>Incident History ({{ report.range }}) · {{ report.incidents.length }} incidents recorded</span>

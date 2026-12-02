@@ -4,9 +4,9 @@
       v-if="isOpen"
       class="fixed inset-0 z-[100020] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-mono text-xs"
     >
-      <div class="bg-[#0b1220] border border-cyan-500/40 rounded-xl w-full max-w-5xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="bg-noc-card border border-cyan-500/40 rounded-xl w-full max-w-5xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
         <!-- Header -->
-        <div class="px-5 py-3 border-b border-gray-800 bg-[#070c18] flex items-center justify-between flex-wrap gap-2 shrink-0">
+        <div class="px-5 py-3 border-b border-gray-800 bg-noc-surface flex items-center justify-between flex-wrap gap-2 shrink-0">
           <div>
             <h3 class="text-sm font-bold text-cyan-300">User Activity: {{ username }}</h3>
             <p class="text-[11px] text-gray-400">Active sessions, login audit, sudo usage, and shell command history</p>
@@ -51,8 +51,8 @@
         </div>
 
         <!-- 4 Account Summary Cards -->
-        <div v-if="account" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 px-5 py-3 border-b border-gray-800/80 bg-[#080e1a] shrink-0">
-          <div class="p-2.5 rounded-lg bg-[#060a14] border border-gray-800/80">
+        <div v-if="account" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 px-5 py-3 border-b border-gray-800/80 bg-noc-surface shrink-0">
+          <div class="p-2.5 rounded-lg bg-noc-void border border-gray-800/80">
             <div class="text-[10px] uppercase text-gray-400 font-bold">UID / GID</div>
             <div class="text-sm font-bold text-gray-100 mt-0.5">{{ account.uid ?? '-' }} / {{ account.gid ?? '-' }}</div>
             <div class="flex gap-1 mt-1">
@@ -60,19 +60,19 @@
               <span class="px-1.5 py-0.2 rounded text-[9px] font-bold" :class="account.is_system ? 'bg-gray-800 text-gray-400' : 'bg-emerald-950 text-emerald-300'">{{ account.is_system ? 'System' : 'Regular' }}</span>
             </div>
           </div>
-          <div class="p-2.5 rounded-lg bg-[#060a14] border border-gray-800/80">
+          <div class="p-2.5 rounded-lg bg-noc-void border border-gray-800/80">
             <div class="text-[10px] uppercase text-gray-400 font-bold">Primary &amp; Groups</div>
             <div class="text-xs font-bold text-gray-100 mt-0.5 truncate">{{ account.group || '-' }}</div>
             <div class="text-[10px] text-gray-400 truncate mt-0.5" :title="(account.groups || []).join(', ')">
               {{ (account.groups || []).length ? account.groups.join(', ') : 'No secondary groups' }}
             </div>
           </div>
-          <div class="p-2.5 rounded-lg bg-[#060a14] border border-gray-800/80">
+          <div class="p-2.5 rounded-lg bg-noc-void border border-gray-800/80">
             <div class="text-[10px] uppercase text-gray-400 font-bold">Home &amp; Shell</div>
             <div class="text-[11px] font-semibold text-gray-200 mt-0.5 truncate" :title="account.home">{{ account.home || '-' }}</div>
             <div class="text-[11px] text-cyan-400 truncate mt-0.5">{{ account.shell || '-' }}</div>
           </div>
-          <div class="p-2.5 rounded-lg bg-[#060a14] border border-gray-800/80">
+          <div class="p-2.5 rounded-lg bg-noc-void border border-gray-800/80">
             <div class="text-[10px] uppercase text-gray-400 font-bold">Sessions &amp; Last Login</div>
             <div class="text-xs font-bold mt-0.5" :class="(account.sessions || []).length ? 'text-emerald-400' : 'text-gray-300'">
               {{ (account.sessions || []).length }} Active
@@ -82,7 +82,7 @@
         </div>
 
         <!-- Interactive Category Chips -->
-        <div v-if="rows.length > 0" class="px-5 py-2 border-b border-gray-800/80 bg-[#070c18] flex items-center gap-1.5 flex-wrap shrink-0">
+        <div v-if="rows.length > 0" class="px-5 py-2 border-b border-gray-800/80 bg-noc-surface flex items-center gap-1.5 flex-wrap shrink-0">
           <button
             v-for="chip in categoryChips"
             :key="chip.id"
@@ -99,9 +99,9 @@
         </div>
 
         <!-- Search & Type Filter Bar -->
-        <div class="px-5 py-2 border-b border-gray-800 bg-[#080e1a] flex items-center justify-between gap-3 flex-wrap shrink-0">
+        <div class="px-5 py-2 border-b border-gray-800 bg-noc-surface flex items-center justify-between gap-3 flex-wrap shrink-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <select v-model="typeFilter" class="bg-[#06090f] border border-gray-700 rounded px-2.5 py-1 text-xs text-gray-200 outline-none">
+            <select v-model="typeFilter" class="bg-noc-void border border-gray-700 rounded px-2.5 py-1 text-xs text-gray-200 outline-none">
               <option value="">All Event Types</option>
               <option value="aktif">Active Session</option>
               <option value="login">Login</option>
@@ -118,7 +118,7 @@
               v-model="search"
               type="search"
               placeholder="Filter command, IP, PWD, TTY..."
-              class="bg-[#06090f] border border-gray-700 rounded px-3 py-1 text-xs text-gray-200 w-64 focus:border-cyan-500 focus:outline-none"
+              class="bg-noc-void border border-gray-700 rounded px-3 py-1 text-xs text-gray-200 w-64 focus:border-cyan-500 focus:outline-none"
             />
           </div>
           <span class="text-[11px] text-gray-400">{{ filteredRows.length }} events</span>
@@ -129,7 +129,7 @@
           <div v-if="errorMsg" class="m-4 p-3 rounded bg-rose-950/60 border border-rose-700/60 text-rose-200">{{ errorMsg }}</div>
           <div v-else-if="loading" class="py-12 text-center text-gray-400">Querying user activity from remote agent...</div>
           <table v-else class="w-full text-left border-collapse">
-            <thead class="sticky top-0 bg-[#0b1220] text-[10px] uppercase text-gray-400 border-b border-gray-800">
+            <thead class="sticky top-0 bg-noc-card text-[10px] uppercase text-gray-400 border-b border-gray-800">
               <tr>
                 <th class="px-3 py-2">{{ t('th_time') }}</th>
                 <th class="px-3 py-2">{{ t('th_type') }}</th>
@@ -159,7 +159,7 @@
           </table>
         </div>
 
-        <div class="px-4 py-2 border-t border-gray-800 bg-[#070c18] shrink-0">
+        <div class="px-4 py-2 border-t border-gray-800 bg-noc-surface shrink-0">
           <NocTablePagination v-model:page="currentPage" v-model:pageSize="pageSize" :total="filteredRows.length" unitLabel="events" :pageSizeOptions="[10, 25, 50, 100, 'all']" />
         </div>
       </div>

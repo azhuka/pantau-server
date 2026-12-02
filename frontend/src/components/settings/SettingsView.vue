@@ -9,7 +9,7 @@
         <p class="text-xs text-gray-400 font-mono mt-1">{{ activeTab === 'rbac' ? t('settings_header_desc_rbac') : t('settings_header_desc_mc') }}</p>
       </div>
 
-      <div class="flex items-center gap-1.5 p-1 bg-[#090e1c] border border-gray-800 rounded-lg font-mono text-xs">
+      <div class="flex items-center gap-1.5 p-1 bg-noc-surface border border-gray-800 rounded-lg font-mono text-xs">
         <button @click="activeTab = 'rbac'" class="px-3 py-1.5 rounded transition cursor-pointer flex items-center gap-1.5 font-bold" :class="activeTab === 'rbac' ? 'bg-cyan-950 text-cyan-300 border border-cyan-700/60 shadow-sm' : 'text-gray-400 hover:text-gray-200'">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span>{{ t('settings_subtab_rbac') }}</span>

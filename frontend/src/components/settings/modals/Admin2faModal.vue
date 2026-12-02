@@ -1,8 +1,8 @@
 <template>
   <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in font-mono">
-    <div class="w-full max-w-md bg-[#080d1a] border border-amber-500/40 rounded-xl shadow-2xl overflow-hidden flex flex-col">
+    <div class="w-full max-w-md bg-noc-surface border border-amber-500/40 rounded-xl shadow-2xl overflow-hidden flex flex-col">
       <!-- Header -->
-      <div class="p-4 bg-[#0a1122] border-b border-amber-900/40 flex items-center justify-between">
+      <div class="p-4 bg-noc-surface border-b border-amber-900/40 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <div class="w-3 h-3 rounded-full bg-amber-400"></div>
           <div>
@@ -24,7 +24,7 @@
 
       <!-- Content -->
       <div class="p-4 space-y-4 text-xs">
-        <div class="p-3 rounded-lg bg-[#0e1628] border border-gray-800 space-y-2">
+        <div class="p-3 rounded-lg bg-noc-card border border-gray-800 space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-gray-400">Username:</span>
             <span class="font-bold text-gray-100 font-mono">{{ user.username }}</span>
@@ -58,7 +58,7 @@
       </div>
 
       <!-- Footer -->
-      <div class="p-3 bg-[#0a1122] border-t border-amber-900/40 flex items-center justify-end gap-2">
+      <div class="p-3 bg-noc-surface border-t border-amber-900/40 flex items-center justify-end gap-2">
         <button
           @click="$emit('close')"
           class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-mono transition cursor-pointer"

@@ -1,5 +1,5 @@
 <template>
-  <div class="p-4 rounded-xl bg-[#080d1a] border border-cyan-900/40 relative space-y-4 font-mono">
+  <div class="p-4 rounded-xl bg-noc-surface border border-cyan-900/40 relative space-y-4 font-mono">
     <div class="flex items-center justify-between flex-wrap gap-3">
       <div>
         <h3 class="text-xs font-bold text-gray-200 uppercase tracking-widest flex items-center gap-2">
@@ -24,19 +24,19 @@
     </div>
 
     <div :class="profile?.is_master_admin ? 'grid grid-cols-2 sm:grid-cols-4 gap-2' : 'grid grid-cols-1 sm:grid-cols-3 gap-2'">
-      <div class="p-2.5 rounded bg-[#0e1628] border border-gray-800 text-center">
+      <div class="p-2.5 rounded bg-noc-card border border-gray-800 text-center">
         <div class="text-[10px] text-gray-400 uppercase font-semibold">{{ t('settings_kpi_total') }}</div>
         <div class="text-base font-extrabold text-gray-100 mt-0.5">{{ users.length }}</div>
       </div>
-      <div v-if="profile?.is_master_admin" class="p-2.5 rounded bg-[#0e1628] border border-gray-800 text-center">
+      <div v-if="profile?.is_master_admin" class="p-2.5 rounded bg-noc-card border border-gray-800 text-center">
         <div class="text-[10px] text-cyan-400 uppercase font-semibold">{{ t('settings_kpi_master') }}</div>
         <div class="text-base font-extrabold text-cyan-300 mt-0.5">{{ users.filter(u => u.role === 'master_admin').length }}</div>
       </div>
-      <div class="p-2.5 rounded bg-[#0e1628] border border-gray-800 text-center">
+      <div class="p-2.5 rounded bg-noc-card border border-gray-800 text-center">
         <div class="text-[10px] text-emerald-400 uppercase font-semibold">{{ t('settings_kpi_operator') }}</div>
         <div class="text-base font-extrabold text-emerald-300 mt-0.5">{{ users.filter(u => u.role === 'operator').length }}</div>
       </div>
-      <div class="p-2.5 rounded bg-[#0e1628] border border-gray-800 text-center">
+      <div class="p-2.5 rounded bg-noc-card border border-gray-800 text-center">
         <div class="text-[10px] text-amber-400 uppercase font-semibold">{{ t('settings_kpi_viewer') }}</div>
         <div class="text-base font-extrabold text-amber-300 mt-0.5">{{ users.filter(u => u.role === 'viewer').length }}</div>
       </div>
@@ -46,7 +46,7 @@
       <div class="flex items-center gap-2 flex-wrap flex-1">
         <div class="flex items-center gap-1.5">
           <span class="text-gray-400 text-[11px]">{{ t('settings_filter_role') }}</span>
-          <select :value="roleFilter" @change="$emit('update:roleFilter', $event.target.value)" class="bg-[#111827] border border-gray-800 rounded px-2.5 py-1 text-gray-200 text-xs focus:border-cyan-500 outline-none">
+          <select :value="roleFilter" @change="$emit('update:roleFilter', $event.target.value)" class="bg-noc-card border border-gray-800 rounded px-2.5 py-1 text-gray-200 text-xs focus:border-cyan-500 outline-none">
             <option value="">{{ t('settings_all_roles') }}</option>
             <option v-if="profile?.is_master_admin" value="master_admin">{{ t('settings_role_master_admin') }}</option>
             <option value="operator">{{ t('settings_role_operator') }}</option>
@@ -55,7 +55,7 @@
         </div>
         <div class="flex items-center gap-1.5">
           <span class="text-gray-400 text-[11px]">{{ t('settings_filter_status') }}</span>
-          <select :value="statusFilter" @change="$emit('update:statusFilter', $event.target.value)" class="bg-[#111827] border border-gray-800 rounded px-2.5 py-1 text-gray-200 text-xs focus:border-cyan-500 outline-none">
+          <select :value="statusFilter" @change="$emit('update:statusFilter', $event.target.value)" class="bg-noc-card border border-gray-800 rounded px-2.5 py-1 text-gray-200 text-xs focus:border-cyan-500 outline-none">
             <option value="">{{ t('settings_all_status') }}</option>
             <option value="active">{{ t('settings_status_active') }}</option>
             <option value="disabled">{{ t('settings_status_disabled') }}</option>
@@ -65,7 +65,7 @@
 
       <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto">
         <div class="w-full sm:w-56">
-          <input :value="searchQuery" @input="$emit('update:searchQuery', $event.target.value)" type="search" :placeholder="t('settings_search_placeholder')" class="w-full bg-[#111827] border border-gray-800 rounded px-3 py-1 text-xs text-gray-200 focus:border-cyan-500 outline-none" />
+          <input :value="searchQuery" @input="$emit('update:searchQuery', $event.target.value)" type="search" :placeholder="t('settings_search_placeholder')" class="w-full bg-noc-card border border-gray-800 rounded px-3 py-1 text-xs text-gray-200 focus:border-cyan-500 outline-none" />
         </div>
         <button v-if="roleFilter || statusFilter || searchQuery.trim()" type="button" @click="$emit('reset-filters')" class="px-2.5 py-1 rounded bg-gray-900 border border-amber-700/50 text-amber-300 hover:border-amber-400 text-xs font-mono font-bold transition cursor-pointer" title="Reset user filters">{{ t('flt_reset') }}</button>
         <span class="text-[11px] font-mono text-gray-400 whitespace-nowrap">{{ filteredUsers.length }} of {{ users.length }} users</span>
@@ -75,7 +75,7 @@
     <div class="overflow-x-auto border border-gray-800/80 rounded-lg">
       <table class="w-full text-left border-collapse text-xs">
         <thead>
-          <tr class="bg-[#0b1220] border-b border-gray-800 text-[11px] text-gray-400 uppercase font-bold tracking-wider">
+          <tr class="bg-noc-card border-b border-gray-800 text-[11px] text-gray-400 uppercase font-bold tracking-wider">
             <th class="py-2.5 px-3 w-10 text-center">{{ t('settings_col_num') }}</th>
             <th class="py-2.5 px-3">{{ t('settings_col_username') }}</th>
             <th class="py-2.5 px-3">{{ t('settings_col_role') }}</th>

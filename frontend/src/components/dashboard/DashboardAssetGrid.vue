@@ -1,5 +1,5 @@
 <template>
-  <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 bg-[#070c18]/40">
+  <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 bg-noc-surface/40">
     <div v-if="servers.length === 0" class="col-span-full py-12 text-center text-gray-400 font-mono text-xs">
       <div class="flex flex-col items-center justify-center gap-1.5">
         <svg class="w-8 h-8 text-gray-600 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">

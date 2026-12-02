@@ -3,9 +3,9 @@
     v-if="isOpen"
     class="fixed inset-0 z-[20000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm select-none"
   >
-    <div class="relative w-full max-w-lg bg-[#0b1325] border border-cyan-500/50 rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.9)] overflow-hidden font-mono text-xs">
+    <div class="relative w-full max-w-lg bg-noc-card border border-cyan-500/50 rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.9)] overflow-hidden font-mono text-xs">
       <!-- Modal Header -->
-      <div class="flex items-center justify-between px-5 py-3.5 bg-[#0e1930] border-b border-cyan-900/60">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-noc-card border-b border-cyan-900/60">
         <div class="flex items-center gap-2.5">
           <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
@@ -36,7 +36,7 @@
           <textarea
             v-model="notesContent"
             rows="8"
-            class="w-full p-3 bg-[#060a12] border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition resize-y font-mono text-xs leading-relaxed"
+            class="w-full p-3 bg-noc-void border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition resize-y font-mono text-xs leading-relaxed"
             :placeholder="t('host_note_placeholder')"
           ></textarea>
         </div>

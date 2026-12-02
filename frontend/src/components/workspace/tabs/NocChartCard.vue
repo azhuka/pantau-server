@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-3 relative select-none flex flex-col">
+  <div class="bg-noc-void border border-cyan-900/40 rounded-lg p-3 relative select-none flex flex-col">
     <!-- Card Header -->
     <div class="flex items-center justify-between gap-2 mb-2 min-h-[22px]">
       <div class="flex items-center gap-2 min-w-0">
@@ -87,7 +87,7 @@
       <!-- Floating Interactive Tooltip -->
       <div
         v-if="hoveredIdx !== null && points[hoveredIdx]"
-        class="pointer-events-none absolute z-30 bg-[#0b1222]/95 border border-gray-600/80 rounded-md px-2.5 py-1.5 shadow-2xl text-[10.5px] font-mono backdrop-blur-sm whitespace-nowrap"
+        class="pointer-events-none absolute z-30 bg-noc-card/95 border border-gray-600/80 rounded-md px-2.5 py-1.5 shadow-2xl text-[10.5px] font-mono backdrop-blur-sm whitespace-nowrap"
         :style="tooltipStyle"
       >
         <div class="text-gray-400 text-[10px] mb-0.5">{{ fmtFullTime(points[hoveredIdx].t) }}</div>
@@ -109,7 +109,7 @@
         class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded border transition cursor-pointer"
         :class="hiddenIds[st.id]
           ? 'bg-gray-900/40 border-gray-800 text-gray-500 opacity-50'
-          : 'bg-[#080d1a] border-gray-800/90 text-gray-300 hover:border-cyan-500/50'"
+          : 'bg-noc-surface border-gray-800/90 text-gray-300 hover:border-cyan-500/50'"
         title="Click to toggle series visibility"
       >
         <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: st.color }"></span>

@@ -10,7 +10,7 @@
           v-if="services && services.length > 1"
           :value="serviceId"
           @change="$emit('select-service', Number($event.target.value))"
-          class="bg-[#060a14] border border-cyan-900/50 rounded px-2 py-0.5 text-xs text-cyan-300 font-bold outline-none cursor-pointer"
+          class="bg-noc-void border border-cyan-900/50 rounded px-2 py-0.5 text-xs text-cyan-300 font-bold outline-none cursor-pointer"
         >
           <option v-for="s in services" :key="s.id" :value="s.id">{{ s.service_name }}</option>
         </select>
@@ -21,7 +21,7 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <div class="inline-flex bg-[#060a14] border border-cyan-900/50 rounded p-0.5 text-[11px]">
+        <div class="inline-flex bg-noc-void border border-cyan-900/50 rounded p-0.5 text-[11px]">
           <button
             v-for="r in ranges"
             :key="r.id"
@@ -64,7 +64,7 @@
 
       <!-- Uptime Strip -->
       <div class="space-y-1">
-        <div class="flex items-center gap-px h-5 bg-[#060a14] p-1 rounded border border-gray-800/80 overflow-hidden">
+        <div class="flex items-center gap-px h-5 bg-noc-void p-1 rounded border border-gray-800/80 overflow-hidden">
           <div
             v-for="(pt, idx) in points"
             :key="idx"

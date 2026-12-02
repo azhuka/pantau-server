@@ -1,9 +1,9 @@
 <template>
   <Teleport to="body">
     <div v-if="target" class="fixed inset-0 z-[100020] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 font-mono">
-      <div class="w-full max-w-5xl max-h-[85vh] flex flex-col rounded-xl bg-[#070c18] border border-cyan-500/40 shadow-2xl overflow-hidden">
+      <div class="w-full max-w-5xl max-h-[85vh] flex flex-col rounded-xl bg-noc-surface border border-cyan-500/40 shadow-2xl overflow-hidden">
         <!-- 1. Header: Identity + Live Tail, Refresh, Copy, Download, Open in Logs Tab, Close -->
-        <div class="flex items-center justify-between px-4 py-3 border-b border-cyan-500/20 bg-[#050811] flex-wrap gap-2">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-cyan-500/20 bg-noc-void flex-wrap gap-2">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="w-2 h-2 rounded-full" :class="liveTail && serverOnline ? 'bg-emerald-400 beacon-live' : 'bg-gray-500'"></span>
             <h3 class="text-xs font-bold text-gray-100 uppercase tracking-wider">
@@ -87,7 +87,7 @@
         </div>
 
         <!-- 2. Contextual Log Sources Bar -->
-        <div v-if="contextualSources.length > 1" class="px-4 py-2 border-b border-gray-800/80 bg-[#060a14] flex items-center gap-2 flex-wrap">
+        <div v-if="contextualSources.length > 1" class="px-4 py-2 border-b border-gray-800/80 bg-noc-void flex items-center gap-2 flex-wrap">
           <span class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Sources:</span>
           <button
             v-for="src in contextualSources"
@@ -128,7 +128,7 @@
         </div>
 
         <!-- 4. Log Viewport -->
-        <div ref="viewportRef" @scroll="handleScroll" class="flex-1 overflow-y-auto bg-[#050811] p-2 min-h-[280px]">
+        <div ref="viewportRef" @scroll="handleScroll" class="flex-1 overflow-y-auto bg-noc-void p-2 min-h-[280px]">
           <div v-if="filteredLines.length === 0" class="py-12 text-center text-xs text-gray-400">
             {{ fetching ? 'Streaming contextual logs from Pantau Agent...' : (rawLines.length === 0 ? 'No log entries returned for this source.' : 'No log lines match the active filter.') }}
           </div>
@@ -139,7 +139,7 @@
         </div>
 
         <!-- 5. Statusbar Footer -->
-        <div class="px-4 py-2 border-t border-cyan-500/20 bg-[#050811] flex items-center justify-between flex-wrap gap-2 text-[11px] text-gray-400">
+        <div class="px-4 py-2 border-t border-cyan-500/20 bg-noc-void flex items-center justify-between flex-wrap gap-2 text-[11px] text-gray-400">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="w-2 h-2 rounded-full" :class="fetching ? 'bg-amber-400' : 'bg-emerald-400'"></span>
             <span class="font-semibold text-gray-200">{{ pollStatus || (liveTail ? 'Ready' : 'Paused') }}</span>

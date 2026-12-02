@@ -2,7 +2,7 @@
   <div class="overflow-x-auto custom-scrollbar">
     <table class="w-full text-left text-xs font-mono border-collapse">
       <thead>
-        <tr class="bg-[#070c18]/90 border-b border-cyan-500/20 text-gray-400 font-bold tracking-wider select-none">
+        <tr class="bg-noc-surface/90 border-b border-cyan-500/20 text-gray-400 font-bold tracking-wider select-none">
           <th v-if="isColVisible('status')" class="py-2 px-2 w-14 text-center">{{ t('col_status') }}</th>
           <th v-if="isColVisible('hostname')" @click="$emit('sort', 'hostname')" class="py-2 px-2.5 min-w-[150px] cursor-pointer hover:text-cyan-300 transition select-none">
             {{ t('col_server') }} <span class="text-[10px] text-gray-500">↕</span>
@@ -32,7 +32,7 @@
           <th v-if="isColVisible('actions')" class="py-2 px-2.5 text-right w-32 min-w-[125px]">{{ t('col_actions') }}</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-gray-800/40 bg-[#090e1c]/40">
+      <tbody class="divide-y divide-gray-800/40 bg-noc-surface/40">
         <tr v-for="s in servers" :key="s.id" class="hover:bg-cyan-950/20 transition-colors group">
           <td v-if="isColVisible('status')" class="py-2 px-2 text-center whitespace-nowrap">
             <span
@@ -137,7 +137,7 @@
                 v-if="!isViewer && permissions.can_probing !== false"
                 @click="$emit('probe-node', s.id)"
                 :disabled="probingServerId === s.id"
-                class="w-6.5 h-6.5 flex items-center justify-center rounded bg-[#0b1324] hover:bg-emerald-950 text-emerald-400 hover:text-emerald-300 border border-cyan-800/40 transition cursor-pointer disabled:opacity-60"
+                class="w-6.5 h-6.5 flex items-center justify-center rounded bg-noc-card hover:bg-emerald-950 text-emerald-400 hover:text-emerald-300 border border-cyan-800/40 transition cursor-pointer disabled:opacity-60"
                 :title="t('tooltip_sync')"
               >
                 <svg class="w-3.5 h-3.5" :class="{ 'animate-spin text-cyan-300': probingServerId === s.id }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
@@ -148,7 +148,7 @@
                   type="button"
                   @click.stop="$emit('toggle-dropdown', s, $event)"
                   class="w-6.5 h-6.5 flex items-center justify-center rounded transition cursor-pointer border"
-                  :class="activeDropdownId === s.id ? 'bg-cyan-950 text-cyan-300 border-cyan-500/60 shadow-[0_0_8px_rgba(56,189,248,0.25)]' : 'bg-[#0b1324] hover:bg-gray-800 text-gray-400 hover:text-white border-gray-700/80'"
+                  :class="activeDropdownId === s.id ? 'bg-cyan-950 text-cyan-300 border-cyan-500/60 shadow-[0_0_8px_rgba(56,189,248,0.25)]' : 'bg-noc-card hover:bg-gray-800 text-gray-400 hover:text-white border-gray-700/80'"
                   :title="t('btn_more') || 'More Actions'"
                   aria-label="Actions"
                 >

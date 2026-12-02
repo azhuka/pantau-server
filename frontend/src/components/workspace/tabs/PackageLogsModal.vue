@@ -1,8 +1,8 @@
 <template>
   <Teleport to="body">
     <div v-if="pkgName" class="fixed inset-0 z-[100020] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 font-mono">
-      <div class="w-full max-w-4xl max-h-[82vh] flex flex-col rounded-xl bg-[#070c18] border border-cyan-500/40 shadow-2xl overflow-hidden">
-        <div class="flex items-center justify-between px-4 py-3 border-b border-cyan-500/20 bg-[#050811] gap-2">
+      <div class="w-full max-w-4xl max-h-[82vh] flex flex-col rounded-xl bg-noc-surface border border-cyan-500/40 shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-cyan-500/20 bg-noc-void gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-2 h-2 rounded-full bg-cyan-400 shrink-0"></span>
             <h3 class="text-xs font-bold text-gray-100 uppercase tracking-wider truncate">
@@ -40,7 +40,7 @@
           </div>
         </div>
 
-        <div class="flex-1 overflow-auto p-4 bg-[#03060d] text-[11px] leading-relaxed text-gray-300 whitespace-pre-wrap select-text">
+        <div class="flex-1 overflow-auto p-4 bg-noc-void text-[11px] leading-relaxed text-gray-300 whitespace-pre-wrap select-text">
           <div v-if="loading && !logText" class="text-cyan-400">Querying dpkg / apt history for {{ pkgName }}...</div>
           <div v-else-if="errorMsg" class="text-rose-400">{{ errorMsg }}</div>
           <template v-else>{{ logText }}</template>
@@ -51,7 +51,8 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { ref, watch } from 'vue'
+import { useModalEsc } from '../../../utils/useModalEsc'
 
 const props = defineProps({
   serverId: { type: Number, default: null },
@@ -115,15 +116,10 @@ async function copyLogs() {
   } catch {}
 }
 
-function onKey(e) {
-  if (e.key === 'Escape' && props.pkgName) emit('close')
-}
-
 watch(() => props.pkgName, (val) => {
   if (val) fetchLogs()
   else { logText.value = ''; errorMsg.value = '' }
 })
 
-onMounted(() => window.addEventListener('keydown', onKey))
-onUnmounted(() => window.removeEventListener('keydown', onKey))
+useModalEsc(() => Boolean(props.pkgName), () => emit('close'))
 </script>

@@ -12,7 +12,7 @@ const emit = defineEmits(['update:modelValue', 'save', 'close'])
 <template>
   <div
     v-if="editingFile"
-    class="absolute inset-0 bg-[#060a15] z-40 flex flex-col p-4 space-y-2 select-text"
+    class="absolute inset-0 bg-noc-void z-40 flex flex-col p-4 space-y-2 select-text"
     @keydown.ctrl.s.prevent="emit('save')"
     @keydown.meta.s.prevent="emit('save')"
   >
@@ -63,7 +63,7 @@ const emit = defineEmits(['update:modelValue', 'save', 'close'])
     <textarea
       :value="modelValue"
       @input="emit('update:modelValue', $event.target.value)"
-      class="flex-1 w-full bg-[#03050a] border border-cyan-900/80 rounded p-3 text-xs font-mono text-gray-100 focus:outline-none focus:border-cyan-400 resize-none leading-relaxed tab-4"
+      class="flex-1 w-full bg-noc-void border border-cyan-900/80 rounded p-3 text-xs font-mono text-gray-100 focus:outline-none focus:border-cyan-400 resize-none leading-relaxed tab-4"
       spellcheck="false"
       placeholder="File content..."
     ></textarea>

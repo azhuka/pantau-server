@@ -5,7 +5,7 @@
       <span class="hud-corner-bl"></span>
 
       <!-- Header -->
-      <div class="p-4 border-b border-gray-800 flex items-center justify-between gap-3 shrink-0 bg-[#070c18] flex-wrap">
+      <div class="p-4 border-b border-gray-800 flex items-center justify-between gap-3 shrink-0 bg-noc-surface flex-wrap">
         <div class="flex items-center gap-2">
           <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
@@ -17,7 +17,7 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <div class="inline-flex bg-[#050811] border border-cyan-900/50 rounded p-0.5 text-[11px]">
+          <div class="inline-flex bg-noc-void border border-cyan-900/50 rounded p-0.5 text-[11px]">
             <button
               v-for="r in ranges"
               :key="r.id"
@@ -42,27 +42,27 @@
         <template v-else-if="report">
           <!-- Server KPI Strip -->
           <div v-if="scope === 'servers'" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-            <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
+            <div class="bg-noc-void border border-cyan-900/40 rounded-lg p-2.5">
               <div class="text-[10px] text-gray-400 uppercase font-bold">Servers Online</div>
               <div class="text-base font-black text-emerald-400 mt-0.5">{{ report.summary.availability_pct }}%</div>
               <div class="text-[10px] text-gray-500">{{ report.summary.online_assets }} / {{ report.summary.total_assets }} online</div>
             </div>
-            <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
+            <div class="bg-noc-void border border-cyan-900/40 rounded-lg p-2.5">
               <div class="text-[10px] text-gray-400 uppercase font-bold">Total Incidents</div>
               <div class="text-base font-black text-gray-100 mt-0.5">{{ report.summary.total_incidents }}</div>
               <div class="text-[10px] text-amber-400">{{ report.summary.active_incidents }} active</div>
             </div>
-            <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
+            <div class="bg-noc-void border border-cyan-900/40 rounded-lg p-2.5">
               <div class="text-[10px] text-gray-400 uppercase font-bold">Resolved</div>
               <div class="text-base font-black text-cyan-300 mt-0.5">{{ report.summary.resolved_incidents }}</div>
               <div class="text-[10px] text-gray-500">in {{ selectedRange }}</div>
             </div>
-            <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
+            <div class="bg-noc-void border border-cyan-900/40 rounded-lg p-2.5">
               <div class="text-[10px] text-gray-400 uppercase font-bold">MTTR</div>
               <div class="text-base font-black text-purple-300 mt-0.5">{{ report.summary.mttr_minutes != null ? `${report.summary.mttr_minutes}m` : '-' }}</div>
               <div class="text-[10px] text-gray-500">mean recovery</div>
             </div>
-            <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
+            <div class="bg-noc-void border border-cyan-900/40 rounded-lg p-2.5">
               <div class="text-[10px] text-gray-400 uppercase font-bold">Severe Alerts</div>
               <div class="text-base font-black text-rose-400 mt-0.5">{{ (report.summary.severity?.danger || 0) + (report.summary.severity?.critical || 0) }}</div>
               <div class="text-[10px] text-gray-500">D:{{ report.summary.severity?.danger || 0 }} · C:{{ report.summary.severity?.critical || 0 }}</div>
@@ -71,22 +71,22 @@
 
           <!-- Endpoint KPI Strip -->
           <div v-else class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
+            <div class="bg-noc-void border border-cyan-900/40 rounded-lg p-2.5">
               <div class="text-[10px] text-gray-400 uppercase font-bold">Endpoint Availability</div>
               <div class="text-base font-black text-emerald-400 mt-0.5">{{ epSummary.availPct }}%</div>
               <div class="text-[10px] text-gray-500">{{ epSummary.up }} / {{ epSummary.total }} UP</div>
             </div>
-            <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
+            <div class="bg-noc-void border border-cyan-900/40 rounded-lg p-2.5">
               <div class="text-[10px] text-gray-400 uppercase font-bold">Total Endpoints</div>
               <div class="text-base font-black text-gray-100 mt-0.5">{{ epSummary.total }}</div>
               <div class="text-[10px] text-gray-500">active probes</div>
             </div>
-            <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
+            <div class="bg-noc-void border border-cyan-900/40 rounded-lg p-2.5">
               <div class="text-[10px] text-gray-400 uppercase font-bold">Down / Alerts</div>
               <div class="text-base font-black" :class="epSummary.down > 0 ? 'text-rose-400' : 'text-emerald-400'">{{ epSummary.down }}</div>
               <div class="text-[10px] text-gray-500">unreachable targets</div>
             </div>
-            <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
+            <div class="bg-noc-void border border-cyan-900/40 rounded-lg p-2.5">
               <div class="text-[10px] text-gray-400 uppercase font-bold">Avg Latency</div>
               <div class="text-base font-black text-cyan-300 mt-0.5">{{ epSummary.avgLat != null ? `${epSummary.avgLat} ms` : '-' }}</div>
               <div class="text-[10px] text-gray-500">across active probes</div>
@@ -94,11 +94,11 @@
           </div>
 
           <!-- Servers Table -->
-          <div v-if="scope === 'servers'" class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden">
+          <div v-if="scope === 'servers'" class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-[11px]">
                 <thead>
-                  <tr class="bg-[#080d1a] border-b border-gray-800 text-[10px] text-gray-400 uppercase font-bold">
+                  <tr class="bg-noc-surface border-b border-gray-800 text-[10px] text-gray-400 uppercase font-bold">
                     <th class="py-2 px-3">{{ t('col_server') || 'Server' }}</th>
                     <th class="py-2 px-3">{{ t('col_group') || 'Group' }}</th>
                     <th class="py-2 px-3">{{ t('col_status') || 'Status' }}</th>
@@ -124,11 +124,11 @@
           </div>
 
           <!-- Endpoints Table -->
-          <div v-else class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden">
+          <div v-else class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-[11px]">
                 <thead>
-                  <tr class="bg-[#080d1a] border-b border-gray-800 text-[10px] text-gray-400 uppercase font-bold">
+                  <tr class="bg-noc-surface border-b border-gray-800 text-[10px] text-gray-400 uppercase font-bold">
                     <th class="py-2 px-3">{{ t('col_endpoint') || 'Endpoint' }}</th>
                     <th class="py-2 px-3">{{ t('col_type') || 'Type' }}</th>
                     <th class="py-2 px-3">{{ t('col_target') || 'Target' }}</th>
@@ -152,7 +152,7 @@
       </div>
 
       <!-- Footer -->
-      <div class="p-4 border-t border-gray-800 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-[#070c18]">
+      <div class="p-4 border-t border-gray-800 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-noc-surface">
         <div class="text-[10px] text-gray-500" v-if="report">Generated {{ new Date(report.generated_at).toLocaleString() }} by {{ report.generated_by }}</div>
         <div class="flex items-center gap-2 ml-auto">
           <button type="button" :disabled="!report" @click="downloadCsv" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-bold transition cursor-pointer disabled:opacity-40">Export CSV</button>

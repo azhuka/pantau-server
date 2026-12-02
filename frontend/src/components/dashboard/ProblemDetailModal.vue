@@ -9,7 +9,7 @@
       <span class="hud-corner-bl"></span>
 
       <!-- Header -->
-      <div class="p-4 border-b border-gray-800 flex items-center justify-between shrink-0 bg-[#070c18]">
+      <div class="p-4 border-b border-gray-800 flex items-center justify-between shrink-0 bg-noc-surface">
         <div class="flex items-center gap-2">
           <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
@@ -56,7 +56,7 @@
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span>{{ t('pdm_root_cause') }}</span>
           </div>
-          <p class="text-gray-300 leading-relaxed bg-[#060a14] p-3 rounded border border-gray-800">{{ rootCauseText }}</p>
+          <p class="text-gray-300 leading-relaxed bg-noc-void p-3 rounded border border-gray-800">{{ rootCauseText }}</p>
         </div>
 
         <!-- 2. Operational Impact -->
@@ -65,7 +65,7 @@
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/></svg>
             <span>{{ t('pdm_operational_impact') }}</span>
           </div>
-          <p class="text-gray-300 leading-relaxed bg-[#060a14] p-3 rounded border border-gray-800">{{ impactText }}</p>
+          <p class="text-gray-300 leading-relaxed bg-noc-void p-3 rounded border border-gray-800">{{ impactText }}</p>
         </div>
 
         <!-- 3. Recommendations & CLI -->
@@ -74,7 +74,7 @@
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
             <span>{{ t('pdm_recommendations') }}</span>
           </div>
-          <div class="bg-[#060a14] p-3 rounded border border-gray-800 space-y-2">
+          <div class="bg-noc-void p-3 rounded border border-gray-800 space-y-2">
             <p class="text-gray-300 leading-relaxed">{{ formatIncidentTip(problem, locale) || recommendationText }}</p>
             <div v-if="cliCommand" class="mt-2">
               <div class="flex items-center justify-between text-[10px] text-gray-500 mb-1">
@@ -83,7 +83,7 @@
                   {{ copied ? t('pdm_cmd_copied') : t('pdm_copy_cmd') }}
                 </button>
               </div>
-              <pre class="bg-[#030712] p-2 rounded text-cyan-300 border border-cyan-900/60 font-mono text-[11px] overflow-x-auto">{{ cliCommand }}</pre>
+              <pre class="bg-noc-void p-2 rounded text-cyan-300 border border-cyan-900/60 font-mono text-[11px] overflow-x-auto">{{ cliCommand }}</pre>
             </div>
           </div>
         </div>
@@ -93,7 +93,7 @@
           <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">
             Technical Telemetry
           </div>
-          <div class="bg-[#060a14] p-3 rounded border border-gray-800 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11px]">
+          <div class="bg-noc-void p-3 rounded border border-gray-800 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11px]">
             <div>
               <div class="text-gray-500">Target</div>
               <div class="text-gray-200 font-bold truncate">{{ problem.hostname || problem.probe_name || (problem.server_id ? `Server #${problem.server_id}` : 'Endpoint') }}</div>
@@ -117,7 +117,7 @@
       </div>
 
       <!-- Actions Footer -->
-      <div class="p-4 border-t border-gray-800 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-[#070c18]">
+      <div class="p-4 border-t border-gray-800 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-noc-surface">
         <div class="flex flex-wrap items-center gap-2">
           <button
             v-if="problem.probe_id && !insideWorkspace"

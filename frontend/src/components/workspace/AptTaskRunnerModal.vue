@@ -2,17 +2,17 @@
   <div
     v-if="isOpen"
     :class="minimized
-      ? 'bg-[#070b16] border-b border-cyan-500/30 flex flex-col overflow-hidden font-mono text-xs shrink-0'
+      ? 'bg-noc-surface border-b border-cyan-500/30 flex flex-col overflow-hidden font-mono text-xs shrink-0'
       : 'fixed inset-0 z-[36000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm select-none'"
   >
       <div
         :class="minimized
           ? 'w-full flex flex-col overflow-hidden'
-          : 'w-full max-w-4xl bg-[#070b16] border border-cyan-500/50 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.92)] flex flex-col overflow-hidden font-mono text-xs'"
+          : 'w-full max-w-4xl bg-noc-surface border border-cyan-500/50 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.92)] flex flex-col overflow-hidden font-mono text-xs'"
       >
         <!-- Header -->
         <div
-          class="flex items-center justify-between px-4 bg-[#0a101f] border-b border-cyan-500/30"
+          class="flex items-center justify-between px-4 bg-noc-surface border-b border-cyan-500/30"
           :class="minimized ? 'py-2' : 'py-3'"
         >
           <div class="flex items-center gap-2.5 min-w-0">
@@ -62,13 +62,13 @@
         </div>
 
         <!-- xterm.js Live Output Viewport -->
-        <div class="bg-[#050811] p-2.5 overflow-hidden" :class="minimized ? 'h-[210px]' : 'h-[400px]'">
+        <div class="bg-noc-void p-2.5 overflow-hidden" :class="minimized ? 'h-[210px]' : 'h-[400px]'">
           <div ref="termContainerRef" class="w-full h-full"></div>
         </div>
 
         <!-- Footer -->
         <div
-          class="flex items-center justify-between px-4 bg-[#0a101f] border-t border-cyan-500/20 gap-2"
+          class="flex items-center justify-between px-4 bg-noc-surface border-t border-cyan-500/20 gap-2"
           :class="minimized ? 'py-2' : 'py-2.5'"
         >
           <span class="text-[11px] text-gray-400 truncate">{{ footerNote }}</span>

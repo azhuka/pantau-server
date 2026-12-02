@@ -19,7 +19,7 @@
           <span>Loading...</span>
         </span>
       </div>
-      <div class="inline-flex items-center bg-[#050811] border border-cyan-900/50 rounded p-0.5 gap-0.5">
+      <div class="inline-flex items-center bg-noc-void border border-cyan-900/50 rounded p-0.5 gap-0.5">
         <button
           v-for="r in PERF_RANGES"
           :key="r.id"
@@ -96,7 +96,7 @@
             <select
               id="perf-net-iface"
               v-model="selectedIface"
-              class="bg-[#080d1a] border border-cyan-900/60 focus:border-cyan-400 rounded px-2 py-0.5 text-[11px] text-gray-200 outline-none cursor-pointer"
+              class="bg-noc-surface border border-cyan-900/60 focus:border-cyan-400 rounded px-2 py-0.5 text-[11px] text-gray-200 outline-none cursor-pointer"
             >
               <option value="all">All Interfaces (Total)</option>
               <option v-for="ifc in netIfaces" :key="ifc" :value="ifc">{{ ifc }}</option>

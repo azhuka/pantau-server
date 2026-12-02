@@ -4,7 +4,7 @@
       v-if="isOpen"
       class="fixed inset-0 z-[100050] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm select-none"
     >
-    <div class="relative w-full max-w-md bg-[#0b1325] border border-rose-500/50 rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.9)] overflow-hidden font-mono text-xs">
+    <div class="relative w-full max-w-md bg-noc-card border border-rose-500/50 rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.9)] overflow-hidden font-mono text-xs">
       <div class="flex items-center justify-between px-5 py-3.5 bg-rose-950/40 border-b border-rose-900/60">
         <div class="flex items-center gap-2.5 text-rose-400">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

@@ -1,29 +1,50 @@
-import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+import type { ProblemItem, ServerItem, TabName, User, WorkspaceOpenPayload } from '../types/api'
 
-/**
- * Manages global NOC control-plane auth, polling, version sync, navigation, hotkeys, and workspace state.
- */
-export function useAppControlPlane() {
-  const activeTab = ref('dashboard')
-  const workspaceServerId = ref(null)
+export const useControlPlaneStore = defineStore('controlPlane', () => {
+  const workspaceServerId = ref<number | null>(null)
   const isWorkspaceOpen = ref(false)
   const isWorkspaceMinimized = ref(false)
   const themeModalOpen = ref(false)
-  const initialFloatingTool = ref(null)
-  const probingNodeId = ref(null)
+  const initialFloatingTool = ref<string | null>(null)
+  const probingNodeId = ref<number | null>(null)
 
   const authChecking = ref(true)
-  const currentUser = ref(null)
-  const servers = ref([])
-  const problems = ref([])
+  const currentUser = ref<User | null>(null)
+  const servers = ref<ServerItem[]>([])
+  const problems = ref<ProblemItem[]>([])
 
-  let pollTimer = null
-  let versionTimer = null
-  let probeClearTimer = null
+  let pollTimer: ReturnType<typeof setInterval> | null = null
+  let versionTimer: ReturnType<typeof setInterval> | null = null
+  let probeClearTimer: ReturnType<typeof setTimeout> | null = null
   let knownAppVersion = ''
   let pendingAppReload = false
 
-  function onServerUpdated(updated) {
+  const activeProblemsCount = computed(() => problems.value.filter(p => p.is_active && !p.is_ignored).length)
+  const activeSSHCount = computed(() => problems.value.filter(p => p.is_active && !p.is_ignored && p.key.startsWith('ssh_active_session:')).length)
+  const activeDangerIncidents = computed(() => problems.value.filter(p => p.is_active && !p.is_ignored && (p.severity || '').toLowerCase() === 'danger'))
+
+  const dangerBannerSummary = computed(() => {
+    const list = activeDangerIncidents.value
+    if (!list.length) return ''
+    const top = list.slice(0, 2).map(p => `${p.hostname || 'Host'}: ${p.message}`)
+    return list.length > 2 ? `${top.join(' | ')} (+${list.length - 2} more)` : top.join(' | ')
+  })
+
+  const workspaceHost = computed(() => {
+    if (!workspaceServerId.value) return null
+    return servers.value.find(s => s.id === workspaceServerId.value) || null
+  })
+
+  function canAccessTab(tab: string): boolean {
+    if (['dashboard', 'incidents', 'assets'].includes(tab)) return true
+    if (tab === 'audit') return Boolean(currentUser.value?.is_master_admin || currentUser.value?.permissions?.can_audit)
+    if (tab === 'settings') return Boolean(currentUser.value?.is_master_admin || currentUser.value?.permissions?.can_manage_users || currentUser.value?.permissions?.can_manage_viewers)
+    return false
+  }
+
+  function onServerUpdated(updated: Partial<ServerItem> & { id?: number }) {
     if (!updated?.id) return
     const idx = servers.value.findIndex(s => s.id === updated.id)
     if (idx !== -1) servers.value[idx] = { ...servers.value[idx], ...updated }
@@ -44,47 +65,9 @@ export function useAppControlPlane() {
     } catch {}
   }
 
-  watch(isWorkspaceOpen, (open) => {
-    if (!open && pendingAppReload) window.location.reload()
-  })
-
-  const activeProblemsCount = computed(() => problems.value.filter(p => p.is_active && !p.is_ignored).length)
-  const activeSSHCount = computed(() => problems.value.filter(p => p.is_active && !p.is_ignored && p.key.startsWith('ssh_active_session:')).length)
-  const activeDangerIncidents = computed(() => problems.value.filter(p => p.is_active && !p.is_ignored && (p.severity || '').toLowerCase() === 'danger'))
-
-  const dangerBannerSummary = computed(() => {
-    const list = activeDangerIncidents.value
-    if (!list.length) return ''
-    const top = list.slice(0, 2).map(p => `${p.hostname || 'Host'}: ${p.message}`)
-    return list.length > 2 ? `${top.join(' | ')} (+${list.length - 2} more)` : top.join(' | ')
-  })
-
-  const workspaceHost = computed(() => {
-    if (!workspaceServerId.value) return null
-    return servers.value.find(s => s.id === workspaceServerId.value) || null
-  })
-
-  function canAccessTab(tab) {
-    if (['dashboard', 'incidents', 'assets'].includes(tab)) return true
-    if (tab === 'audit') return Boolean(currentUser.value?.is_master_admin || currentUser.value?.permissions?.can_audit)
-    if (tab === 'settings') return Boolean(currentUser.value?.is_master_admin || currentUser.value?.permissions?.can_manage_users || currentUser.value?.permissions?.can_manage_viewers)
-    return false
-  }
-
-  function handleNav(tab) {
-    const target = canAccessTab(tab) ? tab : 'dashboard'
-    activeTab.value = target
-    window.location.hash = target
-  }
-
-  function syncTabFromHash() {
-    const hash = window.location.hash.replace(/^#/, '')
-    if (['dashboard', 'incidents', 'assets', 'audit', 'settings'].includes(hash)) handleNav(hash)
-  }
-
-  function openWorkspace(sid, tool = null) {
+  function openWorkspace(sid: number | WorkspaceOpenPayload, tool: string | null = null) {
     if (typeof sid === 'object' && sid !== null) {
-      const targetSid = sid.server_id || sid.id
+      const targetSid = sid.server_id || sid.id || null
       let targetTool = sid.tool || sid.tab || tool
       if (!targetTool && sid.problem) {
         const k = sid.problem.key || ''
@@ -105,8 +88,13 @@ export function useAppControlPlane() {
 
   const minimizeWorkspace = () => { isWorkspaceMinimized.value = true }
   const restoreWorkspace = () => { isWorkspaceMinimized.value = false }
-  const closeWorkspace = () => { isWorkspaceOpen.value = false; isWorkspaceMinimized.value = false; workspaceServerId.value = null }
-  const onWorkspaceSwitchServer = (sid) => { workspaceServerId.value = sid }
+  const closeWorkspace = () => {
+    isWorkspaceOpen.value = false
+    isWorkspaceMinimized.value = false
+    workspaceServerId.value = null
+    if (pendingAppReload) window.location.reload()
+  }
+  const onWorkspaceSwitchServer = (sid: number) => { workspaceServerId.value = sid }
 
   async function fetchServers() {
     const token = localStorage.getItem('pantau_token')
@@ -126,10 +114,10 @@ export function useAppControlPlane() {
     } catch (err) { console.error('Fetch problems error:', err) }
   }
 
-  async function handleProbeNode(sid) {
+  async function handleProbeNode(sid: number) {
     probingNodeId.value = sid
     const token = localStorage.getItem('pantau_token')
-    const headers = token ? { Authorization: `Bearer ${token}` } : {}
+    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
     try {
       await Promise.all([fetch(`/api/servers/${sid}`, { headers }), fetchServers(), fetchProblems()])
     } catch (err) {
@@ -140,23 +128,21 @@ export function useAppControlPlane() {
     }
   }
 
-  async function handleLogout() {
+  async function handleLogout(navigateTo?: (tab: TabName) => void) {
     const token = localStorage.getItem('pantau_token')
     if (token) {
-      try { await fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }) } catch (e) {}
+      try { await fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }) } catch {}
     }
     localStorage.removeItem('pantau_token')
     currentUser.value = null
     servers.value = []
     problems.value = []
-    activeTab.value = 'dashboard'
-    window.location.hash = ''
     closeWorkspace()
+    if (navigateTo) navigateTo('dashboard')
   }
 
-  function onLoggedIn(user) {
+  function onLoggedIn(user: User) {
     currentUser.value = user
-    if (!canAccessTab(activeTab.value)) handleNav('dashboard')
     fetchServers()
     fetchProblems()
   }
@@ -164,7 +150,7 @@ export function useAppControlPlane() {
   function checkUrlStandalone() {
     const urlParams = new URLSearchParams(window.location.search)
     const standalone = urlParams.get('standalone')
-    const sid = parseInt(urlParams.get('sid'))
+    const sid = parseInt(urlParams.get('sid') || '', 10)
     if (standalone && sid) openWorkspace(sid, standalone)
   }
 
@@ -176,7 +162,6 @@ export function useAppControlPlane() {
       const res = await fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } })
       if (res.ok) {
         currentUser.value = await res.json()
-        if (!canAccessTab(activeTab.value)) handleNav('dashboard')
         fetchServers()
         fetchProblems()
         checkUrlStandalone()
@@ -193,42 +178,27 @@ export function useAppControlPlane() {
     }
   }
 
-  function handleGlobalKeydown(e) {
-    if (!currentUser.value || (isWorkspaceOpen.value && !isWorkspaceMinimized.value)) return
-    if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return
-    const keyMap = { '1': 'dashboard', '2': 'incidents', '3': 'assets', '4': 'audit', '5': 'settings' }
-    if (keyMap[e.key]) handleNav(keyMap[e.key])
-  }
-
-  onMounted(() => {
-    document.documentElement.setAttribute('data-theme', localStorage.getItem('pantau_theme') || 'dark')
-    document.documentElement.setAttribute('data-accent', localStorage.getItem('pantau_accent') || 'cyan')
-    document.documentElement.setAttribute('data-density', localStorage.getItem('pantau_density') || 'compact')
-    syncTabFromHash()
-    window.addEventListener('hashchange', syncTabFromHash)
-    checkAuth()
-    window.addEventListener('keydown', handleGlobalKeydown)
+  function startPolling() {
+    stopPolling()
     pollTimer = setInterval(() => {
       if (currentUser.value) { fetchServers(); fetchProblems() }
     }, 3000)
     checkAppVersionSync()
     versionTimer = setInterval(checkAppVersionSync, 20000)
-  })
+  }
 
-  onUnmounted(() => {
-    window.removeEventListener('hashchange', syncTabFromHash)
-    window.removeEventListener('keydown', handleGlobalKeydown)
-    if (pollTimer) clearInterval(pollTimer)
-    if (versionTimer) clearInterval(versionTimer)
-    if (probeClearTimer) clearTimeout(probeClearTimer)
-  })
+  function stopPolling() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null }
+    if (versionTimer) { clearInterval(versionTimer); versionTimer = null }
+    if (probeClearTimer) { clearTimeout(probeClearTimer); probeClearTimer = null }
+  }
 
   return {
-    activeTab, workspaceServerId, isWorkspaceOpen, isWorkspaceMinimized, themeModalOpen,
+    workspaceServerId, isWorkspaceOpen, isWorkspaceMinimized, themeModalOpen,
     initialFloatingTool, probingNodeId, authChecking, currentUser, servers, problems,
     activeProblemsCount, activeSSHCount, activeDangerIncidents, dangerBannerSummary, workspaceHost,
-    canAccessTab, handleNav, openWorkspace, minimizeWorkspace, restoreWorkspace, closeWorkspace,
-    onWorkspaceSwitchServer, onServerUpdated, handleProbeNode, handleLogout, onLoggedIn,
-    fetchServers, fetchProblems,
+    canAccessTab, onServerUpdated, openWorkspace, minimizeWorkspace, restoreWorkspace, closeWorkspace,
+    onWorkspaceSwitchServer, fetchServers, fetchProblems, handleProbeNode, handleLogout, onLoggedIn,
+    checkAuth, startPolling, stopPolling,
   }
-}
+})

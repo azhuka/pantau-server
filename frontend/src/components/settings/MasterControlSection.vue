@@ -14,25 +14,25 @@
 
     <!-- Stat Cards KPI Strip -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono">
-      <div class="p-3 rounded-lg bg-[#0e1628] border border-gray-800 text-center">
+      <div class="p-3 rounded-lg bg-noc-card border border-gray-800 text-center">
         <div class="text-[10px] text-gray-400 uppercase font-semibold">{{ t('mc_db_size') }}</div>
         <div class="text-lg font-extrabold text-cyan-300 mt-0.5">{{ mcStatus?.database?.total_size_mb || '0' }} <span class="text-xs font-normal text-gray-400">MB</span></div>
         <div class="text-[10px] text-gray-400 mt-1">{{ mcStatus?.database?.tables?.length || 0 }} {{ t('tbl_registered') }}</div>
       </div>
 
-      <div class="p-3 rounded-lg bg-[#0e1628] border border-gray-800 text-center">
+      <div class="p-3 rounded-lg bg-noc-card border border-gray-800 text-center">
         <div class="text-[10px] text-gray-400 uppercase font-semibold">{{ t('mc_host_ram') }}</div>
         <div class="text-lg font-extrabold text-emerald-300 mt-0.5">{{ formatBytes(mcStatus?.memory?.used) }}</div>
         <div class="text-[10px] text-gray-400 mt-1">Total: {{ formatBytes(mcStatus?.memory?.total) }} ({{ mcStatus?.memory?.percent || 0 }}%)</div>
       </div>
 
-      <div class="p-3 rounded-lg bg-[#0e1628] border border-gray-800 text-center">
+      <div class="p-3 rounded-lg bg-noc-card border border-gray-800 text-center">
         <div class="text-[10px] text-gray-400 uppercase font-semibold">{{ t('mc_host_cpu') }}</div>
         <div class="text-lg font-extrabold text-amber-300 mt-0.5">{{ mcStatus?.cpu?.cpu_percent != null ? mcStatus.cpu.cpu_percent + '%' : 'N/A' }}</div>
         <div class="text-[10px] text-gray-400 mt-1">{{ mcStatus?.cpu?.cores || 1 }} Cores Online</div>
       </div>
 
-      <div class="p-3 rounded-lg bg-[#0e1628] border border-gray-800 text-center">
+      <div class="p-3 rounded-lg bg-noc-card border border-gray-800 text-center">
         <div class="text-[10px] text-gray-400 uppercase font-semibold">{{ t('mc_host_uptime') }}</div>
         <div class="text-lg font-extrabold text-purple-300 mt-0.5">{{ formatUptime(mcStatus?.uptime) }}</div>
         <div class="text-[10px] text-gray-400 mt-1">Kernel-grade telemetry</div>
@@ -48,7 +48,7 @@
     />
 
     <!-- Section 2: MySQL Database Storage & Table Optimization -->
-    <div class="p-4 rounded-xl bg-[#080d1a] border border-cyan-900/40 relative space-y-4">
+    <div class="p-4 rounded-xl bg-noc-surface border border-cyan-900/40 relative space-y-4">
       <div class="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h3 class="text-xs font-bold text-gray-200 uppercase tracking-widest font-mono flex items-center gap-2">
@@ -73,7 +73,7 @@
       <div class="overflow-x-auto border border-gray-800/80 rounded-lg">
         <table class="w-full text-left font-mono border-collapse text-xs">
           <thead>
-            <tr class="bg-[#0b1220] border-b border-gray-800 text-[11px] text-gray-400 uppercase font-bold tracking-wider">
+            <tr class="bg-noc-card border-b border-gray-800 text-[11px] text-gray-400 uppercase font-bold tracking-wider">
               <th class="py-2.5 px-3">{{ t('mc_col_table_name') }}</th>
               <th class="py-2.5 px-3 text-right">{{ t('mc_col_est_rows') }}</th>
               <th class="py-2.5 px-3 text-right">{{ t('mc_col_table_size') }}</th>

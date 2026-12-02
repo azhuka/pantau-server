@@ -1,8 +1,8 @@
 <template>
   <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in font-mono">
-    <div class="w-full max-w-lg bg-[#080d1a] border border-cyan-500/50 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div class="w-full max-w-lg bg-noc-surface border border-cyan-500/50 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
       <!-- Header -->
-      <div class="p-4 bg-[#0a1122] border-b border-cyan-900/50 flex items-center justify-between">
+      <div class="p-4 bg-noc-surface border-b border-cyan-900/50 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <div class="w-3 h-3 rounded-full bg-cyan-400"></div>
           <div>
@@ -35,13 +35,13 @@
               Scan the QR code below using your mobile authenticator app (Google Authenticator, Aegis, 2FAS, or Authy):
             </p>
 
-            <div class="flex flex-col sm:flex-row items-center gap-4 p-3 rounded-lg bg-[#0e1628] border border-gray-800">
+            <div class="flex flex-col sm:flex-row items-center gap-4 p-3 rounded-lg bg-noc-card border border-gray-800">
               <div v-if="initData?.qr_data_url" class="p-3 bg-white rounded-lg flex-shrink-0 shadow-md">
                 <img :src="initData.qr_data_url" alt="2FA QR Code" class="w-32 h-32 block" />
               </div>
               <div class="space-y-2 flex-1 w-full">
                 <span class="text-[10px] text-gray-300 block uppercase font-bold tracking-wider">Manual Secret Key:</span>
-                <div class="p-2.5 rounded-lg bg-[#050b18] border border-cyan-500/80 font-mono text-xs sm:text-sm text-cyan-300 font-extrabold select-all tracking-widest break-all shadow-inner text-center">
+                <div class="p-2.5 rounded-lg bg-noc-void border border-cyan-500/80 font-mono text-xs sm:text-sm text-cyan-300 font-extrabold select-all tracking-widest break-all shadow-inner text-center">
                   {{ initData?.formatted_secret || initData?.raw_secret || 'Generating key...' }}
                 </div>
                 <button
@@ -68,7 +68,7 @@
                   pattern="[0-9]{6}"
                   placeholder="000000"
                   autocomplete="one-time-code"
-                  class="w-full bg-[#111827] border border-gray-700 focus:border-cyan-500 rounded px-3 py-2 text-center text-xl font-mono tracking-widest text-cyan-200 focus:outline-none"
+                  class="w-full bg-noc-card border border-gray-700 focus:border-cyan-500 rounded px-3 py-2 text-center text-xl font-mono tracking-widest text-cyan-200 focus:outline-none"
                 />
               </div>
 
@@ -99,7 +99,7 @@
             </p>
           </div>
 
-          <div class="grid grid-cols-2 gap-2 p-3 rounded-lg bg-[#0e1628] border border-gray-800">
+          <div class="grid grid-cols-2 gap-2 p-3 rounded-lg bg-noc-card border border-gray-800">
             <div
               v-for="(code, idx) in confirmedCodes"
               :key="idx"
@@ -127,7 +127,7 @@
       </div>
 
       <!-- Footer -->
-      <div class="p-3 bg-[#0a1122] border-t border-cyan-900/40 flex items-center justify-end">
+      <div class="p-3 bg-noc-surface border-t border-cyan-900/40 flex items-center justify-end">
         <button
           @click="finishSetup"
           class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold transition cursor-pointer text-xs"

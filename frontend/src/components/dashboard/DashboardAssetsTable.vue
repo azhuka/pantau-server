@@ -2,7 +2,7 @@
   <div class="overflow-x-auto">
     <table class="w-full text-left text-xs font-mono border-collapse">
       <thead>
-        <tr class="border-b border-cyan-500/20 font-bold text-gray-400 bg-[#070c18]/80 select-none tracking-wider">
+        <tr class="border-b border-cyan-500/20 font-bold text-gray-400 bg-noc-surface/80 select-none tracking-wider">
           <th @click="$emit('sort', 'hostname')" class="pl-4 pr-3 cursor-pointer hover:text-cyan-300 transition whitespace-nowrap" :class="padClass">
             {{ t('col_server') }} <span class="text-[10px] text-gray-500">↕</span>
           </th>
@@ -27,7 +27,7 @@
           </th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-gray-800/40 bg-[#090e1c]/40">
+      <tbody class="divide-y divide-gray-800/40 bg-noc-surface/40">
         <tr
           v-for="s in servers"
           :key="s.id"

@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-3">
     <!-- Resolved / MTTR History Card -->
-    <div class="hud-tactical-card rounded-xl border border-gray-800 bg-[#0a0f1d] shadow-lg p-4 font-mono select-none">
+    <div class="hud-tactical-card rounded-xl border border-gray-800 bg-noc-surface shadow-lg p-4 font-mono select-none">
       <!-- Header & MTTR KPI Ribbon -->
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-gray-800/80">
         <div>
@@ -13,19 +13,19 @@
 
         <!-- MTTR Summary Badges -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-          <div class="bg-[#060a14] px-2.5 py-1.5 rounded border border-gray-800">
+          <div class="bg-noc-void px-2.5 py-1.5 rounded border border-gray-800">
             <div class="text-[10px] text-gray-500 uppercase">{{ t('inc_stat_avg_mttr') }}</div>
             <div class="font-extrabold text-cyan-300 text-sm">{{ stats.avg_mttr_formatted || '-' }}</div>
           </div>
-          <div class="bg-[#060a14] px-2.5 py-1.5 rounded border border-gray-800">
+          <div class="bg-noc-void px-2.5 py-1.5 rounded border border-gray-800">
             <div class="text-[10px] text-gray-500 uppercase">{{ t('inc_stat_total_resolved') }}</div>
             <div class="font-extrabold text-gray-200 text-sm">{{ stats.total || 0 }}</div>
           </div>
-          <div class="bg-[#060a14] px-2.5 py-1.5 rounded border border-gray-800">
+          <div class="bg-noc-void px-2.5 py-1.5 rounded border border-gray-800">
             <div class="text-[10px] text-gray-500 uppercase">{{ t('inc_stat_auto_healed') }}</div>
             <div class="font-extrabold text-emerald-400 text-sm">{{ stats.auto_count || 0 }}</div>
           </div>
-          <div class="bg-[#060a14] px-2.5 py-1.5 rounded border border-gray-800">
+          <div class="bg-noc-void px-2.5 py-1.5 rounded border border-gray-800">
             <div class="text-[10px] text-gray-500 uppercase">{{ t('inc_stat_manual') }}</div>
             <div class="font-extrabold text-cyan-400 text-sm">{{ stats.manual_count || 0 }}</div>
           </div>

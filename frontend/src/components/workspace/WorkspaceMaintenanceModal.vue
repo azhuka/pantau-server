@@ -3,9 +3,9 @@
     v-if="isOpen"
     class="fixed inset-0 z-[15000] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 font-mono select-none"
   >
-    <div class="bg-[#080d19] border border-cyan-500/50 shadow-[0_20px_50px_rgba(0,0,0,0.9)] rounded-xl w-full max-w-[500px] overflow-hidden">
+    <div class="bg-noc-surface border border-cyan-500/50 shadow-[0_20px_50px_rgba(0,0,0,0.9)] rounded-xl w-full max-w-[500px] overflow-hidden">
       <!-- Titlebar -->
-      <div class="bg-[#060a14] border-b border-cyan-500/30 px-4 py-3 flex items-center justify-between">
+      <div class="bg-noc-void border-b border-cyan-500/30 px-4 py-3 flex items-center justify-between">
         <div class="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase">
           <svg class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
@@ -29,7 +29,7 @@
         </p>
 
         <!-- Current Status Card -->
-        <div class="p-3 rounded-lg bg-[#040711] border border-cyan-900/60 space-y-1.5">
+        <div class="p-3 rounded-lg bg-noc-void border border-cyan-900/60 space-y-1.5">
           <div class="flex items-center justify-between">
             <span class="text-gray-400">{{ t('maint_status_label') }}</span>
             <span
@@ -64,7 +64,7 @@
           <label class="block text-gray-300 font-bold mb-1.5">{{ t('maint_duration_label') }}</label>
           <select
             v-model="durationMinutes"
-            class="w-full bg-[#03060f] border border-cyan-900 focus:border-cyan-400 rounded px-3 py-2 text-gray-200 text-xs focus:outline-none transition cursor-pointer"
+            class="w-full bg-noc-void border border-cyan-900 focus:border-cyan-400 rounded px-3 py-2 text-gray-200 text-xs focus:outline-none transition cursor-pointer"
           >
             <option :value="30">{{ t('maint_dur_30m') }}</option>
             <option :value="60">{{ t('maint_dur_1h') }}</option>
@@ -81,13 +81,13 @@
             v-model="reasonInput"
             type="text"
             :placeholder="t('maint_reason_placeholder')"
-            class="w-full bg-[#03060f] border border-cyan-900 focus:border-cyan-400 rounded px-3 py-2 text-gray-100 text-xs focus:outline-none transition"
+            class="w-full bg-noc-void border border-cyan-900 focus:border-cyan-400 rounded px-3 py-2 text-gray-100 text-xs focus:outline-none transition"
           />
         </div>
       </div>
 
       <!-- Footer Buttons -->
-      <div class="bg-[#060a14] border-t border-cyan-500/20 px-4 py-3 flex items-center justify-between gap-2">
+      <div class="bg-noc-void border-t border-cyan-500/20 px-4 py-3 flex items-center justify-between gap-2">
         <div>
           <button
             v-if="server?.is_maintenance"

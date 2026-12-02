@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-[#0b1324] border-b border-cyan-500/20 px-4 py-2.5 flex items-center justify-between flex-wrap gap-2">
+  <div class="bg-noc-card border-b border-cyan-500/20 px-4 py-2.5 flex items-center justify-between flex-wrap gap-2">
     <div class="flex items-center gap-2.5 font-mono">
       <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/>
@@ -14,7 +14,7 @@
     </div>
 
     <div class="flex items-center gap-2.5 font-mono flex-wrap">
-      <div class="inline-flex bg-[#060a14] border border-cyan-900/40 rounded p-0.5 text-xs">
+      <div class="inline-flex bg-noc-void border border-cyan-900/40 rounded p-0.5 text-xs">
         <button
           @click="$emit('update:assetViewMode', 'table')"
           class="px-2 py-1 rounded transition cursor-pointer flex items-center gap-1.5"
@@ -33,7 +33,7 @@
         </button>
       </div>
 
-      <div v-if="assetViewMode === 'table'" class="inline-flex bg-[#060a14] border border-cyan-900/40 rounded p-0.5 text-xs">
+      <div v-if="assetViewMode === 'table'" class="inline-flex bg-noc-void border border-cyan-900/40 rounded p-0.5 text-xs">
         <button
           @click="$emit('update:tableDensity', 'compact')"
           class="px-2 py-1 rounded transition cursor-pointer font-bold"
@@ -51,7 +51,7 @@
       <select
         :value="selectedGroup"
         @change="$emit('update:selectedGroup', $event.target.value)"
-        class="bg-[#060a14] border border-cyan-900/50 focus:border-cyan-400 rounded px-2.5 py-1 text-xs text-gray-200 outline-none transition cursor-pointer"
+        class="bg-noc-void border border-cyan-900/50 focus:border-cyan-400 rounded px-2.5 py-1 text-xs text-gray-200 outline-none transition cursor-pointer"
       >
         <option value="">{{ t('dash_all_groups') }}</option>
         <option v-for="grp in groupMeta.groups" :key="grp" :value="grp">{{ grp }} ({{ groupMeta.counts[grp] }})</option>
@@ -63,14 +63,14 @@
         @input="$emit('update:assetFilter', $event.target.value)"
         type="search"
         :placeholder="t('dash_search_placeholder')"
-        class="bg-[#060a14] border border-cyan-900/50 focus:border-cyan-400 rounded px-2.5 py-1 text-xs text-gray-100 placeholder-gray-500 w-56 outline-none transition"
+        class="bg-noc-void border border-cyan-900/50 focus:border-cyan-400 rounded px-2.5 py-1 text-xs text-gray-100 placeholder-gray-500 w-56 outline-none transition"
       />
 
       <button
         v-if="selectedGroup || assetFilter.trim()"
         type="button"
         @click="$emit('reset-filters')"
-        class="px-2 py-1 rounded bg-[#060a14] border border-amber-700/50 text-amber-300 hover:border-amber-400 text-[11px] font-mono font-bold transition cursor-pointer"
+        class="px-2 py-1 rounded bg-noc-void border border-amber-700/50 text-amber-300 hover:border-amber-400 text-[11px] font-mono font-bold transition cursor-pointer"
         title="Reset dashboard asset filter"
       >
         {{ t('flt_reset') }}

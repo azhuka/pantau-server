@@ -29,7 +29,7 @@ const emit = defineEmits([
 
 <template>
   <!-- Action & Filter Bar -->
-  <div class="bg-[#050811] border-b border-cyan-500/20 px-3 py-1.5 flex items-center justify-between gap-3 text-xs flex-wrap">
+  <div class="bg-noc-void border-b border-cyan-500/20 px-3 py-1.5 flex items-center justify-between gap-3 text-xs flex-wrap">
     <div class="flex items-center gap-1.5">
       <!-- + New File -->
       <button
@@ -116,7 +116,7 @@ const emit = defineEmits([
           @input="emit('update:searchFilter', $event.target.value)"
           type="text"
           placeholder="Filter files..."
-          class="w-48 bg-[#020409] border border-cyan-900 focus:border-cyan-400 rounded px-2.5 py-1 text-xs text-gray-100 placeholder-gray-500 focus:outline-none transition"
+          class="w-48 bg-noc-void border border-cyan-900 focus:border-cyan-400 rounded px-2.5 py-1 text-xs text-gray-100 placeholder-gray-500 focus:outline-none transition"
         />
         <button
           v-if="searchFilter"

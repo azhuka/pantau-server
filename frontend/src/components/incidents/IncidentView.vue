@@ -17,7 +17,7 @@
         <button
           type="button"
           @click="downloadIncidentsCsv"
-          class="px-2.5 py-1.5 rounded bg-[#060a14] border border-gray-700 hover:border-cyan-500/60 text-gray-200 hover:text-cyan-300 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
+          class="px-2.5 py-1.5 rounded bg-noc-void border border-gray-700 hover:border-cyan-500/60 text-gray-200 hover:text-cyan-300 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
           title="Export Active & Resolved Incidents to CSV"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -28,7 +28,7 @@
         <button
           v-if="canManageThresholds"
           @click="showThresholdModal = true"
-          class="px-3 py-1.5 rounded bg-[#060a14] border border-cyan-800/60 hover:border-cyan-400 text-cyan-300 font-bold text-xs transition cursor-pointer flex items-center gap-2 shadow-sm"
+          class="px-3 py-1.5 rounded bg-noc-void border border-cyan-800/60 hover:border-cyan-400 text-cyan-300 font-bold text-xs transition cursor-pointer flex items-center gap-2 shadow-sm"
           :title="t('inc_btn_thresholds')"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -40,7 +40,7 @@
         <!-- Refresh Button -->
         <button
           @click="refreshAll"
-          class="p-1.5 rounded bg-[#060a14] border border-gray-800 hover:border-gray-600 text-gray-300 hover:text-white transition cursor-pointer"
+          class="p-1.5 rounded bg-noc-void border border-gray-800 hover:border-gray-600 text-gray-300 hover:text-white transition cursor-pointer"
           :title="t('dash_sync_tooltip') || 'Refresh'"
         >
           <svg class="w-4 h-4" :class="{ 'animate-spin': loading }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

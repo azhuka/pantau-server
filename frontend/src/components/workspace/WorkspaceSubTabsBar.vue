@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-[#070b16] border-b border-cyan-500/20 px-4 flex items-center gap-1 overflow-x-auto shrink-0 select-none py-1.5 font-mono text-xs">
+  <div class="bg-noc-surface border-b border-cyan-500/20 px-4 flex items-center gap-1 overflow-x-auto shrink-0 select-none py-1.5 font-mono text-xs">
     <button
       v-for="tab in subTabs"
       :key="tab.id"

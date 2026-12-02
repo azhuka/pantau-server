@@ -1,8 +1,8 @@
 <template>
   <div class="space-y-3">
     <!-- Host Identity & Specs -->
-    <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden">
-      <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase">Host Identity &amp; System Specs</div>
+    <div class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden">
+      <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase">Host Identity &amp; System Specs</div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 text-[11px]">
         <div><span class="text-gray-500">IP / Group:</span> <span class="text-gray-200 font-bold">{{ report.host.ip_address }}</span> · {{ report.host.group_name }}</div>
         <div><span class="text-gray-500">OS / Arch:</span> <span class="text-gray-200">{{ report.host.os_label }} ({{ report.host.arch }})</span></div>
@@ -16,8 +16,8 @@
     </div>
 
     <!-- Physical Disks & SMART -->
-    <div v-if="(report.hardware_disks || []).length" class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden">
-      <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase">Physical Disks &amp; SMART Health ({{ report.hardware_disks.length }})</div>
+    <div v-if="(report.hardware_disks || []).length" class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden">
+      <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase">Physical Disks &amp; SMART Health ({{ report.hardware_disks.length }})</div>
       <table class="w-full text-left text-[11px]">
         <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_device') || 'Device' }}</th><th class="py-1.5 px-3">{{ t('col_type') || 'Type' }}</th><th class="py-1.5 px-3">{{ t('col_model') || 'Model' }}</th><th class="py-1.5 px-3 text-right">{{ t('col_size') || 'Size' }}</th><th class="py-1.5 px-3">{{ t('col_smart') || 'SMART' }}</th><th class="py-1.5 px-3 text-right">{{ t('col_temp') || 'Temp' }}</th></tr></thead>
         <tbody class="divide-y divide-gray-800/50">
@@ -28,8 +28,8 @@
 
     <!-- Storage & Network -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden max-h-56 overflow-y-auto">
-        <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Storage Partitions ({{ report.storage.length }})</div>
+      <div class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden max-h-56 overflow-y-auto">
+        <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Storage Partitions ({{ report.storage.length }})</div>
         <table class="w-full text-left text-[11px]">
           <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('ws_col_mount') || 'Mount' }}</th><th class="py-1.5 px-3">{{ t('col_fs') || 'FS' }}</th><th class="py-1.5 px-3 text-right">{{ t('ws_col_used') || 'Used' }}</th><th class="py-1.5 px-3 text-right">{{ t('col_util_pct') || 'Util (%)' }}</th></tr></thead>
           <tbody class="divide-y divide-gray-800/50">
@@ -37,8 +37,8 @@
           </tbody>
         </table>
       </div>
-      <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden max-h-56 overflow-y-auto">
-        <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Network Interfaces ({{ report.network.length }})</div>
+      <div class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden max-h-56 overflow-y-auto">
+        <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Network Interfaces ({{ report.network.length }})</div>
         <table class="w-full text-left text-[11px]">
           <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_iface') || 'Interface' }}</th><th class="py-1.5 px-3">{{ t('col_status') || 'Status' }}</th><th class="py-1.5 px-3">{{ t('col_ip') || 'IP / MAC' }}</th><th class="py-1.5 px-3 text-right">{{ t('col_rate') || 'RX / TX' }}</th></tr></thead>
           <tbody class="divide-y divide-gray-800/50">
@@ -50,8 +50,8 @@
 
     <!-- Services & Top Processes -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden max-h-56 overflow-y-auto">
-        <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Monitored Services ({{ report.services.length }})</div>
+      <div class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden max-h-56 overflow-y-auto">
+        <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Monitored Services ({{ report.services.length }})</div>
         <table class="w-full text-left text-[11px]">
           <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_service') || 'Service' }}</th><th class="py-1.5 px-3">{{ t('col_status') || 'Status' }}</th><th class="py-1.5 px-3 text-right">{{ t('col_conns') || 'Conns' }}</th><th class="py-1.5 px-3 text-right">{{ t('col_uptime') || 'Uptime' }}</th></tr></thead>
           <tbody class="divide-y divide-gray-800/50">
@@ -59,8 +59,8 @@
           </tbody>
         </table>
       </div>
-      <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden max-h-56 overflow-y-auto">
-        <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Top Processes (CPU {{ (report.top_processes || []).length }})</div>
+      <div class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden max-h-56 overflow-y-auto">
+        <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Top Processes (CPU {{ (report.top_processes || []).length }})</div>
         <table class="w-full text-left text-[11px]">
           <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_pid') || 'PID' }}</th><th class="py-1.5 px-3">{{ t('col_process') || 'Command' }}</th><th class="py-1.5 px-3">{{ t('col_user') || 'User' }}</th><th class="py-1.5 px-3 text-right">{{ t('col_cpu') || 'CPU%' }}</th><th class="py-1.5 px-3 text-right">{{ t('col_mem') || 'MEM%' }}</th></tr></thead>
           <tbody class="divide-y divide-gray-800/50">

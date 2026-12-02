@@ -1,6 +1,6 @@
 <template>
   <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto font-mono text-xs">
-    <div class="bg-[#111827] border border-amber-600/50 rounded-xl w-full max-w-lg p-5 shadow-2xl my-8 space-y-4">
+    <div class="bg-noc-card border border-amber-600/50 rounded-xl w-full max-w-lg p-5 shadow-2xl my-8 space-y-4">
       <!-- Header -->
       <div class="flex items-center justify-between pb-3 border-b border-gray-800">
         <div class="flex items-center gap-2">
@@ -28,7 +28,7 @@
       </div>
 
       <!-- Codes Grid -->
-      <div class="grid grid-cols-2 gap-2 p-3 rounded-lg bg-[#0c1322] border border-gray-800">
+      <div class="grid grid-cols-2 gap-2 p-3 rounded-lg bg-noc-card border border-gray-800">
         <div
           v-for="(code, idx) in codes"
           :key="idx"

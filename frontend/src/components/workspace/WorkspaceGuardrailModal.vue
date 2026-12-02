@@ -45,7 +45,7 @@
             required
             autocomplete="current-password"
             placeholder="Enter your password to authorize"
-            class="w-full px-3 py-2 bg-[#060a12] border border-cyan-900/70 rounded text-xs text-gray-100 focus:outline-none focus:border-cyan-400"
+            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-xs text-gray-100 focus:outline-none focus:border-cyan-400"
           />
         </div>
 
@@ -58,7 +58,7 @@
             inputmode="numeric"
             pattern="[0-9]*"
             placeholder="6-digit code"
-            class="w-full px-3 py-2 bg-[#060a12] border border-cyan-900/70 rounded text-xs text-gray-100 tracking-widest focus:outline-none focus:border-cyan-400"
+            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-xs text-gray-100 tracking-widest focus:outline-none focus:border-cyan-400"
           />
         </div>
 

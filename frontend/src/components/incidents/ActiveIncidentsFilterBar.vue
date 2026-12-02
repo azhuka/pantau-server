@@ -8,7 +8,7 @@
         type="button"
         @click="$emit('update:severity', pill.key)"
         class="px-2.5 py-1 rounded-md text-[11px] font-bold border transition cursor-pointer inline-flex items-center gap-1.5"
-        :class="severity === pill.key ? pill.activeCls : 'bg-[#060a14] border-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-700'"
+        :class="severity === pill.key ? pill.activeCls : 'bg-noc-void border-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-700'"
       >
         <span>{{ pill.label }}</span>
         <span class="px-1.5 py-0.5 leading-none rounded-full text-[10px] bg-black/40 border border-white/10">{{ pill.count }}</span>

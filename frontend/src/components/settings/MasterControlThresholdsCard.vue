@@ -12,7 +12,7 @@ const emit = defineEmits(['reset', 'save'])
 </script>
 
 <template>
-  <div class="p-4 rounded-xl bg-[#080d1a] border border-cyan-900/40 relative space-y-4">
+  <div class="p-4 rounded-xl bg-noc-surface border border-cyan-900/40 relative space-y-4">
     <div class="flex items-center justify-between flex-wrap gap-3">
       <div>
         <h3 class="text-xs font-bold text-gray-200 uppercase tracking-widest font-mono flex items-center gap-2">
@@ -44,7 +44,7 @@ const emit = defineEmits(['reset', 'save'])
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono text-xs">
       <!-- CPU Card -->
-      <div class="p-3 rounded-lg bg-[#0e1628] border border-gray-800 space-y-2">
+      <div class="p-3 rounded-lg bg-noc-card border border-gray-800 space-y-2">
         <div class="font-bold text-gray-200 flex items-center justify-between">
           <span>CPU Processor Load</span>
           <span class="text-[10px] text-cyan-400">Warning ≤ Critical ≤ Danger</span>
@@ -66,7 +66,7 @@ const emit = defineEmits(['reset', 'save'])
       </div>
 
       <!-- RAM Card -->
-      <div class="p-3 rounded-lg bg-[#0e1628] border border-gray-800 space-y-2">
+      <div class="p-3 rounded-lg bg-noc-card border border-gray-800 space-y-2">
         <div class="font-bold text-gray-200 flex items-center justify-between">
           <span>Memory RAM Usage</span>
           <span class="text-[10px] text-emerald-400">Warning ≤ Critical ≤ Danger</span>
@@ -88,7 +88,7 @@ const emit = defineEmits(['reset', 'save'])
       </div>
 
       <!-- Disk Card -->
-      <div class="p-3 rounded-lg bg-[#0e1628] border border-gray-800 space-y-2">
+      <div class="p-3 rounded-lg bg-noc-card border border-gray-800 space-y-2">
         <div class="font-bold text-gray-200 flex items-center justify-between">
           <span>Storage Disk Capacity</span>
           <span class="text-[10px] text-purple-400">Warning ≤ Critical ≤ Danger</span>
@@ -110,7 +110,7 @@ const emit = defineEmits(['reset', 'save'])
       </div>
 
       <!-- Swap & SSH Card -->
-      <div class="p-3 rounded-lg bg-[#0e1628] border border-gray-800 space-y-2">
+      <div class="p-3 rounded-lg bg-noc-card border border-gray-800 space-y-2">
         <div class="font-bold text-gray-200 flex items-center justify-between">
           <span>Swap &amp; SSH Auth Failures</span>
           <span class="text-[10px] text-blue-400">Thresholds</span>

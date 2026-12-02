@@ -15,7 +15,7 @@
         </p>
       </div>
       <div class="flex items-center gap-2 shrink-0 flex-wrap">
-        <button type="button" @click="showReportModal = true" class="px-2.5 py-1.5 rounded bg-[#060a14] border border-cyan-700/60 hover:border-cyan-400 text-cyan-300 text-xs font-bold font-mono transition cursor-pointer flex items-center gap-1.5" :title="assetCategory === 'endpoints' ? 'Download Endpoint Report (CSV / SLA PDF)' : 'Download Server Report (CSV / SLA PDF)'">
+        <button type="button" @click="showReportModal = true" class="px-2.5 py-1.5 rounded bg-noc-void border border-cyan-700/60 hover:border-cyan-400 text-cyan-300 text-xs font-bold font-mono transition cursor-pointer flex items-center gap-1.5" :title="assetCategory === 'endpoints' ? 'Download Endpoint Report (CSV / SLA PDF)' : 'Download Server Report (CSV / SLA PDF)'">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Download</span>
         </button>
@@ -25,11 +25,11 @@
     </div>
 
     <div class="flex items-center gap-2 border-b border-gray-800/80 pb-2 font-mono text-xs">
-      <button type="button" @click="assetCategory = 'servers'" class="px-3.5 py-1.5 rounded-lg border transition cursor-pointer flex items-center gap-2" :class="assetCategory === 'servers' ? 'bg-cyan-950/70 border-cyan-500/60 text-cyan-200 font-bold' : 'bg-[#070c18]/70 border-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-700'">
+      <button type="button" @click="assetCategory = 'servers'" class="px-3.5 py-1.5 rounded-lg border transition cursor-pointer flex items-center gap-2" :class="assetCategory === 'servers' ? 'bg-cyan-950/70 border-cyan-500/60 text-cyan-200 font-bold' : 'bg-noc-surface/70 border-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-700'">
         <span>Servers</span>
         <span class="px-1.5 py-0.2 rounded text-[10px] bg-gray-900/90 text-cyan-300 border border-gray-700/70">{{ (servers || []).length }}</span>
       </button>
-      <button type="button" @click="assetCategory = 'endpoints'" class="px-3.5 py-1.5 rounded-lg border transition cursor-pointer flex items-center gap-2" :class="assetCategory === 'endpoints' ? 'bg-cyan-950/70 border-cyan-500/60 text-cyan-200 font-bold' : 'bg-[#070c18]/70 border-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-700'">
+      <button type="button" @click="assetCategory = 'endpoints'" class="px-3.5 py-1.5 rounded-lg border transition cursor-pointer flex items-center gap-2" :class="assetCategory === 'endpoints' ? 'bg-cyan-950/70 border-cyan-500/60 text-cyan-200 font-bold' : 'bg-noc-surface/70 border-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-700'">
         <span>Endpoints &amp; Network</span>
         <span class="px-1.5 py-0.2 rounded text-[10px] bg-gray-900/90 text-cyan-300 border border-gray-700/70">{{ endpointCount }}</span>
       </button>

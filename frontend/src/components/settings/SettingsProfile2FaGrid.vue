@@ -1,6 +1,6 @@
 <template>
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-    <div class="p-4 rounded-xl bg-[#080d1a] border border-cyan-900/40 relative flex flex-col justify-between font-mono">
+    <div class="p-4 rounded-xl bg-noc-surface border border-cyan-900/40 relative flex flex-col justify-between font-mono">
       <div>
         <div class="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-gray-800/80">
           <div class="flex items-center gap-3">
@@ -53,7 +53,7 @@
       </div>
     </div>
 
-    <div class="p-4 rounded-xl bg-[#080d1a] border border-cyan-900/40 relative flex flex-col justify-between font-mono">
+    <div class="p-4 rounded-xl bg-noc-surface border border-cyan-900/40 relative flex flex-col justify-between font-mono">
       <div>
         <div class="flex items-center justify-between pb-3 border-b border-gray-800/80">
           <div class="flex items-center gap-2.5">
@@ -72,7 +72,7 @@
 
         <p class="text-xs text-gray-300 mt-3 leading-relaxed">{{ profile?.totp_enabled ? t('settings_2fa_enabled_desc') : t('settings_2fa_disabled_desc') }}</p>
 
-        <div v-if="profile?.totp_enabled" class="mt-2.5 p-2 rounded bg-[#0c1424] border border-cyan-900/50 flex items-center justify-between text-xs">
+        <div v-if="profile?.totp_enabled" class="mt-2.5 p-2 rounded bg-noc-card border border-cyan-900/50 flex items-center justify-between text-xs">
           <span class="text-gray-400">Backup Recovery Codes:</span>
           <span class="font-bold text-cyan-300">{{ t('settings_2fa_recovery_codes_left', { count: profile?.recovery_codes_count ?? 8 }) }}</span>
         </div>

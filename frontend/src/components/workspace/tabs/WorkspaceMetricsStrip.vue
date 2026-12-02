@@ -87,7 +87,7 @@ const swapPct = computed(() => {
     <!-- 6 Compact Chips -->
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
       <!-- CPU -->
-      <div class="bg-[#050811] border border-cyan-900/40 rounded-md px-2.5 py-1.5">
+      <div class="bg-noc-void border border-cyan-900/40 rounded-md px-2.5 py-1.5">
         <div class="flex items-center justify-between gap-1">
           <span class="text-[10px] text-gray-400 font-bold uppercase">CPU</span>
           <span class="text-xs font-black text-gray-100">{{ (server?.metrics?.cpu || 0).toFixed(1) }}%</span>
@@ -98,7 +98,7 @@ const swapPct = computed(() => {
       </div>
 
       <!-- Load Avg -->
-      <div class="bg-[#050811] border border-cyan-900/40 rounded-md px-2.5 py-1.5 flex flex-col justify-between">
+      <div class="bg-noc-void border border-cyan-900/40 rounded-md px-2.5 py-1.5 flex flex-col justify-between">
         <div class="flex items-center justify-between gap-1">
           <span class="text-[10px] text-gray-400 font-bold uppercase">Load (1/5/15m)</span>
         </div>
@@ -106,7 +106,7 @@ const swapPct = computed(() => {
       </div>
 
       <!-- RAM -->
-      <div class="bg-[#050811] border border-cyan-900/40 rounded-md px-2.5 py-1.5" :title="`${formatBytes(server?.metrics?.mem_used)} / ${formatBytes(server?.metrics?.mem_total)}`">
+      <div class="bg-noc-void border border-cyan-900/40 rounded-md px-2.5 py-1.5" :title="`${formatBytes(server?.metrics?.mem_used)} / ${formatBytes(server?.metrics?.mem_total)}`">
         <div class="flex items-center justify-between gap-1">
           <span class="text-[10px] text-gray-400 font-bold uppercase">RAM</span>
           <span class="text-[11px] font-bold text-gray-100 truncate">{{ formatBytes(server?.metrics?.mem_used) }} <span class="text-[10px] font-normal text-gray-400">/ {{ formatBytes(server?.metrics?.mem_total) }}</span></span>
@@ -117,7 +117,7 @@ const swapPct = computed(() => {
       </div>
 
       <!-- Swap -->
-      <div class="bg-[#050811] border border-cyan-900/40 rounded-md px-2.5 py-1.5" :title="`${formatBytes(server?.metrics?.swap_used)} / ${formatBytes(server?.metrics?.swap_total)}`">
+      <div class="bg-noc-void border border-cyan-900/40 rounded-md px-2.5 py-1.5" :title="`${formatBytes(server?.metrics?.swap_used)} / ${formatBytes(server?.metrics?.swap_total)}`">
         <div class="flex items-center justify-between gap-1">
           <span class="text-[10px] text-gray-400 font-bold uppercase">Swap</span>
           <span class="text-[11px] font-bold text-gray-100 truncate">{{ formatBytes(server?.metrics?.swap_used) }} <span class="text-[10px] font-normal text-gray-400">/ {{ formatBytes(server?.metrics?.swap_total) }}</span></span>
@@ -128,13 +128,13 @@ const swapPct = computed(() => {
       </div>
 
       <!-- Processes -->
-      <div class="bg-[#050811] border border-cyan-900/40 rounded-md px-2.5 py-1.5 flex items-center justify-between gap-1">
+      <div class="bg-noc-void border border-cyan-900/40 rounded-md px-2.5 py-1.5 flex items-center justify-between gap-1">
         <span class="text-[10px] text-gray-400 font-bold uppercase">Processes</span>
         <span class="text-xs font-black text-gray-100">{{ server?.metrics?.procs || processesCount || 0 }}</span>
       </div>
 
       <!-- Uptime -->
-      <div class="bg-[#050811] border border-cyan-900/40 rounded-md px-2.5 py-1.5 flex items-center justify-between gap-1">
+      <div class="bg-noc-void border border-cyan-900/40 rounded-md px-2.5 py-1.5 flex items-center justify-between gap-1">
         <span class="text-[10px] text-gray-400 font-bold uppercase">Uptime</span>
         <span class="text-[11px] font-bold text-emerald-400 truncate">{{ formatUptime(server?.metrics?.uptime_secs) }}</span>
       </div>
@@ -142,7 +142,7 @@ const swapPct = computed(() => {
 
     <!-- Compact 10-Min Interactive Sparklines -->
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-      <div class="bg-[#050811] border border-cyan-900/40 rounded-md px-2.5 py-1.5">
+      <div class="bg-noc-void border border-cyan-900/40 rounded-md px-2.5 py-1.5">
         <div class="flex items-center justify-between text-[10px] text-gray-400 font-bold uppercase mb-1">
           <span>CPU Trend (10m)</span>
           <span class="text-cyan-300">{{ hoverIdx !== null && recentPts[hoverIdx] ? `${Number(recentPts[hoverIdx].cpu || 0).toFixed(1)}%` : `${(server?.metrics?.cpu || 0).toFixed(1)}%` }}</span>
@@ -159,7 +159,7 @@ const swapPct = computed(() => {
           <circle v-if="hoverIdx !== null && cpuCoords[hoverIdx]" :cx="cpuCoords[hoverIdx].x" :cy="cpuCoords[hoverIdx].y" r="3" fill="#38bdf8" stroke="#050811" stroke-width="1.2" />
         </svg>
       </div>
-      <div class="bg-[#050811] border border-cyan-900/40 rounded-md px-2.5 py-1.5">
+      <div class="bg-noc-void border border-cyan-900/40 rounded-md px-2.5 py-1.5">
         <div class="flex items-center justify-between text-[10px] text-gray-400 font-bold uppercase mb-1">
           <span>RAM Trend (10m)</span>
           <span class="text-emerald-300">{{ hoverIdx !== null && recentPts[hoverIdx] ? `${Number(recentPts[hoverIdx].mem_pct || 0).toFixed(1)}%` : `${ramPct.toFixed(1)}%` }}</span>

@@ -1,5 +1,5 @@
 <template>
-  <header class="bg-[#080d19]/95 border-b border-cyan-500/20 px-4 sm:px-6 h-14 flex items-center justify-between sticky top-0 z-40 select-none backdrop-blur-md shadow-[0_4px_20px_rgba(0,0,0,0.6)]">
+  <header class="bg-noc-surface/95 border-b border-cyan-500/20 px-4 sm:px-6 h-14 flex items-center justify-between sticky top-0 z-40 select-none backdrop-blur-md shadow-[0_4px_20px_rgba(0,0,0,0.6)]">
     <!-- LEFT: BRAND & TACTICAL NAVIGATION -->
     <div class="flex items-center gap-3 min-w-0">
       <!-- Mobile Drawer Trigger -->
@@ -28,7 +28,7 @@
           <div class="font-bold text-sm tracking-wider text-gray-100 flex items-center gap-2 font-mono whitespace-nowrap">
             <span class="text-cyan-400 font-extrabold">{{ t('app_name') }}</span>
             <span class="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-cyan-950/80 text-cyan-300 border border-cyan-800/60 tracking-normal">
-              v0.1.218
+              v0.1.219
             </span>
           </div>
           <div class="text-[10px] text-gray-400 tracking-wider font-mono uppercase whitespace-nowrap">
@@ -111,7 +111,7 @@
     <!-- RIGHT: LIVE STATUS, FULLSCREEN & OPERATOR PROFILE -->
     <div class="flex items-center gap-2 shrink-0">
       <!-- Live Heartbeat Beacon -->
-      <div class="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded bg-[#060a14] border border-cyan-900/40 text-xs font-mono font-semibold text-emerald-400 whitespace-nowrap shrink-0">
+      <div class="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded bg-noc-void border border-cyan-900/40 text-xs font-mono font-semibold text-emerald-400 whitespace-nowrap shrink-0">
         <span class="w-2 h-2 rounded-full bg-emerald-400 beacon-live beacon-radar shrink-0"></span>
         <span class="tracking-wider text-[11px]">LIVE</span>
       </div>
@@ -121,7 +121,7 @@
         v-if="activeTab === 'dashboard'"
         type="button"
         @click="toggleFullscreen"
-        class="w-[28px] h-[28px] rounded border border-cyan-900/50 bg-[#060a14] text-gray-300 hover:text-cyan-300 hover:border-cyan-500/50 transition cursor-pointer inline-flex items-center justify-center shrink-0"
+        class="w-[28px] h-[28px] rounded border border-cyan-900/50 bg-noc-void text-gray-300 hover:text-cyan-300 hover:border-cyan-500/50 transition cursor-pointer inline-flex items-center justify-center shrink-0"
         :class="{ 'border-cyan-500/70 text-cyan-300 bg-cyan-950/60': isFullscreen }"
         :title="isFullscreen ? 'Exit Fullscreen (NOC Wallboard)' : 'NOC Wallboard (Fullscreen)'"
         :aria-label="isFullscreen ? 'Exit Fullscreen' : 'NOC Wallboard (Fullscreen)'"
@@ -151,7 +151,7 @@
     class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm md:hidden flex"
     @click.self="mobileMenuOpen = false"
   >
-    <div class="w-64 bg-[#080d19] border-r border-cyan-500/30 h-full p-4 flex flex-col gap-2 font-mono text-xs shadow-2xl">
+    <div class="w-64 bg-noc-surface border-r border-cyan-500/30 h-full p-4 flex flex-col gap-2 font-mono text-xs shadow-2xl">
       <div class="flex items-center justify-between pb-3 border-b border-gray-800 mb-1">
         <span class="font-bold text-cyan-400">{{ t('app_name') }}</span>
         <button type="button" @click="mobileMenuOpen = false" class="p-1 text-gray-400 hover:text-white cursor-pointer" title="Close">

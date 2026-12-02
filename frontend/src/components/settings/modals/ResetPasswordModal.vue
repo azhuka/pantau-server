@@ -1,6 +1,6 @@
 <template>
   <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-    <div class="bg-[#111827] border border-[#1f2937] rounded-xl w-full max-w-sm p-5 shadow-2xl">
+    <div class="bg-noc-card border border-gray-800 rounded-xl w-full max-w-sm p-5 shadow-2xl">
       <div class="flex items-center justify-between pb-3 border-b border-gray-800 mb-4">
         <h3 class="text-sm font-bold text-gray-100 font-mono flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-amber-400"></span>
@@ -25,7 +25,7 @@
             required
             minlength="8"
             placeholder="••••••••"
-            class="w-full bg-[#161f30] border border-[#1f2937] text-gray-100 text-xs rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-amber-500"
+            class="w-full bg-noc-card-hover border border-gray-800 text-gray-100 text-xs rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-amber-500"
           />
           <p class="text-[10px] text-gray-400 font-mono mt-1">{{ t('settings_pwd_requirement') }}</p>
         </div>

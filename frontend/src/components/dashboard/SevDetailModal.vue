@@ -8,7 +8,7 @@
       <span class="hud-corner-bl"></span>
 
       <!-- Modal Header -->
-      <div class="p-4 border-b border-gray-800 flex items-center justify-between shrink-0 bg-[#070c18]">
+      <div class="p-4 border-b border-gray-800 flex items-center justify-between shrink-0 bg-noc-surface">
         <div class="flex items-center gap-2.5">
           <span class="w-3 h-3 rounded-full shrink-0" :class="dotClass"></span>
           <h2 class="text-sm font-bold tracking-wider uppercase text-gray-200">
@@ -24,7 +24,7 @@
             v-model="search"
             type="text"
             :placeholder="t('sdm_filter_placeholder')"
-            class="bg-[#0b1324] border border-gray-700 focus:border-cyan-400 text-gray-200 text-xs rounded px-2.5 py-1 w-48 focus:outline-none"
+            class="bg-noc-card border border-gray-700 focus:border-cyan-400 text-gray-200 text-xs rounded px-2.5 py-1 w-48 focus:outline-none"
           />
           <button
             @click="$emit('close')"
@@ -45,7 +45,7 @@
         </div>
 
         <table v-else class="w-full text-left border-collapse font-mono">
-          <thead class="sticky top-0 bg-[#070c18] z-10 border-b border-gray-800 text-gray-400 font-bold uppercase text-[11px]">
+          <thead class="sticky top-0 bg-noc-surface z-10 border-b border-gray-800 text-gray-400 font-bold uppercase text-[11px]">
             <tr>
               <th class="py-2 px-3">{{ t('sdm_col_time') }}</th>
               <th class="py-2 px-3">{{ t('sdm_col_target') }}</th>

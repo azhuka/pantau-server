@@ -3,9 +3,9 @@
     v-if="isOpen"
     class="fixed inset-0 z-[35000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm select-none"
   >
-    <div class="relative w-full max-w-md bg-[#0b1325] border border-cyan-500/50 rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.9)] overflow-hidden font-mono text-xs">
+    <div class="relative w-full max-w-md bg-noc-card border border-cyan-500/50 rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.9)] overflow-hidden font-mono text-xs">
       <!-- Modal Header -->
-      <div class="flex items-center justify-between px-5 py-3.5 bg-[#0e1930] border-b border-cyan-900/60">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-noc-card border-b border-cyan-900/60">
         <div class="flex items-center gap-2.5">
           <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
@@ -47,7 +47,7 @@
             type="password"
             required
             autocomplete="current-password"
-            class="w-full px-3 py-2 bg-[#060a12] border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition"
+            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition"
             :placeholder="t('terminal_unlock_pwd_placeholder')"
             ref="pwdInputRef"
           />
@@ -61,7 +61,7 @@
             maxlength="6"
             inputmode="numeric"
             pattern="[0-9]*"
-            class="w-full px-3 py-2 bg-[#060a12] border border-cyan-900/70 rounded text-gray-100 font-mono tracking-widest focus:outline-none focus:border-cyan-400 transition"
+            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 font-mono tracking-widest focus:outline-none focus:border-cyan-400 transition"
             :placeholder="t('terminal_unlock_totp_placeholder')"
           />
         </div>
@@ -70,7 +70,7 @@
           <label class="block text-gray-300 font-bold mb-1.5">{{ t('terminal_unlock_duration_label') }}</label>
           <select
             v-model="duration"
-            class="w-full px-3 py-2 bg-[#060a12] border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition cursor-pointer"
+            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition cursor-pointer"
           >
             <option value="15">{{ t('terminal_15_min') }}</option>
             <option value="30">{{ t('terminal_30_min') }}</option>
@@ -83,7 +83,7 @@
           <input
             v-model="reason"
             type="text"
-            class="w-full px-3 py-2 bg-[#060a12] border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition"
+            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition"
             :placeholder="t('terminal_unlock_reason_placeholder')"
           />
         </div>

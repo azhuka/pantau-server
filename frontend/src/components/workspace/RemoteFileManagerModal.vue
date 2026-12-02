@@ -6,7 +6,7 @@
     @keydown.esc="handleEsc"
   >
     <div
-      class="bg-[#070b16] border border-cyan-500/50 shadow-[0_25px_60px_rgba(0,0,0,0.95)] flex flex-col transition-all overflow-hidden font-mono relative"
+      class="bg-noc-surface border border-cyan-500/50 shadow-[0_25px_60px_rgba(0,0,0,0.95)] flex flex-col transition-all overflow-hidden font-mono relative"
       :class="[
         isFullscreen || isFullWindow
           ? 'w-full h-full rounded-none border-none'
@@ -92,7 +92,7 @@
       />
 
       <!-- Status Bar Footer -->
-      <div class="bg-[#050811] border-t border-cyan-500/20 px-3 py-1 flex items-center justify-between text-[11px] text-gray-400 select-none">
+      <div class="bg-noc-void border-t border-cyan-500/20 px-3 py-1 flex items-center justify-between text-[11px] text-gray-400 select-none">
         <div class="flex items-center gap-2">
           <span>{{ summaryStats }}</span>
         </div>

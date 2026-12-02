@@ -2,7 +2,7 @@
   <div class="overflow-x-auto">
     <table class="w-full text-left text-xs font-mono border-collapse">
       <thead>
-        <tr class="bg-[#070c18]/90 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider select-none">
+        <tr class="bg-noc-surface/90 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider select-none">
           <th class="py-2.5 px-3 w-36">{{ t('audit_col_time') }}</th>
           <th class="py-2.5 px-3 w-32">{{ t('audit_col_operator') }}</th>
           <th class="py-2.5 px-3 w-40">{{ t('audit_col_target') }}</th>
@@ -12,7 +12,7 @@
           <th class="py-2.5 px-3 max-w-xs">{{ t('audit_col_result') }}</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-gray-800/40 bg-[#090e1c]/40">
+      <tbody class="divide-y divide-gray-800/40 bg-noc-surface/40">
         <tr v-for="log in rows" :key="log.id" class="hover:bg-cyan-950/20 transition">
           <td class="py-2.5 px-3 text-gray-400 whitespace-nowrap" :title="log.created_at">{{ formatCompactTime(log.created_at) }}</td>
           <td class="py-2.5 px-3 whitespace-nowrap">

@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen w-full bg-[#06090f] text-gray-100 flex flex-col justify-between p-4 sm:p-6 select-none relative overflow-hidden font-mono">
+  <div class="min-h-screen w-full bg-noc-void text-gray-100 flex flex-col justify-between p-4 sm:p-6 select-none relative overflow-hidden font-mono">
     <!-- SUBTLE CYBER BACKGROUND AMBIENCE -->
     <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_20%,rgba(14,116,144,0.15)_0%,rgba(6,9,15,1)_70%)] pointer-events-none"></div>
     <div class="absolute inset-0 bg-[linear-gradient(to_right,#080d1a_1px,transparent_1px),linear-gradient(to_bottom,#080d1a_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-30 pointer-events-none"></div>
@@ -20,7 +20,7 @@
           <div class="font-bold text-sm tracking-wider text-gray-100 flex items-center gap-2">
             <span class="text-cyan-400 font-extrabold">{{ t('app_name') }}</span>
             <span class="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-cyan-950/80 text-cyan-300 border border-cyan-800/60 tracking-normal">
-              v0.1.218
+              v0.1.219
             </span>
           </div>
           <div class="text-[10px] text-gray-400 tracking-widest uppercase flex items-center gap-1.5">
@@ -33,7 +33,7 @@
 
     <!-- CENTER LOGIN CARD -->
     <div class="relative z-10 w-full max-w-sm mx-auto my-auto py-8">
-      <div class="bg-[#0b1220]/95 border border-cyan-500/30 rounded-2xl p-6 sm:p-7 shadow-[0_12px_40px_rgba(0,0,0,0.8)] backdrop-blur-md">
+      <div class="bg-noc-card/95 border border-cyan-500/30 rounded-2xl p-6 sm:p-7 shadow-[0_12px_40px_rgba(0,0,0,0.8)] backdrop-blur-md">
         <!-- Brand Icon & Header -->
         <div class="text-center mb-6">
           <div class="w-12 h-12 rounded-xl bg-cyan-950/80 border border-cyan-400/60 flex items-center justify-center font-black text-cyan-300 text-xl mx-auto shadow-[0_0_15px_rgba(56,189,248,0.25)] mb-3">
@@ -63,7 +63,7 @@
               required
               autofocus
               autocomplete="username"
-              class="w-full bg-[#070c17] border border-cyan-900/50 text-gray-100 text-xs rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-cyan-400 focus:shadow-[0_0_10px_rgba(56,189,248,0.2)] font-mono transition-all"
+              class="w-full bg-noc-surface border border-cyan-900/50 text-gray-100 text-xs rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-cyan-400 focus:shadow-[0_0_10px_rgba(56,189,248,0.2)] font-mono transition-all"
             />
           </div>
 
@@ -74,7 +74,7 @@
               type="password"
               required
               autocomplete="current-password"
-              class="w-full bg-[#070c17] border border-cyan-900/50 text-gray-100 text-xs rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-cyan-400 focus:shadow-[0_0_10px_rgba(56,189,248,0.2)] font-mono transition-all"
+              class="w-full bg-noc-surface border border-cyan-900/50 text-gray-100 text-xs rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-cyan-400 focus:shadow-[0_0_10px_rgba(56,189,248,0.2)] font-mono transition-all"
             />
           </div>
 
@@ -107,7 +107,7 @@
               autofocus
               autocomplete="one-time-code"
               :placeholder="t('login_2fa_placeholder')"
-              class="w-full bg-[#070c17] border border-cyan-500/70 text-cyan-200 text-center text-lg font-mono tracking-widest rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-cyan-300 focus:shadow-[0_0_12px_rgba(56,189,248,0.3)] transition-all"
+              class="w-full bg-noc-surface border border-cyan-500/70 text-cyan-200 text-center text-lg font-mono tracking-widest rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-cyan-300 focus:shadow-[0_0_12px_rgba(56,189,248,0.3)] transition-all"
             />
           </div>
 

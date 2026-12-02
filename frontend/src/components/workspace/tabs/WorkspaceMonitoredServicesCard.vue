@@ -42,7 +42,7 @@ const emit = defineEmits([
     </div>
 
     <!-- Inline Add Monitored Service Form -->
-    <form v-if="showAddForm" @submit.prevent="emit('submit-add')" class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 rounded-lg bg-[#060a14] border border-cyan-800/50 text-xs">
+    <form v-if="showAddForm" @submit.prevent="emit('submit-add')" class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 rounded-lg bg-noc-void border border-cyan-800/50 text-xs">
       <input v-model="addForm.service_name" type="text" required placeholder="Service name (e.g. nginx)" class="px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 focus:border-cyan-500 outline-none" />
       <input v-model.number="addForm.port" type="number" min="1" max="65535" required placeholder="Port (e.g. 80)" class="px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 focus:border-cyan-500 outline-none" />
       <input v-model="addForm.process_name" type="text" placeholder="Process / unit (optional)" class="px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 focus:border-cyan-500 outline-none" />
@@ -57,7 +57,7 @@ const emit = defineEmits([
     </div>
     <div v-else class="overflow-x-auto">
       <table class="w-full text-left text-xs border-collapse">
-        <thead class="bg-[#070c18] border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
+        <thead class="bg-noc-surface border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
           <tr>
             <th class="py-2 px-3">{{ t('ws_col_service_short') }}</th>
             <th class="py-2 px-3 text-center">{{ t('ws_col_port') }}</th>

@@ -37,7 +37,7 @@ const emit = defineEmits([
     v-if="showNewFileDialog"
     class="absolute inset-0 bg-black/75 z-30 flex items-center justify-center p-4"
   >
-    <div class="bg-[#0b1226] border border-cyan-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
+    <div class="bg-noc-card border border-cyan-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
       <div class="text-xs font-bold text-cyan-300 flex items-center gap-2">
         <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="12" y1="5" x2="12" y2="19"/>
@@ -53,7 +53,7 @@ const emit = defineEmits([
         @input="emit('update:newFileName', $event.target.value)"
         type="text"
         placeholder="filename.txt"
-        class="bg-[#030612] border border-cyan-900 rounded px-3 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-cyan-400 font-mono"
+        class="bg-noc-void border border-cyan-900 rounded px-3 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-cyan-400 font-mono"
         @keydown.enter="emit('submit-new-file')"
         autofocus
       />
@@ -81,7 +81,7 @@ const emit = defineEmits([
     v-if="showNewDirDialog"
     class="absolute inset-0 bg-black/75 z-30 flex items-center justify-center p-4"
   >
-    <div class="bg-[#0b1226] border border-cyan-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
+    <div class="bg-noc-card border border-cyan-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
       <div class="text-xs font-bold text-cyan-300 flex items-center gap-2">
         <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
@@ -98,7 +98,7 @@ const emit = defineEmits([
         @input="emit('update:newDirName', $event.target.value)"
         type="text"
         placeholder="folder_name"
-        class="bg-[#030612] border border-cyan-900 rounded px-3 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-cyan-400 font-mono"
+        class="bg-noc-void border border-cyan-900 rounded px-3 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-cyan-400 font-mono"
         @keydown.enter="emit('submit-new-dir')"
         autofocus
       />
@@ -126,7 +126,7 @@ const emit = defineEmits([
     v-if="itemToRename"
     class="absolute inset-0 bg-black/75 z-30 flex items-center justify-center p-4"
   >
-    <div class="bg-[#0b1226] border border-cyan-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
+    <div class="bg-noc-card border border-cyan-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
       <div class="text-xs font-bold text-cyan-300 flex items-center gap-2">
         <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
@@ -141,7 +141,7 @@ const emit = defineEmits([
         :value="renameNewName"
         @input="emit('update:renameNewName', $event.target.value)"
         type="text"
-        class="bg-[#030612] border border-cyan-900 rounded px-3 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-cyan-400 font-mono"
+        class="bg-noc-void border border-cyan-900 rounded px-3 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-cyan-400 font-mono"
         @keydown.enter="emit('submit-rename')"
         autofocus
       />
@@ -169,7 +169,7 @@ const emit = defineEmits([
     v-if="itemToDuplicate"
     class="absolute inset-0 bg-black/75 z-30 flex items-center justify-center p-4"
   >
-    <div class="bg-[#0b1226] border border-cyan-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
+    <div class="bg-noc-card border border-cyan-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
       <div class="text-xs font-bold text-cyan-300 flex items-center gap-2">
         <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M15 12l5 5m-5 0 5-5"/>
@@ -184,7 +184,7 @@ const emit = defineEmits([
         :value="duplicateNewName"
         @input="emit('update:duplicateNewName', $event.target.value)"
         type="text"
-        class="bg-[#030612] border border-cyan-900 rounded px-3 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-cyan-400 font-mono"
+        class="bg-noc-void border border-cyan-900 rounded px-3 py-1.5 text-xs text-gray-100 focus:outline-none focus:border-cyan-400 font-mono"
         @keydown.enter="emit('submit-duplicate')"
         autofocus
       />

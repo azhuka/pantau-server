@@ -54,9 +54,9 @@ function handleClick(item) {
 }
 
 function toastClass(type) {
-  if (type === 'success') return 'bg-[#071a15]/95 border-emerald-500/50 text-emerald-100'
-  if (type === 'error') return 'bg-[#1c0910]/95 border-rose-500/60 text-rose-100'
-  if (type === 'warning') return 'bg-[#1c1507]/95 border-amber-500/60 text-amber-100'
-  return 'bg-[#091529]/95 border-cyan-500/50 text-cyan-100'
+  if (type === 'success') return 'bg-emerald-950/60 border-emerald-500/50 text-emerald-100'
+  if (type === 'error') return 'bg-rose-950/60 border-rose-500/60 text-rose-100'
+  if (type === 'warning') return 'bg-amber-950/60 border-amber-500/60 text-amber-100'
+  return 'bg-noc-surface/95 border-cyan-500/50 text-cyan-100'
 }
 </script>

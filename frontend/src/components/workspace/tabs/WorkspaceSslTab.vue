@@ -23,7 +23,7 @@
       </button>
     </div>
 
-    <form v-if="showAddForm && !isViewer" @submit.prevent="submitAddSslPath" class="flex items-center gap-2 flex-wrap p-2.5 rounded-lg bg-[#060a14] border border-cyan-800/50 text-xs">
+    <form v-if="showAddForm && !isViewer" @submit.prevent="submitAddSslPath" class="flex items-center gap-2 flex-wrap p-2.5 rounded-lg bg-noc-void border border-cyan-800/50 text-xs">
       <input v-model="newPath" type="text" required placeholder="Certificate path (e.g. /etc/nginx/ssl)" class="flex-1 min-w-[240px] px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
       <button type="submit" :disabled="!isOnline" :title="isOnline ? 'Save SSL certificate path' : 'Server offline — action disabled'" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Save</button>
       <button type="button" @click="showAddForm = false" class="px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">Cancel</button>
@@ -36,7 +36,7 @@
 
     <div v-else class="overflow-x-auto max-h-[420px]">
       <table class="w-full text-left text-xs border-collapse">
-        <thead class="sticky top-0 bg-[#070c18] z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
+        <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
           <tr>
             <th class="py-2 px-3">{{ t('ssl_col_domain') }}</th>
             <th class="py-2 px-3">{{ t('ssl_col_issuer') }}</th>

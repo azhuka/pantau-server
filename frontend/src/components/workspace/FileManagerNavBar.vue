@@ -36,7 +36,7 @@ watch(() => props.isManualPathInput, (val) => {
 
 <template>
   <!-- Navigation & Address Bar (Dual Mode) -->
-  <div class="bg-[#050812] border-b border-cyan-500/20 px-3 py-1.5 flex items-center gap-2 flex-wrap">
+  <div class="bg-noc-void border-b border-cyan-500/20 px-3 py-1.5 flex items-center gap-2 flex-wrap">
     <!-- Navigation Buttons -->
     <div class="flex items-center gap-1 shrink-0">
       <button
@@ -99,7 +99,7 @@ watch(() => props.isManualPathInput, (val) => {
     </div>
 
     <!-- Address Bar Container -->
-    <div class="flex-1 min-w-[260px] bg-[#020409] border border-cyan-900/80 focus-within:border-cyan-400 rounded px-2.5 py-1 flex items-center gap-1.5 transition text-xs">
+    <div class="flex-1 min-w-[260px] bg-noc-void border border-cyan-900/80 focus-within:border-cyan-400 rounded px-2.5 py-1 flex items-center gap-1.5 transition text-xs">
       <!-- Mode 1: Interactive Breadcrumbs -->
       <div v-if="!isManualPathInput" class="flex items-center gap-1 overflow-x-auto whitespace-nowrap scrollbar-none flex-1 select-none">
         <span
@@ -171,7 +171,7 @@ watch(() => props.isManualPathInput, (val) => {
   </div>
 
   <!-- Dynamic Bookmarks Bar (Physically verified on host) -->
-  <div v-if="bookmarks.length > 0" class="bg-[#04060d] border-b border-cyan-500/15 px-3 py-1 flex items-center gap-1.5 flex-wrap text-[11px] select-none">
+  <div v-if="bookmarks.length > 0" class="bg-noc-void border-b border-cyan-500/15 px-3 py-1 flex items-center gap-1.5 flex-wrap text-[11px] select-none">
     <span class="text-[10px] uppercase font-bold text-gray-400 flex items-center gap-1 tracking-wider mr-1">
       <svg class="w-3 h-3 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>

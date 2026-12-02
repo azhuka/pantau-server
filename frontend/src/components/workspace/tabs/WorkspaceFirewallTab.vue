@@ -49,19 +49,19 @@
 
       <!-- 3 Summary KPI Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="p-3 rounded-lg bg-[#060a14] border-l-2" :class="isActive ? 'border-emerald-500' : 'border-amber-500'">
+        <div class="p-3 rounded-lg bg-noc-void border-l-2" :class="isActive ? 'border-emerald-500' : 'border-amber-500'">
           <div class="text-[10px] uppercase text-gray-400 font-bold">Firewall Status</div>
           <div class="text-base font-bold mt-0.5" :class="isActive ? 'text-emerald-400' : 'text-amber-400'">
             {{ (firewallData?.status || 'unknown').toUpperCase() }}
           </div>
         </div>
-        <div class="p-3 rounded-lg bg-[#060a14] border-l-2 border-cyan-500">
+        <div class="p-3 rounded-lg bg-noc-void border-l-2 border-cyan-500">
           <div class="text-[10px] uppercase text-gray-400 font-bold">Backend</div>
           <div class="text-base font-bold text-gray-100 mt-0.5">
             {{ (firewallData?.backend || 'ufw').toUpperCase() }}
           </div>
         </div>
-        <div class="p-3 rounded-lg bg-[#060a14] border-l-2 border-rose-500">
+        <div class="p-3 rounded-lg bg-noc-void border-l-2 border-rose-500">
           <div class="text-[10px] uppercase text-gray-400 font-bold">Blocked IPs (DROP)</div>
           <div class="text-base font-bold text-rose-400 mt-0.5">
             {{ blockedIps.length }} IPs
@@ -73,9 +73,9 @@
       <div class="space-y-2.5">
         <h4 class="text-[11px] font-bold text-gray-300 uppercase tracking-wider">Firewall Rules &amp; Port Policies ({{ rawRules.length }})</h4>
 
-        <form v-if="!isViewer" @submit.prevent="submitPortRule('allow')" class="flex items-center gap-2 flex-wrap p-2.5 rounded-lg bg-[#060a14] border border-cyan-900/40">
-          <input v-model.number="portInput" type="number" min="1" max="65535" placeholder="Port (e.g. 443)" required class="bg-[#0b1326] border border-gray-800 focus:border-cyan-500 rounded px-3 py-1.5 text-xs text-gray-200 outline-none w-36" />
-          <select v-model="portProto" class="bg-[#0b1326] border border-gray-800 focus:border-cyan-500 rounded px-2.5 py-1.5 text-xs text-gray-200 outline-none">
+        <form v-if="!isViewer" @submit.prevent="submitPortRule('allow')" class="flex items-center gap-2 flex-wrap p-2.5 rounded-lg bg-noc-void border border-cyan-900/40">
+          <input v-model.number="portInput" type="number" min="1" max="65535" placeholder="Port (e.g. 443)" required class="bg-noc-card border border-gray-800 focus:border-cyan-500 rounded px-3 py-1.5 text-xs text-gray-200 outline-none w-36" />
+          <select v-model="portProto" class="bg-noc-card border border-gray-800 focus:border-cyan-500 rounded px-2.5 py-1.5 text-xs text-gray-200 outline-none">
             <option value="tcp">TCP</option>
             <option value="udp">UDP</option>
           </select>
@@ -98,12 +98,12 @@
           </button>
         </form>
 
-        <div v-if="rawRules.length === 0" class="text-xs text-gray-400 py-6 text-center bg-[#060a14] rounded-lg border border-gray-800/60">
+        <div v-if="rawRules.length === 0" class="text-xs text-gray-400 py-6 text-center bg-noc-void rounded-lg border border-gray-800/60">
           {{ isActive ? 'No explicit rules configured (using default backend policy).' : 'Firewall is currently inactive. Ports are unfiltered.' }}
         </div>
         <div v-else class="overflow-x-auto max-h-[300px]">
           <table class="w-full text-left text-xs border-collapse">
-            <thead class="sticky top-0 bg-[#070c18] border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
+            <thead class="sticky top-0 bg-noc-surface border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
               <tr>
                 <th class="py-2 px-3 w-12">#</th>
                 <th class="py-2 px-3">{{ t('ws_col_action') }}</th>
@@ -130,9 +130,9 @@
         </div>
       </div>
 
-      <form v-if="!isViewer" @submit.prevent="submitBlockIp" class="flex items-center gap-2 flex-wrap p-2.5 rounded-lg bg-[#060a14] border border-cyan-900/40">
-        <input v-model="blockIpInput" type="text" placeholder="IPv4 Address (e.g. 192.168.1.50)" required class="bg-[#0b1326] border border-gray-800 focus:border-rose-500 rounded px-3 py-1.5 text-xs text-gray-200 outline-none flex-1 min-w-[200px]" />
-        <input v-model="blockCommentInput" type="text" placeholder="Reason (optional)" class="bg-[#0b1326] border border-gray-800 focus:border-rose-500 rounded px-3 py-1.5 text-xs text-gray-200 outline-none w-48" />
+      <form v-if="!isViewer" @submit.prevent="submitBlockIp" class="flex items-center gap-2 flex-wrap p-2.5 rounded-lg bg-noc-void border border-cyan-900/40">
+        <input v-model="blockIpInput" type="text" placeholder="IPv4 Address (e.g. 192.168.1.50)" required class="bg-noc-card border border-gray-800 focus:border-rose-500 rounded px-3 py-1.5 text-xs text-gray-200 outline-none flex-1 min-w-[200px]" />
+        <input v-model="blockCommentInput" type="text" placeholder="Reason (optional)" class="bg-noc-card border border-gray-800 focus:border-rose-500 rounded px-3 py-1.5 text-xs text-gray-200 outline-none w-48" />
         <button
           type="submit"
           :disabled="!isOnline"

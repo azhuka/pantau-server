@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-3">
     <div class="flex items-center justify-between flex-wrap gap-2">
-      <div class="inline-flex bg-[#060a14] border border-cyan-900/50 rounded p-0.5 text-[11px]">
+      <div class="inline-flex bg-noc-void border border-cyan-900/50 rounded p-0.5 text-[11px]">
         <button
           v-for="f in filters"
           :key="f.id"
@@ -24,7 +24,7 @@
     </div>
     <div v-else class="overflow-x-auto max-h-[380px]">
       <table class="w-full text-left text-xs border-collapse">
-        <thead class="sticky top-0 bg-[#070c18] z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
+        <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
           <tr>
             <th class="py-2 px-3">{{ t('ws_col_group_name') }}</th>
             <th class="py-2 px-3">{{ t('ws_col_gid') }}</th>

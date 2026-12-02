@@ -25,7 +25,7 @@
       <!-- Problem Target -->
       <div class="space-y-1.5 text-xs">
         <div class="text-gray-400">{{ t('ipm_target_incident') }}</div>
-        <div class="bg-[#060a14] p-2.5 rounded border border-gray-800 text-gray-200">
+        <div class="bg-noc-void p-2.5 rounded border border-gray-800 text-gray-200">
           <div class="font-bold text-cyan-300">{{ problem.hostname || problem.probe_name || (problem.server_id ? `Server #${problem.server_id}` : 'Endpoint') }}</div>
           <div class="text-xs text-gray-300 mt-0.5 line-clamp-2">{{ formatIncidentMessage(problem, locale) }}</div>
         </div>
@@ -36,7 +36,7 @@
         <label class="text-gray-300 font-bold block">{{ t('ipm_duration_label') }}</label>
         <select
           v-model="duration"
-          class="w-full bg-[#060a14] border border-gray-700 text-gray-200 rounded p-2 text-xs focus:border-amber-400 focus:outline-none cursor-pointer"
+          class="w-full bg-noc-void border border-gray-700 text-gray-200 rounded p-2 text-xs focus:border-amber-400 focus:outline-none cursor-pointer"
         >
           <option value="incident">{{ t('ipm_dur_incident') }}</option>
           <option value="2h">{{ t('ipm_dur_2h') }}</option>
@@ -54,7 +54,7 @@
           v-model="reason"
           rows="2"
           :placeholder="t('ipm_reason_placeholder')"
-          class="w-full bg-[#060a14] border border-gray-700 text-gray-200 rounded p-2 text-xs focus:border-amber-400 focus:outline-none"
+          class="w-full bg-noc-void border border-gray-700 text-gray-200 rounded p-2 text-xs focus:border-amber-400 focus:outline-none"
         ></textarea>
       </div>
 

@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="shouldShow"
-    class="table-pagination-bar px-4 py-2.5 border-t border-gray-800 bg-[#070c18]/90 flex items-center justify-between text-xs text-gray-400 font-mono select-none flex-wrap gap-3"
+    class="table-pagination-bar px-4 py-2.5 border-t border-gray-800 bg-noc-surface/90 flex items-center justify-between text-xs text-gray-400 font-mono select-none flex-wrap gap-3"
   >
     <!-- 1. LEFT: Showing Start–End of Total Unit -->
     <div class="table-pagination-info text-[11.5px] text-gray-400">
@@ -37,7 +37,7 @@
       <select
         :value="pageSize"
         @change="onSizeChange($event.target.value)"
-        class="bg-[#0b1322] border border-gray-700 rounded px-2 py-0.5 text-gray-200 cursor-pointer text-[11.5px] focus:outline-none focus:border-cyan-500 font-mono"
+        class="bg-noc-card border border-gray-700 rounded px-2 py-0.5 text-gray-200 cursor-pointer text-[11.5px] focus:outline-none focus:border-cyan-500 font-mono"
       >
         <option v-for="opt in pageSizeOptions" :key="opt" :value="opt">
           {{ opt === 'all' ? 'All ' + unitLabel : opt + ' ' + unitLabel }}

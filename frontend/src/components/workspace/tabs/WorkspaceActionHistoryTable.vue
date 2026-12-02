@@ -13,22 +13,22 @@
     </div>
 
     <!-- Filter Bar -->
-    <div v-if="actions.length > 0" class="flex flex-wrap items-center gap-2 bg-[#080d1a] border border-gray-800/80 rounded-lg p-2">
+    <div v-if="actions.length > 0" class="flex flex-wrap items-center gap-2 bg-noc-surface border border-gray-800/80 rounded-lg p-2">
       <input
         v-model.trim="searchQuery"
         type="text"
         placeholder="Search operator, action, target, result..."
-        class="flex-1 min-w-[180px] bg-[#050811] border border-gray-800 rounded px-2.5 py-1 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-cyan-500/60"
+        class="flex-1 min-w-[180px] bg-noc-void border border-gray-800 rounded px-2.5 py-1 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-cyan-500/60"
       />
-      <select v-model="filterUser" class="bg-[#050811] border border-gray-800 rounded px-2 py-1 text-xs text-gray-200 focus:outline-none focus:border-cyan-500/60">
+      <select v-model="filterUser" class="bg-noc-void border border-gray-800 rounded px-2 py-1 text-xs text-gray-200 focus:outline-none focus:border-cyan-500/60">
         <option value="">All Operators</option>
         <option v-for="u in uniqueUsers" :key="u" :value="u">{{ u }}</option>
       </select>
-      <select v-model="filterAction" class="bg-[#050811] border border-gray-800 rounded px-2 py-1 text-xs text-gray-200 focus:outline-none focus:border-cyan-500/60">
+      <select v-model="filterAction" class="bg-noc-void border border-gray-800 rounded px-2 py-1 text-xs text-gray-200 focus:outline-none focus:border-cyan-500/60">
         <option value="">All Actions</option>
         <option v-for="a in uniqueActions" :key="a" :value="a">{{ a }}</option>
       </select>
-      <select v-model="filterStatus" class="bg-[#050811] border border-gray-800 rounded px-2 py-1 text-xs text-gray-200 focus:outline-none focus:border-cyan-500/60">
+      <select v-model="filterStatus" class="bg-noc-void border border-gray-800 rounded px-2 py-1 text-xs text-gray-200 focus:outline-none focus:border-cyan-500/60">
         <option value="">All Statuses</option>
         <option v-for="s in uniqueStatuses" :key="s" :value="s">{{ s }}</option>
       </select>
@@ -42,23 +42,23 @@
       </button>
     </div>
 
-    <div v-if="loading" class="bg-[#0b1220] border border-gray-800/80 rounded-xl p-6 text-center text-xs text-gray-400">
+    <div v-if="loading" class="bg-noc-card border border-gray-800/80 rounded-xl p-6 text-center text-xs text-gray-400">
       Loading action history...
     </div>
 
-    <div v-else-if="actions.length === 0" class="bg-[#0b1220] border border-gray-800/80 rounded-xl p-6 text-center text-xs text-gray-500">
+    <div v-else-if="actions.length === 0" class="bg-noc-card border border-gray-800/80 rounded-xl p-6 text-center text-xs text-gray-500">
       No action history recorded.
     </div>
 
-    <div v-else-if="filteredActions.length === 0" class="bg-[#0b1220] border border-gray-800/80 rounded-xl p-6 text-center text-xs text-gray-500">
+    <div v-else-if="filteredActions.length === 0" class="bg-noc-card border border-gray-800/80 rounded-xl p-6 text-center text-xs text-gray-500">
       No actions match the selected filters.
     </div>
 
-    <div v-else class="bg-[#0b1220] border border-gray-800/80 rounded-xl overflow-hidden">
+    <div v-else class="bg-noc-card border border-gray-800/80 rounded-xl overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
-            <tr class="bg-[#080d1a] border-b border-gray-800 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+            <tr class="bg-noc-surface border-b border-gray-800 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
               <th class="py-2.5 px-3 whitespace-nowrap">{{ t('dash_col_time') }}</th>
               <th class="py-2.5 px-3 whitespace-nowrap">{{ t('audit_col_operator') }}</th>
               <th class="py-2.5 px-3 whitespace-nowrap">{{ t('ws_col_action') }}</th>

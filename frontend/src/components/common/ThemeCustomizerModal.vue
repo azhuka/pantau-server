@@ -3,8 +3,8 @@
     v-if="isOpen"
     class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-mono text-xs"
   >
-    <div class="bg-[#0b1220] border border-cyan-500/40 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-gray-800 flex items-center justify-between bg-[#070c18]">
+    <div class="bg-noc-card border border-cyan-500/40 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-gray-800 flex items-center justify-between bg-noc-surface">
         <h3 class="text-sm font-bold text-cyan-300 tracking-wide">UI Theme &amp; Density</h3>
         <button
           type="button"
@@ -82,7 +82,7 @@
         </div>
       </div>
 
-      <div class="px-5 py-3 border-t border-gray-800 bg-[#070c18] flex items-center justify-between">
+      <div class="px-5 py-3 border-t border-gray-800 bg-noc-surface flex items-center justify-between">
         <button
           type="button"
           @click="resetDefaults"

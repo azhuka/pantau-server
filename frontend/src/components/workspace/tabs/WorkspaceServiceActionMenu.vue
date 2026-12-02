@@ -19,7 +19,7 @@ const emit = defineEmits([
 
 <template>
   <Teleport to="body">
-    <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-[#0b1326] border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
+    <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-noc-card border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
       <template v-if="menuKind === 'systemd'">
         <div class="py-0.5">
           <button type="button" :disabled="!isOnline" @click="emit('exec', 'restart_service', menuTarget.name)" class="w-full px-3 py-1.5 text-left text-cyan-300 hover:bg-cyan-950/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" :title="isOnline ? 'Restart service' : 'Server offline'">Restart</button>

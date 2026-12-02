@@ -8,7 +8,7 @@
         'px-2.5 py-1 rounded text-xs transition cursor-pointer flex items-center gap-1.5 border font-semibold select-none',
         isOpen || hiddenCount > 0
           ? 'bg-cyan-950 text-cyan-300 border-cyan-500/50 shadow-[0_0_8px_rgba(56,189,248,0.2)]'
-          : 'bg-[#060a14] border-cyan-900/40 text-gray-300 hover:text-cyan-200 hover:border-cyan-700/60'
+          : 'bg-noc-void border-cyan-900/40 text-gray-300 hover:text-cyan-200 hover:border-cyan-700/60'
       ]"
       :title="t('col_customizer_title')"
     >
@@ -29,7 +29,7 @@
     <!-- Dropdown Menu -->
     <div
       v-if="isOpen"
-      class="absolute right-0 top-full mt-1.5 w-64 bg-[#080d19]/95 border border-cyan-500/40 rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.85)] backdrop-blur-md z-50 p-2.5 select-none text-xs"
+      class="absolute right-0 top-full mt-1.5 w-64 bg-noc-surface/95 border border-cyan-500/40 rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.85)] backdrop-blur-md z-50 p-2.5 select-none text-xs"
     >
       <!-- Header with Title and Reset -->
       <div class="flex items-center justify-between pb-2 border-b border-cyan-900/40 mb-2">
@@ -56,21 +56,21 @@
           <button
             type="button"
             @click="applyPreset('all')"
-            class="px-1.5 py-0.8 rounded text-[10px] font-bold text-center bg-[#0d1627] hover:bg-cyan-950/70 text-gray-300 hover:text-cyan-200 border border-cyan-900/40 transition cursor-pointer"
+            class="px-1.5 py-0.8 rounded text-[10px] font-bold text-center bg-noc-card hover:bg-cyan-950/70 text-gray-300 hover:text-cyan-200 border border-cyan-900/40 transition cursor-pointer"
           >
             {{ t('col_preset_all') }}
           </button>
           <button
             type="button"
             @click="applyPreset('perf')"
-            class="px-1.5 py-0.8 rounded text-[10px] font-bold text-center bg-[#0d1627] hover:bg-cyan-950/70 text-gray-300 hover:text-cyan-200 border border-cyan-900/40 transition cursor-pointer"
+            class="px-1.5 py-0.8 rounded text-[10px] font-bold text-center bg-noc-card hover:bg-cyan-950/70 text-gray-300 hover:text-cyan-200 border border-cyan-900/40 transition cursor-pointer"
           >
             {{ t('col_preset_perf') }}
           </button>
           <button
             type="button"
             @click="applyPreset('inventory')"
-            class="px-1.5 py-0.8 rounded text-[10px] font-bold text-center bg-[#0d1627] hover:bg-cyan-950/70 text-gray-300 hover:text-cyan-200 border border-cyan-900/40 transition cursor-pointer"
+            class="px-1.5 py-0.8 rounded text-[10px] font-bold text-center bg-noc-card hover:bg-cyan-950/70 text-gray-300 hover:text-cyan-200 border border-cyan-900/40 transition cursor-pointer"
           >
             {{ t('col_preset_inventory') }}
           </button>

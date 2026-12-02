@@ -1,6 +1,6 @@
 <template>
   <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto font-mono">
-    <div class="bg-[#111827] border border-[#1f2937] rounded-xl w-full max-w-xl p-5 shadow-2xl my-8 text-xs">
+    <div class="bg-noc-card border border-gray-800 rounded-xl w-full max-w-xl p-5 shadow-2xl my-8 text-xs">
       <!-- Header -->
       <div class="flex items-center justify-between pb-3 border-b border-gray-800 mb-4">
         <div>
@@ -18,7 +18,7 @@
       <form @submit.prevent="handleSubmit" class="space-y-4">
         <div>
           <label class="block text-xs font-medium text-gray-300 mb-1">{{ t('settings_col_role') || 'Role' }}</label>
-          <select v-model="form.role" class="w-full bg-[#161f30] border border-[#1f2937] text-gray-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500 cursor-pointer">
+          <select v-model="form.role" class="w-full bg-noc-card-hover border border-gray-800 text-gray-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500 cursor-pointer">
             <option value="operator">{{ t('settings_role_operator') || 'Operator (Custom granular permissions)' }}</option>
             <option value="viewer">{{ t('settings_role_viewer') || 'Viewer (Read-only monitoring)' }}</option>
           </select>

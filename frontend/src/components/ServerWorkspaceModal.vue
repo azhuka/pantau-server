@@ -1,7 +1,7 @@
 <template>
   <div v-if="isOpen && !isMinimized" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-2 sm:p-4 transition-all duration-200">
     <div
-      :class="['bg-[#090e1c] border border-cyan-500/40 rounded-xl shadow-[0_0_50px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden transition-all duration-200', isMaximized ? 'w-full h-full' : 'w-full max-w-[1440px] h-[90vh]']"
+      :class="['bg-noc-surface border border-cyan-500/40 rounded-xl shadow-[0_0_50px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden transition-all duration-200', isMaximized ? 'w-full h-full' : 'w-full max-w-[1440px] h-[90vh]']"
       @click="showHostDropdown = false"
     >
       <WorkspaceTitlebar
@@ -41,7 +41,7 @@
         @guardrail-confirm="openGuardrailConfirm"
       />
 
-      <div v-if="isTerminalOpen && server" class="px-4 bg-[#080d1a] border-b border-cyan-500/20">
+      <div v-if="isTerminalOpen && server" class="px-4 bg-noc-surface border-b border-cyan-500/20">
         <ServerWorkspaceTerminal ref="workspaceTerminalRef" :server="server" :lease-seconds="terminalLeaseSeconds" @request-close="showTerminalCloseModal = true" @request-lock="showTerminalLockModal = true" />
       </div>
       <AptTaskRunnerModal
@@ -126,7 +126,7 @@
         />
       </div>
 
-      <div class="bg-[#080d19] border-t border-cyan-500/20 px-4 py-2 flex items-center justify-between text-xs text-gray-400 font-mono shrink-0 select-none">
+      <div class="bg-noc-surface border-t border-cyan-500/20 px-4 py-2 flex items-center justify-between text-xs text-gray-400 font-mono shrink-0 select-none">
         <div>
           <span>HOST_ID: #{{ server?.id }}</span>
           <span class="mx-2 text-gray-600">·</span>

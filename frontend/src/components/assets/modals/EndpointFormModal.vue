@@ -1,6 +1,6 @@
 <template>
   <div v-if="isOpen" class="fixed inset-0 z-[100000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" @keydown.esc="closeModal">
-    <div class="hud-tactical-card rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-cyan-500/40 bg-[#0a0f1d] text-gray-200 font-mono overflow-hidden">
+    <div class="hud-tactical-card rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-cyan-500/40 bg-noc-surface text-gray-200 font-mono overflow-hidden">
       <div class="flex items-center justify-between border-b border-gray-800 px-5 py-3.5 shrink-0">
         <h3 class="text-sm font-bold text-cyan-300 uppercase tracking-wider">
           {{ isEdit ? 'Edit Endpoint Probe' : 'Add Endpoint Probe' }}
@@ -22,7 +22,7 @@
                 type="button"
                 @click="selectType(opt.key)"
                 class="px-3 py-2 rounded border text-left transition cursor-pointer flex items-center gap-2"
-                :class="activeCategory === opt.key ? 'bg-cyan-950/70 border-cyan-500 text-cyan-200 font-bold' : 'bg-[#070c18] border-gray-800 text-gray-400 hover:border-gray-700 hover:text-gray-200'"
+                :class="activeCategory === opt.key ? 'bg-cyan-950/70 border-cyan-500 text-cyan-200 font-bold' : 'bg-noc-surface border-gray-800 text-gray-400 hover:border-gray-700 hover:text-gray-200'"
               >
                 <span class="w-2 h-2 rounded-full shrink-0" :class="activeCategory === opt.key ? 'bg-cyan-400' : 'bg-gray-600'"></span>
                 <span>{{ opt.label }}</span>
@@ -34,11 +34,11 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-gray-400 font-bold mb-1">Endpoint Name *</label>
-              <input v-model="form.name" required maxlength="100" placeholder="e.g. Main Portal API, Core Router" class="w-full bg-[#070c18] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none" />
+              <input v-model="form.name" required maxlength="100" placeholder="e.g. Main Portal API, Core Router" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none" />
             </div>
             <div>
               <label class="block text-gray-400 font-bold mb-1">Environment &amp; Criticality</label>
-              <select v-model="form.tier" class="w-full bg-[#070c18] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none">
+              <select v-model="form.tier" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none">
                 <option :value="1">Production — Crucial (Core)</option>
                 <option :value="3">Production — Standard (Supporting)</option>
                 <option :value="2">Non-Production (Staging / Test)</option>
@@ -56,14 +56,14 @@
                 v-model="form.target"
                 required
                 :placeholder="activeCategory === 'web' ? 'https://example.com or http://172.30.1.10:8080' : 'e.g. 172.30.1.1 or db.internal'"
-                class="w-full bg-[#070c18] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none"
+                class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none"
               />
             </div>
             <div>
               <label class="block text-gray-400 font-bold mb-1">
                 Linked Asset {{ isScopedOperator ? '*' : '(Optional)' }}
               </label>
-              <select v-model="form.server_id" :required="isScopedOperator" class="w-full bg-[#070c18] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none">
+              <select v-model="form.server_id" :required="isScopedOperator" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none">
                 <option v-if="!isScopedOperator" value="">-- Standalone / External --</option>
                 <option v-for="s in servers" :key="s.id" :value="s.id">{{ s.hostname }} ({{ s.ip_address }})</option>
               </select>
@@ -74,18 +74,18 @@
           <div v-if="activeCategory === 'tcp'" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-gray-400 font-bold mb-1">TCP Port *</label>
-              <input v-model.number="form.port" type="number" min="1" max="65535" required placeholder="e.g. 3306, 5432, 443" class="w-full bg-[#070c18] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none" />
+              <input v-model.number="form.port" type="number" min="1" max="65535" required placeholder="e.g. 3306, 5432, 443" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none" />
             </div>
           </div>
 
           <!-- Advanced Settings -->
-          <details class="border border-gray-800 rounded-lg p-3 bg-[#070c18]/60">
+          <details class="border border-gray-800 rounded-lg p-3 bg-noc-surface/60">
             <summary class="cursor-pointer text-cyan-300 font-bold select-none">Advanced Settings (Optional)</summary>
             <div class="mt-3 space-y-3">
               <div v-if="activeCategory === 'web'" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block text-gray-400 font-bold mb-1">HTTP Method</label>
-                  <select v-model="form.http_method" class="w-full bg-[#0a0f1d] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100">
+                  <select v-model="form.http_method" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100">
                     <option value="GET">GET</option>
                     <option value="HEAD">HEAD</option>
                     <option value="POST">POST</option>
@@ -93,11 +93,11 @@
                 </div>
                 <div>
                   <label class="block text-gray-400 font-bold mb-1">Expected Status</label>
-                  <input v-model="form.expected_status" placeholder="200-299" class="w-full bg-[#0a0f1d] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
+                  <input v-model="form.expected_status" placeholder="200-299" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
                 </div>
                 <div>
                   <label class="block text-gray-400 font-bold mb-1">Keyword Match (Optional)</label>
-                  <input v-model="form.keyword_match" placeholder="Required text in response body" class="w-full bg-[#0a0f1d] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
+                  <input v-model="form.keyword_match" placeholder="Required text in response body" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
                 </div>
                 <div class="flex items-end pb-1.5">
                   <label class="flex items-center gap-2 text-gray-300 cursor-pointer">
@@ -110,19 +110,19 @@
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label class="block text-gray-400 font-bold mb-1">Interval (sec)</label>
-                  <input v-model.number="form.interval_seconds" type="number" min="10" max="3600" class="w-full bg-[#0a0f1d] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
+                  <input v-model.number="form.interval_seconds" type="number" min="10" max="3600" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
                 </div>
                 <div>
                   <label class="block text-gray-400 font-bold mb-1">Timeout (sec)</label>
-                  <input v-model.number="form.timeout_seconds" type="number" min="1" max="30" class="w-full bg-[#0a0f1d] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
+                  <input v-model.number="form.timeout_seconds" type="number" min="1" max="30" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
                 </div>
                 <div>
                   <label class="block text-gray-400 font-bold mb-1">Latency Warn (ms)</label>
-                  <input v-model.number="form.latency_threshold_ms" type="number" min="50" max="30000" class="w-full bg-[#0a0f1d] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
+                  <input v-model.number="form.latency_threshold_ms" type="number" min="50" max="30000" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
                 </div>
                 <div>
                   <label class="block text-gray-400 font-bold mb-1">Fail Threshold</label>
-                  <input v-model.number="form.consecutive_threshold" type="number" min="1" max="10" class="w-full bg-[#0a0f1d] border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
+                  <input v-model.number="form.consecutive_threshold" type="number" min="1" max="10" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
                 </div>
               </div>
             </div>
@@ -143,7 +143,7 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-between gap-2 px-5 py-3.5 border-t border-gray-800 bg-[#070c18]/80 shrink-0 text-xs">
+        <div class="flex items-center justify-between gap-2 px-5 py-3.5 border-t border-gray-800 bg-noc-surface/80 shrink-0 text-xs">
           <button
             type="button"
             @click="runAdhocTest"

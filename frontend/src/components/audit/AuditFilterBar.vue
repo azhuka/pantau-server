@@ -128,19 +128,6 @@
           {{ t('flt_preset_custom') }}
         </button>
       </div>
-      <div class="inline-flex items-center gap-1.5 ml-auto">
-        <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400" for="audit-limit-select">{{ t('audit_limit') }}</label>
-        <select
-          id="audit-limit-select"
-          :value="limit"
-          @change="$emit('update:limit', Number($event.target.value))"
-          class="noc-filter-select !h-6 !text-[11px] !py-0"
-        >
-          <option :value="100">100</option>
-          <option :value="300">300</option>
-          <option :value="500">500</option>
-        </select>
-      </div>
     </template>
   </NocFilterPanel>
 </template>

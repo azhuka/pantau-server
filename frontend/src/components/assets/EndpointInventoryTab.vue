@@ -33,30 +33,30 @@
       <span class="hud-corner-tr"></span>
       <span class="hud-corner-bl"></span>
 
-      <div class="p-3 rounded-lg bg-[#060a14]/80 border border-gray-800/80 flex flex-wrap items-center justify-between gap-2.5 text-xs font-mono">
+      <div class="p-3 rounded-lg bg-noc-void/80 border border-gray-800/80 flex flex-wrap items-center justify-between gap-2.5 text-xs font-mono">
         <div class="flex flex-wrap items-center gap-2 flex-1">
-          <input v-model="searchQuery" type="search" placeholder="Search endpoint, URL, IP..." class="bg-[#050811] border border-gray-700 focus:border-cyan-500 rounded px-2.5 py-1.5 text-gray-100 flex-1 min-w-[180px] max-w-xs outline-none" />
-          <select v-model="typeFilter" class="bg-[#050811] border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
+          <input v-model="searchQuery" type="search" placeholder="Search endpoint, URL, IP..." class="bg-noc-void border border-gray-700 focus:border-cyan-500 rounded px-2.5 py-1.5 text-gray-100 flex-1 min-w-[180px] max-w-xs outline-none" />
+          <select v-model="typeFilter" class="bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
             <option value="all">All Protocols</option>
             <option value="web">Web (HTTP / HTTPS)</option>
             <option value="icmp">Network Ping (ICMP)</option>
             <option value="tcp">TCP Port</option>
           </select>
-          <select v-model="statusFilter" class="bg-[#050811] border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
+          <select v-model="statusFilter" class="bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
             <option value="all">All Statuses</option>
             <option value="up">UP</option>
             <option value="down">DOWN</option>
             <option value="degraded">Degraded</option>
             <option value="paused">Paused</option>
           </select>
-          <select v-model="serverFilter" class="bg-[#050811] border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
+          <select v-model="serverFilter" class="bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
             <option value="all">All Servers</option>
             <option value="standalone">Standalone (No Server)</option>
             <option v-for="srv in serverOptions" :key="srv.id" :value="String(srv.id)">{{ srv.hostname }}</option>
           </select>
           <button v-if="searchQuery || typeFilter !== 'all' || statusFilter !== 'all' || serverFilter !== 'all'" type="button" @click="resetFilters" class="px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-amber-300 font-bold cursor-pointer">Reset</button>
         </div>
-        <button type="button" @click="fetchProbes" class="px-2.5 py-1.5 rounded bg-[#050811] border border-gray-700 hover:border-cyan-500 text-gray-300 hover:text-cyan-300 cursor-pointer" title="Refresh Endpoints">
+        <button type="button" @click="fetchProbes" class="px-2.5 py-1.5 rounded bg-noc-void border border-gray-700 hover:border-cyan-500 text-gray-300 hover:text-cyan-300 cursor-pointer" title="Refresh Endpoints">
           Refresh
         </button>
       </div>
@@ -64,7 +64,7 @@
       <div class="overflow-x-auto custom-scrollbar">
         <table class="w-full text-left text-xs font-mono border-collapse">
           <thead>
-            <tr class="bg-[#070c18]/90 border-b border-cyan-500/20 text-gray-400 font-bold tracking-wider select-none">
+            <tr class="bg-noc-surface/90 border-b border-cyan-500/20 text-gray-400 font-bold tracking-wider select-none">
               <th class="py-2 pl-4 pr-3 w-24 text-center">{{ t('th_status') }}</th>
               <th class="py-2 px-3 min-w-[200px]">{{ t('th_endpoint') }}</th>
               <th class="py-2 px-3 min-w-[130px]">{{ t('th_linked_asset') }}</th>
@@ -74,7 +74,7 @@
               <th class="py-2 pl-3 pr-4 text-right w-28">{{ t('th_actions') }}</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-gray-800/40 bg-[#090e1c]/40">
+          <tbody class="divide-y divide-gray-800/40 bg-noc-surface/40">
             <tr v-for="p in paginatedProbes" :key="p.id" @click="historyTarget = p" class="hover:bg-cyan-950/25 transition-colors cursor-pointer" title="Click row to view history & latency chart">
               <td class="py-2 pl-4 pr-3 text-center whitespace-nowrap">
                 <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10.5px] font-bold uppercase" :class="statusBadgeClass(p.status)">
@@ -108,7 +108,7 @@
                   v-else
                   type="button"
                   @click.stop="toggleDropdown(p, $event)"
-                  class="w-[26px] h-[26px] min-w-[26px] p-0 inline-flex items-center justify-center rounded bg-[#0b1324] hover:bg-cyan-950/60 text-cyan-300 border border-gray-700 hover:border-cyan-500 transition cursor-pointer select-none"
+                  class="w-[26px] h-[26px] min-w-[26px] p-0 inline-flex items-center justify-center rounded bg-noc-card hover:bg-cyan-950/60 text-cyan-300 border border-gray-700 hover:border-cyan-500 transition cursor-pointer select-none"
                   :title="`Actions for ${p.name}`"
                   aria-label="Actions"
                 >
@@ -128,7 +128,7 @@
     </div>
 
     <Teleport to="body">
-      <div v-if="openMenuProbe" @click.stop :style="menuStyle" class="flex flex-col w-[178px] rounded-md bg-[#0a0f1d] border border-gray-700 shadow-2xl py-1 z-[100005] text-xs font-mono">
+      <div v-if="openMenuProbe" @click.stop :style="menuStyle" class="flex flex-col w-[178px] rounded-md bg-noc-surface border border-gray-700 shadow-2xl py-1 z-[100005] text-xs font-mono">
         <button @click="testNow(openMenuProbe); closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 cursor-pointer">Test Now</button>
         <button @click="historyTarget = openMenuProbe; closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-gray-200 cursor-pointer border-t border-gray-800/60">History</button>
         <button @click="toggleProbe(openMenuProbe); closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-amber-300 cursor-pointer border-t border-gray-800/60">{{ openMenuProbe.is_active ? 'Pause Monitoring' : 'Resume Monitoring' }}</button>

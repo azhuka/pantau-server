@@ -52,11 +52,11 @@
       {{ t('inc_empty_filtered') }}
     </div>
 
-    <div v-else class="bg-[#0b1220] border border-gray-800/80 rounded-xl overflow-hidden">
+    <div v-else class="bg-noc-card border border-gray-800/80 rounded-xl overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
-            <tr class="bg-[#080d1a] border-b border-gray-800 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+            <tr class="bg-noc-surface border-b border-gray-800 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
               <th class="py-2.5 px-3 whitespace-nowrap">Triggered At</th>
               <th class="py-2.5 px-3 text-center whitespace-nowrap">Severity</th>
               <th class="py-2.5 px-3">Incident Description</th>
@@ -70,7 +70,7 @@
               v-for="prob in pagedProblems"
               :key="prob.id"
               class="hover:bg-gray-800/30 transition-colors"
-              :class="{ 'opacity-55 bg-[#070b14]/50': Boolean(prob.resolved_at), 'opacity-70': !prob.resolved_at && Boolean(prob.is_ignored) }"
+              :class="{ 'opacity-55 bg-noc-surface/50': Boolean(prob.resolved_at), 'opacity-70': !prob.resolved_at && Boolean(prob.is_ignored) }"
             >
               <td
                 class="py-2.5 px-3 text-gray-400 whitespace-nowrap"
@@ -113,7 +113,7 @@
                   v-else
                   type="button"
                   @click.stop="toggleActDropdown(prob, $event)"
-                  class="w-[26px] h-[26px] min-w-[26px] p-0 rounded bg-[#080d1a] hover:bg-cyan-950/60 text-cyan-300 border border-gray-700 hover:border-cyan-500 transition cursor-pointer inline-flex items-center justify-center select-none"
+                  class="w-[26px] h-[26px] min-w-[26px] p-0 rounded bg-noc-surface hover:bg-cyan-950/60 text-cyan-300 border border-gray-700 hover:border-cyan-500 transition cursor-pointer inline-flex items-center justify-center select-none"
                   title="Incident actions"
                   aria-label="Actions"
                 >

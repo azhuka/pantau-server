@@ -3,9 +3,9 @@
     v-if="isOpen"
     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm select-none"
   >
-    <div class="relative w-full max-w-lg bg-[#0b1325] border border-cyan-500/50 rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.9)] overflow-hidden font-mono text-xs">
+    <div class="relative w-full max-w-lg bg-noc-card border border-cyan-500/50 rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.9)] overflow-hidden font-mono text-xs">
       <!-- Modal Header -->
-      <div class="flex items-center justify-between px-5 py-3.5 bg-[#0e1930] border-b border-cyan-900/60">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-noc-card border-b border-cyan-900/60">
         <div class="flex items-center gap-2.5">
           <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
@@ -33,7 +33,7 @@
             v-model="form.hostname"
             type="text"
             required
-            class="w-full px-3 py-2 bg-[#060a12] border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition"
+            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition"
           />
         </div>
 
@@ -44,7 +44,7 @@
             v-model="form.ip_address"
             type="text"
             required
-            class="w-full px-3 py-2 bg-[#060a12] border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition"
+            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition"
           />
         </div>
 
@@ -55,14 +55,14 @@
             <input
               v-model="form.group_name"
               type="text"
-              class="w-full px-3 py-2 bg-[#060a12] border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition"
+              class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition"
             />
           </div>
           <div>
             <label class="block text-gray-400 font-bold mb-1.5">{{ t('host_field_tier') }}</label>
             <select
               v-model="form.tier"
-              class="w-full px-3 py-2 bg-[#060a12] border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition cursor-pointer"
+              class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition cursor-pointer"
             >
               <option :value="1">Production — Crucial (Core)</option>
               <option :value="3">Production — Standard (Supporting)</option>
@@ -76,7 +76,7 @@
           <label class="block text-gray-400 font-bold mb-1.5">{{ t('host_field_platform') }}</label>
           <select
             v-model="form.platform_override"
-            class="w-full px-3 py-2 bg-[#060a12] border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition cursor-pointer"
+            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition cursor-pointer"
           >
             <option value="auto">{{ t('platform_auto') }}</option>
             <option value="baremetal">{{ t('platform_baremetal') }}</option>
@@ -84,6 +84,11 @@
             <option value="lxc">{{ t('platform_lxc') }}</option>
           </select>
         </div>
+
+        <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer pt-1">
+          <input type="checkbox" v-model="form.auto_heal_enabled" class="accent-cyan-500" />
+          <span>Auto-Heal Crashed Services (max 2x/15m, skips databases &amp; maintenance)</span>
+        </label>
 
         <!-- Master Admin: Regenerate Agent API Key -->
         <div v-if="currentUser?.is_master_admin" class="pt-3 border-t border-cyan-900/40 space-y-2">
@@ -166,7 +171,8 @@ const form = ref({
   ip_address: '',
   group_name: '',
   tier: 1,
-  platform_override: 'auto'
+  platform_override: 'auto',
+  auto_heal_enabled: false
 })
 
 watch(() => props.server, (s) => {
@@ -177,7 +183,8 @@ watch(() => props.server, (s) => {
       ip_address: s.ip_address || '',
       group_name: s.group_name || '',
       tier: s.tier || 1,
-      platform_override: s.platform_override || 'auto'
+      platform_override: s.platform_override || 'auto',
+      auto_heal_enabled: Boolean(s.auto_heal_enabled)
     }
   }
 }, { immediate: true })

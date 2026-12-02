@@ -100,7 +100,7 @@
 
       <div class="overflow-x-auto max-h-[420px]">
         <table class="w-full text-left text-xs border-collapse">
-          <thead class="sticky top-0 bg-[#070c18] z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
+          <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
             <tr>
               <th class="py-2 px-3 cursor-pointer" @click="toggleSort('name')">Unit Name ↕</th>
               <th class="py-2 px-3 cursor-pointer" @click="toggleSort('status')">Status ↕</th>

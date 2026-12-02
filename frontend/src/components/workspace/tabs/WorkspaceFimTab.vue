@@ -22,7 +22,7 @@
         </div>
       </div>
 
-      <form v-if="showAddPath && !isViewer" @submit.prevent="submitAddPath" class="flex items-center gap-2 flex-wrap p-2.5 rounded-lg bg-[#060a14] border border-cyan-800/50 text-xs">
+      <form v-if="showAddPath && !isViewer" @submit.prevent="submitAddPath" class="flex items-center gap-2 flex-wrap p-2.5 rounded-lg bg-noc-void border border-cyan-800/50 text-xs">
         <input v-model="newPathInput" type="text" required placeholder="Absolute path (e.g. /etc/nginx/nginx.conf)" class="flex-1 min-w-[240px] px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
         <button type="submit" :disabled="!isOnline" :title="isOnline ? 'Add path to FIM monitor' : 'Server offline — action disabled'" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Monitor Path</button>
         <button type="button" @click="showAddPath = false" class="px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">Cancel</button>
@@ -31,7 +31,7 @@
       <div v-if="(fimPaths || []).length === 0" class="text-xs text-gray-400 py-6 text-center">No monitored FIM paths reported by this host yet.</div>
       <div v-else class="overflow-x-auto max-h-[360px]">
         <table class="w-full text-left text-xs border-collapse">
-          <thead class="sticky top-0 bg-[#070c18] z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
+          <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
             <tr>
               <th class="py-2 px-3">{{ t('fim_col_path') }}</th>
               <th class="py-2 px-3 text-center">{{ t('fim_col_category') }}</th>
@@ -89,7 +89,7 @@
 
     <!-- Floating FIM Path Actions Dropdown -->
     <Teleport to="body">
-      <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-[#0b1326] border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
+      <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-noc-card border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
         <div class="py-0.5">
           <button type="button" :disabled="!isOnline" :title="isOnline ? 'Scan path integrity now' : 'Server offline — action disabled'" @click="execPathAction('fim_scan', menuTarget.path)" class="w-full px-3 py-1.5 text-left text-cyan-300 hover:bg-cyan-950/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Scan Now</button>
           <button v-if="menuTarget.sha256_hash && menuTarget.sha256_hash !== '-'" type="button" @click="copyHash(menuTarget.sha256_hash); menuTarget = null" class="w-full px-3 py-1.5 text-left text-gray-200 hover:bg-gray-800/80 cursor-pointer">Copy Checksum</button>
@@ -101,7 +101,7 @@
 
     <!-- Floating FIM Event Actions Dropdown -->
     <Teleport to="body">
-      <div v-if="eventMenuTarget" @click.stop :style="eventDropdownStyle" class="rounded-lg bg-[#0b1326] border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
+      <div v-if="eventMenuTarget" @click.stop :style="eventDropdownStyle" class="rounded-lg bg-noc-card border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
         <div class="py-0.5">
           <button v-if="!eventMenuTarget.acknowledged" type="button" @click="emit('fim-ack', eventMenuTarget.id); eventMenuTarget = null" class="w-full px-3 py-1.5 text-left text-emerald-300 hover:bg-emerald-950/60 cursor-pointer">Acknowledge</button>
           <button v-else type="button" @click="emit('fim-unack', eventMenuTarget.id); eventMenuTarget = null" class="w-full px-3 py-1.5 text-left text-gray-300 hover:bg-gray-800/80 cursor-pointer">Unacknowledge</button>

@@ -32,7 +32,7 @@ const emit = defineEmits([
       v-if="openActId && activeActProb"
       @click.stop
       :style="actDropdownStyle"
-      class="rounded-md bg-[#0a0f1d] border border-gray-700 shadow-2xl py-1 z-[100005] text-xs font-mono min-w-[185px]"
+      class="rounded-md bg-noc-surface border border-gray-700 shadow-2xl py-1 z-[100005] text-xs font-mono min-w-[185px]"
     >
       <button @click="emit('open-detail', activeActProb); emit('close')" class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer">
         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>

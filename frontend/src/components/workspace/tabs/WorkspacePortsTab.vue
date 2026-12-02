@@ -65,7 +65,7 @@
     </div>
     <div v-else class="overflow-x-auto max-h-[460px]">
       <table class="w-full text-left text-xs border-collapse">
-        <thead class="sticky top-0 bg-[#070c18] z-10 border-b border-cyan-500/20">
+        <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20">
           <tr class="text-gray-400 uppercase font-bold tracking-wider">
             <th class="py-2 px-3 cursor-pointer" @click="toggleSort('proto')">{{ t('ws_col_proto') || 'Proto' }} ↕</th>
             <th class="py-2 px-3 cursor-pointer" @click="toggleSort('port')">{{ t('ws_col_port') || 'Port' }} ↕</th>
@@ -126,7 +126,7 @@
 
     <!-- Floating Port Actions Dropdown -->
     <Teleport to="body">
-      <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-[#0b1326] border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
+      <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-noc-card border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
         <div v-if="isMgmtPort(menuTarget)" class="px-3 py-2 text-[11px] text-gray-400 flex items-center gap-1.5" :title="`Management port ${menuTarget.port} is protected by Pantau Server guardrails.`">
           <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           <span>Protected Management Port</span>

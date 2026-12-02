@@ -16,7 +16,7 @@
     <!-- 4-Column Hardware / Memory / Platform / OS Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
       <!-- 1. Processor (CPU) -->
-      <div class="p-3 rounded-lg bg-[#060a14] border border-gray-800/80 space-y-1.5">
+      <div class="p-3 rounded-lg bg-noc-void border border-gray-800/80 space-y-1.5">
         <div class="flex items-center justify-between border-b border-gray-800 pb-1.5">
           <span class="font-bold text-cyan-300">Processor (CPU)</span>
           <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-cyan-950 text-cyan-300 border border-cyan-800/60">
@@ -30,7 +30,7 @@
       </div>
 
       <!-- 2. Memory Capacity -->
-      <div class="p-3 rounded-lg bg-[#060a14] border border-gray-800/80 space-y-1.5">
+      <div class="p-3 rounded-lg bg-noc-void border border-gray-800/80 space-y-1.5">
         <div class="flex items-center justify-between border-b border-gray-800 pb-1.5">
           <span class="font-bold text-emerald-300">Memory (RAM &amp; Swap)</span>
           <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800/60">RAM</span>
@@ -42,7 +42,7 @@
       </div>
 
       <!-- 3. Platform & Virtualization -->
-      <div class="p-3 rounded-lg bg-[#060a14] border border-gray-800/80 space-y-1.5">
+      <div class="p-3 rounded-lg bg-noc-void border border-gray-800/80 space-y-1.5">
         <div class="flex items-center justify-between border-b border-gray-800 pb-1.5">
           <span class="font-bold text-purple-300">Platform &amp; Virt</span>
         </div>
@@ -53,7 +53,7 @@
       </div>
 
       <!-- 4. Operating System -->
-      <div class="p-3 rounded-lg bg-[#060a14] border border-gray-800/80 space-y-1.5">
+      <div class="p-3 rounded-lg bg-noc-void border border-gray-800/80 space-y-1.5">
         <div class="flex items-center justify-between border-b border-gray-800 pb-1.5">
           <span class="font-bold text-amber-300">Operating System</span>
         </div>

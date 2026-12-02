@@ -2,8 +2,8 @@
   <div class="space-y-3">
     <!-- Listening Ports & Firewall -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden max-h-56 overflow-y-auto">
-        <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Listening Ports ({{ report.listening_ports.length }})</div>
+      <div class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden max-h-56 overflow-y-auto">
+        <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Listening Ports ({{ report.listening_ports.length }})</div>
         <table class="w-full text-left text-[11px]">
           <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_port') || 'Port' }}</th><th class="py-1.5 px-3">{{ t('col_scope') || 'Scope' }}</th><th class="py-1.5 px-3">{{ t('col_process') || 'Process' }}</th><th class="py-1.5 px-3 text-right">{{ t('col_pid') || 'PID' }}</th></tr></thead>
           <tbody class="divide-y divide-gray-800/50">
@@ -11,8 +11,8 @@
           </tbody>
         </table>
       </div>
-      <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden max-h-56 overflow-y-auto">
-        <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Firewall — {{ report.firewall?.backend || '-' }} ({{ report.firewall?.status }}) · {{ report.firewall?.rules_count ?? 0 }} Rules</div>
+      <div class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden max-h-56 overflow-y-auto">
+        <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Firewall — {{ report.firewall?.backend || '-' }} ({{ report.firewall?.status }}) · {{ report.firewall?.rules_count ?? 0 }} Rules</div>
         <table class="w-full text-left text-[11px]">
           <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_rule') || 'Rule / Blocked IP' }}</th></tr></thead>
           <tbody class="divide-y divide-gray-800/50">
@@ -26,8 +26,8 @@
 
     <!-- Accounts & Pending Packages -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden max-h-52 overflow-y-auto">
-        <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">User Accounts ({{ report.accounts.length }})</div>
+      <div class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden max-h-52 overflow-y-auto">
+        <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">User Accounts ({{ report.accounts.length }})</div>
         <table class="w-full text-left text-[11px]">
           <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_user') || 'User' }}</th><th class="py-1.5 px-3">{{ t('col_role') || 'Privilege' }}</th><th class="py-1.5 px-3">{{ t('col_shell') || 'Shell' }}</th><th class="py-1.5 px-3 text-right">{{ t('col_sessions') || 'Sessions' }}</th></tr></thead>
           <tbody class="divide-y divide-gray-800/50">
@@ -35,8 +35,8 @@
           </tbody>
         </table>
       </div>
-      <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden max-h-52 overflow-y-auto">
-        <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Pending OS Package Upgrades ({{ report.pending_packages.length }})</div>
+      <div class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden max-h-52 overflow-y-auto">
+        <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Pending OS Package Upgrades ({{ report.pending_packages.length }})</div>
         <table class="w-full text-left text-[11px]">
           <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_package') || 'Package' }}</th><th class="py-1.5 px-3">{{ t('col_version') || 'Target Version' }}</th></tr></thead>
           <tbody class="divide-y divide-gray-800/50">
@@ -49,8 +49,8 @@
 
     <!-- SSL Certificates & Cron / Timers -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden max-h-52 overflow-y-auto">
-        <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">SSL Certificates ({{ (report.ssl_certs || []).length }})</div>
+      <div class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden max-h-52 overflow-y-auto">
+        <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">SSL Certificates ({{ (report.ssl_certs || []).length }})</div>
         <table class="w-full text-left text-[11px]">
           <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_domain') || 'Domains' }}</th><th class="py-1.5 px-3">{{ t('col_status') || 'Status' }}</th><th class="py-1.5 px-3 text-right">{{ t('col_days') || 'Days Left' }}</th></tr></thead>
           <tbody class="divide-y divide-gray-800/50">
@@ -59,8 +59,8 @@
           </tbody>
         </table>
       </div>
-      <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden max-h-52 overflow-y-auto">
-        <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Cron Jobs ({{ report.cron?.jobs_count ?? 0 }}) &amp; Timers ({{ report.cron?.timers_count ?? 0 }})</div>
+      <div class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden max-h-52 overflow-y-auto">
+        <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Cron Jobs ({{ report.cron?.jobs_count ?? 0 }}) &amp; Timers ({{ report.cron?.timers_count ?? 0 }})</div>
         <table class="w-full text-left text-[11px]">
           <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_schedule') || 'Schedule / Timer' }}</th><th class="py-1.5 px-3">{{ t('col_user') || 'User' }}</th><th class="py-1.5 px-3">{{ t('col_command') || 'Command / Unit' }}</th></tr></thead>
           <tbody class="divide-y divide-gray-800/50">
@@ -73,8 +73,8 @@
     </div>
 
     <!-- FIM Paths & Events -->
-    <div v-if="(report.fim?.paths || []).length || (report.fim?.events || []).length" class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden max-h-52 overflow-y-auto">
-      <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">File Integrity Monitoring ({{ (report.fim?.paths || []).length }} Paths · {{ (report.fim?.events || []).length }} Events)</div>
+    <div v-if="(report.fim?.paths || []).length || (report.fim?.events || []).length" class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden max-h-52 overflow-y-auto">
+      <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">File Integrity Monitoring ({{ (report.fim?.paths || []).length }} Paths · {{ (report.fim?.events || []).length }} Events)</div>
       <table class="w-full text-left text-[11px]">
         <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_path') || 'Path' }}</th><th class="py-1.5 px-3">{{ t('col_status') || 'Status' }}</th><th class="py-1.5 px-3">{{ t('col_hash') || 'SHA-256' }}</th></tr></thead>
         <tbody class="divide-y divide-gray-800/50">

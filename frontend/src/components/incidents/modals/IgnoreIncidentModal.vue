@@ -3,7 +3,7 @@
     v-if="isOpen && problem"
     class="fixed inset-0 z-70 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 font-mono select-none"
   >
-    <div class="hud-tactical-card rounded-xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-amber-500/50 bg-[#0a0f1d] text-gray-200">
+    <div class="hud-tactical-card rounded-xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-amber-500/50 bg-noc-surface text-gray-200">
       <span class="hud-corner-tr"></span>
       <span class="hud-corner-bl"></span>
 
@@ -25,7 +25,7 @@
       <p class="text-xs text-gray-400 leading-relaxed">{{ t('inc_ignore_modal_desc') }}</p>
 
       <!-- Target Info -->
-      <div class="bg-[#060a14] p-2.5 rounded border border-gray-800 space-y-1 text-xs">
+      <div class="bg-noc-void p-2.5 rounded border border-gray-800 space-y-1 text-xs">
         <div class="font-bold text-cyan-300 flex items-center justify-between">
           <span>{{ problem.hostname || problem.probe_name || (problem.server_id ? `Server #${problem.server_id}` : 'Endpoint') }}</span>
           <span class="text-[10px] px-1.5 py-0.2 rounded font-bold uppercase" :class="severityClass(problem.severity)">
@@ -40,7 +40,7 @@
         <label class="text-gray-300 font-bold block">{{ t('inc_ignore_dur_label') }}</label>
         <select
           v-model="duration"
-          class="w-full bg-[#060a14] border border-gray-700 text-gray-200 rounded p-2 text-xs focus:border-amber-400 focus:outline-none cursor-pointer"
+          class="w-full bg-noc-void border border-gray-700 text-gray-200 rounded p-2 text-xs focus:border-amber-400 focus:outline-none cursor-pointer"
         >
           <option value="2h">{{ t('inc_ignore_dur_2h') }}</option>
           <option value="24h">{{ t('inc_ignore_dur_24h') }}</option>
@@ -57,7 +57,7 @@
           v-model="reason"
           rows="2"
           :placeholder="t('inc_ignore_reason_placeholder')"
-          class="w-full bg-[#060a14] border border-gray-700 text-gray-200 rounded p-2 text-xs focus:border-amber-400 focus:outline-none"
+          class="w-full bg-noc-void border border-gray-700 text-gray-200 rounded p-2 text-xs focus:border-amber-400 focus:outline-none"
         ></textarea>
       </div>
 

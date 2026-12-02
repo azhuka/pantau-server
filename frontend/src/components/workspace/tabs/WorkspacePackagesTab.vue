@@ -94,7 +94,7 @@
     </div>
     <div v-else class="overflow-x-auto max-h-[430px]">
       <table class="w-full text-left text-xs border-collapse">
-        <thead class="sticky top-0 bg-[#070c18] z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold">
+        <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold">
           <tr>
             <th class="py-2 px-3 cursor-pointer select-none whitespace-nowrap" @click="toggleSort('status')">{{ t('col_pkg_status') }} <span class="text-[10px] opacity-70">{{ sortIcon('status') }}</span></th>
             <th class="py-2 px-3 cursor-pointer select-none whitespace-nowrap" @click="toggleSort('name')">{{ t('col_pkg_name') }} <span class="text-[10px] opacity-70">{{ sortIcon('name') }}</span></th>
@@ -156,7 +156,7 @@
     <NocTablePagination v-model:page="currentPage" v-model:pageSize="pageSize" :total="sortedPackages.length" unitLabel="packages" :pageSizeOptions="[10, 25, 50, 100, 'all']" />
 
     <Teleport to="body">
-      <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-[#0b1326] border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
+      <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-noc-card border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
         <div class="py-0.5">
           <button
             type="button"
