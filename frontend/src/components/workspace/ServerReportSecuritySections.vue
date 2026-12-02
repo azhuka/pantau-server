@@ -82,18 +82,6 @@
         </tbody>
       </table>
     </div>
-
-    <!-- All Incidents in Period -->
-    <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden max-h-64 overflow-y-auto">
-      <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Incidents in Period ({{ report.incidents.length }})</div>
-      <table class="w-full text-left text-[11px]">
-        <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_status') || 'Status' }}</th><th class="py-1.5 px-3">{{ t('col_severity') || 'Sev' }}</th><th class="py-1.5 px-3">{{ t('col_description') || 'Description' }}</th><th class="py-1.5 px-3">{{ t('col_started') || 'Started' }}</th><th class="py-1.5 px-3">{{ t('col_resolved') || 'Resolved' }}</th></tr></thead>
-        <tbody class="divide-y divide-gray-800/50">
-          <tr v-for="i in report.incidents" :key="i.id"><td class="py-1.5 px-3 font-bold" :class="i.status === 'CLOSED' ? 'text-emerald-400' : 'text-rose-400'">{{ i.status }}</td><td class="py-1.5 px-3 text-gray-300">{{ i.severity }}</td><td class="py-1.5 px-3 text-gray-200">{{ i.message }}</td><td class="py-1.5 px-3 text-gray-400 whitespace-nowrap">{{ fmtDt(i.started_at) }}</td><td class="py-1.5 px-3 text-gray-400 whitespace-nowrap">{{ i.resolved_at ? fmtDt(i.resolved_at) : '-' }}</td></tr>
-          <tr v-if="!report.incidents.length"><td colspan="5" class="py-2 px-3 text-emerald-400">No incidents recorded in this period.</td></tr>
-        </tbody>
-      </table>
-    </div>
   </div>
 </template>
 
@@ -101,5 +89,4 @@
 import { useI18n } from '../../i18n'
 const { t } = useI18n()
 defineProps({ report: { type: Object, required: true } })
-const fmtDt = (iso) => (iso ? new Date(iso).toLocaleString() : '-')
 </script>

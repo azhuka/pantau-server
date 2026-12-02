@@ -160,12 +160,11 @@ function fmtBytesShort(b) {
 /**
  * Export comprehensive per-server report as structured multi-section CSV.
  */
-export function exportServerFullReportCsv(report) {
+export function exportServerHostReportCsv(report) {
   if (!report || !report.host) return
   const h = report.host
   const p = report.performance || {}
   const sec = report.security || {}
-  const inc = report.incident_summary || {}
   const rows = [
     ['SECTION', 'KEY', 'VALUE', 'EXTRA'],
     ['HOST', 'Hostname / IP', h.hostname, h.ip_address],
@@ -176,7 +175,6 @@ export function exportServerFullReportCsv(report) {
     ['PERFORMANCE', `Range (${report.range})`, `CPU Avg ${p.cpu_avg ?? '-'}% / Max ${p.cpu_max ?? '-'}%`, `RAM Avg ${p.ram_avg ?? '-'}% / Max ${p.ram_max ?? '-'}%`],
     ['PERFORMANCE', 'Load & Disk', `Load1 Avg ${p.load1_avg ?? '-'} / Max ${p.load1_max ?? '-'}`, `Disk Max ${p.disk_pct ?? '-'}%`],
     ['SECURITY', 'Posture', `Pending Upgrades: ${sec.apt_upgradable ?? 0}`, `Ports: ${sec.listening_ports ?? 0} | SSL: ${sec.ssl_certs ?? 0} | FIM Unacked: ${sec.fim_unacked ?? 0}`],
-    ['INCIDENTS', 'Summary', `Total: ${inc.total_incidents ?? 0} (${inc.active_incidents ?? 0} active)`, `MTTR: ${inc.mttr_minutes != null ? `${inc.mttr_minutes} min` : '-'}`],
   ]
   for (const dk of report.hardware_disks || []) {
     rows.push(['HARDWARE_DISK', dk.device, `${dk.model} (${dk.type})`, `Size: ${fmtBytesShort(dk.size_bytes)} | SMART: ${dk.smart_health} | Temp: ${dk.temp_c ?? '-'}C`])
@@ -227,17 +225,29 @@ export function exportServerFullReportCsv(report) {
   for (const fe of report.fim?.events || []) {
     rows.push(['FIM_EVENT', fe.path, fe.event_type, `Ack: ${fe.acknowledged ? 'Yes' : 'No'} | At: ${fe.detected_at}`])
   }
+  const day = new Date().toISOString().slice(0, 10)
+  exportCsv(`pantau-host-report-${h.hostname}-${report.range}-${day}.csv`, ['Section', 'Item', 'Value', 'Details'], rows.slice(1))
+}
+
+export function exportServerIncidentsReportCsv(report) {
+  if (!report || !report.host) return
+  const h = report.host
+  const inc = report.incident_summary || {}
+  const sev = inc.severity || {}
+  const rows = [
+    ['SUMMARY', h.hostname, h.ip_address, `Period: ${report.range}`, `Total: ${inc.total_incidents ?? 0} | Active: ${inc.active_incidents ?? 0} | Resolved: ${inc.resolved_incidents ?? 0} | MTTR: ${inc.mttr_minutes ?? '-'}m | Danger: ${sev.danger ?? 0} Critical: ${sev.critical ?? 0} Warning: ${sev.warning ?? 0} Info: ${sev.info ?? 0}`, '', ''],
+  ]
   for (const i of report.incidents || []) {
-    rows.push(['INCIDENT', `#${i.id} [${i.status}/${i.severity}]`, i.message, `Started: ${i.started_at} | Resolved: ${i.resolved_at || '-'} | Ack: ${i.acknowledged_by || '-'}`])
+    rows.push([`#${i.id}`, i.status, i.severity, i.message, i.started_at || '', i.resolved_at || '-', i.acknowledged_by || '-'])
   }
   const day = new Date().toISOString().slice(0, 10)
-  exportCsv(`pantau-server-report-${h.hostname}-${report.range}-${day}.csv`, ['Section', 'Item', 'Value', 'Details'], rows.slice(1))
+  exportCsv(`pantau-incident-report-${h.hostname}-${report.range}-${day}.csv`, ['ID', 'Status', 'Severity', 'Description', 'Started At', 'Resolved At', 'Handled By'], rows)
 }
 
 /**
- * Open a comprehensive A4 print-ready HTML/PDF report for a single server.
+ * Open an A4 print-ready HTML/PDF host identity, state & activity report for a single server.
  */
-export function printServerFullReportHtml(report) {
+export function printServerHostReportHtml(report) {
   if (!report || !report.host) return
   const h = report.host
   const p = report.performance || {}
@@ -322,14 +332,14 @@ export function printServerFullReportHtml(report) {
   .badge.up { background: #dcfce7; color: #166534; } .badge.down { background: #fee2e2; color: #991b1b; }
   </style></head><body>
   <div class="header">
-    <div><h1 class="title">SERVER DIAGNOSTIC &amp; SLA REPORT — ${escHtml(h.hostname)}</h1>
+    <div><h1 class="title">HOST IDENTITY &amp; SYSTEM STATE REPORT — ${escHtml(h.hostname)}</h1>
     <div class="sub">${escHtml(h.ip_address)} · ${escHtml(h.os_label)} · Kernel ${escHtml(h.kernel)} · Agent v${escHtml(h.agent_version)} · Period: ${escHtml(report.range)}</div></div>
     <div class="meta"><div>Generated: ${escHtml(fmtDate(report.generated_at))}</div><div>Prepared by: ${escHtml(report.generated_by)}</div></div>
   </div>
   <div class="grid">
     <div class="box"><div class="lbl">CPU (${h.cpu_cores || '-'} Cores)</div><div class="val">${fmtPct(p.cpu_avg)} avg / ${fmtPct(p.cpu_max)} max</div></div>
     <div class="box"><div class="lbl">Memory (${fmtBytesShort(h.ram_total_bytes)})</div><div class="val">${fmtPct(p.ram_avg)} avg / ${fmtPct(p.ram_max)} max</div></div>
-    <div class="box"><div class="lbl">Incidents &amp; MTTR</div><div class="val">${inc.total_incidents ?? 0} (${inc.active_incidents ?? 0} active) · ${inc.mttr_minutes != null ? `${inc.mttr_minutes}m` : '-'}</div></div>
+    <div class="box"><div class="lbl">Services &amp; Ports</div><div class="val">${(report.services || []).length} services · ${sec.listening_ports ?? 0} ports</div></div>
     <div class="box"><div class="lbl">Security &amp; Packages</div><div class="val">${sec.apt_upgradable ?? 0} updates · ${sec.fim_unacked ?? 0} FIM alerts</div></div>
   </div>
   <h3>Hardware &amp; Host Identity</h3>
@@ -352,7 +362,59 @@ export function printServerFullReportHtml(report) {
   ${timerHtml ? `<h3>Systemd Timers (${report.cron?.timers_count ?? 0})</h3><table><thead><tr><th>Timer</th><th>Activates</th></tr></thead><tbody>${timerHtml}</tbody></table>` : ''}
   ${fimHtml ? `<h3>File Integrity Monitoring (${(report.fim?.paths || []).length} Paths)</h3><table><thead><tr><th>Path</th><th>Status</th><th>SHA-256</th><th>Last Checked</th></tr></thead><tbody>${fimHtml}</tbody></table>` : ''}
   ${fimEvHtml ? `<h3>FIM Change Events (${(report.fim?.events || []).length})</h3><table><thead><tr><th>Path</th><th>Event</th><th>Status</th><th>Detected At</th></tr></thead><tbody>${fimEvHtml}</tbody></table>` : ''}
-  <h3>Incidents (${(report.incidents || []).length})</h3><table><thead><tr><th>Status</th><th>Severity</th><th>Description</th><th>Started</th><th>Resolved</th></tr></thead><tbody>${incHtml || '<tr><td colspan="5" class="muted">No incidents in this period.</td></tr>'}</tbody></table>
+  </body></html>`
+
+  const win = window.open('', '_blank', 'width=980,height=820')
+  if (!win) return
+  win.document.open()
+  win.document.write(html)
+  win.document.close()
+  win.focus()
+  setTimeout(() => win.print(), 250)
+}
+
+/**
+ * Open an A4 print-ready HTML/PDF incident history report for a single server.
+ */
+export function printServerIncidentsReportHtml(report) {
+  if (!report || !report.host) return
+  const h = report.host
+  const inc = report.incident_summary || {}
+  const sev = inc.severity || {}
+  const fmtDate = (iso) => (iso ? new Date(iso).toLocaleString() : '-')
+  const incHtml = (report.incidents || []).map((i) => `
+    <tr><td>#${i.id}</td><td><span class="badge ${i.status === 'CLOSED' ? 'up' : 'down'}">${escHtml(i.status)}</span></td><td>${escHtml(i.severity)}</td><td>${escHtml(i.message)}</td><td>${escHtml(fmtDate(i.started_at))}</td><td>${escHtml(i.resolved_at ? fmtDate(i.resolved_at) : '-')}</td><td>${escHtml(i.acknowledged_by || '-')}</td></tr>
+  `).join('')
+
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>Incident History Report - ${escHtml(h.hostname)}</title><style>
+  @page { size: A4 portrait; margin: 12mm; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 0; font-size: 10.5px; line-height: 1.4; }
+  .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0284c7; padding-bottom: 8px; margin-bottom: 12px; }
+  .title { font-size: 16px; font-weight: 800; margin: 0; } .sub { font-size: 10.5px; color: #475569; margin-top: 2px; } .meta { text-align: right; font-size: 9.5px; color: #475569; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 9px; background: #f8fafc; }
+  .lbl { font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700; } .val { font-size: 13px; font-weight: 800; margin-top: 2px; }
+  h3 { font-size: 11px; text-transform: uppercase; color: #0369a1; margin: 12px 0 5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 8px; }
+  th { background: #f1f5f9; color: #334155; text-align: left; padding: 5px 6px; border-bottom: 1px solid #cbd5e1; font-size: 9px; text-transform: uppercase; }
+  td { padding: 4px 6px; border-bottom: 1px solid #e2e8f0; } .muted { color: #64748b; }
+  .badge { display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 8.5px; font-weight: 700; }
+  .badge.up { background: #dcfce7; color: #166534; } .badge.down { background: #fee2e2; color: #991b1b; }
+  </style></head><body>
+  <div class="header">
+    <div><h1 class="title">SERVER INCIDENT HISTORY REPORT — ${escHtml(h.hostname)}</h1>
+    <div class="sub">${escHtml(h.ip_address)} · Group: ${escHtml(h.group_name)} · Period: ${escHtml(report.range)}</div></div>
+    <div class="meta"><div>Generated: ${escHtml(fmtDate(report.generated_at))}</div><div>Prepared by: ${escHtml(report.generated_by)}</div></div>
+  </div>
+  <div class="grid">
+    <div class="box"><div class="lbl">Total Incidents</div><div class="val">${inc.total_incidents ?? 0}</div></div>
+    <div class="box"><div class="lbl">Active / Resolved</div><div class="val">${inc.active_incidents ?? 0} / ${inc.resolved_incidents ?? 0}</div></div>
+    <div class="box"><div class="lbl">MTTR</div><div class="val">${inc.mttr_minutes != null ? `${inc.mttr_minutes} min` : '-'}</div></div>
+    <div class="box"><div class="lbl">Severity Breakdown</div><div class="val">D:${sev.danger ?? 0} C:${sev.critical ?? 0} W:${sev.warning ?? 0} I:${sev.info ?? 0}</div></div>
+  </div>
+  <h3>All Recorded Incidents (${(report.incidents || []).length})</h3>
+  <table><thead><tr><th>ID</th><th>Status</th><th>Severity</th><th>Description</th><th>Started</th><th>Resolved</th><th>Handled By</th></tr></thead>
+  <tbody>${incHtml || '<tr><td colspan="7" class="muted">No incidents recorded in this period.</td></tr>'}</tbody></table>
   </body></html>`
 
   const win = window.open('', '_blank', 'width=980,height=820')

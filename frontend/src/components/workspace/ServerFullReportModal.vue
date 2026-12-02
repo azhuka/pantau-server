@@ -12,7 +12,13 @@
           </svg>
           <h2 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">Server Report — {{ report?.host?.hostname || server?.hostname || 'Server' }}</h2>
         </div>
-        <div class="flex items-center gap-2">
+
+        <!-- 2 Separated Report Mode Buttons -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="inline-flex bg-[#050811] border border-cyan-900/50 rounded p-0.5 text-[11px] gap-0.5">
+            <button type="button" @click="reportMode = 'host'" class="px-2.5 py-1 rounded transition cursor-pointer" :class="reportMode === 'host' ? 'bg-cyan-900/80 text-cyan-200 font-bold' : 'text-gray-400 hover:text-white'">Host &amp; System Report</button>
+            <button type="button" @click="reportMode = 'incidents'" class="px-2.5 py-1 rounded transition cursor-pointer" :class="reportMode === 'incidents' ? 'bg-amber-900/70 text-amber-200 font-bold' : 'text-gray-400 hover:text-white'">Incident History Report</button>
+          </div>
           <div class="inline-flex bg-[#050811] border border-cyan-900/50 rounded p-0.5 text-[11px]">
             <button v-for="r in ranges" :key="r.id" type="button" @click="selectedRange = r.id" class="px-2 py-0.5 rounded transition cursor-pointer" :class="selectedRange === r.id ? 'bg-cyan-950 text-cyan-300 font-bold' : 'text-gray-400 hover:text-white'">{{ r.label }}</button>
           </div>
@@ -26,7 +32,7 @@
       <div class="p-4 overflow-y-auto space-y-4 text-xs flex-1">
         <div v-if="loading" class="py-10 text-center text-gray-400">Compiling server report...</div>
         <div v-else-if="errorMsg" class="py-10 text-center text-rose-400">{{ errorMsg }}</div>
-        <template v-else-if="report">
+        <template v-else-if="report && reportMode === 'host'">
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
               <div class="text-[10px] text-gray-400 uppercase font-bold">CPU ({{ report.host.cpu_cores || '-' }} Cores)</div>
@@ -39,28 +45,32 @@
               <div class="text-[10px] text-gray-500">Load1 avg: {{ report.performance.load1_avg ?? '-' }}</div>
             </div>
             <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
-              <div class="text-[10px] text-gray-400 uppercase font-bold">Incidents &amp; MTTR</div>
-              <div class="text-sm font-black text-amber-300 mt-0.5">{{ report.incident_summary.total_incidents }} ({{ report.incident_summary.active_incidents }} active)</div>
-              <div class="text-[10px] text-gray-500">MTTR: {{ report.incident_summary.mttr_minutes != null ? `${report.incident_summary.mttr_minutes} min` : '-' }}</div>
+              <div class="text-[10px] text-gray-400 uppercase font-bold">Services &amp; Ports</div>
+              <div class="text-sm font-black text-cyan-300 mt-0.5">{{ report.services.length }} services · {{ report.listening_ports.length }} ports</div>
+              <div class="text-[10px] text-gray-500">{{ report.accounts.length }} accounts · {{ report.cron?.jobs_count ?? 0 }} cron</div>
             </div>
             <div class="bg-[#050811] border border-cyan-900/40 rounded-lg p-2.5">
               <div class="text-[10px] text-gray-400 uppercase font-bold">Firewall &amp; Updates</div>
               <div class="text-sm font-black text-gray-100 mt-0.5">{{ report.firewall?.backend || '-' }} ({{ report.firewall?.status }})</div>
-              <div class="text-[10px] text-gray-500">{{ report.pending_packages.length }} updates · {{ report.listening_ports.length }} ports</div>
+              <div class="text-[10px] text-gray-500">{{ report.pending_packages.length }} updates · {{ report.fim?.paths?.length ?? 0 }} FIM paths</div>
             </div>
           </div>
-
           <ServerReportCoreSections :report="report" :fmt-bytes="fmtBytes" />
           <ServerReportSecuritySections :report="report" />
         </template>
+        <ServerReportIncidentsSection v-else-if="report && reportMode === 'incidents'" :report="report" />
       </div>
 
       <!-- Footer -->
       <div class="p-4 border-t border-gray-800 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-[#070c18]">
-        <div class="text-[10px] text-gray-500" v-if="report">Generated {{ new Date(report.generated_at).toLocaleString() }} by {{ report.generated_by }} · Export includes all {{ report.listening_ports.length }} ports, {{ report.pending_packages.length }} updates, {{ report.fim.paths.length }} FIM paths &amp; {{ report.incidents.length }} incidents.</div>
+        <div class="text-[10px] text-gray-500" v-if="report">
+          <span v-if="reportMode === 'host'">Host Identity &amp; State · {{ report.services.length }} services, {{ report.listening_ports.length }} ports, {{ report.pending_packages.length }} updates</span>
+          <span v-else>Incident History ({{ report.range }}) · {{ report.incidents.length }} incidents recorded</span>
+          · Generated {{ new Date(report.generated_at).toLocaleString() }} by {{ report.generated_by }}
+        </div>
         <div class="flex items-center gap-2 ml-auto">
-          <button type="button" :disabled="!report" @click="exportServerFullReportCsv(report)" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-bold transition cursor-pointer disabled:opacity-40">Export CSV</button>
-          <button type="button" :disabled="!report" @click="printServerFullReportHtml(report)" class="px-3 py-1.5 rounded bg-emerald-900/70 border border-emerald-500/50 hover:bg-emerald-800 text-emerald-200 text-xs font-bold transition cursor-pointer disabled:opacity-40">Save PDF</button>
+          <button type="button" :disabled="!report" @click="handleExportCsv" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-bold transition cursor-pointer disabled:opacity-40">Export CSV</button>
+          <button type="button" :disabled="!report" @click="handleSavePdf" class="px-3 py-1.5 rounded bg-emerald-900/70 border border-emerald-500/50 hover:bg-emerald-800 text-emerald-200 text-xs font-bold transition cursor-pointer disabled:opacity-40">Save PDF</button>
           <button type="button" @click="$emit('close')" class="px-4 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-bold transition cursor-pointer">Close</button>
         </div>
       </div>
@@ -72,13 +82,15 @@
 import { ref, watch } from 'vue'
 import { apiFetch } from '../../utils/api'
 import { useModalEsc } from '../../utils/useModalEsc'
-import { exportServerFullReportCsv, printServerFullReportHtml } from '../../utils/exportReports'
+import { exportServerHostReportCsv, printServerHostReportHtml, exportServerIncidentsReportCsv, printServerIncidentsReportHtml } from '../../utils/exportReports'
 import ServerReportCoreSections from './ServerReportCoreSections.vue'
 import ServerReportSecuritySections from './ServerReportSecuritySections.vue'
+import ServerReportIncidentsSection from './ServerReportIncidentsSection.vue'
 
 const props = defineProps({ isOpen: { type: Boolean, default: false }, serverId: { type: [Number, String], default: null }, server: { type: Object, default: null } })
 const emit = defineEmits(['close'])
 
+const reportMode = ref('host')
 const ranges = [{ id: 'today', label: 'Today' }, { id: '24h', label: '24h' }, { id: '7d', label: '7d' }, { id: '30d', label: '30d' }, { id: '90d', label: '90d' }]
 const selectedRange = ref('30d')
 const loading = ref(false)
@@ -90,6 +102,9 @@ const fmtBytes = (b) => {
   const n = Number(b || 0)
   return n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(1)} GB` : `${(n / 1024 ** 2).toFixed(1)} MB`
 }
+
+const handleExportCsv = () => (reportMode.value === 'incidents' ? exportServerIncidentsReportCsv(report.value) : exportServerHostReportCsv(report.value))
+const handleSavePdf = () => (reportMode.value === 'incidents' ? printServerIncidentsReportHtml(report.value) : printServerHostReportHtml(report.value))
 
 async function fetchReport() {
   if (!props.isOpen || !props.serverId) return

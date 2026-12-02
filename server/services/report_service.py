@@ -272,7 +272,7 @@ def build_server_full_report_payload(
         db.query(ServerProblem)
         .filter(ServerProblem.server_id == sid, ServerProblem.started_at >= start)
         .order_by(desc(ServerProblem.started_at))
-        .limit(200)
+        .limit(2000)
         .all()
     )
 
