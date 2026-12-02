@@ -1,0 +1,54 @@
+import { describe, it, expect, beforeEach } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { useControlPlaneStore } from '../stores/controlPlane'
+import { extractErrorMessage, getAuthHeaders } from '../utils/api'
+import { useToast } from '../utils/useToast'
+
+describe('Control Plane Store & Core Utils', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    localStorage.clear()
+  })
+
+  it('extractErrorMessage parses FastAPI detail arrays and strings', () => {
+    expect(extractErrorMessage({ detail: 'Invalid credentials' })).toBe('Invalid credentials')
+    expect(extractErrorMessage({ detail: [{ msg: 'Field required' }, 'Bad input'] })).toBe('Field required; Bad input')
+    expect(extractErrorMessage(null, 'Fallback')).toBe('Fallback')
+  })
+
+  it('getAuthHeaders injects Bearer token only when present', () => {
+    expect(getAuthHeaders()).toEqual({})
+    localStorage.setItem('pantau_token', 'abc123')
+    expect(getAuthHeaders({ 'X-Test': '1' })).toEqual({ Authorization: 'Bearer abc123', 'X-Test': '1' })
+  })
+
+  it('useToast pushes and dismisses notifications cleanly', () => {
+    const toast = useToast()
+    const id = toast.success('Saved host', 0)
+    expect(toast.toasts.value.some((t) => t.id === id && t.type === 'success')).toBe(true)
+    toast.dismiss(id)
+    expect(toast.toasts.value.some((t) => t.id === id)).toBe(false)
+  })
+
+  it('useControlPlaneStore enforces RBAC tab permissions and problem counts', () => {
+    const store = useControlPlaneStore()
+    store.currentUser = { id: 2, username: 'op1', is_master_admin: false, permissions: { can_audit: false } }
+    expect(store.canAccessTab('dashboard')).toBe(true)
+    expect(store.canAccessTab('incidents')).toBe(true)
+    expect(store.canAccessTab('audit')).toBe(false)
+    expect(store.canAccessTab('settings')).toBe(false)
+
+    store.currentUser = { id: 1, username: 'root', is_master_admin: true }
+    expect(store.canAccessTab('audit')).toBe(true)
+    expect(store.canAccessTab('settings')).toBe(true)
+
+    store.problems = [
+      { id: 1, key: 'ssh_active_session:root', severity: 'info', message: 'SSH', is_active: true, is_ignored: false },
+      { id: 2, key: 'agent_stale', severity: 'danger', message: 'Host down', is_active: true, is_ignored: false },
+      { id: 3, key: 'disk_high', severity: 'warning', message: 'Ignored', is_active: true, is_ignored: true },
+    ]
+    expect(store.activeProblemsCount).toBe(2)
+    expect(store.activeSSHCount).toBe(1)
+    expect(store.activeDangerIncidents).toHaveLength(1)
+  })
+})

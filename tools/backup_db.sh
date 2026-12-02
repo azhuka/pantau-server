@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+BACKUP_DIR="${1:-${ROOT_DIR}/backups}"
+RETENTION_DAYS="${RETENTION_DAYS:-14}"
+mkdir -p "${BACKUP_DIR}"
+
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+OUT_FILE="${BACKUP_DIR}/pantau_db_${STAMP}.sql.gz"
+
+PYTHONPATH="${ROOT_DIR}/server" "${ROOT_DIR}/env/bin/python3" - <<'PY' | gzip -c > "${OUT_FILE}"
+import subprocess
+from urllib.parse import urlparse
+from config import settings
+
+u = urlparse(settings.database_url.replace("+pymysql", ""))
+cmd = [
+    "mysqldump",
+    "--single-transaction",
+    "--quick",
+    "--routines",
+    "--triggers",
+    "-h", u.hostname or "127.0.0.1",
+    "-P", str(u.port or 3306),
+    "-u", u.username or "root",
+    u.path.lstrip("/"),
+]
+env = None
+if u.password:
+    import os
+    env = dict(os.environ, MYSQL_PWD=u.password)
+subprocess.run(cmd, env=env, check=True)
+PY
+
+find "${BACKUP_DIR}" -name "pantau_db_*.sql.gz" -type f -mtime "+${RETENTION_DAYS}" -delete
+echo "Backup written: ${OUT_FILE}"

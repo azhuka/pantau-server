@@ -10,13 +10,16 @@ echo "[1/5] Python syntax & bytecode compilation..."
 echo "[2/5] Quality & i18n rules gate..."
 "$PY" "${ROOT_DIR}/tools/lint_i18n.py"
 
-echo "[3/5] Frontend TypeScript typecheck..."
+echo "[3/6] Frontend TypeScript typecheck..."
 npm run typecheck --prefix "${ROOT_DIR}/frontend"
 
-echo "[4/5] Frontend production Vite build..."
+echo "[4/6] Frontend Vitest unit tests..."
+npm test --prefix "${ROOT_DIR}/frontend"
+
+echo "[5/6] Frontend production Vite build..."
 npm run build --prefix "${ROOT_DIR}/frontend"
 
-echo "[5/5] Backend security & integration test suites..."
+echo "[6/6] Backend security & integration test suites..."
 PYTHONPATH="${ROOT_DIR}/server" "$PY" "${ROOT_DIR}/tools/test_v0146_zero_knowledge_and_rbac.py"
 PYTHONPATH="${ROOT_DIR}/server" "$PY" "${ROOT_DIR}/tools/test_2fa_login_security.py"
 PYTHONPATH="${ROOT_DIR}/server" "$PY" "${ROOT_DIR}/tools/test_proxmox_ha_and_guardrails.py"

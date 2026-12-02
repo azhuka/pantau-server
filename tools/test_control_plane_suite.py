@@ -34,6 +34,8 @@ class PantauControlPlaneTestSuite(unittest.TestCase):
         h = self.client.get("/api/health")
         self.assertEqual(h.status_code, 200)
         self.assertEqual(h.json().get("status"), "ok")
+        self.assertTrue(bool(h.headers.get("X-Request-ID")))
+        self.assertTrue(bool(h.headers.get("X-Process-Time-Ms")))
 
         st = self.client.get("/api/status-page/summary")
         self.assertEqual(st.status_code, 200)
