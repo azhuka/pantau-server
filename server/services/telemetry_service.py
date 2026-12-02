@@ -1,5 +1,6 @@
 import json
 from datetime import datetime, timedelta
+from core.time_utils import utcnow
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
 from models.command import Command
@@ -19,7 +20,7 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
     if not srv:
         return {"ok": False, "error": "Invalid API Key"}
 
-    now = datetime.utcnow()
+    now = utcnow()
     srv.last_seen = now
     client_ip = report_dict.get("ip_address")
     if client_ip and client_ip != "127.0.0.1":

@@ -5,6 +5,7 @@ import json
 import os
 import re
 from datetime import datetime, timedelta
+from core.time_utils import utcnow
 from fastapi import HTTPException
 from sqlalchemy import desc, text
 from sqlalchemy.orm import Session
@@ -51,7 +52,7 @@ def _clean_stream_output(raw: str, max_chars: int = 120000, max_lines: int = 150
 
 def get_pending_commands_payload(db: Session, server: Server) -> dict:
     """Auto-heal stale OTA tasks, queue OTA if needed, and return pending commands."""
-    now = datetime.utcnow()
+    now = utcnow()
     stale_ota_cutoff = now - timedelta(minutes=2)
     db.query(Command).filter(
         Command.server_id == server.id,
@@ -115,7 +116,7 @@ def save_command_result_entry(db: Session, server: Server, cmd_id: int, body: di
         raise HTTPException(status_code=404, detail="Command not found")
     cmd.status = "success" if body.get("status") in ("success", "executed") else "failed"
     cmd.result = json.dumps(body.get("result", "")) if isinstance(body.get("result"), (dict, list)) else str(body.get("result", ""))
-    cmd.executed_at = datetime.utcnow()
+    cmd.executed_at = utcnow()
     if isinstance(body.get("firewall"), dict):
         extras = db.query(ServerExtras).filter(ServerExtras.server_id == server.id).first()
         if extras:
@@ -159,7 +160,7 @@ def append_log_progress_entry(db: Session, server: Server, req_id: int, body: di
 
     new_result = str(chunk) if body.get("replace") else (req.result or "") + str(chunk)
     req.result = _clean_stream_output(new_result)
-    req.updated_at = datetime.utcnow()
+    req.updated_at = utcnow()
     db.commit()
     return {"ok": True}
 
@@ -195,7 +196,7 @@ def send_log_input_entry(db: Session, user: User, req_id: int, body: dict) -> di
     else:
         cleaned = _CLEAN_CTRL_RE.sub("", raw.replace("\r", "")).replace("\n", "").replace("\t", " ")[:200].strip()
         req.input_data = (cleaned + "\n") if cleaned else "\n"
-    req.input_at = datetime.utcnow()
+    req.input_at = utcnow()
     req.updated_at = req.input_at
     db.commit()
     return {"ok": True}
@@ -234,7 +235,7 @@ def _sync_apt_state_from_result(db: Session, server: Server, raw_result: str) ->
     if not isinstance(apt_data, dict):
         return
 
-    now = datetime.utcnow()
+    now = utcnow()
     extras = db.query(ServerExtras).filter(ServerExtras.server_id == server.id).first()
     if not extras:
         extras = ServerExtras(server_id=server.id)
@@ -284,7 +285,7 @@ def save_log_result_entry(db: Session, server: Server, req_id: int, body: dict) 
 
     req.status = "success" if body.get("status") == "success" else "failed"
     req.result = body.get("result", "")
-    req.updated_at = datetime.utcnow()
+    req.updated_at = utcnow()
     if req.unit in _APT_UNITS and req.status == "success":
         _sync_apt_state_from_result(db, server, req.result)
         if req.unit in ("APT_UPGRADE", "APT_UPGRADE_INTERACT", "APT_DIST_UPGRADE", "PKG_UPGRADE"):
@@ -341,7 +342,7 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
     if not server:
         raise HTTPException(status_code=404, detail="Server not found")
 
-    now = datetime.utcnow()
+    now = utcnow()
     if not server.last_seen or (now - server.last_seen).total_seconds() > 60:
         raise HTTPException(status_code=409, detail="Asset is offline; on-demand task polling is unavailable")
 

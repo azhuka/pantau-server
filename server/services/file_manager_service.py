@@ -3,6 +3,7 @@
 import asyncio
 import base64
 from datetime import datetime
+from core.time_utils import utcnow
 import os
 import secrets
 import time
@@ -119,7 +120,7 @@ def check_access_and_online_server(user: User, sid: int, db: Session, require_un
     if not server:
         raise HTTPException(status_code=404, detail="Server not found.")
 
-    now = datetime.utcnow()
+    now = utcnow()
     if not (server.last_seen and (now - server.last_seen).total_seconds() <= 60):
         raise HTTPException(
             status_code=409,
@@ -137,7 +138,7 @@ def record_file_audit(db: Session, sid: int, username: str, action: str, target:
             target=target[:255],
             result="success",
             meta=meta,
-            created_at=datetime.utcnow(),
+            created_at=utcnow(),
         ))
         db.commit()
     except Exception:
@@ -183,7 +184,7 @@ def unlock_file_manager_entry(db: Session, user: User, sid: int, body: dict) -> 
         db.add(AuditLog(
             server_id=sid, username=user.username, action="file_manager_unlock_fail",
             target=server.hostname, result="failed",
-            meta="Invalid password during File Manager unlock challenge", created_at=datetime.utcnow(),
+            meta="Invalid password during File Manager unlock challenge", created_at=utcnow(),
         ))
         db.commit()
         raise HTTPException(status_code=401, detail="Invalid account password. File Manager access denied.")
@@ -193,7 +194,7 @@ def unlock_file_manager_entry(db: Session, user: User, sid: int, body: dict) -> 
             db.add(AuditLog(
                 server_id=sid, username=user.username, action="file_manager_unlock_fail",
                 target=server.hostname, result="failed",
-                meta="Invalid 2FA code during File Manager unlock challenge", created_at=datetime.utcnow(),
+                meta="Invalid 2FA code during File Manager unlock challenge", created_at=utcnow(),
             ))
             db.commit()
             raise HTTPException(status_code=401, detail="Invalid or expired 2FA / TOTP code")

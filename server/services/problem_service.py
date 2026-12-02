@@ -1,6 +1,7 @@
 import json
 import re
 from datetime import datetime, timedelta
+from core.time_utils import utcnow
 from typing import Optional
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
@@ -33,7 +34,7 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
     - Non-Production (tier=2): warning (capped, non-escalating).
     """
     if now is None:
-        now = datetime.utcnow()
+        now = utcnow()
 
     was_maint = bool(getattr(srv, "is_maintenance", 0))
     if sync_maintenance_state(srv, now):
@@ -162,7 +163,7 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
 
 def check_all_servers_stale(db: Session):
     """Periodically check online/stale status across all active servers."""
-    now = datetime.utcnow()
+    now = utcnow()
     servers = db.query(Server).filter(Server.is_active == 1).all()
     for srv in servers:
         try:
@@ -256,7 +257,7 @@ def _collect_operator_stopped_services(db: Session, srv: Server, now: datetime) 
 
 def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras):
     """Evaluate host health telemetry and synchronize active/resolved rows in server_problems."""
-    now = datetime.utcnow()
+    now = utcnow()
 
     was_maint = bool(getattr(srv, "is_maintenance", 0))
     if sync_maintenance_state(srv, now):
@@ -927,7 +928,7 @@ def run_retention_prune(db: Session) -> None:
     from models.command import Command, LogRequest
     from models.user import AppSession
 
-    now = datetime.utcnow()
+    now = utcnow()
     db.query(AppSession).filter(AppSession.expires_at < now).delete(synchronize_session=False)
     db.query(AuditLog).filter(AuditLog.created_at < now - timedelta(days=365)).delete(synchronize_session=False)
     db.query(Command).filter(

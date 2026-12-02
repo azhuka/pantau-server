@@ -4,6 +4,7 @@ import os
 import socket
 import subprocess
 from datetime import datetime
+from core.time_utils import utcnow
 from sqlalchemy.orm import Session
 from models.misc import AuditLog
 from models.server import Server
@@ -17,12 +18,12 @@ def test_server_connection_payload(db: Session, sid: int) -> dict | None:
 
     host = server.ip_address or server.hostname
     port = 22
-    start_t = datetime.utcnow()
+    start_t = utcnow()
     try:
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         sock.settimeout(3.0)
         res = sock.connect_ex((host, port))
-        latency_ms = int((datetime.utcnow() - start_t).total_seconds() * 1000)
+        latency_ms = int((utcnow() - start_t).total_seconds() * 1000)
         if res == 0:
             banner = ""
             try:
@@ -87,7 +88,7 @@ def inject_server_key_entry(db: Session, sid: int, username: str) -> dict | None
         action="inject_key",
         target=server.hostname,
         result="success",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
 

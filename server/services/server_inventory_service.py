@@ -3,6 +3,7 @@
 import json
 import secrets
 from datetime import datetime, timedelta
+from core.time_utils import utcnow
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from core.utils import hash_api_key
@@ -79,7 +80,7 @@ def list_servers_payload(db: Session, user: User) -> dict:
     """Return authorized active assets with batch-loaded telemetry, incident counts, and probes."""
     servers = db.query(Server).filter(Server.is_active == 1).order_by(Server.id.asc()).all()
     servers = [s for s in servers if user.can_access_server(s.id)]
-    now = datetime.utcnow()
+    now = utcnow()
     result = []
 
     active_problems = (
@@ -280,7 +281,7 @@ def get_server_detail_payload(db: Session, sid: int) -> dict | None:
     if not server:
         return None
 
-    now = datetime.utcnow()
+    now = utcnow()
     is_online = bool(server.last_seen and (now - server.last_seen).total_seconds() <= 60)
     was_maint = bool(server.is_maintenance)
     if not sync_maintenance_state(server, now) and was_maint:
@@ -358,7 +359,7 @@ def toggle_server_maintenance_entry(db: Session, sid: int, body: dict, username:
     if not server:
         return None
 
-    now = datetime.utcnow()
+    now = utcnow()
     was_maint = bool(server.is_maintenance)
     if not sync_maintenance_state(server, now) and was_maint:
         db.commit()
@@ -447,7 +448,7 @@ def create_server_entry(db: Session, body: dict, username: str) -> dict:
         action="create_server",
         target=f"{hostname} ({ip_address or 'pending'})",
         result="success",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     db.refresh(srv)
@@ -491,7 +492,7 @@ def update_server_entry(db: Session, sid: int, body: dict, username: str) -> dic
         action="update_server",
         target=f"{server.hostname} ({server.ip_address})",
         result="success",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     db.refresh(server)
@@ -519,7 +520,7 @@ def update_server_note_entry(db: Session, sid: int, notes: str | None, username:
         action="update_server_note",
         target=server.hostname,
         result="success",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     return {"ok": True, "notes": server.notes or "", "message": "Host notes saved successfully"}
@@ -538,7 +539,7 @@ def delete_server_entry(db: Session, sid: int, username: str) -> dict | None:
         action="delete_server",
         target=f"{server.hostname} ({server.ip_address})",
         result="success",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     return {"ok": True, "message": f"Host {server.hostname} removed from inventory"}
@@ -559,7 +560,7 @@ def regenerate_server_key_entry(db: Session, sid: int, username: str) -> dict | 
         target=server.hostname,
         result="success",
         meta="Agent API key rotated",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     return {"ok": True, "api_key": raw_key, "hostname": server.hostname}

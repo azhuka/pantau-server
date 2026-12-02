@@ -3,6 +3,7 @@
 import json
 import logging
 from datetime import datetime, timedelta
+from core.time_utils import utcnow
 from sqlalchemy import func, desc
 from sqlalchemy.orm import Session
 
@@ -115,7 +116,7 @@ def get_server_services_payload(db: Session, sid: int) -> dict:
     monitored_list = []
     if monitored_rows:
         svc_ids = [s.id for s in monitored_rows]
-        cutoff_24h = datetime.utcnow() - timedelta(hours=24)
+        cutoff_24h = utcnow() - timedelta(hours=24)
         tot_rows = (
             db.query(Metric.service_id, func.count(Metric.id))
             .filter(Metric.service_id.in_(svc_ids), Metric.timestamp >= cutoff_24h)
@@ -167,7 +168,7 @@ def get_server_perf_history_payload(db: Session, sid: int, range_key: str) -> di
     if not server:
         return None
 
-    now = datetime.utcnow()
+    now = utcnow()
     if range_key == "today":
         start = now.replace(hour=0, minute=0, second=0, microsecond=0)
         span = max(now - start, timedelta(minutes=5))

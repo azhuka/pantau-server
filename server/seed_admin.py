@@ -2,6 +2,7 @@
 import sys
 import argparse
 from datetime import datetime
+from core.time_utils import utcnow
 from core.database import SessionLocal
 from core.security import get_password_hash
 from models.user import User
@@ -17,7 +18,7 @@ def main():
     try:
         user = db.query(User).filter(User.username == args.username).first()
         hashed = get_password_hash(args.password)
-        now = datetime.utcnow()
+        now = utcnow()
         if user:
             user.password_hash = hashed
             user.role = args.role

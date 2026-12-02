@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.223
+
+- Added route-level lazy loading in `router/index.ts`, async `ServerWorkspaceModal`, and `manualChunks` in `vite.config.js` (zero chunk-size warnings).\n- Added `server/core/time_utils.py` (`utcnow()`) and replaced deprecated `datetime.utcnow()` across 29 backend modules.\n- Added `.github/workflows/ci.yml` for automated Python compile, quality gate, TypeScript typecheck, and Vite production build.
+
+
 ### Versi v0.1.222
 
 - Extracted `server/services/audit_formatters.py` from `audit_service.py` and `server/services/problem_helpers.py` from `problem_service.py`.\n- Converted `useModalEsc.ts`, `useFloatingDropdown.ts`, and `useToast.ts` to strict TypeScript.\n- Added `tools/test_control_plane_suite.py` covering auth, RBAC, report schemas, status codes, and SPA routes.

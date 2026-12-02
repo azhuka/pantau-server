@@ -1,6 +1,7 @@
 """Domain service for File Integrity Monitoring (FIM) queries and event acknowledgments."""
 
 from datetime import datetime
+from core.time_utils import utcnow
 from fastapi import HTTPException
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
@@ -62,7 +63,7 @@ def ack_fim_event_entry(db: Session, sid: int, event_id: int, username: str, wit
     ev = db.query(FIMEvent).filter(FIMEvent.id == event_id, FIMEvent.server_id == sid).first()
     if not ev:
         raise HTTPException(status_code=404, detail="FIM event not found")
-    now = datetime.utcnow()
+    now = utcnow()
     ev.acknowledged = 1
     ev.acknowledged_at = now
     ev.acknowledged_by = username
@@ -93,7 +94,7 @@ def unack_fim_event_entry(db: Session, sid: int, event_id: int) -> dict:
 
 def ack_all_fim_events_entry(db: Session, sid: int, username: str, with_audit: bool = False) -> dict:
     """Acknowledge all pending FIM events for a host."""
-    now = datetime.utcnow()
+    now = utcnow()
     updated = (
         db.query(FIMEvent)
         .filter(FIMEvent.server_id == sid, FIMEvent.acknowledged == 0)

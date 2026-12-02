@@ -113,7 +113,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from './i18n'
 import { useControlPlaneStore } from './stores/controlPlane'
@@ -123,8 +123,9 @@ import ThemeCustomizerModal from './components/common/ThemeCustomizerModal.vue'
 import NocToastContainer from './components/common/NocToastContainer.vue'
 import NocConfirmModal from './components/common/NocConfirmModal.vue'
 import WorkspaceShelfTray from './components/common/WorkspaceShelfTray.vue'
-import ServerWorkspaceModal from './components/ServerWorkspaceModal.vue'
 import LoginModal from './components/LoginModal.vue'
+
+const ServerWorkspaceModal = defineAsyncComponent(() => import('./components/ServerWorkspaceModal.vue'))
 
 const { t } = useI18n()
 const store = useControlPlaneStore()

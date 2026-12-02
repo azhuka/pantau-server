@@ -3,6 +3,7 @@
 import asyncio
 from collections import deque
 from datetime import datetime
+from core.time_utils import utcnow
 import json
 import re
 import secrets
@@ -36,7 +37,7 @@ def broadcast_activity(
     details: str = "",
 ) -> None:
     """Broadcast a runtime event to active SSE subscribers and store in the ring buffer."""
-    now = datetime.utcnow()
+    now = utcnow()
     item = {
         "id": secrets.token_hex(6),
         "time": now.strftime("%H:%M:%S"),

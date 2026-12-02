@@ -3,6 +3,7 @@
 import json
 import re
 from datetime import datetime
+from core.time_utils import utcnow
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 import security_auth
@@ -111,7 +112,7 @@ def change_own_password_entry(db: Session, user: User, current_password: str, ne
     if current_password == new_password:
         raise HTTPException(status_code=400, detail="New password cannot be the same as the current password.")
 
-    now = datetime.utcnow()
+    now = utcnow()
     user.password_hash = get_password_hash(new_password)
     user.password_changed_at = now
     db.add(AuditLog(
@@ -183,7 +184,7 @@ def create_user_entry(db: Session, actor: User, req) -> dict:
         elif req.allowed_server_ids is not None:
             allowed_servers_json = json.dumps(sorted(req.allowed_server_ids)) if req.allowed_server_ids else None
 
-    now = datetime.utcnow()
+    now = utcnow()
     new_user = User(
         username=clean_username,
         password_hash=get_password_hash(req.password),
@@ -239,7 +240,7 @@ def update_user_entry(db: Session, actor: User, user_id: int, req) -> dict:
             raise HTTPException(status_code=400, detail="New password and confirmation do not match.")
         enforce_password_strength(pwd_clean)
         target.password_hash = get_password_hash(pwd_clean)
-        target.password_changed_at = datetime.utcnow()
+        target.password_changed_at = utcnow()
 
     if user_id != actor.id:
         if target.is_master_admin:
@@ -286,7 +287,7 @@ def update_user_entry(db: Session, actor: User, user_id: int, req) -> dict:
         target=f"{target.username} ({target.role})",
         result="success",
         meta=json.dumps({"target_id": target.id}),
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     db.refresh(target)
@@ -309,7 +310,7 @@ def toggle_user_status_entry(db: Session, actor: User, user_id: int, is_active: 
         target=target.username,
         result="success",
         meta=f"Account {status_label}",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     return {"ok": True, "message": f"User '{target.username}' has been {status_label}."}
@@ -320,7 +321,7 @@ def reset_user_password_entry(db: Session, actor: User, user_id: int, new_passwo
     target = get_authorized_target_user(db, actor, user_id)
     enforce_password_strength(new_password)
 
-    now = datetime.utcnow()
+    now = utcnow()
     target.password_hash = get_password_hash(new_password)
     target.password_changed_at = now
     db.add(AuditLog(
@@ -349,7 +350,7 @@ def delete_user_entry(db: Session, actor: User, user_id: int) -> dict:
         action="user_delete",
         target=username_deleted,
         result="success",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     return {"ok": True, "message": f"User '{username_deleted}' has been deleted."}
@@ -411,7 +412,7 @@ def admin_reset_user_2fa_entry(db: Session, actor: User, user_id: int) -> dict:
         action="user_2fa_reset",
         target=target.username,
         result="success",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     return {"ok": True, "message": f"2FA for user '{target.username}' has been disabled."}

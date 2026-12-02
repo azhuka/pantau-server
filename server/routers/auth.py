@@ -1,5 +1,6 @@
 import json
 from datetime import datetime, timedelta
+from core.time_utils import utcnow
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
@@ -25,7 +26,7 @@ def _client_ip(request: Request) -> str:
 def _login_trial(db: Session, ip: str) -> LoginAttempt:
     row = db.query(LoginAttempt).filter(LoginAttempt.ip_address == ip).first()
     if row is None:
-        row = LoginAttempt(ip_address=ip, fails=0, updated_at=datetime.utcnow())
+        row = LoginAttempt(ip_address=ip, fails=0, updated_at=utcnow())
         db.add(row)
         db.flush()
     return row
@@ -33,7 +34,7 @@ def _login_trial(db: Session, ip: str) -> LoginAttempt:
 def _lock_remaining(row: LoginAttempt) -> int:
     if row.lock_until is None:
         return 0
-    rem = int((row.lock_until - datetime.utcnow()).total_seconds())
+    rem = int((row.lock_until - utcnow()).total_seconds())
     return max(0, rem)
 
 class LoginRequest(BaseModel):
@@ -84,10 +85,10 @@ def _serialize_auth_user(user: User) -> dict:
 def _record_login_failure(db: Session, trial: LoginAttempt) -> None:
     """Increment failed login/2FA attempt counter and apply exponential lockout."""
     trial.fails = (trial.fails or 0) + 1
-    trial.updated_at = datetime.utcnow()
+    trial.updated_at = utcnow()
     if trial.fails >= LOGIN_MAX_FAILS:
         lock_secs = LOGIN_LOCK_DURATIONS[min(trial.fails - LOGIN_MAX_FAILS, len(LOGIN_LOCK_DURATIONS) - 1)]
-        trial.lock_until = datetime.utcnow() + timedelta(seconds=lock_secs)
+        trial.lock_until = utcnow() + timedelta(seconds=lock_secs)
     db.commit()
 
 
@@ -125,8 +126,8 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
 
     trial.fails = 0
     trial.lock_until = None
-    trial.updated_at = datetime.utcnow()
-    user.last_login_at = datetime.utcnow()
+    trial.updated_at = utcnow()
+    user.last_login_at = utcnow()
     user.last_login_ip = ip
 
     audit = AuditLog(
@@ -135,7 +136,7 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
         target=user.username,
         result="success",
         meta=json.dumps({"ip": ip}),
-        created_at=datetime.utcnow()
+        created_at=utcnow()
     )
     db.add(audit)
     db.commit()
@@ -198,8 +199,8 @@ def login_2fa(req: Login2faRequest, request: Request, db: Session = Depends(get_
 
     trial.fails = 0
     trial.lock_until = None
-    trial.updated_at = datetime.utcnow()
-    user.last_login_at = datetime.utcnow()
+    trial.updated_at = utcnow()
+    user.last_login_at = utcnow()
     user.last_login_ip = ip
 
     audit = AuditLog(
@@ -208,7 +209,7 @@ def login_2fa(req: Login2faRequest, request: Request, db: Session = Depends(get_
         target=user.username,
         result="success",
         meta=json.dumps({"ip": ip}),
-        created_at=datetime.utcnow()
+        created_at=utcnow()
     )
     db.add(audit)
     db.commit()
@@ -228,7 +229,7 @@ def logout(user: User = Depends(get_current_user), db: Session = Depends(get_db)
         action="logout",
         target=user.username,
         result="success",
-        created_at=datetime.utcnow()
+        created_at=utcnow()
     )
     db.add(audit)
     db.commit()

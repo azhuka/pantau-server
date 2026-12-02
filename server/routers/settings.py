@@ -6,6 +6,7 @@ serta manajemen sistem berdensitas tinggi.
 """
 
 from datetime import datetime
+from core.time_utils import utcnow
 import json
 import logging
 
@@ -144,11 +145,11 @@ def validate_and_save_thresholds(db: Session, body: dict, actor_username: str) -
 
     row = db.query(SystemSetting).filter(SystemSetting.key == "thresholds").first()
     if not row:
-        row = SystemSetting(key="thresholds", value=json.dumps(merged), updated_at=datetime.utcnow())
+        row = SystemSetting(key="thresholds", value=json.dumps(merged), updated_at=utcnow())
         db.add(row)
     else:
         row.value = json.dumps(merged)
-        row.updated_at = datetime.utcnow()
+        row.updated_at = utcnow()
 
     record_audit(
         db,

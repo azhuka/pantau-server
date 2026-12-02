@@ -3,6 +3,7 @@ import bcrypt
 import threading
 import time
 from datetime import datetime, timedelta
+from core.time_utils import utcnow
 from typing import Optional, Callable
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
@@ -33,9 +34,9 @@ def get_password_hash(password: str) -> str:
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     to_encode = data.copy()
     if expires_delta:
-        expire = datetime.utcnow() + expires_delta
+        expire = utcnow() + expires_delta
     else:
-        expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+        expire = utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm="HS256")
     return encoded_jwt
@@ -60,7 +61,7 @@ def is_terminal_unlocked(user_id: int, server_id: int) -> bool:
         exp = _terminal_unlocks.get((user_id, server_id))
         if not exp:
             return False
-        if datetime.utcnow() > exp:
+        if utcnow() > exp:
             _terminal_unlocks.pop((user_id, server_id), None)
             return False
         return True
@@ -71,7 +72,7 @@ def get_terminal_lease_remaining(user_id: int, server_id: int) -> int:
         exp = _terminal_unlocks.get((user_id, server_id))
         if not exp:
             return 0
-        rem = int((exp - datetime.utcnow()).total_seconds())
+        rem = int((exp - utcnow()).total_seconds())
         if rem <= 0:
             _terminal_unlocks.pop((user_id, server_id), None)
             return 0
@@ -80,7 +81,7 @@ def get_terminal_lease_remaining(user_id: int, server_id: int) -> int:
 
 def set_terminal_unlock(user_id: int, server_id: int, duration_minutes: int) -> None:
     with _terminal_unlocks_lock:
-        _terminal_unlocks[(user_id, server_id)] = datetime.utcnow() + timedelta(minutes=duration_minutes)
+        _terminal_unlocks[(user_id, server_id)] = utcnow() + timedelta(minutes=duration_minutes)
 
 
 def revoke_terminal_unlock(user_id: int, server_id: int) -> None:
@@ -100,7 +101,7 @@ def is_file_manager_unlocked(user_id: int, server_id: int) -> bool:
         exp = _file_manager_unlocks.get((user_id, server_id))
         if not exp:
             return False
-        if datetime.utcnow() > exp:
+        if utcnow() > exp:
             _file_manager_unlocks.pop((user_id, server_id), None)
             return False
         return True
@@ -111,7 +112,7 @@ def get_file_manager_lease_remaining(user_id: int, server_id: int) -> int:
         exp = _file_manager_unlocks.get((user_id, server_id))
         if not exp:
             return 0
-        rem = int((exp - datetime.utcnow()).total_seconds())
+        rem = int((exp - utcnow()).total_seconds())
         if rem <= 0:
             _file_manager_unlocks.pop((user_id, server_id), None)
             return 0
@@ -120,7 +121,7 @@ def get_file_manager_lease_remaining(user_id: int, server_id: int) -> int:
 
 def set_file_manager_unlock(user_id: int, server_id: int, duration_minutes: int) -> None:
     with _file_manager_unlocks_lock:
-        _file_manager_unlocks[(user_id, server_id)] = datetime.utcnow() + timedelta(minutes=duration_minutes)
+        _file_manager_unlocks[(user_id, server_id)] = utcnow() + timedelta(minutes=duration_minutes)
 
 
 def revoke_file_manager_unlock(user_id: int, server_id: int) -> None:

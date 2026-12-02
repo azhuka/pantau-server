@@ -1,17 +1,12 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useControlPlaneStore } from '../stores/controlPlane'
-import DashboardView from '../components/dashboard/DashboardView.vue'
-import IncidentView from '../components/incidents/IncidentView.vue'
-import AssetTableView from '../components/assets/AssetTableView.vue'
-import AuditView from '../components/audit/AuditView.vue'
-import SettingsView from '../components/settings/SettingsView.vue'
 
 const routes: RouteRecordRaw[] = [
-  { path: '/', name: 'dashboard', component: DashboardView },
-  { path: '/incidents', name: 'incidents', component: IncidentView },
-  { path: '/assets', name: 'assets', component: AssetTableView },
-  { path: '/audit', name: 'audit', component: AuditView, meta: { tab: 'audit' } },
-  { path: '/settings', name: 'settings', component: SettingsView, meta: { tab: 'settings' } },
+  { path: '/', name: 'dashboard', component: () => import('../components/dashboard/DashboardView.vue') },
+  { path: '/incidents', name: 'incidents', component: () => import('../components/incidents/IncidentView.vue') },
+  { path: '/assets', name: 'assets', component: () => import('../components/assets/AssetTableView.vue') },
+  { path: '/audit', name: 'audit', component: () => import('../components/audit/AuditView.vue'), meta: { tab: 'audit' } },
+  { path: '/settings', name: 'settings', component: () => import('../components/settings/SettingsView.vue'), meta: { tab: 'settings' } },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

@@ -22,6 +22,7 @@ class Server(Base):
     platform_override = Column(String(20), nullable=True)
     is_isolated_net = Column(SmallInteger, default=0)
     allow_web_terminal = Column(SmallInteger, default=1)
+    auto_heal_enabled = Column(SmallInteger, default=0)
     notes = Column(Text, nullable=True)
 
 class ServerExtras(Base):

@@ -3,6 +3,7 @@
 import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from core.time_utils import utcnow
 import logging
 import socket
 import ssl
@@ -73,7 +74,7 @@ def _check_ssl_expiry(hostname: str, port: int = 443, timeout: float = 5.0) -> t
             not_after = cert.get("notAfter")
             if not_after:
                 exp = datetime.strptime(not_after, "%b %d %H:%M:%S %Y %Z")
-                days = (exp - datetime.utcnow()).days
+                days = (exp - utcnow()).days
                 return exp, days
     except Exception:
         pass
@@ -247,11 +248,21 @@ def record_probe_execution(db: Session, probe_id: int, res: ProbeResult, checked
 
     from models.problem import ServerProblem
     from models.server import Server
+    from services.problem_service import _get_recent_host_power_cmd, sync_maintenance_state
 
     eff_tier = int(getattr(probe, "tier", 0) or 0)
-    if eff_tier not in (1, 2, 3) and probe.server_id:
-        srv = db.query(Server.tier).filter(Server.id == probe.server_id).first()
-        eff_tier = int(srv[0] or 1) if srv else 1
+    linked_srv = None
+    linked_suppressed = False
+    if probe.server_id:
+        srv = db.query(Server).filter(Server.id == probe.server_id).first()
+        if srv:
+            linked_srv = srv
+            if eff_tier not in (1, 2, 3):
+                eff_tier = int(srv.tier or 1)
+            linked_suppressed = bool(
+                sync_maintenance_state(srv, checked_at)
+                or _get_recent_host_power_cmd(db, srv, checked_at)
+            )
     if eff_tier not in (1, 2, 3):
         eff_tier = 1
 
@@ -296,26 +307,42 @@ def record_probe_execution(db: Session, probe_id: int, res: ProbeResult, checked
         thresh = probe.consecutive_threshold or 1
         if probe.consecutive_failures >= thresh:
             probe.status = "down"
-            sev = "danger" if eff_tier == 1 else ("critical" if eff_tier == 3 else "warning")
-            _resolve_probe_keys((f"probe_degraded:{probe_id}",))
-            _upsert_probe_prob(
-                f"probe_failed:{probe_id}",
-                sev,
-                f"Endpoint DOWN: {probe.name} ({probe.target})",
-                res.error_message or "Verify endpoint service availability and network reachability.",
-            )
+            if not linked_suppressed:
+                sev = "danger" if eff_tier == 1 else ("critical" if eff_tier == 3 else "warning")
+                _resolve_probe_keys((f"probe_degraded:{probe_id}",))
+                tip_msg = res.error_message or "Verify endpoint service availability and network reachability."
+                if linked_srv:
+                    down_svcs = (
+                        db.query(ServerProblem.key)
+                        .filter(
+                            ServerProblem.server_id == linked_srv.id,
+                            ServerProblem.key.like("service_down:%"),
+                            ServerProblem.resolved_at.is_(None),
+                        )
+                        .all()
+                    )
+                    svc_names = [k.split(":", 1)[1] for (k,) in down_svcs if ":" in k]
+                    if svc_names:
+                        tip_msg = f"{tip_msg} | Linked host service(s) down: {', '.join(svc_names[:5])}"
+                _upsert_probe_prob(
+                    f"probe_failed:{probe_id}",
+                    sev,
+                    f"Endpoint DOWN: {probe.name} ({probe.target})",
+                    tip_msg,
+                )
     elif res.status == "degraded":
         probe.consecutive_successes = (probe.consecutive_successes or 0) + 1
         probe.consecutive_failures = 0
         probe.status = "degraded"
-        _resolve_probe_keys((f"probe_failed:{probe_id}",))
-        sev = "critical" if eff_tier == 1 else "warning"
-        _upsert_probe_prob(
-            f"probe_degraded:{probe_id}",
-            sev,
-            f"Endpoint Degraded: {probe.name} ({int(res.latency_ms or 0)} ms)",
-            f"Response latency exceeded threshold ({probe.latency_threshold_ms or 1000} ms).",
-        )
+        if not linked_suppressed:
+            _resolve_probe_keys((f"probe_failed:{probe_id}",))
+            sev = "warning"
+            _upsert_probe_prob(
+                f"probe_degraded:{probe_id}",
+                sev,
+                f"Endpoint Degraded: {probe.name} ({int(res.latency_ms or 0)} ms)",
+                f"Response latency exceeded threshold ({probe.latency_threshold_ms or 1000} ms).",
+            )
     else:
         probe.consecutive_successes = (probe.consecutive_successes or 0) + 1
         probe.consecutive_failures = 0
@@ -333,7 +360,7 @@ def record_probe_execution(db: Session, probe_id: int, res: ProbeResult, checked
 
 async def run_due_probes(db_factory) -> None:
     """Run all active probes whose interval has elapsed without blocking the event loop."""
-    now = datetime.utcnow()
+    now = utcnow()
 
     def _load_due_items() -> list[dict[str, Any]]:
         items: list[dict[str, Any]] = []
@@ -364,7 +391,7 @@ async def run_due_probes(db_factory) -> None:
 
     def _save_probe_result(probe_id: int, res: ProbeResult) -> None:
         with db_factory() as db:
-            record_probe_execution(db, probe_id, res, datetime.utcnow())
+            record_probe_execution(db, probe_id, res, utcnow())
 
     async def _run_one(item: dict[str, Any]) -> None:
         async with sem:

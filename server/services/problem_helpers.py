@@ -5,6 +5,7 @@ import re
 import socket
 import subprocess
 from datetime import datetime, timedelta
+from core.time_utils import utcnow
 from typing import Optional
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
@@ -120,7 +121,7 @@ def sync_maintenance_state(srv: Server, now: Optional[datetime] = None) -> bool:
     """Clear expired maintenance window on Server and return True if currently in active maintenance."""
     if not getattr(srv, "is_maintenance", 0):
         return False
-    ref_now = now or datetime.utcnow()
+    ref_now = now or utcnow()
     m_until = getattr(srv, "maintenance_until", None)
     if m_until and m_until < ref_now:
         srv.is_maintenance = 0

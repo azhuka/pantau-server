@@ -2,6 +2,7 @@
 
 import json
 from datetime import datetime
+from core.time_utils import utcnow
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 import security_auth
@@ -127,7 +128,7 @@ def get_server_problems_payload(db: Session, sid: int, user: User, include_resol
         return name
 
     result = []
-    now = datetime.utcnow()
+    now = utcnow()
     dirty = False
     for prob in problems:
         is_ign = bool(prob.is_ignored)
@@ -224,7 +225,7 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
     """Validate RBAC and safety guardrails, then queue an agent command."""
     action = str(body.get("action") or "").strip()
     params = body.get("params") or {}
-    now = datetime.utcnow()
+    now = utcnow()
 
     req_perm = ACTION_PERMISSION_MAP.get(action)
     if not req_perm:

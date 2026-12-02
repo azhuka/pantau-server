@@ -2,6 +2,7 @@
 
 import json
 from datetime import datetime, timedelta
+from core.time_utils import utcnow
 from typing import Optional
 from sqlalchemy import func, case, text, and_, desc
 from sqlalchemy.orm import Session
@@ -15,7 +16,7 @@ from services.server_actions_service import get_server_action_history_payload
 
 
 def _parse_range(range_key: str) -> tuple[datetime, datetime]:
-    now = datetime.utcnow()
+    now = utcnow()
     if range_key == "today":
         start = now.replace(hour=0, minute=0, second=0, microsecond=0)
         return start, now

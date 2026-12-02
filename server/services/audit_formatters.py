@@ -3,6 +3,7 @@
 import json
 import re
 from datetime import datetime, timedelta
+from core.time_utils import utcnow
 from typing import Optional
 
 from models.command import Command
@@ -375,7 +376,7 @@ _ACTION_ALIASES = {
 
 def _compute_time_window(period: str, start_date: str, end_date: str):
     """Compute UTC lower and upper bounds from period or custom YYYY-MM-DD dates."""
-    now_utc = datetime.utcnow()
+    now_utc = utcnow()
     cutoff_start: Optional[datetime] = None
     cutoff_end: Optional[datetime] = None
 

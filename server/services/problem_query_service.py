@@ -2,6 +2,7 @@
 
 import json
 from datetime import datetime, timedelta
+from core.time_utils import utcnow
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from models.command import Command
@@ -72,7 +73,7 @@ def list_problems_payload(
         .outerjoin(ProbeTarget, ProbeTarget.id == ServerProblem.probe_id)
     )
 
-    now = datetime.utcnow()
+    now = utcnow()
     if active_only:
         query = query.filter(ServerProblem.resolved_at.is_(None))
     else:
@@ -214,7 +215,7 @@ def get_incident_stats_payload(db: Session, user: User) -> dict:
             if sev in counts:
                 counts[sev] += 1
 
-    since_30d = datetime.utcnow() - timedelta(days=30)
+    since_30d = utcnow() - timedelta(days=30)
     resolved_probs = db.query(ServerProblem).filter(
         ServerProblem.resolved_at.is_not(None),
         ServerProblem.resolved_at >= since_30d,
@@ -270,7 +271,7 @@ def _get_scoped_active_problem(db: Session, user: User, pid: int) -> ServerProbl
 def acknowledge_problem_entry(db: Session, user: User, pid: int) -> dict:
     """Acknowledge an active incident."""
     prob = _get_scoped_active_problem(db, user, pid)
-    now = datetime.utcnow()
+    now = utcnow()
     prob.acknowledged_by = user.username
     prob.acknowledged_at = now
     prob.updated_at = now
@@ -296,7 +297,7 @@ def acknowledge_problem_entry(db: Session, user: User, pid: int) -> dict:
 def unacknowledge_problem_entry(db: Session, user: User, pid: int) -> dict:
     """Clear acknowledgment from an active incident."""
     prob = _get_scoped_active_problem(db, user, pid)
-    now = datetime.utcnow()
+    now = utcnow()
     old_ack = prob.acknowledged_by
     prob.acknowledged_by = None
     prob.acknowledged_at = None
@@ -325,7 +326,7 @@ def ignore_problem_entry(db: Session, user: User, pid: int, body: dict) -> dict:
     prob = _get_scoped_active_problem(db, user, pid)
     duration = str(body.get("duration", "24h")).lower().strip()
     reason = str(body.get("reason", "")).strip()[:255] or None
-    now = datetime.utcnow()
+    now = utcnow()
 
     dur_map = {"2h": timedelta(hours=2), "24h": timedelta(hours=24), "7d": timedelta(days=7), "30d": timedelta(days=30)}
     if duration in dur_map:
@@ -378,7 +379,7 @@ def ignore_problem_entry(db: Session, user: User, pid: int, body: dict) -> dict:
 def unignore_problem_entry(db: Session, user: User, pid: int) -> dict:
     """Resume active monitoring on a previously ignored incident."""
     prob = _get_scoped_active_problem(db, user, pid)
-    now = datetime.utcnow()
+    now = utcnow()
     db.query(ServerProblem).filter(
         ServerProblem.server_id == prob.server_id,
         ServerProblem.key == prob.key,
@@ -420,7 +421,7 @@ def terminate_ssh_session_entry(db: Session, user: User, pid: int) -> dict:
 
     user_name = parts[1]
     tty_name = parts[2].replace("_", "/")
-    now = datetime.utcnow()
+    now = utcnow()
     db.add(Command(
         server_id=prob.server_id,
         action="terminate_session",

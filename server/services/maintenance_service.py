@@ -1,6 +1,7 @@
 """Scheduled Maintenance Windows evaluation service."""
 
 from datetime import datetime
+from core.time_utils import utcnow
 import json
 from typing import Optional
 from sqlalchemy import desc
@@ -28,7 +29,7 @@ def _window_matches_server(w: MaintenanceWindow, srv: Server) -> bool:
 
 def evaluate_maintenance_windows(db: Session, now: Optional[datetime] = None) -> None:
     """Evaluate active/scheduled maintenance windows and update window statuses."""
-    now = now or datetime.utcnow()
+    now = now or utcnow()
     weekday_str = now.strftime("%a").lower()[:3]
     curr_hm = now.strftime("%H:%M")
 
@@ -124,7 +125,7 @@ def mutate_window_state(db: Session, win: MaintenanceWindow, action: str, userna
         action=audit_action,
         target=title,
         result="success",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     return msg

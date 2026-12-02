@@ -1,6 +1,7 @@
 """Scheduled Maintenance Windows API router."""
 
 from datetime import datetime
+from core.time_utils import utcnow
 import json
 from typing import Optional
 
@@ -161,7 +162,7 @@ def create_maintenance_window(
         if scope_type == "multi" and (not sids_list or not all(user.can_access_server(x) for x in sids_list)):
             raise HTTPException(status_code=403, detail="Access denied for one or more selected assets")
 
-    now = datetime.utcnow()
+    now = utcnow()
     initial_status = "active" if (schedule_type == "once" and start_dt <= now < end_dt) else "scheduled"
 
     win = MaintenanceWindow(

@@ -1,6 +1,7 @@
 """Domain service for synthetic probe CRUD, RBAC scoping, execution triggers, and history queries."""
 
 from datetime import datetime
+from core.time_utils import utcnow
 from fastapi import HTTPException, status
 from sqlalchemy import desc, or_
 from sqlalchemy.orm import Session
@@ -176,7 +177,7 @@ async def create_probe_entry(db: Session, user: User, body: dict) -> dict:
         consecutive_threshold=max(1, min(10, int(body.get("consecutive_threshold") or 3))),
         is_active=1,
         status="unknown",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
         created_by=user.username,
     )
     db.add(probe)
@@ -186,13 +187,13 @@ async def create_probe_entry(db: Session, user: User, body: dict) -> dict:
         action="probe_create",
         target=f"{name} ({ptype}: {target})",
         result="success",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     db.refresh(probe)
 
     res = await execute_probe(_probe_exec_params(probe))
-    record_probe_execution(db, probe.id, res, datetime.utcnow())
+    record_probe_execution(db, probe.id, res, utcnow())
     db.refresh(probe)
 
     servers_map = {s.id: s.hostname for s in db.query(Server.id, Server.hostname).filter(Server.is_active == 1).all()}
@@ -246,13 +247,13 @@ async def update_probe_entry(db: Session, user: User, pid: int, body: dict) -> d
         action="probe_update",
         target=probe.name,
         result="success",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     db.refresh(probe)
     if probe.is_active:
         res = await execute_probe(_probe_exec_params(probe))
-        record_probe_execution(db, probe.id, res, datetime.utcnow())
+        record_probe_execution(db, probe.id, res, utcnow())
         db.refresh(probe)
     return {"ok": True, "message": f"Probe '{probe.name}' updated ({probe.status.upper()})"}
 
@@ -272,7 +273,7 @@ def delete_probe_entry(db: Session, user: User, pid: int) -> dict:
         action="probe_delete",
         target=name,
         result="success",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     return {"ok": True, "message": f"Probe '{name}' deleted"}
@@ -292,7 +293,7 @@ def toggle_probe_entry(db: Session, user: User, pid: int) -> dict:
         action="probe_toggle",
         target=probe.name,
         result=state,
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     return {"ok": True, "is_active": bool(probe.is_active), "message": f"Probe '{probe.name}' {state}"}
@@ -333,7 +334,7 @@ async def test_probe_now_entry(db: Session, user: User, pid: int) -> dict:
         raise HTTPException(status_code=404, detail="Probe not found")
     assert_probe_access(user, probe)
     res = await execute_probe(_probe_exec_params(probe))
-    record_probe_execution(db, pid, res, datetime.utcnow())
+    record_probe_execution(db, pid, res, utcnow())
     return {"ok": True, "result": res.to_dict()}
 
 

@@ -6,6 +6,7 @@ import re
 import secrets
 import time
 from datetime import datetime
+from core.time_utils import utcnow
 from fastapi import HTTPException, WebSocket
 from sqlalchemy.orm import Session
 import jwt
@@ -199,7 +200,7 @@ def unlock_terminal_entry(db: Session, user: User, sid: int, body: dict) -> dict
         db.add(AuditLog(
             server_id=sid, username=user.username, action="terminal_unlock_fail",
             target=server.hostname, result="failed",
-            meta="Invalid password during terminal unlock challenge", created_at=datetime.utcnow(),
+            meta="Invalid password during terminal unlock challenge", created_at=utcnow(),
         ))
         db.commit()
         raise HTTPException(status_code=401, detail="Invalid account password. Terminal access denied.")
@@ -209,7 +210,7 @@ def unlock_terminal_entry(db: Session, user: User, sid: int, body: dict) -> dict
             db.add(AuditLog(
                 server_id=sid, username=user.username, action="terminal_unlock_fail",
                 target=server.hostname, result="failed",
-                meta="Invalid 2FA code during terminal unlock challenge", created_at=datetime.utcnow(),
+                meta="Invalid 2FA code during terminal unlock challenge", created_at=utcnow(),
             ))
             db.commit()
             raise HTTPException(status_code=401, detail="Invalid or expired 2FA / TOTP code")
@@ -219,7 +220,7 @@ def unlock_terminal_entry(db: Session, user: User, sid: int, body: dict) -> dict
         server_id=sid, username=user.username, action="terminal_unlock",
         target=server.hostname, result="success",
         meta=f"Duration: {duration_minutes}m, reason: {reason}" if reason else f"Duration: {duration_minutes}m",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     return {"ok": True, "remaining_seconds": duration_minutes * 60, "message": f"Terminal unlocked for {duration_minutes} minutes"}
@@ -235,7 +236,7 @@ async def lock_terminal_entry(db: Session, user: User, sid: int) -> dict:
     db.add(AuditLog(
         server_id=sid, username=user.username, action="terminal_lock",
         target=hostname, result="success", meta="Terminal session locked by operator",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     return {"ok": True, "message": "Terminal locked successfully"}
@@ -265,7 +266,7 @@ def authorize_ws_terminal_session(db: Session, token: str, sid: int) -> tuple[di
     db.add(AuditLog(
         server_id=sid, username=username, action="terminal_connect",
         target=f"{server_hostname}:{server_ip}", result="success",
-        meta=f"Operator {username} initiated Web Terminal session", created_at=datetime.utcnow(),
+        meta=f"Operator {username} initiated Web Terminal session", created_at=utcnow(),
     ))
     db.commit()
     return {"user_id": int(user.id), "username": username, "hostname": server_hostname, "ip": server_ip}, None, 0
@@ -275,6 +276,6 @@ def record_terminal_disconnect(db: Session, sid: int, meta: dict, session_id: st
     db.add(AuditLog(
         server_id=sid, username=meta["username"], action="terminal_disconnect",
         target=f"{meta['hostname']}:{meta['ip']}", result="closed",
-        meta=f"Web Terminal PTY session {session_id} detached", created_at=datetime.utcnow(),
+        meta=f"Web Terminal PTY session {session_id} detached", created_at=utcnow(),
     ))
     db.commit()

@@ -4,6 +4,7 @@ import logging
 import os
 import time
 from datetime import datetime, timedelta
+from core.time_utils import utcnow
 from typing import Dict, List, Optional
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -168,7 +169,7 @@ def get_master_control_counts(db: Session) -> tuple[int, int]:
 
 def build_public_status_summary(db: Session) -> dict:
     """Build public read-only operational status summary across assets and synthetic probes."""
-    now = datetime.utcnow()
+    now = utcnow()
     cutoff = now - timedelta(seconds=60)
 
     servers = db.query(Server).filter(Server.is_active == 1).order_by(Server.hostname.asc()).all()

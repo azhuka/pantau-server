@@ -2,6 +2,7 @@
 
 import json
 from datetime import datetime, timedelta
+from core.time_utils import utcnow
 from fastapi import HTTPException
 from sqlalchemy import desc, func
 from sqlalchemy.orm import Session
@@ -66,7 +67,7 @@ def add_monitored_service_entry(db: Session, sid: int, body: dict, username: str
         target=f"{service_name} (port {port})",
         result="success",
         meta=f"Added monitored service {service_name} on port {port}",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     return {"ok": True, "service_id": svc.id, "message": f"Service '{service_name}' added to monitoring."}
@@ -88,7 +89,7 @@ def delete_monitored_service_entry(db: Session, sid: int, svc_id: int, username:
         target=sname,
         result="success",
         meta=f"Removed service '{sname}' from monitoring",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     return {"ok": True, "message": f"Service '{sname}' removed from monitoring."}
@@ -102,7 +103,7 @@ def ignore_monitored_service_entry(db: Session, sid: int, svc_id: int, body: dic
 
     duration = str(body.get("duration", "permanent")).lower().strip()
     reason = str(body.get("reason", "")).strip()[:255] or f"Ignored by {username}"
-    now = datetime.utcnow()
+    now = utcnow()
     dur_map = {"2h": timedelta(hours=2), "24h": timedelta(hours=24), "7d": timedelta(days=7), "30d": timedelta(days=30)}
     until = now + dur_map[duration] if duration in dur_map else None
     ignore_mode = "duration" if until else "permanent"
@@ -169,7 +170,7 @@ def unignore_monitored_service_entry(db: Session, sid: int, svc_id: int, usernam
         action="problem_unignore",
         target=f"Service {svc.service_name}",
         result="monitoring resumed",
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     ))
     db.commit()
     return {"ok": True, "message": f"Monitoring resumed for '{svc.service_name}'."}
@@ -181,7 +182,7 @@ def get_monitored_service_history_payload(db: Session, sid: int, svc_id: int, ra
     if not svc:
         raise HTTPException(status_code=404, detail="Monitored service not found")
 
-    now = datetime.utcnow()
+    now = utcnow()
     if range_str == "today":
         start = now.replace(hour=0, minute=0, second=0, microsecond=0)
         span = max(now - start, timedelta(minutes=5))
