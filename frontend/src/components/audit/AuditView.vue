@@ -1,9 +1,7 @@
 <template>
   <div class="space-y-4">
     <!-- Header -->
-    <div class="hud-tactical-card p-3.5 px-4 rounded-xl flex items-center justify-between shadow-lg gap-3 flex-wrap">
-      <span class="hud-corner-tr"></span>
-      <span class="hud-corner-bl"></span>
+    <div class="noc-panel p-3.5 px-4 rounded-xl flex items-center justify-between shadow-lg gap-3 flex-wrap">
 
       <div>
         <h2 class="text-sm font-bold text-gray-100 uppercase tracking-wider font-mono flex items-center gap-2">
@@ -43,9 +41,7 @@
     </div>
 
     <!-- Audit Table Card (Unified Filter + Table) -->
-    <div class="hud-tactical-card rounded-xl p-4 space-y-3 shadow-2xl mb-8">
-      <span class="hud-corner-tr"></span>
-      <span class="hud-corner-bl"></span>
+    <div class="noc-panel rounded-xl p-4 space-y-3 shadow-2xl mb-8">
 
       <AuditFilterBar
         :users="metaUsers"

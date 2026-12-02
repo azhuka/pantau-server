@@ -70,9 +70,7 @@ const swapPct = computed(() => {
 </script>
 
 <template>
-  <div class="lg:col-span-7 hud-tactical-card rounded-xl p-3 flex flex-col justify-between gap-2.5">
-    <span class="hud-corner-tr"></span>
-    <span class="hud-corner-bl"></span>
+  <div class="lg:col-span-7 noc-panel rounded-xl p-3 flex flex-col justify-between gap-2.5">
 
     <div class="flex items-center justify-between border-b border-cyan-500/15 pb-1.5">
       <div class="flex items-center gap-1.5">

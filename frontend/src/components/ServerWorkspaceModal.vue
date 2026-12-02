@@ -1,7 +1,7 @@
 <template>
   <div v-if="isOpen && !isMinimized" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-2 sm:p-4 transition-all duration-200">
     <div
-      :class="['bg-noc-surface border border-cyan-500/40 rounded-xl shadow-[0_0_50px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden transition-all duration-200', isMaximized ? 'w-full h-full' : 'w-full max-w-[1440px] h-[90vh]']"
+      :class="['bg-noc-surface border border-cyan-500/40 rounded-xl flex flex-col overflow-hidden transition-all duration-200', isMaximized ? 'w-full h-full' : 'w-full max-w-[1440px] h-[90vh]']"
       @click="showHostDropdown = false"
     >
       <WorkspaceTitlebar

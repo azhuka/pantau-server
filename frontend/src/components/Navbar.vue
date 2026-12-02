@@ -16,7 +16,7 @@
       </button>
       <!-- Brand -->
       <div class="flex items-center gap-2.5 cursor-pointer group shrink-0" @click="$emit('nav', 'dashboard')">
-        <div class="w-8 h-8 rounded bg-cyan-950/60 border border-cyan-400/50 flex items-center justify-center text-cyan-300 shadow-[0_0_12px_rgba(56,189,248,0.35)] group-hover:border-cyan-300 transition-all shrink-0">
+        <div class="w-8 h-8 rounded bg-cyan-950/60 border border-cyan-400/50 flex items-center justify-center text-cyan-300 group-hover:border-cyan-300 transition-all shrink-0">
           <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/>
             <rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
@@ -28,7 +28,7 @@
           <div class="font-bold text-sm tracking-wider text-gray-100 flex items-center gap-2 font-mono whitespace-nowrap">
             <span class="text-cyan-400 font-extrabold">{{ t('app_name') }}</span>
             <span class="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-cyan-950/80 text-cyan-300 border border-cyan-800/60 tracking-normal">
-              v0.1.220
+              v0.1.221
             </span>
           </div>
           <div class="text-[10px] text-gray-400 tracking-wider font-mono uppercase whitespace-nowrap">
@@ -45,7 +45,7 @@
           :class="[
             'px-2.5 py-1.5 rounded transition-all cursor-pointer flex items-center gap-1.5 font-semibold tracking-wide border whitespace-nowrap shrink-0',
             activeTab === 'dashboard'
-              ? 'bg-cyan-950/50 text-cyan-300 border-cyan-500/60 font-bold shadow-[0_0_10px_rgba(56,189,248,0.2)]'
+              ? 'bg-cyan-950/50 text-cyan-300 border-cyan-500/60 font-bold'
               : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800/40 border-transparent'
           ]"
         >
@@ -58,7 +58,7 @@
           :class="[
             'px-2.5 py-1.5 rounded transition-all cursor-pointer flex items-center gap-1.5 font-semibold tracking-wide border whitespace-nowrap shrink-0',
             activeTab === 'incidents'
-              ? 'bg-cyan-950/50 text-cyan-300 border-cyan-500/60 font-bold shadow-[0_0_10px_rgba(56,189,248,0.2)]'
+              ? 'bg-cyan-950/50 text-cyan-300 border-cyan-500/60 font-bold'
               : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800/40 border-transparent'
           ]"
         >
@@ -71,7 +71,7 @@
           :class="[
             'px-2.5 py-1.5 rounded transition-all cursor-pointer flex items-center gap-1.5 font-semibold tracking-wide border whitespace-nowrap shrink-0',
             activeTab === 'assets'
-              ? 'bg-cyan-950/50 text-cyan-300 border-cyan-500/60 font-bold shadow-[0_0_10px_rgba(56,189,248,0.2)]'
+              ? 'bg-cyan-950/50 text-cyan-300 border-cyan-500/60 font-bold'
               : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800/40 border-transparent'
           ]"
         >
@@ -85,7 +85,7 @@
           :class="[
             'px-2.5 py-1.5 rounded transition-all cursor-pointer flex items-center gap-1.5 font-semibold tracking-wide border whitespace-nowrap shrink-0',
             activeTab === 'audit'
-              ? 'bg-cyan-950/50 text-cyan-300 border-cyan-500/60 font-bold shadow-[0_0_10px_rgba(56,189,248,0.2)]'
+              ? 'bg-cyan-950/50 text-cyan-300 border-cyan-500/60 font-bold'
               : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800/40 border-transparent'
           ]"
         >
@@ -99,7 +99,7 @@
           :class="[
             'px-2.5 py-1.5 rounded transition-all cursor-pointer flex items-center gap-1.5 font-semibold tracking-wide border whitespace-nowrap shrink-0',
             activeTab === 'settings'
-              ? 'bg-cyan-950/50 text-cyan-300 border-cyan-500/60 font-bold shadow-[0_0_10px_rgba(56,189,248,0.2)]'
+              ? 'bg-cyan-950/50 text-cyan-300 border-cyan-500/60 font-bold'
               : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800/40 border-transparent'
           ]"
         >

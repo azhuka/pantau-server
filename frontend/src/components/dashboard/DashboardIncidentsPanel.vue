@@ -1,7 +1,5 @@
 <template>
-  <div id="dash-problems-card" class="hud-tactical-card rounded-xl overflow-hidden shadow-lg">
-    <span class="hud-corner-tr"></span>
-    <span class="hud-corner-bl"></span>
+  <div id="dash-problems-card" class="noc-panel rounded-xl overflow-hidden shadow-lg">
 
     <div class="bg-noc-card border-b border-cyan-500/20 px-4 py-2.5 flex items-center justify-between flex-wrap gap-2">
       <div class="flex items-center gap-2.5 font-mono">
@@ -151,9 +149,9 @@ function sevDotClass(sev) {
 }
 
 function sevBadgeClass(sev) {
-  if (sev === 'danger') return 'bg-rose-950 text-rose-300 border-rose-700/80 shadow-[0_0_6px_rgba(244,63,94,0.3)] radar-critical'
-  if (sev === 'critical' || sev === 'average') return 'bg-orange-950 text-orange-300 border-orange-700/80 shadow-[0_0_6px_rgba(249,115,22,0.3)] radar-critical'
-  if (sev === 'warning') return 'bg-amber-950 text-amber-300 border-amber-700/80 shadow-[0_0_6px_rgba(245,158,11,0.3)] radar-warning'
+  if (sev === 'danger') return 'bg-rose-950 text-rose-300 border-rose-700/80 radar-critical'
+  if (sev === 'critical' || sev === 'average') return 'bg-orange-950 text-orange-300 border-orange-700/80 radar-critical'
+  if (sev === 'warning') return 'bg-amber-950 text-amber-300 border-amber-700/80 radar-warning'
   return 'bg-cyan-950 text-cyan-300 border-cyan-700/80'
 }
 

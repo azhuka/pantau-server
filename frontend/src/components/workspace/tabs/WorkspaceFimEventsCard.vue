@@ -27,7 +27,7 @@ const emit = defineEmits([
 </script>
 
 <template>
-  <div class="hud-tactical-card rounded-xl p-4 space-y-3">
+  <div class="noc-panel rounded-xl p-4 space-y-3">
     <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-cyan-500/20">
       <div>
         <h3 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">Integrity Change History</h3>

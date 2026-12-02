@@ -6,9 +6,7 @@
       <WorkspaceMetricsStrip :server="server" :processes-count="processesCount" />
 
       <!-- Right: Notes Card -->
-      <div class="lg:col-span-5 hud-tactical-card rounded-xl p-3 flex flex-col justify-between">
-        <span class="hud-corner-tr"></span>
-        <span class="hud-corner-bl"></span>
+      <div class="lg:col-span-5 noc-panel rounded-xl p-3 flex flex-col justify-between">
         <div>
           <div class="flex items-center justify-between mb-2">
             <h3 class="text-xs font-bold text-purple-400 uppercase tracking-wider">
@@ -47,9 +45,7 @@
     <WorkspaceHardwareCard :server="server" />
 
     <!-- Partisi Penyimpanan (Disks Table) -->
-    <div class="hud-tactical-card rounded-xl p-4">
-      <span class="hud-corner-tr"></span>
-      <span class="hud-corner-bl"></span>
+    <div class="noc-panel rounded-xl p-4">
       <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider mb-3">
         {{ t('ws_disk_partitions') }}
       </h3>

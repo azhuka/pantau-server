@@ -1,5 +1,5 @@
 <template>
-  <div class="hud-tactical-card rounded-xl p-4 space-y-3 font-mono">
+  <div class="noc-panel rounded-xl p-4 space-y-3 font-mono">
     <div class="flex items-center justify-between flex-wrap gap-2">
       <div>
         <h3 class="text-xs font-bold text-gray-100 uppercase tracking-wider">Listening Ports &amp; Sockets</h3>

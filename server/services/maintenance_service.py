@@ -3,9 +3,10 @@
 from datetime import datetime
 import json
 from typing import Optional
+from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
-from models.misc import MaintenanceWindow
+from models.misc import AuditLog, MaintenanceWindow
 from models.server import Server
 
 
@@ -81,3 +82,49 @@ def evaluate_maintenance_windows(db: Session, now: Optional[datetime] = None) ->
                     break
 
     db.commit()
+
+
+def get_active_servers_map(db: Session) -> dict[int, str]:
+    """Return mapping of active server IDs to hostnames."""
+    return {s.id: s.hostname for s in db.query(Server.id, Server.hostname).filter(Server.is_active == 1).all()}
+
+
+def list_active_windows(db: Session, status_filter: Optional[str] = None) -> list[MaintenanceWindow]:
+    """Return active maintenance windows ordered newest first."""
+    q = db.query(MaintenanceWindow).filter(MaintenanceWindow.is_active == 1).order_by(desc(MaintenanceWindow.start_time))
+    if status_filter and status_filter != "all":
+        q = q.filter(MaintenanceWindow.status == status_filter)
+    return q.all()
+
+
+def get_window_by_id(db: Session, wid: int) -> Optional[MaintenanceWindow]:
+    """Fetch a single maintenance window by ID."""
+    return db.query(MaintenanceWindow).filter(MaintenanceWindow.id == wid).first()
+
+
+def mutate_window_state(db: Session, win: MaintenanceWindow, action: str, username: str) -> str:
+    """Apply complete, cancel, or delete mutation to a maintenance window and record audit."""
+    title = win.title
+    if action == "complete":
+        win.status = "completed"
+        audit_action = "maintenance_complete"
+        msg = f"Maintenance window '{title}' completed"
+    elif action == "cancel":
+        win.status = "cancelled"
+        win.is_active = 0
+        audit_action = "maintenance_cancel"
+        msg = f"Maintenance window '{title}' cancelled"
+    else:
+        db.delete(win)
+        audit_action = "maintenance_delete"
+        msg = f"Maintenance window '{title}' deleted"
+    db.add(AuditLog(
+        server_id=win.server_id,
+        username=username,
+        action=audit_action,
+        target=title,
+        result="success",
+        created_at=datetime.utcnow(),
+    ))
+    db.commit()
+    return msg

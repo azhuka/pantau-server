@@ -7,7 +7,7 @@
       :class="[
         'px-2.5 py-1 rounded text-xs transition cursor-pointer flex items-center gap-1.5 border font-semibold select-none',
         isOpen || hiddenCount > 0
-          ? 'bg-cyan-950 text-cyan-300 border-cyan-500/50 shadow-[0_0_8px_rgba(56,189,248,0.2)]'
+          ? 'bg-cyan-950 text-cyan-300 border-cyan-500/50'
           : 'bg-noc-void border-cyan-900/40 text-gray-300 hover:text-cyan-200 hover:border-cyan-700/60'
       ]"
       :title="t('col_customizer_title')"

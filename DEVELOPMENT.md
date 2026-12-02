@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.221
+
+- Replaced cyber-HUD corner brackets (`.hud-corner-tr`/`bl`), neon glows, and background grid with clean enterprise NOC panels (`.noc-panel`) across `style.css` and 40 Vue components.\n- Added strict TypeScript `frontend/src/utils/api.ts` (`apiFetch`, `apiJson`, `extractErrorMessage`).\n- Moved remaining `maintenance.py` and `settings.py` queries into `maintenance_service.py` and `system_service.py`.
+
+
 ### Versi v0.1.220
 
 - Included `action_history` in `build_server_full_report_payload`, `ServerReportSecuritySections.vue`, and `exportReports.js` (CSV & PDF).\n- Moved `status_page.py` summary logic into `system_service.py` and `get_server_note_entry` into `server_inventory_service.py`.\n- Added full Light Mode contrast rules for `bg-noc-*` theme tokens in `style.css`.

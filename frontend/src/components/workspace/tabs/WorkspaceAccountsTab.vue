@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4 font-mono">
     <!-- Card 1: Active Remote SSH Sessions -->
-    <div class="hud-tactical-card rounded-xl p-4">
+    <div class="noc-panel rounded-xl p-4">
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">{{ t('ws_ssh_active_title') }}</h3>
         <span v-if="(activeSSHSessions || []).length > 0" class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-950 text-amber-300 border border-amber-800 radar-warning">
@@ -35,7 +35,7 @@
     </div>
 
     <!-- Card 2: Local User Accounts & System Groups -->
-    <div class="hud-tactical-card rounded-xl p-4 space-y-3">
+    <div class="noc-panel rounded-xl p-4 space-y-3">
       <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-cyan-500/20">
         <div class="flex items-center gap-2">
           <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">{{ subView === 'users' ? t('ws_accounts_title') : 'System Groups (/etc/group)' }}</h3>

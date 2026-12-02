@@ -1,5 +1,5 @@
 <template>
-  <div class="hud-tactical-card rounded-xl p-4 space-y-3 font-mono border border-cyan-500/30">
+  <div class="noc-panel rounded-xl p-4 space-y-3 font-mono border border-cyan-500/30">
     <div class="flex items-center justify-between flex-wrap gap-2">
       <div class="flex items-center gap-2">
         <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>

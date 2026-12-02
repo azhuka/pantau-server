@@ -22,7 +22,7 @@ const emit = defineEmits([
 </script>
 
 <template>
-  <div class="hud-tactical-card rounded-xl p-4 space-y-3">
+  <div class="noc-panel rounded-xl p-4 space-y-3">
     <div class="flex items-center justify-between flex-wrap gap-2">
       <div>
         <h3 class="text-xs font-bold text-gray-100 uppercase tracking-wider">Monitored Services</h3>

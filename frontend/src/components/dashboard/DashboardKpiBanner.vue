@@ -5,11 +5,9 @@
       href="#assets"
       @click.prevent="$emit('nav', 'assets')"
       id="kpi-card-total"
-      class="hud-tactical-card p-3.5 px-4 rounded-xl flex flex-col justify-between hover:border-cyan-400/50 transition cursor-pointer group shadow-lg"
+      class="noc-panel p-3.5 px-4 rounded-xl flex flex-col justify-between hover:border-cyan-400/50 transition cursor-pointer group shadow-lg"
       :title="t('dash_open_assets')"
     >
-      <span class="hud-corner-tr"></span>
-      <span class="hud-corner-bl"></span>
 
       <div class="flex items-center justify-between mb-1.5">
         <div class="text-xs font-bold uppercase tracking-wider text-gray-400 font-mono flex items-center gap-2 whitespace-nowrap">
@@ -49,9 +47,7 @@
     </a>
 
     <!-- KARTU 2: THREAT & ANOMALY MATRIX (1fr - Memanjang & Fleksibel) -->
-    <div id="kpi-card-prob" class="hud-tactical-card p-3.5 px-4 rounded-xl flex flex-col justify-between shadow-lg">
-      <span class="hud-corner-tr"></span>
-      <span class="hud-corner-bl"></span>
+    <div id="kpi-card-prob" class="noc-panel p-3.5 px-4 rounded-xl flex flex-col justify-between shadow-lg">
 
       <div class="flex items-center justify-between mb-2">
         <div class="text-xs font-bold uppercase tracking-wider text-gray-400 font-mono flex items-center gap-2 whitespace-nowrap">
@@ -81,11 +77,9 @@
     <!-- KARTU 3: SATELLITE CHRONO & PRECISION CLOCK -->
     <div
       id="dashClockWidget"
-      class="hud-tactical-card p-3.5 px-4 rounded-xl flex flex-col justify-between shadow-lg cursor-help"
+      class="noc-panel p-3.5 px-4 rounded-xl flex flex-col justify-between shadow-lg cursor-help"
       :title="`${currentTime} (UTC: ${currentUtcTime})`"
     >
-      <span class="hud-corner-tr"></span>
-      <span class="hud-corner-bl"></span>
 
       <div class="flex items-center justify-between mb-1">
         <div class="text-xs font-bold uppercase tracking-wider text-gray-400 font-mono flex items-center gap-2 whitespace-nowrap">
@@ -137,11 +131,11 @@ defineEmits(['nav', 'open-sev'])
 const { t, locale } = useI18n()
 
 const severityTiles = computed(() => [
-  { key: 'danger', count: props.dangerCount, labelKey: 'sev_danger', activeClass: 'bg-rose-950/90 border-rose-500 text-rose-300 font-bold shadow-[0_0_8px_rgba(244,63,94,0.3)]' },
-  { key: 'critical', count: props.criticalCount, labelKey: 'sev_critical', activeClass: 'bg-orange-950/90 border-orange-500 text-orange-300 font-bold shadow-[0_0_8px_rgba(249,115,22,0.3)]' },
-  { key: 'warning', count: props.warnCount, labelKey: 'sev_warning', activeClass: 'bg-amber-950/90 border-amber-500 text-amber-300 font-bold shadow-[0_0_8px_rgba(245,158,11,0.3)]' },
-  { key: 'info', count: props.infoCount, labelKey: 'sev_info', activeClass: 'bg-cyan-950/90 border-cyan-500 text-cyan-300 font-bold shadow-[0_0_8px_rgba(56,189,248,0.3)]' },
-  { key: 'ignored', count: props.ignoredCount, labelKey: 'sev_ignored', activeClass: 'bg-slate-900/90 border-slate-500 text-slate-300 font-bold shadow-[0_0_8px_rgba(148,163,184,0.3)]' }
+  { key: 'danger', count: props.dangerCount, labelKey: 'sev_danger', activeClass: 'bg-rose-950/90 border-rose-500 text-rose-300 font-bold' },
+  { key: 'critical', count: props.criticalCount, labelKey: 'sev_critical', activeClass: 'bg-orange-950/90 border-orange-500 text-orange-300 font-bold' },
+  { key: 'warning', count: props.warnCount, labelKey: 'sev_warning', activeClass: 'bg-amber-950/90 border-amber-500 text-amber-300 font-bold' },
+  { key: 'info', count: props.infoCount, labelKey: 'sev_info', activeClass: 'bg-cyan-950/90 border-cyan-500 text-cyan-300 font-bold' },
+  { key: 'ignored', count: props.ignoredCount, labelKey: 'sev_ignored', activeClass: 'bg-slate-900/90 border-slate-500 text-slate-300 font-bold' }
 ])
 
 const clockDayStr = ref('')

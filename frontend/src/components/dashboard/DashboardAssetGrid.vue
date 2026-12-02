@@ -17,10 +17,8 @@
       v-for="s in servers"
       :key="s.id"
       @click="$emit('inspect-node', s.id)"
-      class="hud-tactical-card p-3.5 rounded-lg transition-all cursor-pointer group flex flex-col justify-between hover:border-cyan-400/60"
+      class="noc-panel p-3.5 rounded-lg transition-all cursor-pointer group flex flex-col justify-between hover:border-cyan-400/60"
     >
-      <span class="hud-corner-tr"></span>
-      <span class="hud-corner-bl"></span>
 
       <div>
         <div class="flex items-center justify-between">

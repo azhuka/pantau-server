@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4 font-mono">
     <!-- Card 1: Firewall Status, KPIs & Rules -->
-    <div class="hud-tactical-card rounded-xl p-4 space-y-4">
+    <div class="noc-panel rounded-xl p-4 space-y-4">
       <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-cyan-500/20">
         <div>
           <div class="flex items-center gap-2">
@@ -122,7 +122,7 @@
     </div>
 
     <!-- Card 2: Blocked IP Blacklist (iptables DROP) -->
-    <div class="hud-tactical-card rounded-xl p-4 space-y-3">
+    <div class="noc-panel rounded-xl p-4 space-y-3">
       <div class="flex items-center justify-between flex-wrap gap-2">
         <div>
           <h3 class="text-xs font-bold text-rose-400 uppercase tracking-wider">Blocked IP Blacklist (iptables DROP)</h3>

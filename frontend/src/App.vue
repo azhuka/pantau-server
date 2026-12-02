@@ -2,7 +2,7 @@
   <!-- AUTH LOADING SPLASH -->
   <div v-if="store.authChecking" class="min-h-screen bg-noc-void text-gray-100 flex flex-col items-center justify-center font-mono select-none">
     <div class="flex flex-col items-center gap-4">
-      <div class="w-12 h-12 rounded-xl bg-cyan-950/80 border border-cyan-500/50 flex items-center justify-center text-cyan-300 shadow-[0_0_20px_rgba(56,189,248,0.3)] animate-pulse">
+      <div class="w-12 h-12 rounded-xl bg-cyan-950/80 border border-cyan-500/50 flex items-center justify-center text-cyan-300 animate-pulse">
         <svg class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
           <line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>

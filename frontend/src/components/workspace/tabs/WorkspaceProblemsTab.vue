@@ -38,9 +38,7 @@
       </template>
     </NocFilterPanel>
 
-    <div v-if="displayList.length === 0" class="hud-tactical-card rounded-xl p-8 text-center">
-      <span class="hud-corner-tr"></span>
-      <span class="hud-corner-bl"></span>
+    <div v-if="displayList.length === 0" class="noc-panel rounded-xl p-8 text-center">
       <div class="mb-2 flex justify-center">
         <svg class="w-8 h-8 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
       </div>
@@ -48,7 +46,7 @@
       <div class="text-xs text-gray-400 mt-1">{{ t('ws_incidents_normal') }}</div>
     </div>
 
-    <div v-else-if="filteredProblems.length === 0" class="hud-tactical-card rounded-xl p-6 text-center text-xs text-gray-400">
+    <div v-else-if="filteredProblems.length === 0" class="noc-panel rounded-xl p-6 text-center text-xs text-gray-400">
       {{ t('inc_empty_filtered') }}
     </div>
 

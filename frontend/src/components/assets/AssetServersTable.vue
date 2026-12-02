@@ -125,7 +125,7 @@
             <div class="inline-flex items-center gap-1 noc-action-dropdown-container relative">
               <button
                 @click="$emit('open-workspace', s.id, 'overview')"
-                :class="!isViewer ? 'px-2 py-1 rounded bg-cyan-950/80 hover:bg-cyan-700 text-cyan-300 hover:text-white border border-cyan-500/50 text-xs font-bold shadow-[0_0_8px_rgba(56,189,248,0.2)] transition cursor-pointer flex items-center gap-1' : 'w-[26px] h-[26px] min-w-[26px] p-0 flex items-center justify-center rounded bg-cyan-950/80 hover:bg-cyan-700 text-cyan-300 hover:text-white border border-cyan-500/50 transition cursor-pointer'"
+                :class="!isViewer ? 'px-2 py-1 rounded bg-cyan-950/80 hover:bg-cyan-700 text-cyan-300 hover:text-white border border-cyan-500/50 text-xs font-bold transition cursor-pointer flex items-center gap-1' : 'w-[26px] h-[26px] min-w-[26px] p-0 flex items-center justify-center rounded bg-cyan-950/80 hover:bg-cyan-700 text-cyan-300 hover:text-white border border-cyan-500/50 transition cursor-pointer'"
                 :title="t('tooltip_view')"
                 :aria-label="t('btn_view') || 'View'"
               >
@@ -148,7 +148,7 @@
                   type="button"
                   @click.stop="$emit('toggle-dropdown', s, $event)"
                   class="w-6.5 h-6.5 flex items-center justify-center rounded transition cursor-pointer border"
-                  :class="activeDropdownId === s.id ? 'bg-cyan-950 text-cyan-300 border-cyan-500/60 shadow-[0_0_8px_rgba(56,189,248,0.25)]' : 'bg-noc-card hover:bg-gray-800 text-gray-400 hover:text-white border-gray-700/80'"
+                  :class="activeDropdownId === s.id ? 'bg-cyan-950 text-cyan-300 border-cyan-500/60' : 'bg-noc-card hover:bg-gray-800 text-gray-400 hover:text-white border-gray-700/80'"
                   :title="t('btn_more') || 'More Actions'"
                   aria-label="Actions"
                 >

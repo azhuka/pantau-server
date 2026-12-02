@@ -3,9 +3,7 @@
     v-if="isOpen"
     class="fixed inset-0 z-60 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-mono select-none"
   >
-    <div class="hud-tactical-card rounded-xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-rose-500/50">
-      <span class="hud-corner-tr"></span>
-      <span class="hud-corner-bl"></span>
+    <div class="noc-panel rounded-xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-rose-500/50">
 
       <div class="flex items-center justify-between border-b border-rose-500/30 pb-2">
         <div class="flex items-center gap-2 text-rose-400 font-bold text-xs uppercase">

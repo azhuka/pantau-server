@@ -24,9 +24,7 @@
       @open-detail="openProblemDetail"
     />
 
-    <div id="dash-assets-card" class="hud-tactical-card rounded-xl overflow-hidden shadow-lg mb-8">
-      <span class="hud-corner-tr"></span>
-      <span class="hud-corner-bl"></span>
+    <div id="dash-assets-card" class="noc-panel rounded-xl overflow-hidden shadow-lg mb-8">
 
       <DashboardAssetsToolbar
         v-model:asset-view-mode="assetViewMode"
@@ -165,10 +163,10 @@ const incidentBadgeClass = computed(() => {
   if (activeProblems.value.length === 0) {
     return props.servers.length === 0 ? 'bg-gray-800/80 text-gray-400 border border-gray-700' : 'bg-emerald-950/80 text-emerald-300 border border-emerald-800'
   }
-  if (dangerCount.value > 0) return 'bg-rose-950/80 text-rose-300 border border-rose-800 shadow-[0_0_6px_rgba(244,63,94,0.3)] radar-critical'
-  if (criticalCount.value > 0) return 'bg-orange-950/80 text-orange-300 border border-orange-800 shadow-[0_0_6px_rgba(249,115,22,0.3)] radar-critical'
-  if (warnCount.value > 0) return 'bg-amber-950/80 text-amber-300 border border-amber-800 shadow-[0_0_6px_rgba(245,158,11,0.3)] radar-warning'
-  if (infoCount.value > 0) return 'bg-cyan-950/80 text-cyan-300 border border-cyan-800 shadow-[0_0_6px_rgba(56,189,248,0.3)]'
+  if (dangerCount.value > 0) return 'bg-rose-950/80 text-rose-300 border border-rose-800 radar-critical'
+  if (criticalCount.value > 0) return 'bg-orange-950/80 text-orange-300 border border-orange-800 radar-critical'
+  if (warnCount.value > 0) return 'bg-amber-950/80 text-amber-300 border border-amber-800 radar-warning'
+  if (infoCount.value > 0) return 'bg-cyan-950/80 text-cyan-300 border border-cyan-800'
   return 'bg-slate-900/80 text-slate-400 border border-slate-700'
 })
 

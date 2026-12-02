@@ -1,8 +1,6 @@
 <template>
   <div class="space-y-4">
-    <div class="hud-tactical-card p-3.5 px-4 rounded-xl flex items-center justify-between gap-3 shadow-lg">
-      <span class="hud-corner-tr"></span>
-      <span class="hud-corner-bl"></span>
+    <div class="noc-panel p-3.5 px-4 rounded-xl flex items-center justify-between gap-3 shadow-lg">
       <div>
         <h2 class="text-sm font-bold text-gray-100 uppercase tracking-wider font-mono flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-cyan-400 beacon-live"></span>
@@ -36,9 +34,7 @@
     </div>
 
     <template v-if="assetCategory === 'servers'">
-      <div class="hud-tactical-card rounded-xl p-4 space-y-3 shadow-2xl mb-8">
-        <span class="hud-corner-tr"></span>
-        <span class="hud-corner-bl"></span>
+      <div class="noc-panel rounded-xl p-4 space-y-3 shadow-2xl mb-8">
 
         <AssetFilterBar
           :servers="servers"

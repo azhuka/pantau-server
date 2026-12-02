@@ -1,6 +1,6 @@
 <template>
   <div v-if="isOpen" class="fixed inset-0 z-[100000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" @keydown.esc="closeModal">
-    <div class="hud-tactical-card rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-cyan-500/40 bg-noc-surface text-gray-200 font-mono overflow-hidden">
+    <div class="noc-panel rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-cyan-500/40 bg-noc-surface text-gray-200 font-mono overflow-hidden">
       <div class="flex items-center justify-between border-b border-gray-800 px-5 py-3.5 shrink-0">
         <h3 class="text-sm font-bold text-cyan-300 uppercase tracking-wider">
           {{ isEdit ? 'Edit Endpoint Probe' : 'Add Endpoint Probe' }}

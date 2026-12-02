@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4 font-mono">
     <!-- Card 1: Cron Jobs (Scheduled Tasks) -->
-    <div class="hud-tactical-card rounded-xl p-4 space-y-3">
+    <div class="noc-panel rounded-xl p-4 space-y-3">
       <div class="flex items-center justify-between border-b border-cyan-500/20 pb-2 flex-wrap gap-2">
         <div>
           <div class="flex items-center gap-2">
@@ -103,7 +103,7 @@
     </div>
 
     <!-- Card 2: Systemd Timers -->
-    <div class="hud-tactical-card rounded-xl p-4 space-y-3">
+    <div class="noc-panel rounded-xl p-4 space-y-3">
       <div class="flex items-center justify-between border-b border-cyan-500/20 pb-2 flex-wrap gap-2">
         <div>
           <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Systemd Timers</h3>

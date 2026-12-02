@@ -1,6 +1,6 @@
 <template>
   <div v-if="probe" class="fixed inset-0 z-[100000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="hud-tactical-card rounded-xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-cyan-500/40 bg-noc-surface text-gray-200 font-mono overflow-hidden">
+    <div class="noc-panel rounded-xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-cyan-500/40 bg-noc-surface text-gray-200 font-mono overflow-hidden">
       <div class="flex items-center justify-between border-b border-gray-800 px-5 py-3.5 shrink-0">
         <div>
           <h3 class="text-sm font-bold text-cyan-300 uppercase tracking-wider">Endpoint History &amp; Analytics — {{ detail.name || probe.name }}</h3>

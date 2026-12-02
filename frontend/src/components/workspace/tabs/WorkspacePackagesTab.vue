@@ -1,7 +1,5 @@
 <template>
-  <div class="hud-tactical-card rounded-xl p-4 font-mono space-y-3">
-    <span class="hud-corner-tr"></span>
-    <span class="hud-corner-bl"></span>
+  <div class="noc-panel rounded-xl p-4 font-mono space-y-3">
 
     <div class="flex items-center justify-between border-b border-cyan-500/20 pb-2 flex-wrap gap-2">
       <div class="flex items-center gap-2 flex-wrap">

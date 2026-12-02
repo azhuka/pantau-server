@@ -1,5 +1,5 @@
 <template>
-  <div class="hud-tactical-card rounded-xl p-4 font-mono space-y-3">
+  <div class="noc-panel rounded-xl p-4 font-mono space-y-3">
     <div class="flex items-center justify-between flex-wrap gap-2">
       <div class="flex items-center gap-2">
         <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">{{ t('ws_procs_title') }}</h3>

@@ -5,7 +5,7 @@
       :key="tab.id"
       @click="$emit('update:activeSubTab', tab.id)"
       class="px-2.5 py-1.5 rounded text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap border"
-      :class="activeSubTab === tab.id ? 'bg-cyan-950/80 text-cyan-300 border-cyan-500/60 shadow-[0_0_8px_rgba(56,189,248,0.2)] font-bold' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800/40 border-transparent'"
+      :class="activeSubTab === tab.id ? 'bg-cyan-950/80 text-cyan-300 border-cyan-500/60 font-bold' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800/40 border-transparent'"
     >
       <svg v-if="tab.id === 'overview'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
       <svg v-else-if="tab.id === 'problems'" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>

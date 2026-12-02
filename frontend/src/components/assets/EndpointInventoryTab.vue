@@ -2,36 +2,34 @@
   <div class="space-y-4">
     <!-- KPI Strip -->
     <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 font-mono">
-      <div class="hud-tactical-card p-3 rounded-lg border-l-2 border-l-cyan-400">
+      <div class="noc-panel p-3 rounded-lg border-l-2 border-l-cyan-400">
         <div class="text-[11px] text-gray-400 uppercase font-bold">Total Endpoints</div>
         <div class="text-xl font-black text-gray-100 mt-0.5">{{ summary.total || 0 }}</div>
       </div>
-      <div class="hud-tactical-card p-3 rounded-lg border-l-2 border-l-emerald-400">
+      <div class="noc-panel p-3 rounded-lg border-l-2 border-l-emerald-400">
         <div class="text-[11px] text-gray-400 uppercase font-bold">Healthy (UP)</div>
         <div class="text-xl font-black text-emerald-400 mt-0.5">{{ summary.up || 0 }}</div>
       </div>
-      <div class="hud-tactical-card p-3 rounded-lg border-l-2 border-l-rose-500">
+      <div class="noc-panel p-3 rounded-lg border-l-2 border-l-rose-500">
         <div class="text-[11px] text-gray-400 uppercase font-bold">Down</div>
         <div class="text-xl font-black text-rose-400 mt-0.5">{{ summary.down || 0 }}</div>
       </div>
-      <div class="hud-tactical-card p-3 rounded-lg border-l-2 border-l-amber-400">
+      <div class="noc-panel p-3 rounded-lg border-l-2 border-l-amber-400">
         <div class="text-[11px] text-gray-400 uppercase font-bold">Degraded</div>
         <div class="text-xl font-black text-amber-400 mt-0.5">{{ summary.degraded || 0 }}</div>
       </div>
-      <div class="hud-tactical-card p-3 rounded-lg border-l-2 border-l-purple-400">
+      <div class="noc-panel p-3 rounded-lg border-l-2 border-l-purple-400">
         <div class="text-[11px] text-gray-400 uppercase font-bold">Avg Latency</div>
         <div class="text-xl font-black text-gray-100 mt-0.5">{{ summary.avg_latency_ms !== null && summary.avg_latency_ms !== undefined ? `${summary.avg_latency_ms} ms` : '—' }}</div>
       </div>
-      <div class="hud-tactical-card p-3 rounded-lg border-l-2 border-l-sky-400">
+      <div class="noc-panel p-3 rounded-lg border-l-2 border-l-sky-400">
         <div class="text-[11px] text-gray-400 uppercase font-bold">24h Uptime</div>
         <div class="text-xl font-black text-sky-300 mt-0.5">{{ summary.avg_uptime_24h !== null && summary.avg_uptime_24h !== undefined ? `${summary.avg_uptime_24h}%` : '—' }}</div>
       </div>
     </div>
 
     <!-- Endpoints Table (Unified Filter + Table) -->
-    <div class="hud-tactical-card rounded-xl p-4 space-y-3 shadow-2xl mb-8">
-      <span class="hud-corner-tr"></span>
-      <span class="hud-corner-bl"></span>
+    <div class="noc-panel rounded-xl p-4 space-y-3 shadow-2xl mb-8">
 
       <div class="p-3 rounded-lg bg-noc-void/80 border border-gray-800/80 flex flex-wrap items-center justify-between gap-2.5 text-xs font-mono">
         <div class="flex flex-wrap items-center gap-2 flex-1">

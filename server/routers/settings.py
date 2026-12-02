@@ -30,6 +30,7 @@ from services.system_service import (
     _proc_memory,
     _proc_disks,
     get_database_status,
+    get_master_control_counts,
 )
 
 logger = logging.getLogger("pantau.settings")
@@ -217,8 +218,7 @@ def api_master_control_status(
     if not user.is_master_admin:
         raise HTTPException(status_code=403, detail="Access denied: Master Admin only.")
     db_status = get_database_status(db)
-    servers_count = db.query(Server).count()
-    users_count = db.query(User).count()
+    servers_count, users_count = get_master_control_counts(db)
 
     mem_data = _proc_memory()
     return {

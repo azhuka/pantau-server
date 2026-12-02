@@ -4,7 +4,7 @@
     @dblclick="$emit('toggle-maximize')"
   >
     <div class="flex items-center gap-3 min-w-0">
-      <div class="w-7 h-7 rounded bg-cyan-950/80 border border-cyan-400/50 flex items-center justify-center text-cyan-300 font-bold text-sm shadow-[0_0_10px_rgba(56,189,248,0.25)] shrink-0">
+      <div class="w-7 h-7 rounded bg-cyan-950/80 border border-cyan-400/50 flex items-center justify-center text-cyan-300 font-bold text-sm shrink-0">
         <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/>
           <rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>

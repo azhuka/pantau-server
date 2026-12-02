@@ -160,6 +160,12 @@ def get_database_status(db: Session) -> dict:
         return {"tables": [], "total_size_mb": 0.0}
 
 
+def get_master_control_counts(db: Session) -> tuple[int, int]:
+    """Return total servers and users count for Master Control status."""
+    from models.user import User
+    return db.query(Server).count(), db.query(User).count()
+
+
 def build_public_status_summary(db: Session) -> dict:
     """Build public read-only operational status summary across assets and synthetic probes."""
     now = datetime.utcnow()

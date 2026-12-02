@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-3">
     <!-- Active Table Card -->
-    <div class="hud-tactical-card rounded-xl border border-gray-800 bg-noc-surface shadow-lg p-4 font-mono select-none">
+    <div class="noc-panel rounded-xl border border-gray-800 bg-noc-surface shadow-lg p-4 font-mono select-none">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-gray-800/80">
         <!-- Title & Live Counter -->
         <div class="flex items-center gap-2.5">

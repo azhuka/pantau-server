@@ -13,7 +13,13 @@ from models.misc import AuditLog, MaintenanceWindow
 from models.server import Server
 from models.user import User
 from routers.auth import get_current_user
-from services.maintenance_service import evaluate_maintenance_windows
+from services.maintenance_service import (
+    evaluate_maintenance_windows,
+    get_active_servers_map,
+    get_window_by_id,
+    list_active_windows,
+    mutate_window_state,
+)
 
 router = APIRouter(tags=["Maintenance Windows"])
 
@@ -102,11 +108,8 @@ def list_maintenance_windows(
     db: Session = Depends(get_db),
 ):
     evaluate_maintenance_windows(db)
-    q = db.query(MaintenanceWindow).filter(MaintenanceWindow.is_active == 1).order_by(desc(MaintenanceWindow.start_time))
-    if status_filter and status_filter != "all":
-        q = q.filter(MaintenanceWindow.status == status_filter)
-    windows = [w for w in q.all() if _user_can_access_window(user, w)]
-    servers_map = {s.id: s.hostname for s in db.query(Server.id, Server.hostname).filter(Server.is_active == 1).all()}
+    windows = [w for w in list_active_windows(db, status_filter) if _user_can_access_window(user, w)]
+    servers_map = get_active_servers_map(db)
     return {
         "windows": [_win_to_dict(w, servers_map) for w in windows],
         "summary": {
@@ -190,79 +193,29 @@ def create_maintenance_window(
     db.commit()
     evaluate_maintenance_windows(db, now)
     db.refresh(win)
-    servers_map = {s.id: s.hostname for s in db.query(Server.id, Server.hostname).filter(Server.is_active == 1).all()}
+    servers_map = get_active_servers_map(db)
     return {"ok": True, "window": _win_to_dict(win, servers_map), "message": f"Maintenance window '{title}' created"}
 
 
-@router.post("/api/maintenance-windows/{wid}/complete")
-def complete_maintenance_window(
-    wid: int,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
+def _apply_window_action(db: Session, wid: int, action: str, user: User) -> dict:
     _require_maint_perm(user)
-    win = db.query(MaintenanceWindow).filter(MaintenanceWindow.id == wid).first()
+    win = get_window_by_id(db, wid)
     if not win:
         raise HTTPException(status_code=404, detail="Maintenance window not found")
     _assert_window_access(user, win)
-    win.status = "completed"
-    db.add(AuditLog(
-        server_id=win.server_id,
-        username=user.username,
-        action="maintenance_complete",
-        target=win.title,
-        result="success",
-        created_at=datetime.utcnow(),
-    ))
-    db.commit()
-    return {"ok": True, "message": f"Maintenance window '{win.title}' completed"}
+    return {"ok": True, "message": mutate_window_state(db, win, action, user.username)}
+
+
+@router.post("/api/maintenance-windows/{wid}/complete")
+def complete_maintenance_window(wid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return _apply_window_action(db, wid, "complete", user)
 
 
 @router.post("/api/maintenance-windows/{wid}/cancel")
-def cancel_maintenance_window(
-    wid: int,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    _require_maint_perm(user)
-    win = db.query(MaintenanceWindow).filter(MaintenanceWindow.id == wid).first()
-    if not win:
-        raise HTTPException(status_code=404, detail="Maintenance window not found")
-    _assert_window_access(user, win)
-    win.status = "cancelled"
-    win.is_active = 0
-    db.add(AuditLog(
-        server_id=win.server_id,
-        username=user.username,
-        action="maintenance_cancel",
-        target=win.title,
-        result="success",
-        created_at=datetime.utcnow(),
-    ))
-    db.commit()
-    return {"ok": True, "message": f"Maintenance window '{win.title}' cancelled"}
+def cancel_maintenance_window(wid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return _apply_window_action(db, wid, "cancel", user)
 
 
 @router.delete("/api/maintenance-windows/{wid}")
-def delete_maintenance_window(
-    wid: int,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    _require_maint_perm(user)
-    win = db.query(MaintenanceWindow).filter(MaintenanceWindow.id == wid).first()
-    if not win:
-        raise HTTPException(status_code=404, detail="Maintenance window not found")
-    _assert_window_access(user, win)
-    title = win.title
-    db.delete(win)
-    db.add(AuditLog(
-        server_id=win.server_id,
-        username=user.username,
-        action="maintenance_delete",
-        target=title,
-        result="success",
-        created_at=datetime.utcnow(),
-    ))
-    db.commit()
-    return {"ok": True, "message": f"Maintenance window '{title}' deleted"}
+def delete_maintenance_window(wid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return _apply_window_action(db, wid, "delete", user)
