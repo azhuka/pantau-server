@@ -80,7 +80,8 @@
           <button
             type="submit"
             :disabled="loading"
-            class="w-full py-2.5 rounded-lg bg-cyan-700 hover:bg-cyan-600 text-white font-bold text-xs transition cursor-pointer disabled:opacity-50 shadow-md uppercase tracking-wider font-mono flex items-center justify-center gap-2 mt-2"
+            :title="loading ? t('login_verifying') : t('login_button')"
+            class="w-full py-2.5 rounded-lg bg-cyan-700 hover:bg-cyan-600 text-white font-bold text-xs transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed shadow-md uppercase tracking-wider font-mono flex items-center justify-center gap-2 mt-2"
           >
             <svg v-if="loading" class="w-4 h-4 animate-spin text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -109,11 +110,11 @@
           <div v-if="errorMsg" class="p-2.5 rounded bg-rose-950/70 border border-rose-800/80 text-rose-300 text-xs leading-relaxed font-sans">
             {{ errorMsg }}
           </div>
-
           <button
             type="submit"
             :disabled="loading || !totpCode.trim()"
-            class="w-full py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition cursor-pointer disabled:opacity-50 shadow-md uppercase tracking-wider font-mono flex items-center justify-center gap-2"
+            :title="!totpCode.trim() ? 'Enter 6-digit authentication code' : t('login_2fa_verify_btn')"
+            class="w-full py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed shadow-md uppercase tracking-wider font-mono flex items-center justify-center gap-2"
           >
             <svg v-if="loading" class="w-4 h-4 animate-spin text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -121,7 +122,6 @@
             </svg>
             <span>{{ loading ? t('login_verifying') : t('login_2fa_verify_btn') }}</span>
           </button>
-
           <button
             type="button"
             @click="resetToCredentials"

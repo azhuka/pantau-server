@@ -79,6 +79,8 @@
         :server="activeDropdownServer"
         :dropdown-style="dropdownStyle"
         :permissions="userPerms"
+        @open-workspace="(s) => { closeDropdown(); $emit('open-workspace', s.id, 'overview') }"
+        @probe-node="(s) => onProbeClick(s.id)"
         @edit-host="openEditHost"
         @edit-note="openEditNote"
         @test-connection="testHostConnection"

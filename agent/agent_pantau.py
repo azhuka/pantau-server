@@ -491,7 +491,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.231"
+AGENT_VERSION = "0.1.232"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -2123,15 +2123,20 @@ def report_command_result(cfg: dict, command_id: int, result: dict):
     )
 
 
+_CMD_LOCK = threading.Lock()
+_RUN_ONCE_LOCK = threading.Lock()
+
+
 def poll_and_execute_commands(cfg: dict) -> bool:
-    """Cek command pending lalu eksekusi satu per satu. Return True bila ada aksi yang dieksekusi."""
-    commands = check_pending_commands(cfg)
-    executed = False
-    for cmd in commands:
-        result = execute_command(cfg, cmd)
-        report_command_result(cfg, cmd["id"], result)
-        executed = True
-    return executed
+    """Check pending commands and execute sequentially under a lock."""
+    with _CMD_LOCK:
+        commands = check_pending_commands(cfg)
+        executed = False
+        for cmd in commands:
+            result = execute_command(cfg, cmd)
+            report_command_result(cfg, cmd["id"], result)
+            executed = True
+        return executed
 
 
 def _command_worker_loop(cfg: dict) -> None:
@@ -2988,14 +2993,9 @@ def collect_net() -> list[dict]:
     except OSError:
         return ifaces
 
-    # Kumpulkan IP per interface dari /proc/net/fib_trie (IPv4)
+    # Collect IPv4 per interface from /proc/net/fib_trie
     _ip_map: dict[str, list[str]] = {}
     try:
-        import socket
-        import struct
-        import fcntl
-        SIOCGIFCONF = 0x8912
-        SIOCGIFADDR = 0x8915
         with open("/proc/net/fib_trie") as ft:
             cur_iface = None
             for ln in ft:
@@ -4329,7 +4329,8 @@ def clear_package_cache(pkg: str = "") -> str:
     res = _run_cmd(prefix + [PANTAU_APT_CMD, "clean"], timeout=30)
     if res and res.returncode == 0:
         return "All OS package caches cleared successfully."
-    return "OS package caches cleared."
+    err = (res.stderr or res.stdout or "").strip() if res else "Command timed out or binary missing"
+    return f"Failed to clear OS package caches: {err}"
 
 
 def get_package_logs(pkg: str, lines: int = 100) -> str:
@@ -6346,8 +6347,7 @@ def collect_listening_ports() -> list[dict]:
         return _ports_cache["data"]
 
     ports: list[dict] = []
-    cmd = [SS_BIN, "-tulpn"] if IS_ROOT else ["/usr/bin/sudo", "-n", SS_BIN, "-tulpn"]
-    res = _run_cmd(cmd, timeout=5)
+    res = run_ss(["-tulpn"])
 
     if res and res.returncode == 0:
         for line in res.stdout.splitlines()[1:]:
@@ -9302,7 +9302,7 @@ def action_duplicate(source_path: str, target_name: str = "") -> None:
         if os.path.isfile(source_path):
             src_bytes = os.path.getsize(source_path)
         else:
-            du_res = subprocess.run(["du", "-sk", source_path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            du_res = subprocess.run(["du", "-sk", source_path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=15)
             if du_res.returncode == 0:
                 src_bytes = int(du_res.stdout.split()[0]) * 1024
             else:
@@ -9314,7 +9314,7 @@ def action_duplicate(source_path: str, target_name: str = "") -> None:
         pass
 
     cmd = ["cp", "-a", "--", source_path, target_path]
-    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)
     if res.returncode != 0:
         err_exit(f"Failed to duplicate: {res.stderr.strip() or 'Unknown error'}")
 
@@ -9980,9 +9980,13 @@ def _run_terminal_session(cfg: dict, session_id: str) -> None:
         if proc.poll() is None:
             pgid = os.getpgid(proc.pid)
             os.killpg(pgid, signal.SIGTERM)
-            time.sleep(0.2)
-            if proc.poll() is None:
+            try:
+                proc.wait(timeout=0.5)
+            except subprocess.TimeoutExpired:
                 os.killpg(pgid, signal.SIGKILL)
+                proc.wait(timeout=2.0)
+        else:
+            proc.wait(timeout=1.0)
     except Exception:
         pass
 
@@ -10105,12 +10109,13 @@ def main():
 
 
 def run_once(cfg: dict):
-    """Muatan satu siklus; error apa pun di-quarantine agar agen tidak mati."""
-    try:
-        _run_once(cfg)
-    except Exception:
-        traceback.print_exc()
-        print("[ERROR] Cycle failed; agent remains running.")
+    """Run one telemetry cycle under a lock; errors are quarantined so the agent stays alive."""
+    with _RUN_ONCE_LOCK:
+        try:
+            _run_once(cfg)
+        except Exception:
+            traceback.print_exc()
+            print("[ERROR] Cycle failed; agent remains running.")
 
 
 def _run_once(cfg: dict):

@@ -141,11 +141,14 @@ def build_sla_report_payload(
     server_id: Optional[int] = None,
     group_name: Optional[str] = None,
     generated_by: str = "Operator",
+    allowed_server_ids: Optional[list[int]] = None,
 ) -> dict:
     """Aggregate fleet/asset health, resource averages, incident counts, MTTR, and endpoint status."""
     start, now = _parse_range(range_key)
 
     srv_q = db.query(Server).filter(Server.is_active == 1)
+    if allowed_server_ids is not None:
+        srv_q = srv_q.filter(Server.id.in_(allowed_server_ids))
     if server_id is not None:
         srv_q = srv_q.filter(Server.id == server_id)
     if group_name:
@@ -351,7 +354,9 @@ def build_server_full_report_payload(
     master_names: set[str] = set()
     if not actor_obj.is_master_admin:
         master_names = {
-            u[0] for u in db.query(User.username).filter(User.role == "master_admin").all()
+            u[0].lower()
+            for u in db.query(User.username).filter(User.role.in_(["master_admin", "master-admin"])).all()
+            if u[0]
         }
 
     return {
@@ -506,7 +511,7 @@ def build_server_full_report_payload(
                 "message": p.message,
                 "started_at": p.started_at.isoformat() + "Z" if p.started_at else "",
                 "resolved_at": p.resolved_at.isoformat() + "Z" if p.resolved_at else "",
-                "acknowledged_by": ("System" if p.acknowledged_by in master_names else p.acknowledged_by) if p.acknowledged_by else "",
+                "acknowledged_by": ("System" if (p.acknowledged_by or "").lower() in master_names else p.acknowledged_by) if p.acknowledged_by else "",
                 "is_ignored": bool(p.is_ignored),
             }
             for p in recent_probs

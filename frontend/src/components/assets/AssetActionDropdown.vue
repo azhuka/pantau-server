@@ -4,8 +4,29 @@
       v-if="server"
       @click.stop
       :style="dropdownStyle"
-      class="bg-noc-surface border border-cyan-500/50 rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.85)] p-1.5 z-[100005] text-xs font-mono backdrop-blur-md text-left transition-all select-none"
+      class="bg-noc-surface border border-cyan-500/50 rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.85)] p-1.5 z-[9999] text-xs font-mono backdrop-blur-md text-left transition-all select-none"
     >
+      <button
+        type="button"
+        @click="$emit('open-workspace', server)"
+        class="w-full px-2.5 py-1.5 rounded hover:bg-cyan-950/70 text-cyan-300 hover:text-white flex items-center gap-2.5 transition cursor-pointer"
+      >
+        <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>{{ t('tooltip_view') || 'Server Details' }}</span>
+      </button>
+
+      <button
+        v-if="permissions.can_probing !== false"
+        type="button"
+        @click="$emit('probe-node', server)"
+        class="w-full px-2.5 py-1.5 rounded hover:bg-cyan-950/70 text-emerald-300 hover:text-white flex items-center gap-2.5 transition cursor-pointer"
+      >
+        <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
+        <span>{{ t('tooltip_sync') || 'Sync Telemetry' }}</span>
+      </button>
+
+      <div class="border-t border-cyan-950/80 my-1"></div>
+
       <button
         v-if="permissions.can_server_control || permissions.can_manage_servers"
         type="button"
@@ -70,7 +91,7 @@ defineProps({
   permissions: { type: Object, default: () => ({}) }
 })
 
-defineEmits(['edit-host', 'edit-note', 'test-connection', 'inject-key', 'delete-host'])
+defineEmits(['open-workspace', 'probe-node', 'edit-host', 'edit-note', 'test-connection', 'inject-key', 'delete-host'])
 
 const { t } = useI18n()
 </script>

@@ -6,7 +6,6 @@ from fastapi.responses import PlainTextResponse
 from sqlalchemy.orm import Session
 from core.database import get_db
 from core.security import _get_cached_server_id
-from core.utils import hash_api_key
 from models.server import Server
 from models.user import User
 from routers.auth import get_current_user
@@ -29,9 +28,6 @@ from services.file_manager_service import file_dispatcher
 from services.telemetry_service import get_active_server_by_key, process_telemetry_report
 
 router = APIRouter(tags=["Agent API"])
-
-# Backward-compatible alias for services.server_actions_service
-_get_latest_agent_meta = get_latest_agent_meta
 
 
 def get_server_by_agent_key(x_api_key: str = Header(alias="X-Api-Key"), db: Session = Depends(get_db)) -> Server:

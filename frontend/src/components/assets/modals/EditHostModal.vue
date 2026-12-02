@@ -98,7 +98,8 @@
               type="button"
               @click="regenerateKey"
               :disabled="regenerating"
-              class="px-3 py-1 rounded bg-amber-950/70 hover:bg-amber-900 text-amber-300 border border-amber-700/60 text-[11px] font-bold transition cursor-pointer disabled:opacity-40"
+              :title="regenerating ? 'Rotating API key...' : 'Regenerate Agent API Key'"
+              class="px-3 py-1 rounded bg-amber-950/70 hover:bg-amber-900 text-amber-300 border border-amber-700/60 text-[11px] font-bold transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed"
             >
               {{ regenerating ? 'Rotating...' : 'Regenerate API Key' }}
             </button>
@@ -127,7 +128,8 @@
           <button
             type="submit"
             :disabled="submitting"
-            class="px-5 py-2 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold transition cursor-pointer disabled:opacity-50 flex items-center gap-2"
+            :title="submitting ? 'Saving host changes...' : (t('btn_save') || 'Save')"
+            class="px-5 py-2 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed flex items-center gap-2"
           >
             <svg v-if="submitting" class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>

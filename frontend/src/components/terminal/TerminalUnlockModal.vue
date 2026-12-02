@@ -27,7 +27,7 @@
       <!-- Form Body -->
       <form @submit.prevent="submitUnlock" class="p-5 space-y-4 text-left">
         <div v-if="server" class="p-3 rounded bg-cyan-950/40 border border-cyan-800/50 text-cyan-300 leading-relaxed">
-          <div class="font-bold text-gray-200 mb-1">{{ server.hostname }} ({{ server.ip_address || '127.0.0.1' }})</div>
+          <div class="font-bold text-gray-200 mb-1">{{ server.hostname }} ({{ server.ip_address || '-' }})</div>
           <div class="text-[11px] text-gray-400">{{ mode === 'file_manager' ? 'Step-up authentication is required to access Remote File Manager.' : t('terminal_unlock_desc') }}</div>
         </div>
 

@@ -8,8 +8,10 @@ mkdir -p "${BACKUP_DIR}"
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT_FILE="${BACKUP_DIR}/pantau_db_${STAMP}.sql.gz"
+TMP_FILE="${OUT_FILE}.tmp"
+trap 'rm -f "${TMP_FILE}"' EXIT
 
-PYTHONPATH="${ROOT_DIR}/server" "${ROOT_DIR}/env/bin/python3" - <<'PY' | gzip -c > "${OUT_FILE}"
+PYTHONPATH="${ROOT_DIR}/server" "${ROOT_DIR}/env/bin/python3" - <<'PY' | gzip -c > "${TMP_FILE}"
 import subprocess
 from urllib.parse import urlparse
 from config import settings
@@ -33,5 +35,6 @@ if u.password:
 subprocess.run(cmd, env=env, check=True)
 PY
 
+mv "${TMP_FILE}" "${OUT_FILE}"
 find "${BACKUP_DIR}" -name "pantau_db_*.sql.gz" -type f -mtime "+${RETENTION_DAYS}" -delete
 echo "Backup written: ${OUT_FILE}"

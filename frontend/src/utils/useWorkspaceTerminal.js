@@ -38,6 +38,9 @@ export function useWorkspaceTerminal(props) {
   let fitAddon = null
   let ws = null
   let resizeObserver = null
+  let fullscreenTimer = null
+  let onContextMenuHandler = null
+  let onClickHandler = null
 
   function clearScreen() {
     if (!term) return
@@ -51,8 +54,10 @@ export function useWorkspaceTerminal(props) {
   function toggleFullscreen() {
     isFullscreen.value = !isFullscreen.value
     document.body.style.overflow = isFullscreen.value ? 'hidden' : ''
+    if (fullscreenTimer) clearTimeout(fullscreenTimer)
     nextTick(() => {
-      setTimeout(() => {
+      fullscreenTimer = setTimeout(() => {
+        fullscreenTimer = null
         if (fitAddon) fitAddon.fit()
         if (term) term.focus()
       }, 100)
@@ -88,6 +93,10 @@ export function useWorkspaceTerminal(props) {
 
   function connectWs() {
     if (ws) {
+      ws.onopen = null
+      ws.onmessage = null
+      ws.onerror = null
+      ws.onclose = null
       try { ws.close() } catch (e) {}
       ws = null
     }
@@ -193,7 +202,7 @@ export function useWorkspaceTerminal(props) {
     })
 
     if (screenRef.value) {
-      screenRef.value.addEventListener('contextmenu', (e) => {
+      onContextMenuHandler = (e) => {
         e.preventDefault()
         if (term && term.hasSelection()) {
           copyTextToClipboard(term.getSelection())
@@ -208,10 +217,12 @@ export function useWorkspaceTerminal(props) {
           toast.info('Right-click paste requires HTTPS — press Ctrl+V to paste')
         }
         if (term) term.focus()
-      })
-      screenRef.value.addEventListener('click', () => {
+      }
+      onClickHandler = () => {
         if (term) term.focus()
-      })
+      }
+      screenRef.value.addEventListener('contextmenu', onContextMenuHandler)
+      screenRef.value.addEventListener('click', onClickHandler)
     }
 
     connectWs()
@@ -236,8 +247,20 @@ export function useWorkspaceTerminal(props) {
 
   onUnmounted(() => {
     document.body.style.overflow = ''
+    if (fullscreenTimer) {
+      clearTimeout(fullscreenTimer)
+      fullscreenTimer = null
+    }
+    if (screenRef.value) {
+      if (onContextMenuHandler) screenRef.value.removeEventListener('contextmenu', onContextMenuHandler)
+      if (onClickHandler) screenRef.value.removeEventListener('click', onClickHandler)
+    }
     if (resizeObserver) resizeObserver.disconnect()
     if (ws) {
+      ws.onopen = null
+      ws.onmessage = null
+      ws.onerror = null
+      ws.onclose = null
       try { ws.close() } catch (e) {}
       ws = null
     }

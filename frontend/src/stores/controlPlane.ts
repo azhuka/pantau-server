@@ -98,22 +98,42 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
   }
   const onWorkspaceSwitchServer = (sid: number) => { workspaceServerId.value = sid }
 
+  let fetchGen = 0
+  let serversController: AbortController | null = null
+  let problemsController: AbortController | null = null
+
   async function fetchServers() {
     const token = localStorage.getItem('pantau_token')
     if (!token) return
+    const gen = fetchGen
+    if (serversController) serversController.abort()
+    serversController = new AbortController()
     try {
-      const res = await fetch('/api/servers', { headers: { Authorization: `Bearer ${token}` } })
-      if (res.ok) { const data = await res.json(); servers.value = data.servers || [] }
-    } catch (err) { console.error('Fetch servers error:', err) }
+      const res = await fetch('/api/servers', { headers: { Authorization: `Bearer ${token}` }, signal: serversController.signal })
+      if (res.ok && gen === fetchGen && currentUser.value) {
+        const data = await res.json()
+        if (gen === fetchGen && currentUser.value) servers.value = data.servers || []
+      }
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') console.error('Fetch servers error:', err)
+    }
   }
 
   async function fetchProblems() {
     const token = localStorage.getItem('pantau_token')
     if (!token) return
+    const gen = fetchGen
+    if (problemsController) problemsController.abort()
+    problemsController = new AbortController()
     try {
-      const res = await fetch('/api/problems?active_only=true', { headers: { Authorization: `Bearer ${token}` } })
-      if (res.ok) { const data = await res.json(); problems.value = data.problems || [] }
-    } catch (err) { console.error('Fetch problems error:', err) }
+      const res = await fetch('/api/problems?active_only=true', { headers: { Authorization: `Bearer ${token}` }, signal: problemsController.signal })
+      if (res.ok && gen === fetchGen && currentUser.value) {
+        const data = await res.json()
+        if (gen === fetchGen && currentUser.value) problems.value = data.problems || []
+      }
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') console.error('Fetch problems error:', err)
+    }
   }
 
   async function handleProbeNode(sid: number) {
@@ -131,6 +151,9 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
   }
 
   async function handleLogout(navigateTo?: (tab: TabName) => void) {
+    fetchGen++
+    if (serversController) { serversController.abort(); serversController = null }
+    if (problemsController) { problemsController.abort(); problemsController = null }
     const token = localStorage.getItem('pantau_token')
     if (token) {
       try { await fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }) } catch {}

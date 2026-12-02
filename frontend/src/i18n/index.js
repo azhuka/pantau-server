@@ -1,10 +1,8 @@
 import { ref, computed } from 'vue'
 import en from './en.js'
-import id from './id.js'
 
 const translations = {
   en,
-  id,
 }
 
 // Strict English-only interface policy (for now)

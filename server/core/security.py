@@ -2,14 +2,12 @@ import jwt
 import bcrypt
 import threading
 import time
-from datetime import datetime, timedelta
+from datetime import timedelta
+from typing import Optional
 from core.time_utils import utcnow
-from typing import Optional, Callable
-from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy.orm import Session
 from config import settings
-from core.database import get_db, SessionLocal
+from core.database import SessionLocal
 from core.utils import hash_api_key
 from models.server import Server
 

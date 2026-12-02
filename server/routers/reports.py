@@ -20,6 +20,8 @@ def get_server_full_report(
     db: Session = Depends(get_db),
 ):
     """Return comprehensive per-server report (identity, hardware, performance, storage, network, services, security, incidents)."""
+    if not user.can_access_server(sid):
+        raise HTTPException(status_code=403, detail="Access denied")
     gen_by = "System" if user.is_master_admin else user.username
     try:
         payload = build_server_full_report_payload(db, sid=sid, range_key=range, generated_by=gen_by, user_actor=user)
@@ -47,6 +49,7 @@ def get_sla_report(
             server_id=server_id,
             group_name=group_name,
             generated_by=gen_by,
+            allowed_server_ids=user.get_allowed_server_ids(),
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

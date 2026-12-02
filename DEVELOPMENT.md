@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.232
+
+Resolved RBAC report scope bypass, X-Forwarded-For brute-force bypass, repeating maintenance reset, agent command/telemetry locking, PTY zombie reaping, frontend polling/WebSocket races, and AssetServersTable action uniformity.
+
+
 ### Versi v0.1.231
 
 Restored MaintenanceWindow type annotation import in server/routers/maintenance.py.

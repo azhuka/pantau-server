@@ -256,8 +256,8 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
             raise HTTPException(status_code=400, detail=f"Critical system account '{target_uname}' is protected and cannot be modified.")
 
     if db_action == "update_agent" and not params.get("sha256"):
-        from routers.api_agent import _get_latest_agent_meta
-        latest_ver, sha256, _ = _get_latest_agent_meta()
+        from services.agent_dispatch_service import get_latest_agent_meta
+        latest_ver, sha256, _ = get_latest_agent_meta()
         if not sha256:
             raise HTTPException(status_code=404, detail="Agent source not found for OTA push")
         params = {"version": latest_ver, "sha256": sha256}

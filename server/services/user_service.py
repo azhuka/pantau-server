@@ -261,11 +261,11 @@ def update_user_entry(db: Session, actor: User, user_id: int, req) -> dict:
         if req.permissions is not None:
             if not actor.is_master_admin:
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only master-admin can edit operator permissions.")
-            if target.role in ("operator", "operator_utama", "operator_pembantu"):
+            if target.role in ("operator", "operator_utama", "operator-utama", "operator_pembantu", "operator-pembantu"):
                 target.permissions = json.dumps(req.permissions)
 
         if req.allowed_server_ids is not None:
-            if target.role in ("operator", "operator_utama", "operator_pembantu"):
+            if target.role in ("operator", "operator_utama", "operator-utama", "operator_pembantu", "operator-pembantu"):
                 creator_scope = actor.get_allowed_server_ids()
                 if creator_scope is not None:
                     requested = sorted(req.allowed_server_ids or [])

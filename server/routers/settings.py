@@ -5,7 +5,6 @@ telemetri resource host pusat, threshold insiden global (thresholds),
 serta manajemen sistem berdensitas tinggi.
 """
 
-from datetime import datetime
 from core.time_utils import utcnow
 import json
 import logging
@@ -18,8 +17,8 @@ from config import settings
 from core.database import get_db
 from routers.auth import get_current_user
 from models.user import User
-from models.server import Server
 from models.misc import SystemSetting, AuditLog
+from services.problem_helpers import validate_and_save_thresholds
 from services.problem_service import (
     DEFAULT_THRESHOLDS,
     get_global_thresholds,
@@ -74,92 +73,6 @@ def api_get_thresholds(
         "thresholds": get_global_thresholds(db),
         "defaults": DEFAULT_THRESHOLDS,
     }
-
-
-def validate_and_save_thresholds(db: Session, body: dict, actor_username: str) -> dict:
-    """Validate threshold ordering/bounds and persist atomically to SystemSetting."""
-    # Normalize modern UI alias keys (*_warning -> *_warn, *_critical -> *_average)
-    alias_map = {
-        "cpu_warning": "cpu_warn", "cpu_critical": "cpu_average",
-        "ram_warning": "ram_warn", "ram_critical": "ram_average",
-        "disk_warning": "disk_warn", "disk_critical": "disk_average",
-        "swap_warning": "swap_warn", "swap_critical": "swap_average",
-        "ssh_warning": "ssh_fail_warn", "ssh_danger": "ssh_fail_danger",
-    }
-    normalized_body = dict(body)
-    for src_k, dst_k in alias_map.items():
-        if src_k in normalized_body and dst_k not in normalized_body:
-            normalized_body[dst_k] = normalized_body[src_k]
-
-    new_th = {}
-    float_keys = [
-        "cpu_warn", "cpu_average", "cpu_danger",
-        "ram_warn", "ram_average", "ram_danger",
-        "disk_warn", "disk_average", "disk_danger",
-        "swap_warn", "swap_average", "swap_danger",
-    ]
-    int_keys = ["ssh_fail_warn", "ssh_fail_danger"]
-
-    for k in float_keys:
-        if k in normalized_body and normalized_body[k] is not None:
-            try:
-                val = float(normalized_body[k])
-                if not (1.0 <= val <= 100.0):
-                    raise HTTPException(status_code=400, detail=f"Threshold {k} must be between 1 and 100.")
-                new_th[k] = val
-            except (ValueError, TypeError):
-                raise HTTPException(status_code=400, detail=f"Invalid numeric value for threshold {k}.")
-
-    for k in int_keys:
-        if k in normalized_body and normalized_body[k] is not None:
-            try:
-                val = int(normalized_body[k])
-                if val < 1:
-                    raise HTTPException(status_code=400, detail=f"Threshold {k} must be at least 1.")
-                new_th[k] = val
-            except (ValueError, TypeError):
-                raise HTTPException(status_code=400, detail=f"Invalid integer value for threshold {k}.")
-
-    current_th = get_global_thresholds(db)
-    merged = dict(current_th)
-    merged.update(new_th)
-
-    trios = [
-        ("cpu_warn", "cpu_average", "cpu_danger", "CPU Load"),
-        ("ram_warn", "ram_average", "ram_danger", "Memory / RAM Usage"),
-        ("disk_warn", "disk_average", "disk_danger", "Disk Usage"),
-        ("swap_warn", "swap_average", "swap_danger", "Swap Usage"),
-    ]
-    for w_k, a_k, d_k, lbl in trios:
-        w_val, a_val, d_val = merged[w_k], merged[a_k], merged[d_k]
-        if not (w_val <= a_val <= d_val):
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid threshold ordering for {lbl}: Warning ({w_val:.0f}%) <= Critical ({a_val:.0f}%) <= Danger ({d_val:.0f}%).",
-            )
-    if merged["ssh_fail_warn"] > merged["ssh_fail_danger"]:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Invalid SSH failure threshold ordering: Warning ({merged['ssh_fail_warn']}) <= Danger ({merged['ssh_fail_danger']}).",
-        )
-
-    row = db.query(SystemSetting).filter(SystemSetting.key == "thresholds").first()
-    if not row:
-        row = SystemSetting(key="thresholds", value=json.dumps(merged), updated_at=utcnow())
-        db.add(row)
-    else:
-        row.value = json.dumps(merged)
-        row.updated_at = utcnow()
-
-    record_audit(
-        db,
-        actor_username,
-        "settings_update",
-        target="Global Incident Thresholds",
-        result="success",
-    )
-    db.commit()
-    return merged
 
 
 @router.post("/api/settings/thresholds")
@@ -246,7 +159,7 @@ def api_master_control_optimize_db(
         raise HTTPException(status_code=403, detail="Access denied: Master Admin only.")
     tables_to_optimize = [
         "metrics",
-        "system_snapshots",
+        "sys_snapshots",
         "sys_snapshots_hourly",
         "audit_logs",
         "commands",
@@ -267,7 +180,7 @@ def api_master_control_optimize_db(
             db,
             user.username,
             "db_optimize",
-            target="MySQL Database (pantau_db)",
+            target=f"MySQL Database ({settings.DB_NAME})",
             result="success",
         )
         db.commit()

@@ -20,27 +20,25 @@ def test_server_connection_payload(db: Session, sid: int) -> dict | None:
     port = 22
     start_t = utcnow()
     try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(3.0)
-        res = sock.connect_ex((host, port))
-        latency_ms = int((utcnow() - start_t).total_seconds() * 1000)
-        if res == 0:
-            banner = ""
-            try:
-                banner = sock.recv(1024).decode("utf-8", errors="ignore").strip()
-            except Exception:
-                pass
-            sock.close()
-            banner_info = f" ({banner})" if banner else ""
-            return {
-                "ok": True,
-                "latency_ms": latency_ms,
-                "banner": banner,
-                "output": f"SSH Connected: {host}:{port} [{latency_ms}ms]{banner_info}",
-                "message": f"SSH connection to {host}:{port} succeeded [{latency_ms}ms]{banner_info}",
-            }
-        sock.close()
-        return {"ok": False, "error": f"Connection to {host}:{port} failed (TCP errno {res})"}
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.settimeout(3.0)
+            res = sock.connect_ex((host, port))
+            latency_ms = int((utcnow() - start_t).total_seconds() * 1000)
+            if res == 0:
+                banner = ""
+                try:
+                    banner = sock.recv(1024).decode("utf-8", errors="ignore").strip()
+                except Exception:
+                    pass
+                banner_info = f" ({banner})" if banner else ""
+                return {
+                    "ok": True,
+                    "latency_ms": latency_ms,
+                    "banner": banner,
+                    "output": f"SSH Connected: {host}:{port} [{latency_ms}ms]{banner_info}",
+                    "message": f"SSH connection to {host}:{port} succeeded [{latency_ms}ms]{banner_info}",
+                }
+            return {"ok": False, "error": f"Connection to {host}:{port} failed (TCP errno {res})"}
     except Exception as exc:
         return {"ok": False, "error": f"Failed to reach {host}:{port}: {str(exc)}"}
 

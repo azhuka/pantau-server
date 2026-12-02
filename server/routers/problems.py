@@ -65,7 +65,7 @@ def update_thresholds_endpoint(body: dict = Body(...), user: User = Depends(get_
     if not (user.is_master_admin or (user.allowed_server_ids is None and user.has_perm("can_manage_servers"))):
         raise HTTPException(status_code=403, detail="Access denied: Global server management permission is required")
 
-    from routers.settings import validate_and_save_thresholds
+    from services.problem_helpers import validate_and_save_thresholds
     merged = validate_and_save_thresholds(db, body, user.username)
     return {"ok": True, "thresholds": merged, "message": "Global incident thresholds updated successfully"}
 

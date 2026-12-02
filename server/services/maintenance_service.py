@@ -71,16 +71,18 @@ def evaluate_maintenance_windows(db: Session, now: Optional[datetime] = None) ->
                 else:
                     w.status = "scheduled"
 
-    if active_windows:
-        servers = db.query(Server).filter(Server.is_active == 1).all()
-        for srv in servers:
-            for w in active_windows:
-                if _window_matches_server(w, srv):
-                    if not srv.is_maintenance:
-                        srv.is_maintenance = 1
-                        srv.maintenance_reason = f"Scheduled: {w.title}"
-                        srv.maintenance_until = w.end_time
-                    break
+    servers = db.query(Server).filter(Server.is_active == 1).all()
+    for srv in servers:
+        matched_w = next((w for w in active_windows if _window_matches_server(w, srv)), None)
+        if matched_w is not None:
+            if not srv.is_maintenance:
+                srv.is_maintenance = 1
+                srv.maintenance_reason = f"Scheduled: {matched_w.title}"
+                srv.maintenance_until = matched_w.end_time
+        elif srv.is_maintenance and (srv.maintenance_reason or "").startswith("Scheduled: "):
+            srv.is_maintenance = 0
+            srv.maintenance_reason = None
+            srv.maintenance_until = None
 
     db.commit()
 

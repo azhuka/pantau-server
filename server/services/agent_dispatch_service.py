@@ -204,13 +204,15 @@ def send_log_input_entry(db: Session, user: User, req_id: int, body: dict) -> di
         raw = "".join(ch for ch in raw if ch != "\x00" and not "\x80" <= ch <= "\x9f")[-4096:]
         if not raw:
             return {"ok": True}
-        db.execute(
+        res = db.execute(
             text(
                 "UPDATE log_requests SET input_queue = CONCAT(COALESCE(input_queue, ''), :chunk) "
                 "WHERE id = :rid AND CHAR_LENGTH(COALESCE(input_queue, '')) + CHAR_LENGTH(:chunk) <= 4096"
             ),
             {"chunk": raw, "rid": req_id},
         )
+        if res.rowcount == 0:
+            raise HTTPException(status_code=429, detail="Terminal input buffer full")
     else:
         cleaned = _CLEAN_CTRL_RE.sub("", raw.replace("\r", "")).replace("\n", "").replace("\t", " ")[:200].strip()
         req.input_data = (cleaned + "\n") if cleaned else "\n"

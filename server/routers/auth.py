@@ -18,10 +18,13 @@ LOGIN_MAX_FAILS = 5
 LOGIN_LOCK_DURATIONS = [60, 300, 1800, 7200]
 
 def _client_ip(request: Request) -> str:
-    fwd = request.headers.get("x-forwarded-for")
-    if fwd:
-        return fwd.split(",")[0].strip()
-    return request.client.host if request.client else "127.0.0.1"
+    peer = request.client.host if request.client else "127.0.0.1"
+    # Only trust X-Forwarded-For when the direct connection comes from a local reverse proxy.
+    if peer in ("127.0.0.1", "::1", "localhost"):
+        fwd = request.headers.get("x-forwarded-for")
+        if fwd:
+            return fwd.split(",")[0].strip()
+    return peer
 
 def _login_trial(db: Session, ip: str) -> LoginAttempt:
     row = db.query(LoginAttempt).filter(LoginAttempt.ip_address == ip).first()

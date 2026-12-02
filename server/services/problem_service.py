@@ -327,9 +327,8 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
     if not apt_up and isinstance(report_dict.get("apt"), dict):
         apt_up = int(report_dict["apt"].get("upgradable") or 0)
     if apt_up > 0 and getattr(srv, "is_isolated_net", 0) != 1:
-        active_keys.add("pkg_updates")
         _add(
-            "apt_updates",
+            "pkg_updates",
             "info",
             f"{apt_up} OS package updates available",
             "Security or package updates are pending. Run package upgrade during a scheduled maintenance window.",

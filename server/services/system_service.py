@@ -2,10 +2,9 @@
 
 import logging
 import os
+import threading
 import time
-from datetime import datetime, timedelta
 from core.time_utils import utcnow
-from typing import Dict, List, Optional
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from models.probe import ProbeTarget
@@ -15,6 +14,7 @@ from models.server import Server
 logger = logging.getLogger("pantau.system_service")
 
 PROC_CACHE: dict = {"t": 0.0, "pt": 0.0, "cput": 0, "cpub": 0, "procs": {}}
+_PROC_LOCK = threading.Lock()
 
 
 def _proc_uptime() -> float:
@@ -40,14 +40,15 @@ def _proc_cpu() -> dict:
     total = sum(vals)
     busy = total - (vals[3] + vals[4])  # idle + iowait
     pct = None
-    prev_t = PROC_CACHE["t"]
-    if prev_t:
-        dt = now - prev_t
-        nt = total - PROC_CACHE["cput"]
-        if dt > 0 and nt > 0:
-            pct = round((busy - PROC_CACHE["cpub"]) / nt * 100, 1)
-    PROC_CACHE["pt"], PROC_CACHE["t"] = prev_t, now
-    PROC_CACHE["cput"], PROC_CACHE["cpub"] = total, busy
+    with _PROC_LOCK:
+        prev_t = PROC_CACHE["t"]
+        if prev_t:
+            dt = now - prev_t
+            nt = total - PROC_CACHE["cput"]
+            if dt > 0 and nt > 0:
+                pct = round((busy - PROC_CACHE["cpub"]) / nt * 100, 1)
+        PROC_CACHE["pt"], PROC_CACHE["t"] = prev_t, now
+        PROC_CACHE["cput"], PROC_CACHE["cpub"] = total, busy
     return {"cpu_percent": pct, "cores": os.cpu_count() or 1}
 
 

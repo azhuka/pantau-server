@@ -123,38 +123,38 @@
 
           <td v-if="isColVisible('actions')" class="py-2 px-2.5 whitespace-nowrap text-right" @click.stop>
             <div class="inline-flex items-center gap-1 noc-action-dropdown-container relative">
-              <button
-                @click="$emit('open-workspace', s.id, 'overview')"
-                :class="!isViewer ? 'px-2 py-1 rounded bg-cyan-950/80 hover:bg-cyan-700 text-cyan-300 hover:text-white border border-cyan-500/50 text-xs font-bold transition cursor-pointer flex items-center gap-1' : 'w-[26px] h-[26px] min-w-[26px] p-0 flex items-center justify-center rounded bg-cyan-950/80 hover:bg-cyan-700 text-cyan-300 hover:text-white border border-cyan-500/50 transition cursor-pointer'"
-                :title="t('tooltip_view')"
-                :aria-label="t('btn_view') || 'View'"
-              >
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                <span v-if="!isViewer">{{ t('btn_view') || 'View' }}</span>
-              </button>
-
-              <button
-                v-if="!isViewer && permissions.can_probing !== false"
-                @click="$emit('probe-node', s.id)"
-                :disabled="probingServerId === s.id"
-                class="w-6.5 h-6.5 flex items-center justify-center rounded bg-noc-card hover:bg-emerald-950 text-emerald-400 hover:text-emerald-300 border border-cyan-800/40 transition cursor-pointer disabled:opacity-60"
-                :title="t('tooltip_sync')"
-              >
-                <svg class="w-3.5 h-3.5" :class="{ 'animate-spin text-cyan-300': probingServerId === s.id }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
-              </button>
-
               <div v-if="hasDropdownActions" class="relative inline-block text-left">
                 <button
                   type="button"
                   @click.stop="$emit('toggle-dropdown', s, $event)"
-                  class="w-6.5 h-6.5 flex items-center justify-center rounded transition cursor-pointer border"
-                  :class="activeDropdownId === s.id ? 'bg-cyan-950 text-cyan-300 border-cyan-500/60' : 'bg-noc-card hover:bg-gray-800 text-gray-400 hover:text-white border-gray-700/80'"
-                  :title="t('btn_more') || 'More Actions'"
+                  class="h-[24px] min-w-[58px] px-2 flex items-center justify-center gap-1 rounded text-[11px] font-bold transition cursor-pointer border"
+                  :class="activeDropdownId === s.id ? 'bg-cyan-950 text-cyan-300 border-cyan-500/60' : 'bg-noc-card hover:bg-gray-800 text-gray-200 hover:text-white border-gray-700/80'"
+                  :title="t('btn_more') || 'Actions'"
                   aria-label="Actions"
                 >
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                  <span>{{ t('th_actions') || 'Actions' }}</span>
+                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
                 </button>
               </div>
+              <template v-else>
+                <button
+                  @click="$emit('open-workspace', s.id, 'overview')"
+                  class="w-[26px] h-[26px] min-w-[26px] p-0 flex items-center justify-center rounded bg-cyan-950/80 hover:bg-cyan-700 text-cyan-300 hover:text-white border border-cyan-500/50 transition cursor-pointer"
+                  :title="t('tooltip_view')"
+                  :aria-label="t('btn_view') || 'View'"
+                >
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button
+                  v-if="!isViewer && permissions.can_probing !== false"
+                  @click="$emit('probe-node', s.id)"
+                  :disabled="probingServerId === s.id"
+                  class="w-[26px] h-[26px] min-w-[26px] p-0 flex items-center justify-center rounded bg-noc-card hover:bg-emerald-950 text-emerald-400 hover:text-emerald-300 border border-cyan-800/40 transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed"
+                  :title="probingServerId === s.id ? 'Syncing telemetry...' : t('tooltip_sync')"
+                >
+                  <svg class="w-3.5 h-3.5" :class="{ 'animate-spin text-cyan-300': probingServerId === s.id }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
+                </button>
+              </template>
             </div>
           </td>
         </tr>

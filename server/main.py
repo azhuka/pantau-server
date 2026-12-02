@@ -24,8 +24,9 @@ def _run_stale_and_maintenance_tick() -> None:
     try:
         check_all_servers_stale(db)
         evaluate_maintenance_windows(db)
-    except Exception:
+    except Exception as exc:
         db.rollback()
+        print(f"[WARN] Stale/maintenance tick failed: {exc}")
     finally:
         db.close()
 
@@ -35,8 +36,9 @@ def _run_retention_tick() -> None:
     db = SessionLocal()
     try:
         run_retention_prune(db)
-    except Exception:
+    except Exception as exc:
         db.rollback()
+        print(f"[WARN] Retention tick failed: {exc}")
     finally:
         db.close()
 

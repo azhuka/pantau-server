@@ -153,7 +153,7 @@ def get_user_from_token(token: str, db: Session) -> User | None:
     if not token:
         return None
     try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
+        payload = jwt.decode(token, settings.effective_secret_key, algorithms=["HS256"])
         username = payload.get("sub")
         if not username:
             return None
