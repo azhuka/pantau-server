@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.226
+
+- Fixed missing `AUDIT_CATEGORIES` import in `audit_service.py` (`/api/audit/meta`) and expanded `tools/test_control_plane_suite.py`.
+
+
 ### Versi v0.1.225
 
 - Added Vitest unit test suite (`frontend/vitest.config.ts`, `src/__tests__/controlPlane.spec.ts`) integrated into `tools/ci_check.sh`.\n- Added Alembic migration setup (`server/alembic/`, baseline stamped on `pantau_db`) and `alembic>=1.13.0` in `requirements.txt`.\n- Added `X-Request-ID` and `X-Process-Time-Ms` response tracing in `server/main.py`, `filterHelpers.ts`, and `tools/backup_db.sh`.

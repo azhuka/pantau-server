@@ -52,10 +52,16 @@ class PantauControlPlaneTestSuite(unittest.TestCase):
             f"/api/servers/{self.sample_sid}/note",
             f"/api/servers/{self.sample_sid}/actions",
             "/api/problems?active_only=true",
+            "/api/problems?active_only=false&period=24h&limit=50",
+            "/api/problems/thresholds",
             "/api/reports/sla?range=30d",
             "/api/maintenance-windows",
             "/api/settings/thresholds",
             "/api/audit?limit=10",
+            "/api/audit/meta",
+            "/api/users",
+            "/api/users/metadata",
+            "/api/users/profile",
             "/api/master-control/status",
         ]:
             res = self.client.get(ep, headers=self.headers)

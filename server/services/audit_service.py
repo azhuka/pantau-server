@@ -12,6 +12,7 @@ from models.server import Server, Service
 from models.user import User
 from services.audit_formatters import (
     AUDIT_ACTION_LABELS,
+    AUDIT_CATEGORIES,
     _ACTION_ALIASES,
     _compute_time_window,
     _normalize_status,
