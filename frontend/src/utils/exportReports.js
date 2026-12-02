@@ -185,7 +185,7 @@ export function exportServerFullReportCsv(report) {
     rows.push(['STORAGE', d.mount, `${d.used_pct}% used`, `${fmtBytesShort(d.used_bytes)} / ${fmtBytesShort(d.total_bytes)} (${d.fs})`])
   }
   for (const n of report.network || []) {
-    rows.push(['NETWORK', n.iface, n.is_up ? 'UP' : 'DOWN', `MAC ${n.mac} | RX ${n.rx_rate} B/s | TX ${n.tx_rate} B/s | Speed ${n.speed}`])
+    rows.push(['NETWORK', n.iface, n.is_up ? 'UP' : 'DOWN', `MAC ${n.mac} | IPs ${(n.ip_addrs || []).join(', ') || '-'} | RX ${n.rx_rate} B/s (${fmtBytesShort(n.rx_total)}) | TX ${n.tx_rate} B/s (${fmtBytesShort(n.tx_total)}) | Speed ${n.speed}`])
   }
   for (const s of report.services || []) {
     rows.push(['SERVICE', s.service_name, s.status, `Port ${s.port ?? '-'} | Uptime ${s.uptime_pct ?? '-'}% | Conns ${s.connections} | RT ${s.response_time_ms ?? '-'}ms`])
@@ -194,6 +194,12 @@ export function exportServerFullReportCsv(report) {
     rows.push(['PORT', `${pt.proto} ${pt.ip}:${pt.port}`, pt.scope, `${pt.process} (PID ${pt.pid ?? '-'})`])
   }
   rows.push(['FIREWALL', report.firewall?.backend || '-', report.firewall?.status || '-', `Rules: ${report.firewall?.rules_count ?? 0} | Blocked IPs: ${(report.firewall?.blocked_ips || []).length}`])
+  for (const rl of report.firewall?.rules || []) {
+    rows.push(['FIREWALL_RULE', report.firewall?.backend || '-', typeof rl === 'string' ? rl : JSON.stringify(rl), ''])
+  }
+  for (const ip of report.firewall?.blocked_ips || []) {
+    rows.push(['FIREWALL_BLOCKED_IP', ip, 'BLOCKED', ''])
+  }
   for (const ac of report.accounts || []) {
     rows.push(['ACCOUNT', ac.user, ac.is_sudo ? 'SUDO' : 'USER', `UID ${ac.uid} | Shell ${ac.shell} | Locked: ${ac.is_locked ? 'Yes' : 'No'} | Sessions: ${ac.active_sessions}`])
   }
@@ -201,10 +207,25 @@ export function exportServerFullReportCsv(report) {
     rows.push(['PACKAGE_UPDATE', pk.name, pk.version, 'Pending upgrade'])
   }
   for (const sc of report.ssl_certs || []) {
-    rows.push(['SSL_CERT', sc.domains, sc.status, `Days left: ${sc.days_left ?? '-'} | Path: ${sc.path}`])
+    rows.push(['SSL_CERT', sc.domains, sc.status, `Days left: ${sc.days_left ?? '-'} | Not After: ${sc.not_after} | Path: ${sc.path}`])
+  }
+  for (const cj of report.cron?.jobs || []) {
+    rows.push(['CRON_JOB', cj.schedule || '-', cj.user || '-', `${cj.command || ''} (${cj.source || '-'})`])
+  }
+  for (const tm of report.cron?.timers || []) {
+    rows.push(['SYSTEMD_TIMER', tm.timer || '-', tm.activates || '-', tm.raw || ''])
+  }
+  for (const pr of report.top_processes || []) {
+    rows.push(['TOP_CPU_PROC', `${pr.comm} (PID ${pr.pid})`, `${pr.cpu}% CPU`, `MEM ${pr.mem}% | User ${pr.user} | State ${pr.state}`])
+  }
+  for (const pr of report.top_mem_processes || []) {
+    rows.push(['TOP_MEM_PROC', `${pr.comm} (PID ${pr.pid})`, `${pr.mem}% MEM`, `CPU ${pr.cpu}% | User ${pr.user} | State ${pr.state}`])
   }
   for (const fp of report.fim?.paths || []) {
-    rows.push(['FIM_PATH', fp.path, fp.status, `SHA256: ${fp.sha256}`])
+    rows.push(['FIM_PATH', fp.path, fp.status, `SHA256: ${fp.sha256} | Checked: ${fp.last_checked}`])
+  }
+  for (const fe of report.fim?.events || []) {
+    rows.push(['FIM_EVENT', fe.path, fe.event_type, `Ack: ${fe.acknowledged ? 'Yes' : 'No'} | At: ${fe.detected_at}`])
   }
   for (const i of report.incidents || []) {
     rows.push(['INCIDENT', `#${i.id} [${i.status}/${i.severity}]`, i.message, `Started: ${i.started_at} | Resolved: ${i.resolved_at || '-'} | Ack: ${i.acknowledged_by || '-'}`])
@@ -230,7 +251,7 @@ export function printServerFullReportHtml(report) {
   `).join('')
 
   const netHtml = (report.network || []).map((n) => `
-    <tr><td><strong>${escHtml(n.iface)}</strong></td><td><span class="badge ${n.is_up ? 'up' : 'down'}">${n.is_up ? 'UP' : 'DOWN'}</span></td><td>${escHtml(n.speed)}</td><td class="num">${Math.round(n.rx_rate)} B/s</td><td class="num">${Math.round(n.tx_rate)} B/s</td></tr>
+    <tr><td><strong>${escHtml(n.iface)}</strong></td><td><span class="badge ${n.is_up ? 'up' : 'down'}">${n.is_up ? 'UP' : 'DOWN'}</span></td><td>${escHtml(n.mac)}</td><td>${escHtml((n.ip_addrs || []).join(', ') || '-')}</td><td>${escHtml(n.speed)}</td><td class="num">${Math.round(n.rx_rate)} / ${Math.round(n.tx_rate)} B/s</td></tr>
   `).join('')
 
   const svcHtml = (report.services || []).map((s) => `
@@ -243,6 +264,22 @@ export function printServerFullReportHtml(report) {
 
   const portsHtml = (report.listening_ports || []).map((pt) => `
     <tr><td>${escHtml(pt.proto)}</td><td>${escHtml(pt.ip)}:${pt.port ?? '-'}</td><td>${escHtml(pt.scope)}</td><td>${escHtml(pt.process)}</td><td class="num">${pt.pid ?? '-'}</td></tr>
+  `).join('')
+
+  const fwRulesHtml = (report.firewall?.rules || []).map((r) => `
+    <tr><td>${escHtml(typeof r === 'string' ? r : JSON.stringify(r))}</td></tr>
+  `).join('')
+
+  const procCpuHtml = (report.top_processes || []).map((pr) => `
+    <tr><td>${pr.pid}</td><td><strong>${escHtml(pr.comm)}</strong></td><td>${escHtml(pr.user)}</td><td>${escHtml(pr.state)}</td><td class="num">${pr.cpu}%</td><td class="num">${pr.mem}%</td></tr>
+  `).join('')
+
+  const cronHtml = (report.cron?.jobs || []).map((cj) => `
+    <tr><td><code>${escHtml(cj.schedule || '-')}</code></td><td>${escHtml(cj.user || '-')}</td><td>${escHtml(cj.command || '-')}</td><td>${escHtml(cj.source || '-')}</td></tr>
+  `).join('')
+
+  const timerHtml = (report.cron?.timers || []).map((tm) => `
+    <tr><td><strong>${escHtml(tm.timer || '-')}</strong></td><td>${escHtml(tm.activates || '-')}</td></tr>
   `).join('')
 
   const acctHtml = (report.accounts || []).map((a) => `
@@ -259,6 +296,10 @@ export function printServerFullReportHtml(report) {
 
   const fimHtml = (report.fim?.paths || []).map((fp) => `
     <tr><td>${escHtml(fp.path)}</td><td>${escHtml(fp.status)}</td><td>${escHtml(fp.sha256)}</td><td>${escHtml(fmtDate(fp.last_checked))}</td></tr>
+  `).join('')
+
+  const fimEvHtml = (report.fim?.events || []).map((ev) => `
+    <tr><td>${escHtml(ev.path)}</td><td>${escHtml(ev.event_type)}</td><td>${ev.acknowledged ? 'ACK' : 'UNACK'}</td><td>${escHtml(fmtDate(ev.detected_at))}</td></tr>
   `).join('')
 
   const incHtml = (report.incidents || []).map((i) => `
@@ -281,7 +322,7 @@ export function printServerFullReportHtml(report) {
   .badge.up { background: #dcfce7; color: #166534; } .badge.down { background: #fee2e2; color: #991b1b; }
   </style></head><body>
   <div class="header">
-    <div><h1 class="title">SERVER DIAGNOSTIC &amp; SLA SUMMARY — ${escHtml(h.hostname)}</h1>
+    <div><h1 class="title">SERVER DIAGNOSTIC &amp; SLA REPORT — ${escHtml(h.hostname)}</h1>
     <div class="sub">${escHtml(h.ip_address)} · ${escHtml(h.os_label)} · Kernel ${escHtml(h.kernel)} · Agent v${escHtml(h.agent_version)} · Period: ${escHtml(report.range)}</div></div>
     <div class="meta"><div>Generated: ${escHtml(fmtDate(report.generated_at))}</div><div>Prepared by: ${escHtml(report.generated_by)}</div></div>
   </div>
@@ -294,17 +335,23 @@ export function printServerFullReportHtml(report) {
   <h3>Hardware &amp; Host Identity</h3>
   <table><tbody>
     <tr><td><strong>CPU Model</strong></td><td>${escHtml(h.cpu_model)}</td><td><strong>Platform / Group</strong></td><td>${escHtml(h.platform)} (${escHtml(h.vendor)}) / ${escHtml(h.group_name)}</td></tr>
+    <tr><td><strong>Architecture / Procs</strong></td><td>${escHtml(h.arch)} · ${h.procs ?? 0} procs</td><td><strong>Proxmox HA / Maint</strong></td><td>${h.is_proxmox_ha ? 'YES' : 'NO'} / ${h.is_maintenance ? 'YES' : 'NO'}</td></tr>
     <tr><td><strong>Status</strong></td><td>${h.is_online ? 'ONLINE' : 'OFFLINE'}${h.is_maintenance ? ' (MAINTENANCE)' : ''}</td><td><strong>Firewall</strong></td><td>${escHtml(report.firewall?.backend || '-')} (${escHtml(report.firewall?.status || '-')}) · ${report.firewall?.rules_count ?? 0} rules</td></tr>
   </tbody></table>
   ${hwDiskHtml ? `<h3>Physical Disks &amp; SMART Health</h3><table><thead><tr><th>Device</th><th>Type</th><th>Model</th><th class="num">Size</th><th>SMART</th><th class="num">Temp</th></tr></thead><tbody>${hwDiskHtml}</tbody></table>` : ''}
   <h3>Storage Partitions</h3><table><thead><tr><th>Mount</th><th>Filesystem</th><th class="num">Total</th><th class="num">Used</th><th class="num">Util (%)</th></tr></thead><tbody>${storageHtml || '<tr><td colspan="5" class="muted">No storage data.</td></tr>'}</tbody></table>
-  <h3>Network Interfaces</h3><table><thead><tr><th>Interface</th><th>Status</th><th>Speed</th><th class="num">RX Rate</th><th class="num">TX Rate</th></tr></thead><tbody>${netHtml || '<tr><td colspan="5" class="muted">No network interfaces.</td></tr>'}</tbody></table>
+  <h3>Network Interfaces</h3><table><thead><tr><th>Interface</th><th>Status</th><th>MAC</th><th>IP Addresses</th><th>Speed</th><th class="num">RX / TX Rate</th></tr></thead><tbody>${netHtml || '<tr><td colspan="6" class="muted">No network interfaces.</td></tr>'}</tbody></table>
   <h3>Monitored Services</h3><table><thead><tr><th>Service</th><th class="num">Port</th><th>Status</th><th class="num">Uptime</th><th class="num">Conns</th><th class="num">RT</th></tr></thead><tbody>${svcHtml || '<tr><td colspan="6" class="muted">No monitored services.</td></tr>'}</tbody></table>
+  ${procCpuHtml ? `<h3>Top Processes (CPU)</h3><table><thead><tr><th>PID</th><th>Command</th><th>User</th><th>State</th><th class="num">CPU %</th><th class="num">MEM %</th></tr></thead><tbody>${procCpuHtml}</tbody></table>` : ''}
   <h3>Listening Ports (${(report.listening_ports || []).length})</h3><table><thead><tr><th>Proto</th><th>Bind</th><th>Scope</th><th>Process</th><th class="num">PID</th></tr></thead><tbody>${portsHtml || '<tr><td colspan="5" class="muted">No listening ports.</td></tr>'}</tbody></table>
+  ${fwRulesHtml ? `<h3>Firewall Rules (${report.firewall?.rules_count ?? 0})</h3><table><thead><tr><th>Rule</th></tr></thead><tbody>${fwRulesHtml}</tbody></table>` : ''}
   <h3>User Accounts (${(report.accounts || []).length})</h3><table><thead><tr><th>User</th><th class="num">UID</th><th>Shell</th><th>Sudo</th><th>Status</th><th class="num">Sessions</th></tr></thead><tbody>${acctHtml || '<tr><td colspan="6" class="muted">No accounts.</td></tr>'}</tbody></table>
   ${pkgHtml ? `<h3>Pending OS Package Upgrades (${(report.pending_packages || []).length})</h3><table><thead><tr><th>Package</th><th>Target Version</th></tr></thead><tbody>${pkgHtml}</tbody></table>` : ''}
   ${sslHtml ? `<h3>SSL Certificates (${(report.ssl_certs || []).length})</h3><table><thead><tr><th>Domains</th><th>Path</th><th>Status</th><th class="num">Days Left</th></tr></thead><tbody>${sslHtml}</tbody></table>` : ''}
+  ${cronHtml ? `<h3>Scheduled Cron Jobs (${report.cron?.jobs_count ?? 0})</h3><table><thead><tr><th>Schedule</th><th>User</th><th>Command</th><th>Source</th></tr></thead><tbody>${cronHtml}</tbody></table>` : ''}
+  ${timerHtml ? `<h3>Systemd Timers (${report.cron?.timers_count ?? 0})</h3><table><thead><tr><th>Timer</th><th>Activates</th></tr></thead><tbody>${timerHtml}</tbody></table>` : ''}
   ${fimHtml ? `<h3>File Integrity Monitoring (${(report.fim?.paths || []).length} Paths)</h3><table><thead><tr><th>Path</th><th>Status</th><th>SHA-256</th><th>Last Checked</th></tr></thead><tbody>${fimHtml}</tbody></table>` : ''}
+  ${fimEvHtml ? `<h3>FIM Change Events (${(report.fim?.events || []).length})</h3><table><thead><tr><th>Path</th><th>Event</th><th>Status</th><th>Detected At</th></tr></thead><tbody>${fimEvHtml}</tbody></table>` : ''}
   <h3>Incidents (${(report.incidents || []).length})</h3><table><thead><tr><th>Status</th><th>Severity</th><th>Description</th><th>Started</th><th>Resolved</th></tr></thead><tbody>${incHtml || '<tr><td colspan="5" class="muted">No incidents in this period.</td></tr>'}</tbody></table>
   </body></html>`
 

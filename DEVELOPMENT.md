@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.215
+
+- Added `ServerReportCoreSections.vue` and `ServerReportSecuritySections.vue` so `ServerFullReportModal.vue` displays every diagnostic section (host specs, SMART disks, storage, network MAC/IP, services, top CPU processes, listening ports, firewall rules, accounts, pending packages, SSL certs, cron jobs/timers, FIM, and full incidents list) matching CSV/PDF exports.
+
+
 ### Versi v0.1.214
 
 - Expanded per-server report payload (`build_server_full_report_payload`), CSV/PDF exporters (`exportReports.js`), and `ServerFullReportModal.vue` to include complete diagnostic details (hardware disks, storage, network, services, listening ports, firewall, user accounts, cron jobs, pending packages, SSL certs, FIM, top processes, and up to 200 incidents).

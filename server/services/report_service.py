@@ -340,6 +340,7 @@ def build_server_full_report_payload(
     cron_jobs = cron_raw.get("jobs") if isinstance(cron_raw, dict) and isinstance(cron_raw.get("jobs"), list) else []
     cron_timers = cron_raw.get("timers") if isinstance(cron_raw, dict) and isinstance(cron_raw.get("timers"), list) else []
     top_cpu = procs_raw.get("cpu") if isinstance(procs_raw, dict) and isinstance(procs_raw.get("cpu"), list) else []
+    top_mem = procs_raw.get("mem") if isinstance(procs_raw, dict) and isinstance(procs_raw.get("mem"), list) else []
 
     return {
         "ok": True,
@@ -366,7 +367,9 @@ def build_server_full_report_payload(
             "cpu_cores": cpu_info.get("cores") or None,
             "cpu_mhz": cpu_info.get("mhz") or None,
             "ram_total_bytes": int(latest_snap.mem_total or 0) if latest_snap else 0,
+            "ram_used_bytes": int(latest_snap.mem_used or 0) if latest_snap else 0,
             "swap_total_bytes": int(latest_snap.swap_total or 0) if latest_snap else 0,
+            "swap_used_bytes": int(latest_snap.swap_used or 0) if latest_snap else 0,
             "platform": plat_info.get("virt") or "Host",
             "vendor": plat_info.get("vendor") or "-",
             "model": plat_info.get("model") or "-",
@@ -447,7 +450,7 @@ def build_server_full_report_payload(
             for a in (accts_raw if isinstance(accts_raw, list) else [])
             if isinstance(a, dict) and (not a.get("is_system") or a.get("is_sudo") or len(a.get("sessions") or []) > 0)
         ],
-        "cron": {"jobs_count": len(cron_jobs), "timers_count": len(cron_timers), "jobs": cron_jobs[:50]},
+        "cron": {"jobs_count": len(cron_jobs), "timers_count": len(cron_timers), "jobs": cron_jobs[:50], "timers": cron_timers[:50]},
         "pending_packages": [
             {"name": pk.get("name") or "-", "version": pk.get("version") or "-"}
             for pk in (apt_pkgs if isinstance(apt_pkgs, list) else [])[:100] if isinstance(pk, dict)
@@ -473,6 +476,7 @@ def build_server_full_report_payload(
             ],
         },
         "top_processes": top_cpu[:15],
+        "top_mem_processes": top_mem[:15],
         "security": {
             "apt_upgradable": int(ex.apt_upgradable or 0) if ex else 0,
             "listening_ports": len(ports) if isinstance(ports, list) else 0,

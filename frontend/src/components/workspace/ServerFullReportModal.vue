@@ -50,71 +50,8 @@
             </div>
           </div>
 
-          <!-- Storage & Network -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden">
-              <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase">Storage Partitions ({{ report.storage.length }})</div>
-              <table class="w-full text-left text-[11px]">
-                <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('ws_col_mount') || 'Mount' }}</th><th class="py-1.5 px-3 text-right">{{ t('ws_col_used') || 'Used' }}</th><th class="py-1.5 px-3 text-right">{{ t('col_util_pct') || 'Util (%)' }}</th></tr></thead>
-                <tbody class="divide-y divide-gray-800/50">
-                  <tr v-for="(d, idx) in report.storage" :key="idx"><td class="py-1.5 px-3 text-gray-200 font-bold">{{ d.mount }}</td><td class="py-1.5 px-3 text-right text-gray-400">{{ fmtBytes(d.used_bytes) }} / {{ fmtBytes(d.total_bytes) }}</td><td class="py-1.5 px-3 text-right text-cyan-300 font-bold">{{ d.used_pct }}%</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden">
-              <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase">Network Interfaces ({{ report.network.length }})</div>
-              <table class="w-full text-left text-[11px]">
-                <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_iface') || 'Interface' }}</th><th class="py-1.5 px-3">{{ t('col_status') || 'Status' }}</th><th class="py-1.5 px-3 text-right">{{ t('col_rate') || 'RX / TX' }}</th></tr></thead>
-                <tbody class="divide-y divide-gray-800/50">
-                  <tr v-for="(n, idx) in report.network" :key="idx"><td class="py-1.5 px-3 text-gray-200 font-bold">{{ n.iface }}</td><td class="py-1.5 px-3"><span :class="n.is_up ? 'text-emerald-400' : 'text-rose-400'">{{ n.is_up ? 'UP' : 'DOWN' }}</span></td><td class="py-1.5 px-3 text-right text-gray-300">{{ Math.round(n.rx_rate) }} / {{ Math.round(n.tx_rate) }} B/s</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Services & Listening Ports -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden max-h-56 overflow-y-auto">
-              <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Monitored Services ({{ report.services.length }})</div>
-              <table class="w-full text-left text-[11px]">
-                <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_service') || 'Service' }}</th><th class="py-1.5 px-3">{{ t('col_status') || 'Status' }}</th><th class="py-1.5 px-3 text-right">{{ t('col_uptime') || 'Uptime' }}</th></tr></thead>
-                <tbody class="divide-y divide-gray-800/50">
-                  <tr v-for="(s, idx) in report.services" :key="idx"><td class="py-1.5 px-3 text-gray-200 font-bold">{{ s.service_name }}</td><td class="py-1.5 px-3"><span :class="s.status === 'UP' ? 'text-emerald-400' : 'text-rose-400'">{{ s.status }}</span></td><td class="py-1.5 px-3 text-right text-gray-300">{{ s.uptime_pct != null ? `${s.uptime_pct}%` : '-' }}</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden max-h-56 overflow-y-auto">
-              <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Listening Ports ({{ report.listening_ports.length }})</div>
-              <table class="w-full text-left text-[11px]">
-                <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_port') || 'Port' }}</th><th class="py-1.5 px-3">{{ t('col_scope') || 'Scope' }}</th><th class="py-1.5 px-3">{{ t('col_process') || 'Process' }}</th></tr></thead>
-                <tbody class="divide-y divide-gray-800/50">
-                  <tr v-for="(pt, idx) in report.listening_ports" :key="idx"><td class="py-1.5 px-3 text-gray-200 font-bold">{{ pt.proto }} :{{ pt.port }}</td><td class="py-1.5 px-3 text-cyan-300">{{ pt.scope }}</td><td class="py-1.5 px-3 text-gray-300">{{ pt.process }}</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Accounts, Packages, FIM, Incidents Summary -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden max-h-52 overflow-y-auto">
-              <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Accounts ({{ report.accounts.length }}) &amp; Pending Packages ({{ report.pending_packages.length }})</div>
-              <table class="w-full text-left text-[11px]">
-                <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_user') || 'User' }}</th><th class="py-1.5 px-3">{{ t('col_role') || 'Privilege' }}</th><th class="py-1.5 px-3 text-right">{{ t('col_sessions') || 'Sessions' }}</th></tr></thead>
-                <tbody class="divide-y divide-gray-800/50">
-                  <tr v-for="(a, idx) in report.accounts" :key="idx"><td class="py-1.5 px-3 text-gray-200 font-bold">{{ a.user }}</td><td class="py-1.5 px-3 text-amber-300">{{ a.is_sudo ? 'SUDO' : 'USER' }}</td><td class="py-1.5 px-3 text-right text-gray-300">{{ a.active_sessions }}</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div class="bg-[#050811] border border-gray-800 rounded-lg overflow-hidden max-h-52 overflow-y-auto">
-              <div class="px-3 py-1.5 bg-[#080d1a] border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Recent Incidents ({{ report.incidents.length }}) &amp; FIM ({{ report.fim.paths.length }} paths)</div>
-              <table class="w-full text-left text-[11px]">
-                <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_status') || 'Status' }}</th><th class="py-1.5 px-3">{{ t('col_severity') || 'Sev' }}</th><th class="py-1.5 px-3">{{ t('col_description') || 'Description' }}</th></tr></thead>
-                <tbody class="divide-y divide-gray-800/50">
-                  <tr v-for="i in report.incidents.slice(0, 30)" :key="i.id"><td class="py-1.5 px-3" :class="i.status === 'CLOSED' ? 'text-emerald-400' : 'text-rose-400'">{{ i.status }}</td><td class="py-1.5 px-3 text-gray-300">{{ i.severity }}</td><td class="py-1.5 px-3 text-gray-300 truncate max-w-[240px]">{{ i.message }}</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <ServerReportCoreSections :report="report" :fmt-bytes="fmtBytes" />
+          <ServerReportSecuritySections :report="report" />
         </template>
       </div>
 
@@ -133,12 +70,12 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { useI18n } from '../../i18n'
 import { apiFetch } from '../../utils/api'
 import { useModalEsc } from '../../utils/useModalEsc'
 import { exportServerFullReportCsv, printServerFullReportHtml } from '../../utils/exportReports'
+import ServerReportCoreSections from './ServerReportCoreSections.vue'
+import ServerReportSecuritySections from './ServerReportSecuritySections.vue'
 
-const { t } = useI18n()
 const props = defineProps({ isOpen: { type: Boolean, default: false }, serverId: { type: [Number, String], default: null }, server: { type: Object, default: null } })
 const emit = defineEmits(['close'])
 
