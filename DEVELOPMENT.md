@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.227
+
+- Added `tools/test_browser_e2e.py` for automated authenticated headless-browser E2E verification across all 5 routes, `ServerWorkspaceModal`, and `ServerFullReportModal`.
+
+
 ### Versi v0.1.226
 
 - Fixed missing `AUDIT_CATEGORIES` import in `audit_service.py` (`/api/audit/meta`) and expanded `tools/test_control_plane_suite.py`.
