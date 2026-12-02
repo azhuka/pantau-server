@@ -94,6 +94,16 @@
         </button>
       </div>
 
+      <button
+        type="button"
+        @click="$emit('open-report')"
+        class="w-[28px] h-[28px] rounded border border-cyan-900/50 bg-[#050811] text-cyan-300 hover:text-white hover:border-cyan-500/60 hover:bg-cyan-950/60 transition cursor-pointer flex items-center justify-center shrink-0"
+        title="Download Full Server Report (CSV / PDF)"
+        aria-label="Download Full Server Report"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+
       <div class="flex items-center gap-1 border-l border-cyan-500/30 pl-2">
         <button @click="$emit('minimize')" class="p-1.5 rounded text-gray-400 hover:text-white hover:bg-gray-800/80 transition cursor-pointer" :title="t('ws_minimize')">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -127,7 +137,7 @@ const props = defineProps({
   currentServerId: { type: Number, default: null }
 })
 
-defineEmits(['toggle-maximize', 'open-maintenance', 'refresh', 'navigate-host', 'update:showHostDropdown', 'update:hostSearchQuery', 'select-host', 'minimize', 'close'])
+defineEmits(['toggle-maximize', 'open-maintenance', 'open-report', 'refresh', 'navigate-host', 'update:showHostDropdown', 'update:hostSearchQuery', 'select-host', 'minimize', 'close'])
 
 const { t } = useI18n()
 const canEditMaint = computed(() => props.currentUser?.role !== 'viewer' && (props.permissions.can_manage_servers || props.permissions.can_server_control))

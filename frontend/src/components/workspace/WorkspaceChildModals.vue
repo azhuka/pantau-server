@@ -65,6 +65,21 @@
       :server="server"
       @close="showReportModal = false"
     />
+
+    <EditHostModal
+      :is-open="showEditModal"
+      :server="server"
+      :current-user="currentUser"
+      @close="showEditModal = false"
+      @updated="$emit('server-updated')"
+    />
+
+    <DeleteHostModal
+      :is-open="showDeleteModal"
+      :server="server"
+      @close="showDeleteModal = false"
+      @deleted="$emit('server-deleted')"
+    />
   </div>
 </template>
 
@@ -74,13 +89,21 @@ import RemoteFileManagerModal from './RemoteFileManagerModal.vue'
 import WorkspaceGuardrailModal from './WorkspaceGuardrailModal.vue'
 import WorkspaceMaintenanceModal from './WorkspaceMaintenanceModal.vue'
 import ServerFullReportModal from './ServerFullReportModal.vue'
+import EditHostModal from '../assets/modals/EditHostModal.vue'
+import DeleteHostModal from '../assets/modals/DeleteHostModal.vue'
 import PackageLogsModal from './tabs/PackageLogsModal.vue'
 import TerminalUnlockModal from '../terminal/TerminalUnlockModal.vue'
 import TerminalCloseConfirmModal from '../terminal/TerminalCloseConfirmModal.vue'
 import TerminalLockConfirmModal from '../terminal/TerminalLockConfirmModal.vue'
 
 const showReportModal = ref(false)
-defineExpose({ openReportModal: () => { showReportModal.value = true } })
+const showEditModal = ref(false)
+const showDeleteModal = ref(false)
+defineExpose({
+  openReportModal: () => { showReportModal.value = true },
+  openEditModal: () => { showEditModal.value = true },
+  openDeleteModal: () => { showDeleteModal.value = true },
+})
 
 defineProps({
   serverId: { type: Number, default: null },
@@ -103,7 +126,7 @@ defineEmits([
   'update:showGuardrailModal', 'update:showFileManagerModal', 'update:showMaintenanceModal',
   'update:showTerminalUnlockModal', 'update:showFileManagerUnlockModal',
   'update:showTerminalCloseModal', 'update:showTerminalLockModal', 'update:pkgLogTarget',
-  'reload', 'open-terminal-from-fm', 'maintenance-updated',
+  'reload', 'open-terminal-from-fm', 'maintenance-updated', 'server-updated', 'server-deleted',
   'terminal-unlocked', 'file-manager-unlocked', 'confirm-close-terminal', 'confirm-lock-terminal'
 ])
 </script>

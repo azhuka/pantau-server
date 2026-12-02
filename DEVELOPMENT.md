@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.211
+
+### v0.1.211 (2026-12-02)\n- **Workspace Toolbar & Blueprint Parity:** Relocated `Download Full Server Report` trigger to `WorkspaceTitlebar.vue` (keeping `WorkspaceCommandDeck.vue` strictly for host control/management actions), and added `Edit Server` and `Delete Server` buttons in `WorkspaceCommandDeck.vue` wired to `EditHostModal` and `DeleteHostModal` inside `WorkspaceChildModals.vue`.
+
+
 ### Versi v0.1.210
 
 ### v0.1.210 (2026-12-02)\n- **Full Per-Server Report:** Added `build_server_full_report_payload` in `server/services/report_service.py` and `GET /api/reports/server/{sid}` in `server/routers/reports.py`, `exportServerFullReportCsv` / `printServerFullReportHtml` in `exportReports.js`, `ServerFullReportModal.vue`, and wired the `Download` trigger into `WorkspaceCommandDeck.vue` / `ServerWorkspaceModal.vue` / `WorkspaceChildModals.vue`.

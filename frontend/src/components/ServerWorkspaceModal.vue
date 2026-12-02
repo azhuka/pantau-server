@@ -17,6 +17,7 @@
         :current-server-id="currentServerId"
         @toggle-maximize="isMaximized = !isMaximized"
         @open-maintenance="showMaintenanceModal = true"
+        @open-report="childModalsRef?.openReportModal()"
         @refresh="refreshData"
         @navigate-host="navigateHost"
         @select-host="selectHost"
@@ -30,7 +31,8 @@
         :is-online="isServerOnline(server)"
         :is-terminal-open="isTerminalOpen"
         :apt-task-running="aptTaskRunning"
-        @open-report="childModalsRef?.openReportModal()"
+        @edit-server="childModalsRef?.openEditModal()"
+        @delete-server="childModalsRef?.openDeleteModal()"
         @open-terminal="openTerminalModal"
         @open-file-manager="openFileManagerModal"
         @open-maintenance="showMaintenanceModal = true"
@@ -97,7 +99,8 @@
           :packages-list="packagesList"
           :ssl-certs-list="sslCertsList"
           :logs-list="logsList"
-          @refresh="refreshData"
+          @open-report="childModalsRef?.openReportModal()"
+        @refresh="refreshData"
           @refresh-problems="refreshData(); emit('refresh-problems')"
           @terminate-ssh-problem="terminateSSHSessionFromProblem"
           @ack-problem="handleWorkspaceProblemAck"
@@ -157,6 +160,8 @@
       @file-manager-unlocked="showFileManagerModal = true"
       @confirm-close-terminal="confirmCloseTerminal"
       @confirm-lock-terminal="confirmLockTerminal"
+      @server-updated="refreshData(); emit('server-updated')"
+      @server-deleted="emit('server-updated'); handleClose()"
     />
   </div>
 </template>
@@ -216,34 +221,24 @@ const {
   stopLeaseCountdown, openTerminalModal, onTerminalUnlocked,
   confirmCloseTerminal, confirmLockTerminal, openFileManagerModal
 } = useWorkspaceConsole({ currentServerId, server, t })
-
 const {
   aptRunnerOpen, aptRunnerMinimized, aptTaskRunning, aptTaskId, aptTaskUnit, aptTaskDetail,
   aptTaskStartedAt, refreshingPackages, pkgLogTarget, aptTaskLabel, aptElapsedFormatted,
   stopAptBgPoll, checkActiveAptTask, startAptTask, triggerOSUpdate, triggerOSUpgrade,
   openPackageLogs, refreshPackagesOnDemand, triggerClearPackageCache, triggerPackageUpgrade, onAptTaskCompleted
 } = useWorkspaceApt({ currentServerId, server, userPerms, isServerOnline, packagesList, loadServerData: () => loadServerData(checkActiveAptTask), emit })
-
 const refreshData = () => loadServerData(checkActiveAptTask)
-
 const {
   handleServiceAction, handleMonitoredUpdated, handleMonitorPort, handleFirewallPort,
   handleGenericAction, handleFimAck, handleFimUnack, handleFimAckAll, handleUserAction,
   killProcess, terminateSSHSession, terminateSSHSessionFromProblem, handleWorkspaceProblemAck
 } = useWorkspaceActions({ props, currentServerId, actionBusy, loadServerData: refreshData, emit, t })
-
 // Handles 'Escape' & host switching via useWorkspaceModalNav
-const {
-  handleClose, selectHost, navigateHost, openGuardrailConfirm, onMaintenanceUpdated,
-} = useWorkspaceModalNav({
+const { handleClose, selectHost, navigateHost, openGuardrailConfirm, onMaintenanceUpdated } = useWorkspaceModalNav({
   props, emit, currentServerId, showHostDropdown, allAssets,
   isTerminalOpen, workspaceTerminalRef, stopLeaseCountdown, stopAptBgPoll,
   refreshData, server, guardrailAction, showGuardrailModal,
-  modalRefs: {
-    showTerminalLockModal, showTerminalCloseModal, showFileManagerUnlockModal,
-    showTerminalUnlockModal, showGuardrailModal, showMaintenanceModal,
-  },
-  showFileManagerModal, subTabs, activeSubTab,
-  openTerminalModal, openFileManagerModal, showMaintenanceModal,
+  modalRefs: { showTerminalLockModal, showTerminalCloseModal, showFileManagerUnlockModal, showTerminalUnlockModal, showGuardrailModal, showMaintenanceModal },
+  showFileManagerModal, subTabs, activeSubTab, openTerminalModal, openFileManagerModal, showMaintenanceModal,
 })
 </script>
