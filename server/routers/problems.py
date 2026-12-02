@@ -14,6 +14,12 @@ from services.problem_query_service import (
     unacknowledge_problem_entry,
     unignore_problem_entry,
 )
+from services.auto_fix_service import (
+    DEFAULT_AUTO_FIX_POLICY,
+    execute_manual_auto_fix,
+    get_auto_fix_policy,
+    save_auto_fix_policy,
+)
 from services.problem_service import DEFAULT_THRESHOLDS, get_global_thresholds
 
 router = APIRouter(prefix="/api/problems", tags=["Problems & Alerts"])
@@ -103,3 +109,23 @@ def terminate_ssh_session_action(pid: int, user: User = Depends(get_current_user
     if user.is_viewer:
         raise HTTPException(status_code=403, detail="Access denied: Viewer accounts cannot terminate sessions")
     return terminate_ssh_session_entry(db, user, pid)
+
+
+@router.get("/auto-fix-policy")
+def get_auto_fix_policy_endpoint(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return {"ok": True, "policy": get_auto_fix_policy(db), "defaults": DEFAULT_AUTO_FIX_POLICY}
+
+
+@router.post("/auto-fix-policy")
+def update_auto_fix_policy_endpoint(body: dict = Body(...), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if user.is_viewer:
+        raise HTTPException(status_code=403, detail="Access denied: Viewer accounts cannot edit Auto-Fix policy")
+    if not (user.is_master_admin or (user.allowed_server_ids is None and user.has_perm("can_manage_servers"))):
+        raise HTTPException(status_code=403, detail="Access denied: Global server management permission is required")
+    saved = save_auto_fix_policy(db, body, user.username)
+    return {"ok": True, "policy": saved, "message": "Global Auto-Fix policy updated successfully"}
+
+
+@router.post("/{pid}/auto-fix")
+def run_manual_auto_fix_action(pid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return execute_manual_auto_fix(db, user, pid)

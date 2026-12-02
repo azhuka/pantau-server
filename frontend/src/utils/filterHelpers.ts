@@ -60,7 +60,7 @@ export function buildAssetSearchHaystack(s: ServerItem): string {
 }
 
 export const RESOLUTION_TYPE_LABELS: Record<string, string> = {
-  auto: 'Auto-Healed',
+  auto: 'Auto-Fixed',
   manual: 'Remediated by Operator',
   online: 'Host Reconnected (Online)',
   service_up: 'Service Restored',

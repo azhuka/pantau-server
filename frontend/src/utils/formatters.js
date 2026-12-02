@@ -288,3 +288,10 @@ export function isViewerUser(user) {
   const role = String(user.role || '').toLowerCase()
   return user.is_guest === true || ['viewer', 'guest', 'tamu'].includes(role)
 }
+
+export function autoFixBadgeClass(st) {
+  if (st === 'queued' || st === 'executing') return 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+  if (st === 'suggested') return 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+  if (st === 'tripped' || st === 'blocked') return 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+  return 'bg-gray-700/40 text-gray-300 border-gray-600'
+}

@@ -69,13 +69,8 @@
                   >
                     <svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>{{ t('dash_badge_handled') }}</span>
                   </span>
-                  <span
-                    v-if="prob.is_ignored"
-                    class="text-[9px] px-1.5 py-0.2 rounded font-bold bg-gray-700/50 text-gray-300 border border-gray-600 flex items-center gap-0.5"
-                    :title="prob.ignored_reason || t('inc_filter_ignored')"
-                  >
-                    <span>{{ t('inc_filter_ignored') }}</span>
-                  </span>
+                  <span v-if="prob.is_ignored" class="text-[9px] px-1.5 py-0.2 rounded font-bold bg-gray-700/50 text-gray-300 border border-gray-600 flex items-center gap-0.5" :title="prob.ignored_reason || t('inc_filter_ignored')"><span>{{ t('inc_filter_ignored') }}</span></span>
+                  <span v-if="prob.auto_fix_status && !['skipped', 'succeeded'].includes(prob.auto_fix_status)" class="text-[9px] px-1.5 py-0.2 rounded font-bold border uppercase" :class="autoFixBadgeClass(prob.auto_fix_status)" :title="prob.auto_fix_meta?.reason || prob.auto_fix_status">Auto-Fix: {{ prob.auto_fix_status }}</span>
                 </div>
               </td>
               <!-- 4. Incident Description -->
@@ -146,6 +141,10 @@
             <svg class="w-3.5 h-3.5 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
             <span>{{ t('inc_btn_ack') }}</span>
           </button>
+          <button v-if="activeActProb.auto_fix_meta?.can_run_manual && !activeActProb.is_ignored" @click="$emit('run-auto-fix', activeActProb); closeActDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-emerald-950/50 text-emerald-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60 font-bold" :title="activeActProb.auto_fix_meta?.summary || 'Run Auto-Fix'">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            <span>{{ t('inc_btn_run_autofix') }}</span>
+          </button>
           <button v-if="activeActProb.is_ignored" @click="$emit('unignore', activeActProb.id); closeActDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-gray-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             <span>{{ t('inc_btn_unignore') }}</span>
@@ -163,7 +162,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../i18n'
-import { formatIncidentTime, formatIncidentDuration, formatIncidentMessage, formatIncidentTip, severityBadgeClass, isViewerUser } from '../../utils/formatters'
+import { formatIncidentTime, formatIncidentDuration, formatIncidentMessage, formatIncidentTip, severityBadgeClass, isViewerUser, autoFixBadgeClass } from '../../utils/formatters'
 import { matchesGroupFilter } from '../../utils/filterHelpers'
 import { useFloatingDropdown } from '../../utils/useFloatingDropdown'
 import NocTablePagination from '../common/NocTablePagination.vue'
@@ -178,7 +177,7 @@ const props = defineProps({
   currentUser: { type: Object, default: null }
 })
 
-defineEmits(['ack', 'unignore', 'open-ignore-modal', 'open-workspace'])
+defineEmits(['ack', 'unignore', 'open-ignore-modal', 'run-auto-fix', 'open-workspace'])
 
 const selectedServerId = ref('')
 const selectedGroup = ref('')

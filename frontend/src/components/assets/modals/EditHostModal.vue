@@ -86,8 +86,8 @@
         </div>
 
         <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer pt-1">
-          <input type="checkbox" v-model="form.auto_heal_enabled" class="accent-cyan-500" />
-          <span>Auto-Heal Crashed Services (max 2x/15m, skips databases &amp; maintenance)</span>
+          <input type="checkbox" v-model="form.auto_fix_enabled" class="accent-cyan-500" />
+          <span>Auto-Fix Enabled (smart recovery with safety guardrails &amp; circuit breaker)</span>
         </label>
 
         <!-- Master Admin: Regenerate Agent API Key -->
@@ -169,7 +169,7 @@ const submitting = ref(false)
 const regenerating = ref(false)
 const newApiKey = ref('')
 const form = ref({
-  hostname: '', ip_address: '', group_name: '', tier: 1, platform_override: 'auto', auto_heal_enabled: false
+  hostname: '', ip_address: '', group_name: '', tier: 1, platform_override: 'auto', auto_fix_enabled: false
 })
 
 watch(() => props.server, (s) => {
@@ -177,7 +177,7 @@ watch(() => props.server, (s) => {
   if (s) {
     form.value = {
       hostname: s.hostname || '', ip_address: s.ip_address || '', group_name: s.group_name || '',
-      tier: s.tier || 1, platform_override: s.platform_override || 'auto', auto_heal_enabled: Boolean(s.auto_heal_enabled)
+      tier: s.tier || 1, platform_override: s.platform_override || 'auto', auto_fix_enabled: Boolean(s.auto_fix_enabled ?? s.auto_heal_enabled)
     }
   }
 }, { immediate: true })

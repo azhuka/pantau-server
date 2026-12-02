@@ -227,7 +227,7 @@ def list_servers_payload(db: Session, user: User) -> dict:
             "group_name": s.group_name or "",
             "tags": s.tags or "",
             "tier": s.tier,
-            "auto_heal_enabled": bool(getattr(s, "auto_heal_enabled", 0)),
+            "auto_fix_enabled": bool(getattr(s, "auto_fix_enabled", 0)),
             "linked_endpoints": probes_by_server.get(s.id, []),
             "is_online": is_online,
             "last_seen": s.last_seen.isoformat() if s.last_seen else None,
@@ -327,7 +327,7 @@ def get_server_detail_payload(db: Session, sid: int) -> dict | None:
             "maintenance_reason": server.maintenance_reason,
             "is_proxmox_ha": bool(server.is_proxmox_ha),
             "is_isolated_net": bool(server.is_isolated_net),
-            "auto_heal_enabled": bool(getattr(server, "auto_heal_enabled", 0)),
+            "auto_fix_enabled": bool(getattr(server, "auto_fix_enabled", 0)),
             "tags": server.tags,
             "notes": server.notes,
             "kernel": extras.kernel if extras else None,
@@ -422,7 +422,7 @@ def create_server_entry(db: Session, body: dict, username: str) -> dict:
     is_proxmox_ha = 0 if platform_override == "baremetal" else (1 if body.get("is_proxmox_ha") else 0)
     is_isolated_net = 1 if body.get("is_isolated_net") else 0
     allow_web_terminal = 1 if body.get("allow_web_terminal", True) else 0
-    auto_heal_enabled = 1 if body.get("auto_heal_enabled") else 0
+    auto_fix_enabled = 1 if (body.get("auto_fix_enabled") or body.get("auto_heal_enabled")) else 0
 
     raw_key = "pk_" + secrets.token_hex(24)
     srv = Server(
@@ -438,7 +438,7 @@ def create_server_entry(db: Session, body: dict, username: str) -> dict:
         is_proxmox_ha=is_proxmox_ha,
         is_isolated_net=is_isolated_net,
         allow_web_terminal=allow_web_terminal,
-        auto_heal_enabled=auto_heal_enabled,
+        auto_fix_enabled=auto_fix_enabled,
     )
     db.add(srv)
     db.flush()
@@ -483,8 +483,9 @@ def update_server_entry(db: Session, sid: int, body: dict, username: str) -> dic
         server.platform_override = po if po in ("baremetal", "vm", "lxc") else None
     if "notes" in body:
         server.notes = str(body["notes"]).strip() if body["notes"] else None
-    if "auto_heal_enabled" in body:
-        server.auto_heal_enabled = 1 if body["auto_heal_enabled"] else 0
+    if "auto_fix_enabled" in body or "auto_heal_enabled" in body:
+        val = body.get("auto_fix_enabled") if "auto_fix_enabled" in body else body.get("auto_heal_enabled")
+        server.auto_fix_enabled = 1 if val else 0
 
     db.add(AuditLog(
         server_id=sid,

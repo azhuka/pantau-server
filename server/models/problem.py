@@ -24,6 +24,8 @@ class ServerProblem(Base):
     ignored_reason = Column(String(255), nullable=True)
     context = Column(Text, nullable=True)
     ignore_mode = Column(String(20), default="permanent")
+    auto_fix_status = Column(String(32), nullable=True)
+    auto_fix_meta = Column(Text, nullable=True)
 
     @property
     def is_active(self) -> bool:

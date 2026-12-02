@@ -20,6 +20,8 @@ export function useIncidentView({ props, emit }) {
   const showIgnoreModal = ref(false)
   const selectedProblem = ref(null)
   const showThresholdModal = ref(false)
+  const showAutoFixModal = ref(false)
+  const autoFixPolicy = ref({})
   const historyProbe = ref(null)
 
   const canManageThresholds = computed(() => !isViewerUser(props.currentUser))
@@ -71,9 +73,17 @@ export function useIncidentView({ props, emit }) {
     } catch (err) { console.error('fetchThresholds error:', err) }
   }
 
+  async function fetchAutoFixPolicy() {
+    try {
+      const res = await fetch('/api/problems/auto-fix-policy', { headers: getAuthHeaders() })
+      const data = await res.json()
+      if (data.ok) autoFixPolicy.value = data.policy || {}
+    } catch (err) { console.error('fetchAutoFixPolicy error:', err) }
+  }
+
   async function refreshAll() {
     loading.value = true
-    await Promise.allSettled([fetchActiveProblems(), fetchResolvedProblems(), fetchStats(), fetchThresholds()])
+    await Promise.allSettled([fetchActiveProblems(), fetchResolvedProblems(), fetchStats(), fetchThresholds(), fetchAutoFixPolicy()])
     loading.value = false
   }
 
@@ -111,6 +121,23 @@ export function useIncidentView({ props, emit }) {
 
   const onIgnored = () => refreshAll()
   const onThresholdsSaved = (newTh) => { thresholds.value = newTh }
+  const onAutoFixPolicySaved = (newPol) => { autoFixPolicy.value = newPol; fetchActiveProblems() }
+
+  async function handleRunAutoFix(prob) {
+    if (!prob?.id) return
+    try {
+      const res = await fetch(`/api/problems/${prob.id}/auto-fix`, { method: 'POST', headers: getAuthHeaders() })
+      const data = await res.json()
+      if (res.ok && data.ok) {
+        toast.success(data.message || 'Auto-Fix queued')
+        await fetchActiveProblems()
+      } else {
+        toast.error(data.detail || 'Failed to run Auto-Fix')
+      }
+    } catch (err) {
+      toast.error(`Error: ${err.message}`)
+    }
+  }
 
   function handleOpenWorkspace(payload) {
     if (payload?.problem?.probe_id && !payload?.forceServer) {
@@ -147,9 +174,9 @@ export function useIncidentView({ props, emit }) {
   })
 
   return {
-    activeProblems, resolvedProblems, stats, thresholds,
+    activeProblems, resolvedProblems, stats, thresholds, autoFixPolicy,
     resolvedPeriod, resolvedStartDate, resolvedEndDate, loading,
-    showIgnoreModal, selectedProblem, showThresholdModal, historyProbe, canManageThresholds,
-    refreshAll, handleAck, handleUnignore, openIgnoreModal, onIgnored, onThresholdsSaved, handleOpenWorkspace,
+    showIgnoreModal, selectedProblem, showThresholdModal, showAutoFixModal, historyProbe, canManageThresholds,
+    refreshAll, handleAck, handleUnignore, openIgnoreModal, onIgnored, onThresholdsSaved, onAutoFixPolicySaved, handleRunAutoFix, handleOpenWorkspace,
   }
 }

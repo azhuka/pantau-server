@@ -90,8 +90,8 @@
                 <span>Allow Web Terminal Access (Interactive Shell)</span>
               </label>
               <label class="flex items-center gap-2 text-gray-300 cursor-pointer">
-                <input type="checkbox" v-model="form.auto_heal_enabled" class="accent-cyan-500" />
-                <span>Auto-Heal Crashed Services (max 2x/15m, skips databases &amp; maintenance)</span>
+                <input type="checkbox" v-model="form.auto_fix_enabled" class="accent-cyan-500" />
+                <span>Auto-Fix Enabled (smart recovery with safety guardrails &amp; circuit breaker)</span>
               </label>
             </div>
           </div>
@@ -160,7 +160,7 @@ const defaultForm = () => ({
   is_proxmox_ha: false,
   is_isolated_net: false,
   allow_web_terminal: true,
-  auto_heal_enabled: false,
+  auto_fix_enabled: false,
 })
 
 const saving = ref(false)

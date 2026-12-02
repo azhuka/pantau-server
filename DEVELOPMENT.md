@@ -596,11 +596,14 @@ flowchart TD
 ```
 - **Pembedaan `Agent Down` vs `Host Offline`:** Saat heartbeat aset berhenti ($\ge 60$ detik) dan tidak ada `Maintenance Mode` maupun perintah `reboot`/`poweroff` operator dalam 30 menit terakhir, server melakukan probe cepat TCP Port 22 & ICMP Ping (dibatasi ulang tiap 30 detik agar ringan). Jika host merespon, insiden bertanda **`Agent Down (Host Reachable)`** disertai perintah awal `systemctl status pantau-agent`; jika gagal, dilaporkan sebagai **`HOST OFFLINE`**.
 - **Ekstraksi Akar Masalah Service Down:** Ketika agen mengirim `failed_excerpts` (`journalctl -u <unit>`), `problem_service.py` menyaring baris error paling relevan dan menampilkannya langsung di kolom **Solution / Root Cause**.
-- **Controlled Self-Healing (Opt-In Auto-Heal dengan Circuit Breaker):**
-  - Operator dapat mengaktifkan opsi **`Auto-Heal Crashed Services`** (`auto_heal_enabled`) per aset pada modal **Add / Edit Host** (default nonaktif).
-  - Saat layanan non-database (`nginx`, `php-fpm`, dll.) berstatus `failed`, backend otomatis mengantrekan perintah `restart` atas nama `System (Auto-Heal)` dan mencatat `auto_heal_triggered` di Audit Log.
-  - **Guardrail Mutlak:** Auto-heal **diblokir total** jika server dalam `Maintenance Mode`, layanan baru di-`stop` sengaja oleh operator, crash disebabkan oleh **OOM Killer**, atau layanan berjenis database stateful (`mysql`, `mariadb`, `postgresql`, `mongodb`).
-  - **Circuit Breaker Anti-Flap:** Dibatasi maksimal **2x percobaan restart dalam 15 menit**. Jika masih gagal, auto-heal berhenti otomatis dan menaikkan keterangan insiden menjadi *circuit breaker tripped*.
+- **Smart Auto-Fix Engine (`auto_fix_service.py`, `IncidentView.vue`, `AutoFixPolicyModal.vue`):**
+  - Menggantikan *Auto-Heal* dengan mesin **Smart Auto-Fix** deterministik (tanpa ketergantungan AI/LLM eksternal) yang dilengkapi *Pre-Flight Guardrails*, *Root-Cause Classifier*, *Playbook Resolver*, dan *Adaptive Circuit Breaker*.
+  - Operator dapat mengaktifkan opt-in **`Auto-Fix Enabled`** (`auto_fix_enabled`) per aset pada modal **Add / Edit Host** serta menyetel kebijakan global (**Off / Suggest 1-Click / Auto-Execute** per kategori + **Protected IP Whitelist**) melalui tombol **Auto-Fix Policy** di halaman Incidents.
+  - **4 Playbook Terkendali:**
+    1. `service_down`: Mengklasifikasikan akar masalah dari `journalctl` (*transient_crash*, *config_error*, *port_conflict*, *oom_killed*, *operator_stopped*); memblokir auto-restart jika *config_error*, *port_conflict*, unit inti OS, atau database stateful (`mysql`, `mariadb`, `postgresql`, `mongodb`), serta membatasi maksimal 2x restart dalam 15 menit (jeda adaptif 120 detik).
+    2. `failed_logins`: Memilih IP penyerang SSH yang melampaui ambang batas (maks 5 IP/siklus) dengan proteksi wajib *IP Whitelist* (loopback, IP server sendiri, dan daftar CIDR/IP admin) via `block_ip`.
+    3. `disk_usage`: Menjalankan pembersihan aman non-destruktif (`cleanup_disk_safe`: `journalctl --vacuum-size=200M`, `apt-get clean`/`dnf clean`, dan prune file `/tmp` $>7$ hari) dengan cooldown ketat 6 jam.
+    4. `agent_outdated`: Mengantrekan OTA `update_agent` dengan batas gagal maksimal 2x dalam 24 jam.
 - **Guardrail Maintenance & Korelasi Endpoint:**
   - Jika server induk berada dalam `Maintenance Mode` atau sedang `reboot`/`poweroff` oleh operator, probe endpoint terhubung tetap mencatat log grafik latensi, tetapi **menahan pembuatan alarm insiden**.
   - Jika endpoint terhubung mengalami `DOWN` sementara server induk memiliki insiden `service_down:*` aktif, keterangan insiden endpoint otomatis menautkan nama layanan yang sedang down.
@@ -626,6 +629,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi v0.1.237
+
+Replaced Auto-Heal with deterministic Smart Auto-Fix engine (auto_fix_service.py), added root-cause classification and guardrails for service_down, failed_logins, disk_usage (cleanup_disk_safe in agent_pantau.py), and agent_outdated, plus AutoFixPolicyModal.vue and 1-click Run Auto-Fix in ActiveIncidentsTable.vue.
+
 
 ### Versi v0.1.236
 

@@ -491,7 +491,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.236"
+AGENT_VERSION = "0.1.237"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -696,6 +696,8 @@ def execute_command(cfg: dict, command: dict) -> dict:
         result = _exec_fim_action(action, command)
     elif action == "restart_agent":
         result = _exec_restart_agent()
+    elif action == "cleanup_disk_safe":
+        result = _exec_cleanup_disk_safe(command)
     elif action == "update_agent":
         result = _exec_update_agent(cfg, command)
     elif action in ("reboot_host", "poweroff_host"):
@@ -1607,6 +1609,71 @@ def _exec_restart_agent() -> dict:
         return {"ok": True, "output": "Agent restart (agent_pantau) scheduled automatically (systemd will restart it)."}
     except Exception as e:  # noqa: BLE001
         return {"ok": False, "output": f"Failed to schedule agent restart: {e}"}
+
+
+def _exec_cleanup_disk_safe(command: dict) -> dict:
+    """Safely reclaim disk space from systemd journal, package caches, and stale /tmp files."""
+    raw_params = command.get("params")
+    if isinstance(raw_params, str):
+        try:
+            params = json.loads(raw_params)
+        except Exception:
+            params = {}
+    elif isinstance(raw_params, dict):
+        params = raw_params
+    else:
+        params = {}
+
+    mount = str(params.get("mount") or "/").strip() or "/"
+    if not os.path.exists(mount):
+        mount = "/"
+
+    def _free_bytes(path: str) -> int:
+        try:
+            st = os.statvfs(path)
+            return int(st.f_bavail * st.f_frsize)
+        except Exception:
+            return 0
+
+    before = _free_bytes(mount)
+    steps: list[str] = []
+
+    if shutil.which("journalctl"):
+        try:
+            subprocess.run(["journalctl", "--vacuum-size=200M"], capture_output=True, text=True, timeout=30)
+            steps.append("journal_vacuum")
+        except Exception:
+            pass
+
+    if shutil.which("apt-get"):
+        try:
+            subprocess.run(["apt-get", "clean"], capture_output=True, text=True, timeout=30)
+            steps.append("apt_clean")
+        except Exception:
+            pass
+    elif shutil.which("dnf"):
+        try:
+            subprocess.run(["dnf", "clean", "all"], capture_output=True, text=True, timeout=30)
+            steps.append("dnf_clean")
+        except Exception:
+            pass
+
+    if os.path.isdir("/tmp") and shutil.which("find"):
+        try:
+            subprocess.run(
+                ["find", "/tmp", "-xdev", "-type", "f", "-atime", "+7", "-delete"],
+                capture_output=True, text=True, timeout=30,
+            )
+            steps.append("tmp_prune")
+        except Exception:
+            pass
+
+    after = _free_bytes(mount)
+    freed_mb = max(0.0, (after - before) / (1024 * 1024))
+    return {
+        "ok": True,
+        "output": f"Safe disk cleanup completed on {mount}: freed {freed_mb:.1f} MB (steps={','.join(steps) or 'none'}).",
+    }
 
 
 def _exec_update_agent(cfg: dict, command: dict) -> dict:

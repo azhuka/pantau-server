@@ -17,7 +17,6 @@ from services.problem_helpers import (
     CRITICAL_SERVICES,
     _SERVICE_ALIASES,
     _NON_DAEMON_UNITS,
-    _NON_HEALABLE_DB_SERVICES,
     _parse_ver_tuple,
     _is_agent_outdated,
     get_global_thresholds,
@@ -26,8 +25,12 @@ from services.problem_helpers import (
     _get_recent_host_power_cmd,
     _suppress_dependent_incidents_on_offline,
     _probe_host_reachability,
-    _attempt_service_auto_heal,
     _extract_journal_root_cause,
+)
+from services.auto_fix_service import (
+    evaluate_auto_fix_plan,
+    get_auto_fix_policy,
+    queue_auto_fix_plan,
 )
 
 def check_server_stale(db: Session, srv: Server, now: datetime = None):
@@ -564,13 +567,6 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 tip = f"Journal: {root_line} — Check 'journalctl -u {svc_name} -n 30' and restart service."
             else:
                 tip = f"Crucial service '{svc_name}' is not running. Restart the service or inspect systemd journal logs."
-            heal_state = _attempt_service_auto_heal(db, srv, svc_name, now)
-            if heal_state == "triggered":
-                tip = f"{tip} | Auto-heal restart queued."
-            elif heal_state == "in_flight":
-                tip = f"{tip} | Auto-heal restart in progress."
-            elif heal_state == "tripped":
-                tip = f"Auto-heal circuit breaker tripped (2/2 attempts failed in 15m). {tip}"
         _add(
             k,
             sev,
@@ -581,6 +577,8 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 "active": active_state,
                 "sub": sub_state,
                 "description": u_meta.get("description", ""),
+                **({"operator_stopped": True} if svc_name in op_action_map else {}),
+                **({"oom_killed": True} if svc_name in oom_event_map else {}),
                 **({"journal_excerpt": str(failed_excerpts.get(svc_name))[:800]} if failed_excerpts.get(svc_name) else {}),
             },
         )
@@ -791,8 +789,57 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         pass
 
     # 10. Synchronize Active Incidents to Database
+    # 10. Upsert Active Incidents & Evaluate Smart Auto-Fix Plans
+    auto_fix_policy = get_auto_fix_policy(db)
     for inst in active_instances:
         k = inst["key"]
+        ctx_raw = inst.get("context")
+        try:
+            ctx_dict = json.loads(ctx_raw) if isinstance(ctx_raw, str) and ctx_raw else (ctx_raw if isinstance(ctx_raw, dict) else {})
+        except Exception:
+            ctx_dict = {}
+
+        existing_prob = existing_map.get(k)
+        is_ignored_prob = bool(existing_prob and existing_prob.is_ignored == 1)
+
+        af_status = None
+        af_meta_str = None
+        if not is_ignored_prob:
+            plan = evaluate_auto_fix_plan(
+                db=db,
+                srv=srv,
+                key=k,
+                context=ctx_dict,
+                now=now,
+                policy=auto_fix_policy,
+                operator_stopped=bool(ctx_dict.get("operator_stopped")),
+                is_oom=bool(ctx_dict.get("oom_killed")),
+                journal_excerpt=str(ctx_dict.get("journal_excerpt") or ""),
+            )
+            af_status = plan.get("status")
+            cmd_ids: list[int] = []
+            if af_status == "auto_ready":
+                cmd_ids = queue_auto_fix_plan(db, srv, k, plan, now, actor_label="System (Auto-Fix)")
+                if cmd_ids:
+                    af_status = "queued"
+                    inst["tip"] = f"{inst['tip']} | Auto-Fix queued: {plan['summary']}"
+            elif af_status in ("blocked", "tripped") and plan.get("reason"):
+                inst["tip"] = f"{plan['reason']} | {inst['tip']}"
+            elif af_status in ("queued", "executing") and plan.get("reason"):
+                inst["tip"] = f"{inst['tip']} | {plan['reason']}."
+
+            if af_status:
+                af_meta_str = json.dumps({
+                    "category": plan.get("category"),
+                    "root_cause": plan.get("root_cause"),
+                    "reason": plan.get("reason"),
+                    "summary": plan.get("summary"),
+                    "attempts": plan.get("attempts", 0) + (1 if cmd_ids else 0),
+                    "max_attempts": plan.get("max_attempts", 0),
+                    "can_run_manual": bool(plan.get("actions")) and af_status in ("suggested", "tripped"),
+                    **({"command_ids": cmd_ids} if cmd_ids else {}),
+                })
+
         if k in existing_map:
             prob = existing_map[k]
             old_sev = prob.severity
@@ -804,6 +851,8 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 prob.tip = inst["tip"]
             if inst.get("context"):
                 prob.context = inst["context"]
+            prob.auto_fix_status = af_status
+            prob.auto_fix_meta = af_meta_str
             if old_sev != inst["severity"]:
                 db.add(AuditLog(
                     server_id=srv.id,
@@ -854,6 +903,8 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 updated_at=now,
                 last_active_at=now,
                 context=inst.get("context"),
+                auto_fix_status=None if inh_ignored else af_status,
+                auto_fix_meta=None if inh_ignored else af_meta_str,
                 is_ignored=inh_ignored,
                 ignored_until=inh_until,
                 ignored_by=inh_by,
@@ -882,32 +933,35 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             prob.updated_at = now
             if k.startswith("ssh_active_session:"):
                 prob.resolved_note = "session_closed"
-            elif k.startswith("service_down:"):
-                svc_down_name = k.split(":", 1)[1]
-                recent_heal = (
+            elif k.startswith("service_down:") or k in ("failed_logins", "agent_outdated") or k.startswith("disk_usage:"):
+                recent_fix = (
                     db.query(Command)
                     .filter(
                         Command.server_id == srv.id,
-                        Command.action == "restart",
-                        Command.issued_by == "System (Auto-Heal)",
-                        Command.created_at >= now - timedelta(minutes=3),
+                        Command.issued_by.like("System (Auto-Fix)%") | Command.issued_by.like("Auto-Fix (%"),
+                        Command.created_at >= now - timedelta(minutes=10),
                     )
                     .order_by(desc(Command.id))
                     .first()
                 )
-                if recent_heal and svc_down_name in str(recent_heal.params or "").lower():
-                    prob.resolved_note = "auto_healed"
+                if recent_fix or prob.auto_fix_status in ("queued", "executing"):
+                    prob.resolved_note = "auto_fixed"
+                    prob.auto_fix_status = "succeeded"
                     db.add(AuditLog(
                         server_id=srv.id,
                         username="System",
-                        action="auto_heal_success",
-                        target=svc_down_name,
+                        action="auto_fix_success",
+                        target=k,
                         result="success",
-                        meta=f"{srv.hostname}: Auto-heal recovered service '{svc_down_name}'",
+                        meta=f"{srv.hostname}: Auto-Fix resolved incident '{k}'",
                         created_at=now,
                     ))
-                else:
+                elif k.startswith("service_down:"):
                     prob.resolved_note = "service_up"
+                elif k.startswith("disk_usage:"):
+                    prob.resolved_note = "auto"
+                else:
+                    prob.resolved_note = "resolved"
             elif k in ("pkg_updates", "apt_updates"):
                 prob.resolved_note = "packages_updated"
             elif k.startswith(("cpu_", "ram_", "swap_", "disk_")):
