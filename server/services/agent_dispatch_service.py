@@ -54,19 +54,31 @@ def get_pending_commands_payload(db: Session, server: Server) -> dict:
     """Auto-heal stale OTA tasks, queue OTA if needed, and return pending commands."""
     now = utcnow()
     stale_ota_cutoff = now - timedelta(minutes=2)
-    db.query(Command).filter(
-        Command.server_id == server.id,
-        Command.action == "update_agent",
-        Command.status == "executing",
-        Command.created_at < stale_ota_cutoff,
-    ).update({"status": "failed", "result": "OTA timeout (>2m)"}, synchronize_session=False)
+    needs_commit = False
+
+    # Check with a lock-free SELECT first so normal polls avoid InnoDB gap locks on UPDATE.
+    stale_ids = [
+        r[0]
+        for r in db.query(Command.id).filter(
+            Command.server_id == server.id,
+            Command.action == "update_agent",
+            Command.status == "executing",
+            Command.created_at < stale_ota_cutoff,
+        ).all()
+    ]
+    if stale_ids:
+        db.query(Command).filter(Command.id.in_(stale_ids)).update(
+            {"status": "failed", "result": "OTA timeout (>2m)"},
+            synchronize_session=False,
+        )
+        needs_commit = True
 
     latest_ver, sha256, _ = get_latest_agent_meta()
     if latest_ver and sha256:
         extras = db.query(ServerExtras).filter(ServerExtras.server_id == server.id).first()
         cur_ver = extras.agent_version if extras else None
         if cur_ver and _ver_tuple(cur_ver) < _ver_tuple(latest_ver):
-            active_ota = db.query(Command).filter(
+            active_ota = db.query(Command.id).filter(
                 Command.server_id == server.id,
                 Command.action == "update_agent",
                 Command.status.in_(["pending", "executing"]),
@@ -80,7 +92,13 @@ def get_pending_commands_payload(db: Session, server: Server) -> dict:
                     issued_by="System",
                     created_at=now,
                 ))
-    db.commit()
+                needs_commit = True
+
+    if needs_commit:
+        try:
+            db.commit()
+        except Exception:
+            db.rollback()
 
     pending = (
         db.query(Command)
