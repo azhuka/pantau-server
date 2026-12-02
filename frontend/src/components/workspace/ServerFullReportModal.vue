@@ -10,7 +10,7 @@
           <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
           </svg>
-          <h2 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">Full Server Report — {{ report?.host?.hostname || server?.hostname || 'Server' }}</h2>
+          <h2 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">Server Report — {{ report?.host?.hostname || server?.hostname || 'Server' }}</h2>
         </div>
         <div class="flex items-center gap-2">
           <div class="inline-flex bg-[#050811] border border-cyan-900/50 rounded p-0.5 text-[11px]">
@@ -24,7 +24,7 @@
 
       <!-- Body -->
       <div class="p-4 overflow-y-auto space-y-4 text-xs flex-1">
-        <div v-if="loading" class="py-10 text-center text-gray-400">Compiling full server diagnostic &amp; SLA report...</div>
+        <div v-if="loading" class="py-10 text-center text-gray-400">Compiling server report...</div>
         <div v-else-if="errorMsg" class="py-10 text-center text-rose-400">{{ errorMsg }}</div>
         <template v-else-if="report">
           <!-- Identity & KPIs -->
@@ -91,7 +91,7 @@
         <div class="text-[10px] text-gray-500" v-if="report">Generated {{ new Date(report.generated_at).toLocaleString() }} by {{ report.generated_by }}</div>
         <div class="flex items-center gap-2 ml-auto">
           <button type="button" :disabled="!report" @click="exportServerFullReportCsv(report)" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-bold transition cursor-pointer disabled:opacity-40">Export CSV</button>
-          <button type="button" :disabled="!report" @click="printServerFullReportHtml(report)" class="px-3 py-1.5 rounded bg-emerald-900/70 border border-emerald-500/50 hover:bg-emerald-800 text-emerald-200 text-xs font-bold transition cursor-pointer disabled:opacity-40">Full Report (PDF)</button>
+          <button type="button" :disabled="!report" @click="printServerFullReportHtml(report)" class="px-3 py-1.5 rounded bg-emerald-900/70 border border-emerald-500/50 hover:bg-emerald-800 text-emerald-200 text-xs font-bold transition cursor-pointer disabled:opacity-40">Save PDF</button>
           <button type="button" @click="$emit('close')" class="px-4 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-bold transition cursor-pointer">Close</button>
         </div>
       </div>

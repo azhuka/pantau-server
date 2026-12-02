@@ -99,8 +99,8 @@
           type="button"
           @click="$emit('open-report')"
           class="w-[26px] h-[26px] rounded text-cyan-300 hover:text-white hover:bg-cyan-950/60 transition cursor-pointer flex items-center justify-center"
-          title="Download Full Server Report (CSV / PDF)"
-          aria-label="Download Full Server Report"
+          title="Download Server Report (CSV / PDF)"
+          aria-label="Download Server Report"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         </button>

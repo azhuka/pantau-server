@@ -238,7 +238,7 @@ export function printServerFullReportHtml(report) {
   .badge.up { background: #dcfce7; color: #166534; } .badge.down { background: #fee2e2; color: #991b1b; }
   </style></head><body>
   <div class="header">
-    <div><h1 class="title">SERVER FULL DIAGNOSTIC &amp; SLA REPORT — ${escHtml(h.hostname)}</h1>
+    <div><h1 class="title">SERVER DIAGNOSTIC &amp; SLA SUMMARY — ${escHtml(h.hostname)}</h1>
     <div class="sub">${escHtml(h.ip_address)} · ${escHtml(h.os_label)} · Kernel ${escHtml(h.kernel)} · Agent v${escHtml(h.agent_version)} · Period: ${escHtml(report.range)}</div></div>
     <div class="meta"><div>Generated: ${escHtml(fmtDate(report.generated_at))}</div><div>Prepared by: ${escHtml(report.generated_by)}</div></div>
   </div>

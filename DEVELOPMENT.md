@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.213
+
+### v0.1.213 (2026-12-02)\n- **NOC Label Hygiene:** Replaced exaggerated `Full Server Report` / `Full Report (PDF)` labels with concise, accurate NOC-standard labels (`Server Report`, `Save PDF`, `Server Diagnostic & SLA Summary`) across `WorkspaceTitlebar.vue`, `ServerFullReportModal.vue`, and `exportReports.js`.
+
+
 ### Versi v0.1.212
 
 ### v0.1.212 (2026-12-02)\n- **Clear Separation of App Management vs Server Control:** Grouped `Download Full Server Report`, `Edit Server`, and `Delete Server` together in `WorkspaceTitlebar.vue`, keeping `WorkspaceCommandDeck.vue` strictly for direct server-control actions.
