@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.212
+
+### v0.1.212 (2026-12-02)\n- **Clear Separation of App Management vs Server Control:** Grouped `Download Full Server Report`, `Edit Server`, and `Delete Server` together in `WorkspaceTitlebar.vue`, keeping `WorkspaceCommandDeck.vue` strictly for direct server-control actions.
+
+
 ### Versi v0.1.211
 
 ### v0.1.211 (2026-12-02)\n- **Workspace Toolbar & Blueprint Parity:** Relocated `Download Full Server Report` trigger to `WorkspaceTitlebar.vue` (keeping `WorkspaceCommandDeck.vue` strictly for host control/management actions), and added `Edit Server` and `Delete Server` buttons in `WorkspaceCommandDeck.vue` wired to `EditHostModal` and `DeleteHostModal` inside `WorkspaceChildModals.vue`.
