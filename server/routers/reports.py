@@ -22,7 +22,7 @@ def get_server_full_report(
     """Return comprehensive per-server report (identity, hardware, performance, storage, network, services, security, incidents)."""
     gen_by = "System" if user.is_master_admin else user.username
     try:
-        payload = build_server_full_report_payload(db, sid=sid, range_key=range, generated_by=gen_by)
+        payload = build_server_full_report_payload(db, sid=sid, range_key=range, generated_by=gen_by, user_actor=user)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not payload:

@@ -225,6 +225,9 @@ export function exportServerHostReportCsv(report) {
   for (const fe of report.fim?.events || []) {
     rows.push(['FIM_EVENT', fe.path, fe.event_type, `Ack: ${fe.acknowledged ? 'Yes' : 'No'} | At: ${fe.detected_at}`])
   }
+  for (const act of report.action_history || []) {
+    rows.push(['ACTION_HISTORY', act.action_label || act.action, `${act.user || 'System'} (${act.status || 'INFO'})`, `Target: ${act.target || '-'} | Result: ${act.result || '-'} | At: ${act.time || '-'}`])
+  }
   const day = new Date().toISOString().slice(0, 10)
   exportCsv(`pantau-host-report-${h.hostname}-${report.range}-${day}.csv`, ['Section', 'Item', 'Value', 'Details'], rows.slice(1))
 }
@@ -312,6 +315,10 @@ export function printServerHostReportHtml(report) {
     <tr><td>${escHtml(ev.path)}</td><td>${escHtml(ev.event_type)}</td><td>${ev.acknowledged ? 'ACK' : 'UNACK'}</td><td>${escHtml(fmtDate(ev.detected_at))}</td></tr>
   `).join('')
 
+  const actHtml = (report.action_history || []).map((act) => `
+    <tr><td>${escHtml(fmtDate(act.time))}</td><td><strong>${escHtml(act.user || 'System')}</strong></td><td>${escHtml(act.action_label || act.action)}</td><td>${escHtml(act.target || '-')}</td><td>${escHtml((act.status || 'INFO').toUpperCase())}</td><td>${escHtml(act.result || '-')}</td></tr>
+  `).join('')
+
   const incHtml = (report.incidents || []).map((i) => `
     <tr><td><span class="badge ${i.status === 'CLOSED' ? 'up' : 'down'}">${escHtml(i.status)}</span></td><td>${escHtml(i.severity)}</td><td>${escHtml(i.message)}</td><td>${escHtml(fmtDate(i.started_at))}</td><td>${escHtml(i.resolved_at ? fmtDate(i.resolved_at) : '-')}</td></tr>
   `).join('')
@@ -362,6 +369,7 @@ export function printServerHostReportHtml(report) {
   ${timerHtml ? `<h3>Systemd Timers (${report.cron?.timers_count ?? 0})</h3><table><thead><tr><th>Timer</th><th>Activates</th></tr></thead><tbody>${timerHtml}</tbody></table>` : ''}
   ${fimHtml ? `<h3>File Integrity Monitoring (${(report.fim?.paths || []).length} Paths)</h3><table><thead><tr><th>Path</th><th>Status</th><th>SHA-256</th><th>Last Checked</th></tr></thead><tbody>${fimHtml}</tbody></table>` : ''}
   ${fimEvHtml ? `<h3>FIM Change Events (${(report.fim?.events || []).length})</h3><table><thead><tr><th>Path</th><th>Event</th><th>Status</th><th>Detected At</th></tr></thead><tbody>${fimEvHtml}</tbody></table>` : ''}
+  ${actHtml ? `<h3>Action History (${(report.action_history || []).length})</h3><table><thead><tr><th>Time</th><th>Operator</th><th>Action</th><th>Target</th><th>Status</th><th>Result</th></tr></thead><tbody>${actHtml}</tbody></table>` : ''}
   </body></html>`
 
   const win = window.open('', '_blank', 'width=980,height=820')

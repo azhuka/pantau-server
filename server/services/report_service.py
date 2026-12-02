@@ -10,6 +10,8 @@ from models.server import Server, ServerExtras, SystemSnapshot, SysSnapshotHour,
 from models.problem import ServerProblem
 from models.probe import ProbeTarget
 from models.fim import FIMPath, FIMEvent
+from models.user import User
+from services.server_actions_service import get_server_action_history_payload
 
 
 def _parse_range(range_key: str) -> tuple[datetime, datetime]:
@@ -238,6 +240,7 @@ def build_server_full_report_payload(
     sid: int,
     range_key: str = "30d",
     generated_by: str = "Operator",
+    user_actor: Optional[User] = None,
 ) -> dict | None:
     """Build comprehensive per-server report: identity, hardware, SLA, storage, network, services, security, incidents."""
     start, now = _parse_range(range_key)
@@ -341,6 +344,9 @@ def build_server_full_report_payload(
     cron_timers = cron_raw.get("timers") if isinstance(cron_raw, dict) and isinstance(cron_raw.get("timers"), list) else []
     top_cpu = procs_raw.get("cpu") if isinstance(procs_raw, dict) and isinstance(procs_raw.get("cpu"), list) else []
     top_mem = procs_raw.get("mem") if isinstance(procs_raw, dict) and isinstance(procs_raw.get("mem"), list) else []
+
+    actor_obj = user_actor or User(id=0, username=generated_by, role="operator")
+    action_history_rows = get_server_action_history_payload(db, sid, actor_obj, limit=100).get("actions", [])
 
     return {
         "ok": True,
@@ -477,6 +483,7 @@ def build_server_full_report_payload(
         },
         "top_processes": top_cpu[:15],
         "top_mem_processes": top_mem[:15],
+        "action_history": action_history_rows,
         "security": {
             "apt_upgradable": int(ex.apt_upgradable or 0) if ex else 0,
             "listening_ports": len(ports) if isinstance(ports, list) else 0,

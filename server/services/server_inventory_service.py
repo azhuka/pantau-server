@@ -498,6 +498,14 @@ def update_server_entry(db: Session, sid: int, body: dict, username: str) -> dic
     return {"ok": True, "message": f"Host {server.hostname} configuration updated successfully", "server_id": sid}
 
 
+def get_server_note_entry(db: Session, sid: int) -> dict | None:
+    """Return persisted operator notes for a host."""
+    server = db.query(Server).filter(Server.id == sid).first()
+    if not server:
+        return None
+    return {"ok": True, "notes": server.notes or ""}
+
+
 def update_server_note_entry(db: Session, sid: int, notes: str | None, username: str) -> dict | None:
     """Persist operator notes for a host and log the update."""
     server = db.query(Server).filter(Server.id == sid).first()

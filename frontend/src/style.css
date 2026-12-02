@@ -572,13 +572,26 @@
   color: #0f172a;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
 }
-:root[data-theme="light"] .hud-tactical-card .text-gray-100,
-:root[data-theme="light"] .hud-tactical-card .text-gray-200 {
+:root[data-theme="light"] .text-gray-100,
+:root[data-theme="light"] .text-gray-200 {
   color: #0f172a;
 }
-:root[data-theme="light"] .hud-tactical-card .text-gray-300,
-:root[data-theme="light"] .hud-tactical-card .text-gray-400 {
+:root[data-theme="light"] .text-gray-300,
+:root[data-theme="light"] .text-gray-400 {
   color: #475569;
+}
+:root[data-theme="light"] .text-cyan-300,
+:root[data-theme="light"] .text-cyan-400 {
+  color: #0369a1;
+}
+:root[data-theme="light"] .border-gray-800 {
+  border-color: #cbd5e1;
+}
+:root[data-theme="light"] input,
+:root[data-theme="light"] select,
+:root[data-theme="light"] textarea {
+  color: #0f172a;
+  border-color: #cbd5e1;
 }
 
 :root[data-density="comfortable"] table th,

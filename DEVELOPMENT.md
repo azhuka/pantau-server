@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.220
+
+- Included `action_history` in `build_server_full_report_payload`, `ServerReportSecuritySections.vue`, and `exportReports.js` (CSV & PDF).\n- Moved `status_page.py` summary logic into `system_service.py` and `get_server_note_entry` into `server_inventory_service.py`.\n- Added full Light Mode contrast rules for `bg-noc-*` theme tokens in `style.css`.
+
+
 ### Versi v0.1.219
 
 - Migrated frontend navigation and global state to `vue-router` (`src/router/index.ts`) and `pinia` (`src/stores/controlPlane.ts`) with TypeScript (`tsconfig.json`, `src/types/api.ts`, `vue-tsc --noEmit`).\n- Replaced 441 hardcoded hex background/border classes across 101 components with centralized Tailwind v4 `@theme inline` CSS tokens (`noc-void`, `noc-surface`, `noc-card`, `noc-card-hover`) in `style.css`.

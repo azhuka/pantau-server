@@ -25,6 +25,7 @@ from services.server_inventory_service import (
     regenerate_server_key_entry,
     toggle_server_maintenance_entry,
     update_server_entry,
+    get_server_note_entry,
     update_server_note_entry,
 )
 from services.server_provisioning_service import (
@@ -275,10 +276,10 @@ def update_server(sid: int, body: dict = Body(...), user: User = Depends(get_cur
 @router.get("/{sid}/note")
 def get_server_note(sid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
-    server = db.query(Server).filter(Server.id == sid).first()
-    if not server:
+    res = get_server_note_entry(db, sid)
+    if not res:
         raise HTTPException(status_code=404, detail="Server not found")
-    return {"ok": True, "notes": server.notes or ""}
+    return res
 
 
 @router.put("/{sid}/note")
