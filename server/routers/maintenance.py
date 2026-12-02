@@ -10,6 +10,7 @@ from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
 from core.database import get_db
+from models.misc import MaintenanceWindow
 from models.user import User
 from routers.auth import get_current_user
 from services.maintenance_service import (

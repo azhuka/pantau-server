@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.231
+
+Restored MaintenanceWindow type annotation import in server/routers/maintenance.py.
+
+
 ### Versi v0.1.230
 
 Removed hardcoded credentials/ports/versions, fixed remote SSH key no-op and master-admin report masking, extracted router logic to services, standardized agent English logs, and cleaned up UI/tools.
