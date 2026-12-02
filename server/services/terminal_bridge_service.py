@@ -80,8 +80,25 @@ class TerminalBridgeDispatcher:
             self._events[server_id] = asyncio.Event()
         return self._events[server_id]
 
+    def _evict_stale_locked(self) -> None:
+        now = time.time()
+        stale_ids = [
+            sid_key
+            for sid_key, br in self._sessions.items()
+            if br.closed or (br.detached and (now - br.last_active) > 1800)
+        ]
+        for sid_key in stale_ids:
+            br = self._sessions.pop(sid_key, None)
+            if br:
+                br.closed = True
+                if self._server_to_session.get(br.server_id) == sid_key:
+                    self._server_to_session.pop(br.server_id, None)
+                if self._pending_opens.get(br.server_id) == sid_key:
+                    self._pending_opens.pop(br.server_id, None)
+
     async def open_or_attach_session(self, server_id: int, ws: WebSocket) -> tuple[TerminalSessionBridge, bool]:
         async with self._get_lock():
+            self._evict_stale_locked()
             old_sid = self._server_to_session.get(server_id)
             if old_sid and old_sid in self._sessions:
                 existing = self._sessions[old_sid]
@@ -190,7 +207,10 @@ def unlock_terminal_entry(db: Session, user: User, sid: int, body: dict) -> dict
 
     password = str(body.get("password") or "").strip()
     totp_code = str(body.get("totp") or "").strip()
-    duration_minutes = max(5, min(120, int(body.get("duration_minutes") or 15)))
+    try:
+        duration_minutes = max(5, min(120, int(body.get("duration_minutes") or 15)))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Invalid duration_minutes value")
     reason = str(body.get("reason") or "").strip()[:255]
 
     if not password:
@@ -227,6 +247,8 @@ def unlock_terminal_entry(db: Session, user: User, sid: int, body: dict) -> dict
 
 
 async def lock_terminal_entry(db: Session, user: User, sid: int) -> dict:
+    if user.is_viewer or not (user.is_master_admin or user.has_perm("can_terminal")):
+        raise HTTPException(status_code=403, detail="Access denied: Terminal permission is required")
     if not user.can_access_server(sid):
         raise HTTPException(status_code=403, detail="Access denied")
     revoke_terminal_unlock(user.id, sid)

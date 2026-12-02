@@ -265,7 +265,7 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
         extras.apt_last_update = now
 
     # 3. Proxmox HA Auto-Revive Heuristic (if host revives <5m after poweroff_host with uptime <180s)
-    uptime_raw = report_dict.get("uptime")
+    uptime_raw = sysd.get("uptime") if sysd.get("uptime") is not None else report_dict.get("uptime")
     try:
         uptime_val = int(uptime_raw) if uptime_raw is not None else None
     except (TypeError, ValueError):
@@ -297,5 +297,9 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
     # 4. Evaluasi insiden (termasuk Sesi Remote SSH Aktif)
     evaluate_server_problems(db, srv, report_dict, extras)
 
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     return {"ok": True, "server_id": srv.id, "status": "processed"}

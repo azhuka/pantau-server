@@ -56,6 +56,10 @@
     font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
     font-variant-numeric: tabular-nums;
   }
+
+  button:disabled {
+    cursor: not-allowed !important;
+  }
 }
 
 /* Tactical Asymmetric Operations KPI Grid */

@@ -169,24 +169,15 @@ const submitting = ref(false)
 const regenerating = ref(false)
 const newApiKey = ref('')
 const form = ref({
-  hostname: '',
-  ip_address: '',
-  group_name: '',
-  tier: 1,
-  platform_override: 'auto',
-  auto_heal_enabled: false
+  hostname: '', ip_address: '', group_name: '', tier: 1, platform_override: 'auto', auto_heal_enabled: false
 })
 
 watch(() => props.server, (s) => {
   newApiKey.value = ''
   if (s) {
     form.value = {
-      hostname: s.hostname || '',
-      ip_address: s.ip_address || '',
-      group_name: s.group_name || '',
-      tier: s.tier || 1,
-      platform_override: s.platform_override || 'auto',
-      auto_heal_enabled: Boolean(s.auto_heal_enabled)
+      hostname: s.hostname || '', ip_address: s.ip_address || '', group_name: s.group_name || '',
+      tier: s.tier || 1, platform_override: s.platform_override || 'auto', auto_heal_enabled: Boolean(s.auto_heal_enabled)
     }
   }
 }, { immediate: true })

@@ -174,7 +174,10 @@ def unlock_file_manager_entry(db: Session, user: User, sid: int, body: dict) -> 
 
     password = str(body.get("password") or "").strip()
     totp_code = str(body.get("totp") or "").strip()
-    duration_minutes = max(5, min(120, int(body.get("duration_minutes") or 15)))
+    try:
+        duration_minutes = max(5, min(120, int(body.get("duration_minutes") or 15)))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Invalid duration_minutes value")
     reason = str(body.get("reason") or "").strip()[:255]
 
     if not password:

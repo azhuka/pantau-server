@@ -15,7 +15,7 @@ export function useWorkspaceModalNav({
     if (!available.some(tb => tb.id === activeSubTab.value)) activeSubTab.value = 'overview'
   })
   watch(() => props.serverId, (newId) => {
-    if (newId) { currentServerId.value = newId; refreshData() }
+    if (newId && newId !== currentServerId.value) currentServerId.value = newId
   })
   watch(currentServerId, (newId) => {
     if (newId) refreshData()
@@ -24,6 +24,8 @@ export function useWorkspaceModalNav({
     if (tool === 'terminal') openTerminalModal()
     else if (tool === 'files') openFileManagerModal()
     else if (tool === 'maintenance') showMaintenanceModal.value = true
+    else if (tool === 'ssh') activeSubTab.value = 'accounts'
+    else if (tool === 'storage') activeSubTab.value = 'overview'
     else if (tool && ['overview', 'problems', 'services', 'ports', 'processes', 'firewall', 'accounts', 'cron', 'fim', 'packages', 'ssl', 'logs'].includes(tool)) {
       activeSubTab.value = tool
     }

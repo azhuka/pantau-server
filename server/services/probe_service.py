@@ -69,13 +69,14 @@ def _status_matches(code: int, ranges: list[tuple[int, int]]) -> bool:
 def _check_ssl_expiry(hostname: str, port: int = 443, timeout: float = 5.0) -> tuple[Optional[datetime], Optional[int]]:
     try:
         ctx = ssl.create_default_context()
-        with ctx.wrap_socket(socket.create_connection((hostname, port), timeout=timeout), server_hostname=hostname) as ssock:
-            cert = ssock.getpeercert()
-            not_after = cert.get("notAfter")
-            if not_after:
-                exp = datetime.strptime(not_after, "%b %d %H:%M:%S %Y %Z")
-                days = (exp - utcnow()).days
-                return exp, days
+        with socket.create_connection((hostname, port), timeout=timeout) as raw_sock:
+            with ctx.wrap_socket(raw_sock, server_hostname=hostname) as ssock:
+                cert = ssock.getpeercert()
+                not_after = cert.get("notAfter")
+                if not_after:
+                    exp = datetime.strptime(not_after, "%b %d %H:%M:%S %Y %Z")
+                    days = (exp - utcnow()).days
+                    return exp, days
     except Exception:
         pass
     return None, None
@@ -100,7 +101,14 @@ def _validate_probe_host(host: str) -> Optional[str]:
             ip = ipaddress.ip_address(addr_str)
         except ValueError:
             continue
-        if ip.is_link_local or ip.is_multicast or ip.is_unspecified or ip.is_reserved:
+        if (
+            ip.is_loopback
+            or ip.is_private
+            or ip.is_link_local
+            or ip.is_multicast
+            or ip.is_unspecified
+            or ip.is_reserved
+        ):
             return f"Blocked probe target IP ({addr_str})"
     return None
 
@@ -197,13 +205,16 @@ async def execute_probe(probe_data: dict[str, Any]) -> ProbeResult:
 
     if ptype == "icmp":
         host = urlparse(target).hostname or target
+        if not host or host.startswith("-"):
+            return ProbeResult(status="down", error_message="Invalid ICMP target host")
         blocked = await asyncio.to_thread(_validate_probe_host, host)
         if blocked:
             return ProbeResult(status="down", error_message=blocked)
         t0 = time.perf_counter()
+        proc = None
         try:
             proc = await asyncio.create_subprocess_exec(
-                "ping", "-c", "1", "-W", str(timeout_s), host,
+                "ping", "-c", "1", "-W", str(timeout_s), "--", host,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
@@ -215,6 +226,12 @@ async def execute_probe(probe_data: dict[str, Any]) -> ProbeResult:
             status = "degraded" if latency_ms > latency_thresh else "up"
             return ProbeResult(status=status, latency_ms=latency_ms)
         except asyncio.TimeoutError:
+            if proc and proc.returncode is None:
+                try:
+                    proc.kill()
+                    await proc.wait()
+                except ProcessLookupError:
+                    pass
             return ProbeResult(status="down", error_message=f"ICMP ping timeout ({timeout_s}s)")
         except Exception as exc:
             return ProbeResult(status="down", error_message=str(exc)[:240])

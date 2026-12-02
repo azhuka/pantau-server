@@ -64,7 +64,9 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
         if (!isWorkspaceOpen.value) window.location.reload()
         else pendingAppReload = true
       }
-    } catch {}
+    } catch (err) {
+      console.warn('Version sync check failed:', err)
+    }
   }
 
   function openWorkspace(sid: number | WorkspaceOpenPayload, tool: string | null = null) {
@@ -190,14 +192,12 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
         fetchServers()
         fetchProblems()
         checkUrlStandalone()
-      } else {
+      } else if (res.status === 401 || res.status === 403) {
         localStorage.removeItem('pantau_token')
         currentUser.value = null
       }
     } catch (err) {
       console.error('Auth check error:', err)
-      localStorage.removeItem('pantau_token')
-      currentUser.value = null
     } finally {
       authChecking.value = false
     }

@@ -110,7 +110,11 @@ def list_probes_payload(
 
     all_probes = all_q.all()
     filtered = query.all()
-    servers_map = {s.id: s.hostname for s in db.query(Server.id, Server.hostname).filter(Server.is_active == 1).all()}
+    srv_q = db.query(Server.id, Server.hostname).filter(Server.is_active == 1)
+    if user.allowed_server_ids is not None:
+        allowed_ids = user.get_allowed_server_ids()
+        srv_q = srv_q.filter(Server.id.in_(allowed_ids)) if allowed_ids else srv_q.filter(Server.id == -1)
+    servers_map = {s.id: s.hostname for s in srv_q.all()}
 
     lats = [p.last_latency_ms for p in all_probes if p.is_active and p.last_latency_ms is not None]
     uptimes_24 = [p.uptime_24h for p in all_probes if p.uptime_24h is not None and p.is_active and p.last_checked_at is not None]

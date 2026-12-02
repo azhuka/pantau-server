@@ -92,34 +92,45 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
     return allAssets.value.filter((h) => h.hostname.toLowerCase().includes(q) || (h.ip_address || '').includes(q))
   })
 
+  let activeAbortController = null
+  let loadSeq = 0
+
   async function loadServerData(onAfterLoad) {
     if (!currentServerId.value) return
+    if (activeAbortController) activeAbortController.abort()
+    activeAbortController = new AbortController()
+    const { signal } = activeAbortController
+    const seq = ++loadSeq
+    const sid = currentServerId.value
+
     loading.value = true
     const headers = { Authorization: `Bearer ${localStorage.getItem('pantau_token')}` }
     try {
-      const res = await fetch(`/api/servers/${currentServerId.value}`, { headers })
-      const data = await res.json()
-      if (data.ok) server.value = data.server
-      const sid = currentServerId.value
-      const fetchJson = (path) => fetch(`/api/servers/${sid}${path}`, { headers }).then(r => r.json()).catch(() => ({}))
+      const res = await fetch(`/api/servers/${sid}`, { headers, signal })
+      const data = await res.json().catch(() => ({}))
+      if (seq !== loadSeq || signal.aborted) return
+      if (!res.ok || !data.ok) return
+      server.value = data.server
+
+      const fetchJson = (path) => fetch(`/api/servers/${sid}${path}`, { headers, signal }).then(r => r.json()).catch(() => ({}))
       await Promise.allSettled([
-        fetchJson('/services').then(d => { servicesList.value = d.services || []; monitoredServicesList.value = d.monitored_services || [] }),
-        fetchJson('/processes').then(d => { processesList.value = d.processes || [] }),
-        fetchJson('/ports').then(d => { portsList.value = d.ports || [] }),
-        fetchJson('/accounts').then(d => { accountsList.value = d.accounts || []; groupsList.value = d.groups || [] }),
-        fetchJson('/problems').then(d => { serverProblems.value = d.problems || [] }),
-        fetchJson('/firewall').then(d => { firewallData.value = d.firewall || { status: 'unknown', rules: [] } }),
-        fetchJson('/cron').then(d => { cronData.value = d.cron || { jobs: [] } }),
-        fetchJson('/packages').then(d => { packagesList.value = d.packages || [] }),
-        fetchJson('/ssl').then(d => { sslCertsList.value = d.certs || [] }),
-        fetchJson('/logs').then(d => { logsList.value = d.logs || []; availableLogsList.value = d.available_logs || [] }),
-        fetchJson('/fim').then(d => { fimPathsList.value = d.paths || []; fimEventsList.value = d.events || d.fim || [] }),
+        fetchJson('/services').then(d => { if (seq === loadSeq) { servicesList.value = d.services || []; monitoredServicesList.value = d.monitored_services || [] } }),
+        fetchJson('/processes').then(d => { if (seq === loadSeq) processesList.value = d.processes || [] }),
+        fetchJson('/ports').then(d => { if (seq === loadSeq) portsList.value = d.ports || [] }),
+        fetchJson('/accounts').then(d => { if (seq === loadSeq) { accountsList.value = d.accounts || []; groupsList.value = d.groups || [] } }),
+        fetchJson('/problems').then(d => { if (seq === loadSeq) serverProblems.value = d.problems || [] }),
+        fetchJson('/firewall').then(d => { if (seq === loadSeq) firewallData.value = d.firewall || { status: 'unknown', rules: [] } }),
+        fetchJson('/cron').then(d => { if (seq === loadSeq) cronData.value = d.cron || { jobs: [] } }),
+        fetchJson('/packages').then(d => { if (seq === loadSeq) packagesList.value = d.packages || [] }),
+        fetchJson('/ssl').then(d => { if (seq === loadSeq) sslCertsList.value = d.certs || [] }),
+        fetchJson('/logs').then(d => { if (seq === loadSeq) { logsList.value = d.logs || []; availableLogsList.value = d.available_logs || [] } }),
+        fetchJson('/fim').then(d => { if (seq === loadSeq) { fimPathsList.value = d.paths || []; fimEventsList.value = d.events || d.fim || [] } }),
       ])
-      if (onAfterLoad) onAfterLoad()
+      if (seq === loadSeq && onAfterLoad) onAfterLoad()
     } catch (err) {
-      console.error('Error fetching server workspace data:', err)
+      if (err?.name !== 'AbortError') console.error('Error fetching server workspace data:', err)
     } finally {
-      loading.value = false
+      if (seq === loadSeq) loading.value = false
     }
   }
 

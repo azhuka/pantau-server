@@ -132,12 +132,18 @@ frontend_dist = os.path.join(os.path.dirname(__file__), "..", "frontend", "dist"
 if os.path.exists(frontend_dist):
     app.mount("/assets", StaticFiles(directory=os.path.join(frontend_dist, "assets")), name="assets")
 
+    dist_real = os.path.realpath(frontend_dist)
+
     @app.get("/{full_path:path}")
     def serve_spa(full_path: str):
-        file_path = os.path.join(frontend_dist, full_path)
-        if os.path.exists(file_path) and os.path.isfile(file_path):
-            return FileResponse(file_path)
-        return FileResponse(os.path.join(frontend_dist, "index.html"))
+        clean_rel = full_path.lstrip("/")
+        target_real = os.path.realpath(os.path.join(dist_real, clean_rel))
+        if (
+            os.path.commonpath([dist_real, target_real]) == dist_real
+            and os.path.isfile(target_real)
+        ):
+            return FileResponse(target_real)
+        return FileResponse(os.path.join(dist_real, "index.html"))
 
 if __name__ == "__main__":
     import uvicorn

@@ -338,16 +338,16 @@ def regenerate_server_key(sid: int, user: User = Depends(get_current_user), db: 
 @router.post("/{sid}/fim/events/{event_id}/ack")
 def ack_fim_event(sid: int, event_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
-    if user.is_viewer:
-        raise HTTPException(status_code=403, detail="Access denied: Viewers cannot acknowledge FIM events")
+    if user.is_viewer or not (user.is_master_admin or user.has_perm("can_audit")):
+        raise HTTPException(status_code=403, detail="Access denied: Audit permission is required to acknowledge FIM events")
     return ack_fim_event_entry(db, sid, event_id, user.username, with_audit=True)
 
 
 @router.post("/{sid}/fim/events/ack-all")
 def ack_all_fim_events(sid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
-    if user.is_viewer:
-        raise HTTPException(status_code=403, detail="Access denied: Viewers cannot acknowledge FIM events")
+    if user.is_viewer or not (user.is_master_admin or user.has_perm("can_audit")):
+        raise HTTPException(status_code=403, detail="Access denied: Audit permission is required to acknowledge FIM events")
     return ack_all_fim_events_entry(db, sid, user.username, with_audit=True)
 
 

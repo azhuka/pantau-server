@@ -121,7 +121,9 @@ export function useAptTaskRunner({ props, emit }) {
         footerNote.value = parsed?.error || (errLine ? errLine.replace(/^e:\s+/i, '') : 'OS package operation failed.')
         emit('completed', { ok: false, unit: props.taskUnit, apt: parsed?.apt || null })
       }
-    } catch (_) {}
+    } catch (err) {
+      console.warn('APT task poll error:', err)
+    }
   }
 
   function computeElapsed() {
@@ -131,11 +133,15 @@ export function useAptTaskRunner({ props, emit }) {
     return Math.max(0, Math.floor((Date.now() - ms) / 1000))
   }
 
+  let isStopped = false
+
   watch(
     () => [props.isOpen, props.taskId],
     ([open, rid]) => {
+      isStopped = true
       stopTimers()
       if (open && rid) {
+        isStopped = false
         status.value = 'running'
         upgradableCount.value = 0
         canSuggestFix.value = false
@@ -143,6 +149,7 @@ export function useAptTaskRunner({ props, emit }) {
         lastRendered = ''
         footerNote.value = 'Dispatching command to remote agent...'
         nextTick(() => {
+          if (isStopped) return
           initTerminal()
           pollTask()
           pollTimer = setInterval(pollTask, 800)
@@ -161,6 +168,7 @@ export function useAptTaskRunner({ props, emit }) {
   watch(() => props.minimized, () => nextTick(() => { if (fitAddon && term) fitAddon.fit() }))
 
   onUnmounted(() => {
+    isStopped = true
     stopTimers()
     if (term) { term.dispose(); term = null }
   })

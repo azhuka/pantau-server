@@ -85,7 +85,9 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
           })
           await onAptTaskCompleted()
         }
-      } catch (_) {}
+      } catch (err) {
+        console.warn('APT background poll error:', err)
+      }
     }, 2500)
   }
 
@@ -105,7 +107,9 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
         aptTaskRunning.value = false
         stopAptBgPoll()
       }
-    } catch (_) {}
+    } catch (err) {
+      console.warn('APT active task check error:', err)
+    }
   }
 
   async function startAptTask(unit, detail = '') {

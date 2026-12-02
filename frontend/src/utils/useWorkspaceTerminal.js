@@ -64,31 +64,45 @@ export function useWorkspaceTerminal(props) {
     })
   }
 
+  let activeMoveHandler = null
+  let activeUpHandler = null
+
+  function cleanupResizeListeners() {
+    if (activeMoveHandler) {
+      window.removeEventListener('mousemove', activeMoveHandler)
+      activeMoveHandler = null
+    }
+    if (activeUpHandler) {
+      window.removeEventListener('mouseup', activeUpHandler)
+      activeUpHandler = null
+    }
+    isResizing.value = false
+    document.body.style.userSelect = ''
+    document.body.style.cursor = ''
+  }
+
   function startResize(e) {
+    cleanupResizeListeners()
     isResizing.value = true
     const startY = e.clientY
     const startH = terminalHeight.value
     document.body.style.userSelect = 'none'
     document.body.style.cursor = 'ns-resize'
 
-    function onMouseMove(moveEvent) {
+    activeMoveHandler = (moveEvent) => {
       const delta = moveEvent.clientY - startY
       terminalHeight.value = Math.max(200, Math.min(window.innerHeight * 0.6, startH + delta))
       if (fitAddon) fitAddon.fit()
     }
 
-    function onMouseUp() {
-      isResizing.value = false
-      document.body.style.userSelect = ''
-      document.body.style.cursor = ''
-      window.removeEventListener('mousemove', onMouseMove)
-      window.removeEventListener('mouseup', onMouseUp)
+    activeUpHandler = () => {
+      cleanupResizeListeners()
       if (fitAddon) fitAddon.fit()
       if (term) term.focus()
     }
 
-    window.addEventListener('mousemove', onMouseMove)
-    window.addEventListener('mouseup', onMouseUp)
+    window.addEventListener('mousemove', activeMoveHandler)
+    window.addEventListener('mouseup', activeUpHandler)
   }
 
   function connectWs() {
@@ -247,6 +261,7 @@ export function useWorkspaceTerminal(props) {
 
   onUnmounted(() => {
     document.body.style.overflow = ''
+    cleanupResizeListeners()
     if (fullscreenTimer) {
       clearTimeout(fullscreenTimer)
       fullscreenTimer = null

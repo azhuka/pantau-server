@@ -224,11 +224,7 @@ async function handle2faVerify() {
       }),
     })
     let data = {}
-    try {
-      data = await res.json()
-    } catch (parseErr) {
-      data = { detail: res.statusText || 'Server error (' + res.status + ')' }
-    }
+    try { data = await res.json() } catch { data = { detail: res.statusText || 'Server error (' + res.status + ')' } }
 
     if (res.ok && data.access_token) {
       localStorage.setItem('pantau_token', data.access_token)
@@ -244,9 +240,6 @@ async function handle2faVerify() {
 }
 
 function resetToCredentials() {
-  step.value = 'credentials'
-  totpCode.value = ''
-  preauthToken.value = ''
-  errorMsg.value = ''
+  step.value = 'credentials'; totpCode.value = ''; preauthToken.value = ''; errorMsg.value = ''
 }
 </script>
