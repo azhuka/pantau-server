@@ -1,0 +1,278 @@
+"""Threshold configuration, maintenance sync, host reachability, and auto-heal helpers."""
+
+import json
+import re
+import socket
+import subprocess
+from datetime import datetime, timedelta
+from typing import Optional
+from sqlalchemy import desc
+from sqlalchemy.orm import Session
+from config import settings
+from models.server import Server, Service, SystemSnapshot
+from models.problem import ServerProblem
+from models.command import Command
+from models.fim import FIMPath
+from models.misc import AuditLog, SystemSetting
+
+DEFAULT_THRESHOLDS = {
+    "cpu_warn": 85.0,
+    "cpu_average": 90.0,
+    "cpu_danger": 95.0,
+    "ram_warn": 85.0,
+    "ram_average": 90.0,
+    "ram_danger": 95.0,
+    "disk_warn": 90.0,
+    "disk_average": 92.5,
+    "disk_danger": 95.0,
+    "swap_warn": 80.0,
+    "swap_average": 86.0,
+    "swap_danger": 92.0,
+    "ssh_fail_warn": 5,
+    "ssh_fail_danger": 10,
+}
+
+_RETENTION_LIMITS = {
+    "login_attempts_days": 1,
+    "audit_logs_days": 365,
+    "commands_days": 180,
+    "log_requests_days": 30,
+    "resolved_problems_days": 30,
+}
+
+CRITICAL_SERVICES = {
+    "nginx", "mariadb", "mysql", "sshd", "ssh", "cloudflared", "docker",
+    "redis", "redis-server", "postgresql", "apache2", "caddy",
+    "php-fpm", "php8.1-fpm", "php8.2-fpm", "php8.3-fpm", "php8.4-fpm",
+    "systemd-resolved", "haproxy", "ufw",
+}
+
+_SERVICE_ALIASES = {
+    "ssh": ("ssh", "sshd"),
+    "sshd": ("ssh", "sshd"),
+    "mysql": ("mysql", "mariadb"),
+    "mariadb": ("mysql", "mariadb"),
+    "redis": ("redis", "redis-server"),
+    "redis-server": ("redis", "redis-server"),
+    "systemd-resolved": ("systemd-resolved", "systemd-resolve"),
+    "systemd-resolve": ("systemd-resolved", "systemd-resolve"),
+}
+
+_NON_DAEMON_UNITS = frozenset({
+    "motd-news", "logrotate", "certbot", "dphys-swapfile", "cockpit-tls",
+    "apt-daily", "apt-daily-upgrade", "fstrim", "man-db", "e2scrub_all",
+    "phpsessionclean", "dpkg-db-backup", "sysstat-collect", "sysstat-summary",
+    "ua-timer", "systemd-tmpfiles-clean", "fwupd-refresh",
+    "smtpd", "smtp", "http", "https",
+})
+
+
+def _parse_ver_tuple(ver: str) -> tuple[int, ...]:
+    nums = [int(x) for x in re.findall(r"\d+", str(ver or ""))]
+    return tuple(nums) if nums else (0,)
+
+
+def _is_agent_outdated(agent_ver: str, app_ver: str) -> bool:
+    if not agent_ver or not app_ver:
+        return False
+    return _parse_ver_tuple(agent_ver) < _parse_ver_tuple(app_ver)
+
+
+def get_global_thresholds(db: Session) -> dict:
+    """Fetch global incident thresholds from SystemSetting with factory defaults fallback."""
+    try:
+        row = db.query(SystemSetting).filter(SystemSetting.key == "thresholds").first()
+        if row and row.value:
+            data = json.loads(row.value)
+            res = dict(DEFAULT_THRESHOLDS)
+            for k in res:
+                if k in data and data[k] is not None and str(data[k]).strip() != "":
+                    try:
+                        res[k] = int(data[k]) if "fail" in k else float(data[k])
+                    except (ValueError, TypeError):
+                        pass
+            return res
+    except Exception:
+        pass
+    return dict(DEFAULT_THRESHOLDS)
+
+
+def get_server_thresholds(srv: Server, db: Session) -> dict:
+    """Merge per-server custom_thresholds on top of global thresholds."""
+    th = get_global_thresholds(db)
+    raw = getattr(srv, "custom_thresholds", None)
+    if raw:
+        try:
+            custom = json.loads(raw) if isinstance(raw, str) else raw
+            if isinstance(custom, dict):
+                for k in th:
+                    if k in custom and custom[k] is not None and str(custom[k]).strip() != "":
+                        try:
+                            th[k] = int(custom[k]) if "fail" in k else float(custom[k])
+                        except (ValueError, TypeError):
+                            pass
+        except Exception:
+            pass
+    return th
+
+
+def sync_maintenance_state(srv: Server, now: Optional[datetime] = None) -> bool:
+    """Clear expired maintenance window on Server and return True if currently in active maintenance."""
+    if not getattr(srv, "is_maintenance", 0):
+        return False
+    ref_now = now or datetime.utcnow()
+    m_until = getattr(srv, "maintenance_until", None)
+    if m_until and m_until < ref_now:
+        srv.is_maintenance = 0
+        srv.maintenance_until = None
+        srv.maintenance_reason = None
+        return False
+    return True
+
+
+def _get_recent_host_power_cmd(db: Session, srv: Server, now: datetime) -> Optional[Command]:
+    """Check if an operator intentionally rebooted or powered off this host within the last 30 minutes."""
+    try:
+        cutoff = now - timedelta(minutes=30)
+        last_cmd = (
+            db.query(Command)
+            .filter(
+                Command.server_id == srv.id,
+                Command.action.in_(["poweroff_host", "reboot_host"]),
+                Command.created_at >= cutoff,
+            )
+            .order_by(desc(Command.id))
+            .first()
+        )
+        if last_cmd and last_cmd.created_at:
+            ls_time = srv.last_seen.replace(tzinfo=None) if srv.last_seen and srv.last_seen.tzinfo else srv.last_seen
+            if ls_time is None or last_cmd.created_at >= ls_time - timedelta(seconds=60):
+                return last_cmd
+    except Exception:
+        pass
+    return None
+
+
+def _suppress_dependent_incidents_on_offline(db: Session, srv: Server, now: datetime):
+    """Close open service_down and resource incidents when host is offline to prevent alert storms."""
+    open_deps = db.query(ServerProblem).filter(
+        ServerProblem.server_id == srv.id,
+        ServerProblem.resolved_at.is_(None),
+    ).all()
+    for p in open_deps:
+        if p.key == "agent_stale" or p.key.startswith("probe_failed:") or p.probe_id is not None:
+            continue
+        if p.key.startswith(("service_down:", "svc_no_data:", "cpu_", "ram_", "swap_", "disk_")):
+            p.resolved_at = now
+            p.updated_at = now
+            p.resolved_note = "server_offline"
+
+
+def _probe_host_reachability(ip_addr: Optional[str]) -> tuple[bool, bool]:
+    """Quickly test TCP/22 (SSH) and ICMP Ping reachability for a stale host."""
+    if not ip_addr or str(ip_addr).strip() in ("", "-", "0.0.0.0"):
+        return False, False
+    host = str(ip_addr).strip()
+    tcp_ok = False
+    try:
+        with socket.create_connection((host, 22), timeout=1.5):
+            tcp_ok = True
+    except OSError:
+        tcp_ok = False
+    if tcp_ok:
+        return True, True
+    ping_ok = False
+    try:
+        res = subprocess.run(
+            ["ping", "-c", "1", "-W", "1", host],
+            capture_output=True,
+            timeout=2,
+        )
+        ping_ok = res.returncode == 0
+    except Exception:
+        ping_ok = False
+    return tcp_ok, ping_ok
+
+
+_NON_HEALABLE_DB_SERVICES = frozenset({
+    "mysql", "mysqld", "mariadb", "postgresql", "postgres", "mongod", "mongodb",
+})
+
+
+def _attempt_service_auto_heal(db: Session, srv: Server, svc_name: str, now: datetime) -> str:
+    """Safely queue a bounded auto-restart for a failed non-DB service when opt-in is enabled."""
+    if not getattr(srv, "auto_heal_enabled", 0):
+        return "skip"
+    clean = svc_name.replace(".service", "").strip().lower()
+    if clean in _NON_HEALABLE_DB_SERVICES:
+        return "skip"
+
+    cutoff_15m = now - timedelta(minutes=15)
+    recent_cmds = (
+        db.query(Command)
+        .filter(
+            Command.server_id == srv.id,
+            Command.action == "restart",
+            Command.issued_by == "System (Auto-Heal)",
+            Command.created_at >= cutoff_15m,
+        )
+        .order_by(desc(Command.id))
+        .all()
+    )
+    matching: list[Command] = []
+    for c in recent_cmds:
+        try:
+            cp = json.loads(c.params) if isinstance(c.params, str) else (c.params or {})
+            target_svc = str(cp.get("service_name") or "").replace(".service", "").strip().lower()
+            if target_svc == clean:
+                matching.append(c)
+        except Exception:
+            continue
+
+    cutoff_2m = now - timedelta(minutes=2)
+    for c in matching:
+        c_at = c.created_at.replace(tzinfo=None) if c.created_at and c.created_at.tzinfo else c.created_at
+        if c.status in ("pending", "executing") and c_at and c_at >= cutoff_2m:
+            return "in_flight"
+
+    if len(matching) >= 2:
+        return "tripped"
+
+    db.add(Command(
+        server_id=srv.id,
+        action="restart",
+        params=json.dumps({"service_name": clean}),
+        issued_by="System (Auto-Heal)",
+        status="pending",
+        created_at=now,
+    ))
+    db.add(AuditLog(
+        server_id=srv.id,
+        username="System",
+        action="auto_heal_triggered",
+        target=clean,
+        result="pending",
+        meta=f"{srv.hostname}: Auto-heal queued restart for failed service '{clean}' (attempt {len(matching) + 1}/2 in 15m)",
+        created_at=now,
+    ))
+    return "triggered"
+
+
+def _extract_journal_root_cause(excerpt: str) -> str:
+    """Extract the most informative error line from a systemd journal excerpt."""
+    if not excerpt:
+        return ""
+    lines = [ln.strip() for ln in str(excerpt).splitlines() if ln.strip()]
+    if not lines:
+        return ""
+    err_tokens = (
+        "error", "failed", "fatal", "panic", "cannot", "address already in use",
+        "permission denied", "oom", "killed", "refused", "syntax", "exception",
+    )
+    for ln in reversed(lines):
+        low = ln.lower()
+        if any(tok in low for tok in err_tokens):
+            return ln[:220]
+    return lines[-1][:220]
+
+

@@ -1,9 +1,14 @@
 import { onMounted, onUnmounted } from 'vue'
 
-const stack = []
+interface ModalEntry {
+  isOpen: () => boolean
+  close: () => void
+}
+
+const stack: ModalEntry[] = []
 let listenerAttached = false
 
-function onKeyDown(e) {
+function onKeyDown(e: KeyboardEvent) {
   if (e.key !== 'Escape') return
   for (let i = stack.length - 1; i >= 0; i--) {
     const item = stack[i]
@@ -16,13 +21,8 @@ function onKeyDown(e) {
   }
 }
 
-/**
- * Register a modal on the global Escape stack (capture phase, topmost-first).
- * @param {Function} isOpen - Returns true when the modal is currently visible.
- * @param {Function} onClose - Callback invoked when Escape is pressed.
- */
-export function useModalEsc(isOpen, onClose) {
-  const entry = {
+export function useModalEsc(isOpen: (() => boolean) | boolean, onClose: () => void) {
+  const entry: ModalEntry = {
     isOpen: typeof isOpen === 'function' ? isOpen : () => true,
     close: onClose,
   }

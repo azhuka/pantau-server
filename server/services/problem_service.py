@@ -10,138 +10,20 @@ from models.problem import ServerProblem
 from models.command import Command
 from models.fim import FIMPath
 from models.misc import AuditLog, SystemSetting
-
-DEFAULT_THRESHOLDS = {
-    "cpu_warn": 85.0,
-    "cpu_average": 90.0,
-    "cpu_danger": 95.0,
-    "ram_warn": 85.0,
-    "ram_average": 90.0,
-    "ram_danger": 95.0,
-    "disk_warn": 90.0,
-    "disk_average": 92.5,
-    "disk_danger": 95.0,
-    "swap_warn": 80.0,
-    "swap_average": 86.0,
-    "swap_danger": 92.0,
-    "ssh_fail_warn": 5,
-    "ssh_fail_danger": 10,
-}
-
-_RETENTION_LIMITS = {
-    "login_attempts_days": 1,
-    "audit_logs_days": 365,
-    "commands_days": 180,
-    "log_requests_days": 30,
-    "resolved_problems_days": 30,
-}
-
-CRITICAL_SERVICES = {
-    "nginx", "mariadb", "mysql", "sshd", "cloudflared", "docker",
-    "redis", "postgresql", "apache2", "caddy", "php-fpm", "systemd-resolved",
-}
-
-
-def _parse_ver_tuple(ver: str) -> tuple[int, ...]:
-    nums = [int(x) for x in re.findall(r"\d+", str(ver or ""))]
-    return tuple(nums) if nums else (0,)
-
-
-def _is_agent_outdated(agent_ver: str, app_ver: str) -> bool:
-    if not agent_ver or not app_ver:
-        return False
-    return _parse_ver_tuple(agent_ver) < _parse_ver_tuple(app_ver)
-
-
-def get_global_thresholds(db: Session) -> dict:
-    """Fetch global incident thresholds from SystemSetting with factory defaults fallback."""
-    try:
-        row = db.query(SystemSetting).filter(SystemSetting.key == "thresholds").first()
-        if row and row.value:
-            data = json.loads(row.value)
-            res = dict(DEFAULT_THRESHOLDS)
-            for k in res:
-                if k in data and data[k] is not None and str(data[k]).strip() != "":
-                    try:
-                        res[k] = int(data[k]) if "fail" in k else float(data[k])
-                    except (ValueError, TypeError):
-                        pass
-            return res
-    except Exception:
-        pass
-    return dict(DEFAULT_THRESHOLDS)
-
-
-def get_server_thresholds(srv: Server, db: Session) -> dict:
-    """Merge per-server custom_thresholds on top of global thresholds."""
-    th = get_global_thresholds(db)
-    raw = getattr(srv, "custom_thresholds", None)
-    if raw:
-        try:
-            custom = json.loads(raw) if isinstance(raw, str) else raw
-            if isinstance(custom, dict):
-                for k in th:
-                    if k in custom and custom[k] is not None and str(custom[k]).strip() != "":
-                        try:
-                            th[k] = int(custom[k]) if "fail" in k else float(custom[k])
-                        except (ValueError, TypeError):
-                            pass
-        except Exception:
-            pass
-    return th
-
-
-def sync_maintenance_state(srv: Server, now: Optional[datetime] = None) -> bool:
-    """Clear expired maintenance window on Server and return True if currently in active maintenance."""
-    if not getattr(srv, "is_maintenance", 0):
-        return False
-    ref_now = now or datetime.utcnow()
-    m_until = getattr(srv, "maintenance_until", None)
-    if m_until and m_until < ref_now:
-        srv.is_maintenance = 0
-        srv.maintenance_until = None
-        srv.maintenance_reason = None
-        return False
-    return True
-
-
-def _get_recent_host_power_cmd(db: Session, srv: Server, now: datetime) -> Optional[Command]:
-    """Check if an operator intentionally rebooted or powered off this host within the last 30 minutes."""
-    try:
-        cutoff = now - timedelta(minutes=30)
-        last_cmd = (
-            db.query(Command)
-            .filter(
-                Command.server_id == srv.id,
-                Command.action.in_(["poweroff_host", "reboot_host"]),
-                Command.created_at >= cutoff,
-            )
-            .order_by(desc(Command.id))
-            .first()
-        )
-        if last_cmd and last_cmd.created_at:
-            ls_time = srv.last_seen.replace(tzinfo=None) if srv.last_seen and srv.last_seen.tzinfo else srv.last_seen
-            if ls_time is None or last_cmd.created_at >= ls_time - timedelta(seconds=60):
-                return last_cmd
-    except Exception:
-        pass
-    return None
-
-
-def _suppress_dependent_incidents_on_offline(db: Session, srv: Server, now: datetime):
-    """Close open service_down and resource incidents when host is offline to prevent alert storms."""
-    open_deps = db.query(ServerProblem).filter(
-        ServerProblem.server_id == srv.id,
-        ServerProblem.resolved_at.is_(None),
-    ).all()
-    for p in open_deps:
-        if p.key == "agent_stale" or p.key.startswith("probe_failed:") or p.probe_id is not None:
-            continue
-        if p.key.startswith(("service_down:", "svc_no_data:", "cpu_", "ram_", "swap_", "disk_")):
-            p.resolved_at = now
-            p.updated_at = now
-            p.resolved_note = "server_offline"
-
+from services.problem_helpers import (
+    DEFAULT_THRESHOLDS,
+    _RETENTION_LIMITS,
+    _parse_ver_tuple,
+    _is_agent_outdated,
+    get_global_thresholds,
+    get_server_thresholds,
+    sync_maintenance_state,
+    _get_recent_host_power_cmd,
+    _suppress_dependent_incidents_on_offline,
+    _probe_host_reachability,
+    _attempt_service_auto_heal,
+    _extract_journal_root_cause,
+)
 
 def check_server_stale(db: Session, srv: Server, now: datetime = None):
     """
@@ -183,23 +65,43 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
             else:
                 msg = f"Host powered off by operator ({op_by})"
                 tip = f"Host was intentionally powered off by operator ({op_by})."
-        elif tier_val == 1:
-            if sec_silent >= 180.0:
-                sev = "danger"
-                msg = f"Agent silent (> {dur_txt}) — HOST OFFLINE"
-                tip = "Check power supply, hypervisor/physical hardware, and network connectivity for this Production (Crucial) host."
-            else:
+        elif tier_val in (1, 3, 2):
+            should_probe = (
+                existing_stale is None
+                or existing_stale.updated_at is None
+                or (now - existing_stale.updated_at).total_seconds() >= 30.0
+            )
+            host_reachable = False
+            if should_probe:
+                tcp_ok, ping_ok = _probe_host_reachability(getattr(srv, "ip_address", None))
+                host_reachable = tcp_ok or ping_ok
+            elif existing_stale and "Host Reachable" in (existing_stale.message or ""):
+                host_reachable = True
+
+            if host_reachable:
+                sev = "critical" if tier_val in (1, 3) else "warning"
+                msg = f"Agent down (> {dur_txt}) — Host Reachable"
+                tip = (
+                    "Server is reachable via network/SSH, but pantau-agent stopped reporting. "
+                    "Initial check: sudo systemctl status pantau-agent && sudo journalctl -u pantau-agent -n 30"
+                )
+            elif tier_val == 1:
+                if sec_silent >= 180.0:
+                    sev = "danger"
+                    msg = f"Agent silent (> {dur_txt}) — HOST OFFLINE"
+                    tip = "Host is unreachable via Ping and SSH. Check hypervisor console (Proxmox), power supply, firewall, or network link."
+                else:
+                    sev = "critical"
+                    msg = f"Agent silent (> {dur_txt})"
+                    tip = "Telemetry interrupted and host did not respond to Ping/SSH. Verify network link and host power state."
+            elif tier_val == 3:
                 sev = "critical"
+                msg = f"Agent silent (> {dur_txt}) — HOST OFFLINE" if sec_silent >= 180.0 else f"Agent silent (> {dur_txt})"
+                tip = "Production (Standard) host is unreachable via Ping and SSH. Check hypervisor console or network link."
+            else:
+                sev = "warning"
                 msg = f"Agent silent (> {dur_txt})"
-                tip = "Vital telemetry interrupted. Verify pantau-agent daemon status and network connectivity."
-        elif tier_val == 3:
-            sev = "critical"
-            msg = f"Agent silent (> {dur_txt}) — HOST OFFLINE" if sec_silent >= 180.0 else f"Agent silent (> {dur_txt})"
-            tip = "Production (Standard) host is unreachable. Verify pantau-agent daemon status and network connectivity."
-        else:
-            sev = "warning"
-            msg = f"Agent silent (> {dur_txt})"
-            tip = "Non-Production host is currently unreachable or pantau-agent is stopped."
+                tip = "Non-Production host is currently unreachable via Ping/SSH."
 
         if existing_stale:
             old_sev = existing_stale.severity
@@ -572,53 +474,112 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 )
 
     # 6. Crucial Services Down / Failed (with operator stop downgrade & time escalation)
-    units_raw = report_dict.get("units") or report_dict.get("services") or report_dict.get("systemd_units")
-    if isinstance(units_raw, str):
-        try:
-            units_raw = json.loads(units_raw)
-        except Exception:
-            units_raw = []
+    running_set: set[str] = set()
+    unit_meta_map: dict[str, dict] = {}
+    for raw_src in (report_dict.get("units"), report_dict.get("services"), report_dict.get("systemd_units")):
+        parsed_src = raw_src
+        if isinstance(raw_src, str):
+            try:
+                parsed_src = json.loads(raw_src)
+            except Exception:
+                parsed_src = []
+        if not isinstance(parsed_src, list):
+            continue
+        for item in parsed_src:
+            if isinstance(item, str):
+                clean = item.replace(".service", "").strip().lower()
+                if clean:
+                    running_set.add(clean)
+            elif isinstance(item, dict):
+                clean = str(item.get("name") or "").replace(".service", "").strip().lower()
+                if not clean:
+                    continue
+                unit_meta_map[clean] = item
+                act = str(item.get("active") or item.get("status") or "").strip().lower()
+                if act in ("active", "running"):
+                    running_set.add(clean)
+
     op_action_map = _collect_operator_stopped_services(db, srv, now)
-    if isinstance(units_raw, list):
-        for u in units_raw:
-            if not isinstance(u, dict):
-                continue
-            svc_name = str(u.get("name") or "").replace(".service", "").strip().lower()
-            if not svc_name:
-                continue
-            active_state = str(u.get("active") or "").strip().lower()
-            sub_state = str(u.get("sub") or "").strip().lower()
-            is_failed = (active_state == "failed" or sub_state == "failed")
-            if is_failed and (svc_name in CRITICAL_SERVICES or u.get("monitored")):
-                k = f"service_down:{svc_name}"
-                if svc_name in op_action_map:
-                    op_by = op_action_map[svc_name]
-                    sev = "warning"
-                    msg = f"Service {svc_name} stopped by operator ({op_by})"
-                    tip = f"Unit '{svc_name}' was intentionally stopped by operator ({op_by})."
-                elif svc_name in oom_event_map:
-                    sev = "danger" if is_prod else "warning"
-                    msg = f"Service {svc_name} down — killed by Kernel OOM Killer"
-                    tip = f"Primary process for '{svc_name}' was terminated by OOM Killer. Verify RAM availability and restart unit."
-                else:
-                    down_secs = 0.0
-                    open_svc = existing_map.get(k)
-                    if open_svc and open_svc.started_at:
-                        st_dt = open_svc.started_at.replace(tzinfo=None) if open_svc.started_at.tzinfo else open_svc.started_at
-                        down_secs = max(0.0, (now - st_dt).total_seconds())
-                    if is_prod:
-                        sev = "danger" if down_secs >= 60.0 else "critical"
-                    else:
-                        sev = "warning"
-                    msg = f"Service {svc_name} is down ({active_state}/{sub_state})"
-                    tip = f"Crucial service '{svc_name}' is not running. Restart the service or inspect systemd journal logs."
-                _add(
-                    k,
-                    sev,
-                    msg,
-                    tip,
-                    {"service": svc_name, "active": active_state, "sub": sub_state, "description": u.get("description", "")},
-                )
+    failed_excerpts = report_dict.get("failed_excerpts") if isinstance(report_dict.get("failed_excerpts"), dict) else {}
+
+    expected_services: dict[str, str] = {}
+    for db_svc in db.query(Service).filter(Service.server_id == srv.id).all():
+        if getattr(db_svc, "is_ignored", 0):
+            continue
+        s_clean = str(db_svc.service_name or "").replace(".service", "").strip().lower()
+        if not s_clean or s_clean in _NON_DAEMON_UNITS:
+            continue
+        if s_clean in CRITICAL_SERVICES:
+            expected_services[s_clean] = "monitored"
+    for f_unit in failed_excerpts.keys():
+        f_clean = str(f_unit).replace(".service", "").strip().lower()
+        if f_clean and f_clean not in _NON_DAEMON_UNITS and f_clean in CRITICAL_SERVICES:
+            expected_services.setdefault(f_clean, "failed")
+    for u_name, u_meta in unit_meta_map.items():
+        if u_name in _NON_DAEMON_UNITS:
+            continue
+        act = str(u_meta.get("active") or "").strip().lower()
+        sub = str(u_meta.get("sub") or "").strip().lower()
+        if (act == "failed" or sub == "failed") and (u_name in CRITICAL_SERVICES or u_meta.get("monitored")):
+            expected_services.setdefault(u_name, "failed")
+
+    def _is_service_running(name: str) -> bool:
+        aliases = _SERVICE_ALIASES.get(name, (name,))
+        return any(a in running_set for a in aliases)
+
+    for svc_name, detect_hint in expected_services.items():
+        if _is_service_running(svc_name) and svc_name not in failed_excerpts:
+            continue
+        k = f"service_down:{svc_name}"
+        u_meta = unit_meta_map.get(svc_name, {})
+        active_state = str(u_meta.get("active") or ("failed" if svc_name in failed_excerpts else "inactive")).strip().lower()
+        sub_state = str(u_meta.get("sub") or ("failed" if svc_name in failed_excerpts else "dead")).strip().lower()
+        if svc_name in op_action_map:
+            op_by = op_action_map[svc_name]
+            sev = "warning"
+            msg = f"Service {svc_name} stopped by operator ({op_by})"
+            tip = f"Unit '{svc_name}' was intentionally stopped by operator ({op_by})."
+        elif svc_name in oom_event_map:
+            sev = "danger" if is_prod else "warning"
+            msg = f"Service {svc_name} down — killed by Kernel OOM Killer"
+            tip = f"Primary process for '{svc_name}' was terminated by OOM Killer. Verify RAM availability and restart unit."
+        else:
+            down_secs = 0.0
+            open_svc = existing_map.get(k)
+            if open_svc and open_svc.started_at:
+                st_dt = open_svc.started_at.replace(tzinfo=None) if open_svc.started_at.tzinfo else open_svc.started_at
+                down_secs = max(0.0, (now - st_dt).total_seconds())
+            if is_prod:
+                sev = "danger" if down_secs >= 60.0 else "critical"
+            else:
+                sev = "warning"
+            msg = f"Service {svc_name} is down ({active_state}/{sub_state})"
+            excerpt_raw = str(failed_excerpts.get(svc_name) or "")
+            root_line = _extract_journal_root_cause(excerpt_raw)
+            if root_line:
+                tip = f"Journal: {root_line} — Check 'journalctl -u {svc_name} -n 30' and restart service."
+            else:
+                tip = f"Crucial service '{svc_name}' is not running. Restart the service or inspect systemd journal logs."
+            heal_state = _attempt_service_auto_heal(db, srv, svc_name, now)
+            if heal_state == "triggered":
+                tip = f"{tip} | Auto-heal restart queued."
+            elif heal_state == "in_flight":
+                tip = f"{tip} | Auto-heal restart in progress."
+            elif heal_state == "tripped":
+                tip = f"Auto-heal circuit breaker tripped (2/2 attempts failed in 15m). {tip}"
+        _add(
+            k,
+            sev,
+            msg,
+            tip,
+            {
+                "service": svc_name,
+                "active": active_state,
+                "sub": sub_state,
+                "description": u_meta.get("description", ""),
+                **({"journal_excerpt": str(failed_excerpts.get(svc_name))[:800]} if failed_excerpts.get(svc_name) else {}),
+            },
+        )
 
     # 7. Resource Metrics with 3-Snapshot Anti-Flapping Hysteresis
     recent_snaps = (
@@ -918,7 +879,31 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             if k.startswith("ssh_active_session:"):
                 prob.resolved_note = "session_closed"
             elif k.startswith("service_down:"):
-                prob.resolved_note = "service_up"
+                svc_down_name = k.split(":", 1)[1]
+                recent_heal = (
+                    db.query(Command)
+                    .filter(
+                        Command.server_id == srv.id,
+                        Command.action == "restart",
+                        Command.issued_by == "System (Auto-Heal)",
+                        Command.created_at >= now - timedelta(minutes=3),
+                    )
+                    .order_by(desc(Command.id))
+                    .first()
+                )
+                if recent_heal and svc_down_name in str(recent_heal.params or "").lower():
+                    prob.resolved_note = "auto_healed"
+                    db.add(AuditLog(
+                        server_id=srv.id,
+                        username="System",
+                        action="auto_heal_success",
+                        target=svc_down_name,
+                        result="success",
+                        meta=f"{srv.hostname}: Auto-heal recovered service '{svc_down_name}'",
+                        created_at=now,
+                    ))
+                else:
+                    prob.resolved_note = "service_up"
             elif k in ("pkg_updates", "apt_updates"):
                 prob.resolved_note = "packages_updated"
             elif k.startswith(("cpu_", "ram_", "swap_", "disk_")):

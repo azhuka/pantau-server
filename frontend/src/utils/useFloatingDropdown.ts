@@ -1,16 +1,19 @@
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, type CSSProperties } from 'vue'
 
-export function useFloatingDropdown(menuHeight = 160, widthPx = 176) {
-  const openId = ref(null)
-  const activeItem = ref(null)
-  const dropdownStyle = ref({})
+export function useFloatingDropdown<T extends { id: string | number } = { id: string | number }>(
+  menuHeight = 160,
+  widthPx = 176,
+) {
+  const openId = ref<string | number | null>(null)
+  const activeItem = ref<T | null>(null)
+  const dropdownStyle = ref<CSSProperties>({})
 
   function close() {
     openId.value = null
     activeItem.value = null
   }
 
-  function toggle(item, event) {
+  function toggle(item: T, event?: MouseEvent) {
     if (!item) return
     if (openId.value === item.id) {
       close()
@@ -18,8 +21,9 @@ export function useFloatingDropdown(menuHeight = 160, widthPx = 176) {
     }
     openId.value = item.id
     activeItem.value = item
-    if (event?.currentTarget) {
-      const rect = event.currentTarget.getBoundingClientRect()
+    const target = event?.currentTarget as HTMLElement | null
+    if (target) {
+      const rect = target.getBoundingClientRect()
       const vh = window.innerHeight
       const vw = window.innerWidth
       const spaceBelow = vh - rect.bottom

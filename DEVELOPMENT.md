@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.222
+
+- Extracted `server/services/audit_formatters.py` from `audit_service.py` and `server/services/problem_helpers.py` from `problem_service.py`.\n- Converted `useModalEsc.ts`, `useFloatingDropdown.ts`, and `useToast.ts` to strict TypeScript.\n- Added `tools/test_control_plane_suite.py` covering auth, RBAC, report schemas, status codes, and SPA routes.
+
+
 ### Versi v0.1.221
 
 - Replaced cyber-HUD corner brackets (`.hud-corner-tr`/`bl`), neon glows, and background grid with clean enterprise NOC panels (`.noc-panel`) across `style.css` and 40 Vue components.\n- Added strict TypeScript `frontend/src/utils/api.ts` (`apiFetch`, `apiJson`, `extractErrorMessage`).\n- Moved remaining `maintenance.py` and `settings.py` queries into `maintenance_service.py` and `system_service.py`.
