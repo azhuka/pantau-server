@@ -11,6 +11,7 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
   const probingNodeId = ref<number | null>(null)
 
   const authChecking = ref(true)
+  const appVersion = ref('')
   const currentUser = ref<User | null>(null)
   const servers = ref<ServerItem[]>([])
   const problems = ref<ProblemItem[]>([])
@@ -57,6 +58,7 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
       const data = await res.json().catch(() => ({}))
       const ver = data?.version || data?.app_version || ''
       if (!ver) return
+      appVersion.value = ver
       if (!knownAppVersion) { knownAppVersion = ver; return }
       if (ver !== knownAppVersion) {
         if (!isWorkspaceOpen.value) window.location.reload()
@@ -195,7 +197,7 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
 
   return {
     workspaceServerId, isWorkspaceOpen, isWorkspaceMinimized, themeModalOpen,
-    initialFloatingTool, probingNodeId, authChecking, currentUser, servers, problems,
+    initialFloatingTool, probingNodeId, authChecking, appVersion, currentUser, servers, problems,
     activeProblemsCount, activeSSHCount, activeDangerIncidents, dangerBannerSummary, workspaceHost,
     canAccessTab, onServerUpdated, openWorkspace, minimizeWorkspace, restoreWorkspace, closeWorkspace,
     onWorkspaceSwitchServer, fetchServers, fetchProblems, handleProbeNode, handleLogout, onLoggedIn,

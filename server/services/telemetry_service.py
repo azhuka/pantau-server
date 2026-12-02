@@ -11,6 +11,12 @@ from services.problem_service import evaluate_server_problems
 
 from core.utils import hash_api_key
 
+def get_active_server_by_key(db: Session, raw_key: str) -> Server | None:
+    if not raw_key:
+        return None
+    return db.query(Server).filter(Server.is_active == 1, Server.api_key == hash_api_key(raw_key)).first()
+
+
 def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> dict:
     hashed_key = hash_api_key(api_key)
     srv = db.query(Server).filter(

@@ -14,7 +14,6 @@ from models.server import Server
 
 logger = logging.getLogger("pantau.system_service")
 
-_SERVER_BOOT_TIME: int = int(time.time())
 PROC_CACHE: dict = {"t": 0.0, "pt": 0.0, "cput": 0, "cpub": 0, "procs": {}}
 
 
@@ -27,17 +26,8 @@ def _proc_uptime() -> float:
         return 0.0
 
 
-def _proc_loadavg() -> list:
-    """Mengambil load average 1, 5, 15 menit dari /proc/loadavg."""
-    try:
-        with open("/proc/loadavg") as f:
-            return [float(x) for x in f.read().split()[:3]]
-    except OSError:
-        return []
-
-
 def _proc_cpu() -> dict:
-    """Mengambil utilisasi CPU host lokal dari /proc/stat."""
+    """Read local host CPU utilization from /proc/stat without blocking."""
     now = time.time()
     try:
         with open("/proc/stat") as f:
@@ -51,20 +41,6 @@ def _proc_cpu() -> dict:
     busy = total - (vals[3] + vals[4])  # idle + iowait
     pct = None
     prev_t = PROC_CACHE["t"]
-    if not prev_t:
-        time.sleep(0.12)
-        try:
-            with open("/proc/stat") as f:
-                parts2 = f.readline().split()
-            if parts2 and parts2[0] == "cpu":
-                vals2 = [int(x) for x in parts2[1:8]]
-                total2 = sum(vals2)
-                busy2 = total2 - (vals2[3] + vals2[4])
-                if total2 > total:
-                    pct = round((busy2 - busy) / (total2 - total) * 100, 1)
-                total, busy, now = total2, busy2, time.time()
-        except OSError:
-            pass
     if prev_t:
         dt = now - prev_t
         nt = total - PROC_CACHE["cput"]
@@ -157,7 +133,7 @@ def get_database_status(db: Session) -> dict:
             total_size += size
         return {"tables": tables, "total_size_mb": round(total_size, 2)}
     except Exception as e:
-        logger.error("[Master Control] Gagal membaca status database: %s", e)
+        logger.error("[Master Control] Failed to read database status: %s", e)
         return {"tables": [], "total_size_mb": 0.0}
 
 

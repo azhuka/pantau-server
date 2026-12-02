@@ -26,7 +26,7 @@ from services.agent_dispatch_service import (
     update_log_status_entry,
 )
 from services.file_manager_service import file_dispatcher
-from services.telemetry_service import process_telemetry_report
+from services.telemetry_service import get_active_server_by_key, process_telemetry_report
 
 router = APIRouter(tags=["Agent API"])
 
@@ -37,8 +37,7 @@ _get_latest_agent_meta = get_latest_agent_meta
 def get_server_by_agent_key(x_api_key: str = Header(alias="X-Api-Key"), db: Session = Depends(get_db)) -> Server:
     if not x_api_key:
         raise HTTPException(status_code=401, detail="Header X-Api-Key is missing")
-    hashed = hash_api_key(x_api_key)
-    server = db.query(Server).filter(Server.is_active == 1, Server.api_key == hashed).first()
+    server = get_active_server_by_key(db, x_api_key)
     if not server:
         raise HTTPException(status_code=401, detail="Invalid API Key")
     return server

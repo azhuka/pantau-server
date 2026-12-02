@@ -135,13 +135,21 @@ def get_server_services_payload(db: Session, sid: int) -> dict:
             if total_n:
                 uptime_map[u_sid] = round((up_count_map.get(u_sid, 0) / int(total_n)) * 100, 2)
 
+        max_metric_ids = [
+            mid for _, mid in (
+                db.query(Metric.service_id, func.max(Metric.id))
+                .filter(Metric.service_id.in_(svc_ids))
+                .group_by(Metric.service_id)
+                .all()
+            ) if mid is not None
+        ]
+        latest_map = (
+            {m.service_id: m for m in db.query(Metric).filter(Metric.id.in_(max_metric_ids)).all()}
+            if max_metric_ids else {}
+        )
+
         for s in monitored_rows:
-            latest = (
-                db.query(Metric)
-                .filter(Metric.service_id == s.id)
-                .order_by(desc(Metric.timestamp))
-                .first()
-            )
+            latest = latest_map.get(s.id)
             monitored_list.append({
                 "id": s.id,
                 "service_name": s.service_name,

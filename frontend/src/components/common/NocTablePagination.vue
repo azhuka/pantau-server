@@ -56,7 +56,6 @@ const props = defineProps({
   pageSize: { type: [Number, String], default: 10 },
   pageSizeOptions: { type: Array, default: () => [10, 25, 50, 100, 'all'] },
   unitLabel: { type: String, default: 'rows' },
-  alwaysShow: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:page', 'update:pageSize'])
@@ -70,7 +69,6 @@ const minPageLimit = computed(() => {
 })
 
 const shouldShow = computed(() => {
-  if (props.alwaysShow) return props.total > 0
   return props.total > minPageLimit.value
 })
 

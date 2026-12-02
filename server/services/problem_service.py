@@ -934,18 +934,20 @@ def run_retention_prune(db: Session) -> None:
 
     now = utcnow()
     db.query(AppSession).filter(AppSession.expires_at < now).delete(synchronize_session=False)
-    db.query(AuditLog).filter(AuditLog.created_at < now - timedelta(days=365)).delete(synchronize_session=False)
+    db.query(AuditLog).filter(
+        AuditLog.created_at < now - timedelta(days=_RETENTION_LIMITS["audit_logs_days"])
+    ).delete(synchronize_session=False)
     db.query(Command).filter(
         Command.status.in_(["success", "failed", "executed", "canceled"]),
-        Command.created_at < now - timedelta(days=180),
+        Command.created_at < now - timedelta(days=_RETENTION_LIMITS["commands_days"]),
     ).delete(synchronize_session=False)
     db.query(LogRequest).filter(
         LogRequest.status.in_(["success", "failed"]),
-        LogRequest.updated_at < now - timedelta(days=30),
+        LogRequest.updated_at < now - timedelta(days=_RETENTION_LIMITS["log_requests_days"]),
     ).delete(synchronize_session=False)
     db.query(ServerProblem).filter(
         ServerProblem.resolved_at.isnot(None),
-        ServerProblem.resolved_at < now - timedelta(days=30),
+        ServerProblem.resolved_at < now - timedelta(days=_RETENTION_LIMITS["resolved_problems_days"]),
         (ServerProblem.is_ignored == 0) | (ServerProblem.is_ignored.is_(None)) | (ServerProblem.ignore_mode != "permanent"),
     ).delete(synchronize_session=False)
 

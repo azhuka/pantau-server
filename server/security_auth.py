@@ -1,6 +1,4 @@
-"""Modul Keamanan & Autentikasi Pantau Server (Security Hardening, RBAC, 2FA/TOTP).
-Diadopsi dari blueprint matang aplikasi induk ~/rj45.
-"""
+"""Pantau Server Security & Authentication Module (Security Hardening, RBAC, 2FA/TOTP)."""
 
 import base64
 import hashlib

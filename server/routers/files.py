@@ -203,7 +203,7 @@ async def duplicate_server_file(sid: int, body: dict = Body(...), user: User = D
     res = await file_dispatcher.dispatch(sid, "duplicate", {"source_path": source, "target_name": target_name}, timeout=60.0)
     if not res.get("ok"):
         err_msg = res.get("error", "Failed to duplicate item")
-        status_c = 507 if ("insufficient" in err_msg.lower() or "tidak mencukupi" in err_msg.lower()) else (409 if ("exists" in err_msg.lower() or "sudah ada" in err_msg.lower()) else 400)
+        status_c = 507 if "insufficient" in err_msg.lower() else (409 if "exists" in err_msg.lower() else 400)
         raise HTTPException(status_code=status_c, detail=err_msg)
     record_file_audit(db, sid, user.username, "file_duplicate", f"{source} -> {res.get('target_name', target_name)}", "Duplicated via Remote File Manager")
     return res

@@ -27,8 +27,8 @@
         <div class="shrink-0">
           <div class="font-bold text-sm tracking-wider text-gray-100 flex items-center gap-2 font-mono whitespace-nowrap">
             <span class="text-cyan-400 font-extrabold">{{ t('app_name') }}</span>
-            <span class="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-cyan-950/80 text-cyan-300 border border-cyan-800/60 tracking-normal">
-              v0.1.229
+            <span v-if="controlPlane.appVersion" class="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-cyan-950/80 text-cyan-300 border border-cyan-800/60 tracking-normal">
+              v{{ controlPlane.appVersion }}
             </span>
           </div>
           <div class="text-[10px] text-gray-400 tracking-wider font-mono uppercase whitespace-nowrap">
@@ -181,6 +181,7 @@
 <script setup>
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../i18n'
+import { useControlPlaneStore } from '../stores/controlPlane'
 import NavbarUserMenu from './NavbarUserMenu.vue'
 
 const props = defineProps({
@@ -194,6 +195,7 @@ const props = defineProps({
 defineEmits(['nav', 'logout', 'login-click', 'open-theme'])
 
 const { t } = useI18n()
+const controlPlane = useControlPlaneStore()
 const mobileMenuOpen = ref(false)
 const isFullscreen = ref(Boolean(document.fullscreenElement))
 

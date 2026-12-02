@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.230
+
+Removed hardcoded credentials/ports/versions, fixed remote SSH key no-op and master-admin report masking, extracted router logic to services, standardized agent English logs, and cleaned up UI/tools.
+
+
 ### Versi v0.1.229
 
 - Added `parseUtcDate` in `frontend/src/utils/formatters.js` so naive UTC timestamps parse accurately as UTC (with Vitest regression test).\n- Fixed Light Mode badge/pill background and text contrast in `frontend/src/style.css`.

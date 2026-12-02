@@ -69,7 +69,7 @@ def _status_matches(code: int, ranges: list[tuple[int, int]]) -> bool:
 def _check_ssl_expiry(hostname: str, port: int = 443, timeout: float = 5.0) -> tuple[Optional[datetime], Optional[int]]:
     try:
         ctx = ssl.create_default_context()
-        with ctx.wrap_socket(ssl.SSLSocket if False else __import__("socket").create_connection((hostname, port), timeout=timeout), server_hostname=hostname) as ssock:
+        with ctx.wrap_socket(socket.create_connection((hostname, port), timeout=timeout), server_hostname=hostname) as ssock:
             cert = ssock.getpeercert()
             not_after = cert.get("notAfter")
             if not_after:
@@ -88,7 +88,7 @@ def _validate_probe_host(host: str) -> Optional[str]:
     clean = (host or "").strip().strip("[]").lower()
     if not clean:
         return "Target host is empty"
-    if clean == "metadata.google.internal":
+    if clean in {"metadata.google.internal", "metadata.goog", "metadata"}:
         return f"Blocked probe target host: {clean}"
     try:
         infos = socket.getaddrinfo(clean, None)

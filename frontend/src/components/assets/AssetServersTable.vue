@@ -96,23 +96,23 @@
 
           <td v-if="isColVisible('cpu')" class="py-2 px-2 whitespace-nowrap">
             <div class="flex items-center justify-between text-xs mb-1">
-              <span :class="s.cpu > 80 ? 'text-rose-400 font-bold' : 'text-gray-200 font-medium'">{{ (s.cpu || 0).toFixed(1) }}%</span>
+              <span :class="getUsageToneClass(s.cpu, 80, 80)">{{ (s.cpu || 0).toFixed(1) }}%</span>
               <span class="text-gray-500 text-[11px]">L {{ (s.load1 || 0).toFixed(2) }}</span>
             </div>
-            <div class="cyber-bar-track"><div :class="s.cpu > 80 ? 'cyber-bar-fill-crimson' : s.cpu > 60 ? 'cyber-bar-fill-amber' : 'cyber-bar-fill-cyan'" :style="{ width: `${Math.min(s.cpu || 0, 100)}%` }"></div></div>
+            <div class="cyber-bar-track"><div :class="getBarFillClass(s.cpu)" :style="{ width: `${Math.min(s.cpu || 0, 100)}%` }"></div></div>
           </td>
 
           <td v-if="isColVisible('memory')" class="py-2 px-2 whitespace-nowrap">
             <div class="flex items-center justify-between text-xs mb-1">
-              <span :class="s.mem_pct > 80 ? 'text-rose-400 font-bold' : 'text-gray-200 font-medium'">{{ (s.mem_pct || 0).toFixed(1) }}%</span>
+              <span :class="getUsageToneClass(s.mem_pct, 80, 80)">{{ (s.mem_pct || 0).toFixed(1) }}%</span>
               <span class="text-gray-400 text-[11px]">{{ formatBytes(s.mem_used) }}</span>
             </div>
-            <div class="cyber-bar-track"><div :class="s.mem_pct > 80 ? 'cyber-bar-fill-crimson' : s.mem_pct > 60 ? 'cyber-bar-fill-amber' : 'cyber-bar-fill-emerald'" :style="{ width: `${Math.min(s.mem_pct || 0, 100)}%` }"></div></div>
+            <div class="cyber-bar-track"><div :class="getBarFillClass(s.mem_pct, 'cyber-bar-fill-emerald')" :style="{ width: `${Math.min(s.mem_pct || 0, 100)}%` }"></div></div>
           </td>
 
           <td v-if="isColVisible('storage')" class="py-2 px-2 whitespace-nowrap">
             <div class="text-xs text-gray-300 mb-1">
-              <span :class="(s.disk_pct || 0) > 85 ? 'text-rose-400 font-bold' : 'text-gray-200 font-medium'">{{ s.disk_pct || 0 }}%</span>
+              <span :class="getUsageToneClass(s.disk_pct, 85, 85)">{{ s.disk_pct || 0 }}%</span>
               <span class="text-gray-500 ml-1 text-[11px]">/root</span>
             </div>
             <div class="cyber-bar-track"><div class="cyber-bar-fill-cyan" :style="{ width: `${s.disk_pct || 0}%` }"></div></div>
@@ -175,7 +175,7 @@
 
 <script setup>
 import { useI18n } from '../../i18n'
-import { formatBytes, formatUptime, formatRelativeTime } from '../../utils/formatters'
+import { formatBytes, formatUptime, formatRelativeTime, getUsageToneClass, getBarFillClass } from '../../utils/formatters'
 
 defineProps({
   servers: { type: Array, default: () => [] },

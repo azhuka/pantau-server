@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Seed Fleet Telemetry
-Populates pantau_server_db with high-fidelity kernel-grade telemetry for demonstration and visual validation.
+Populates pantau_db with high-fidelity kernel-grade telemetry for demonstration and visual validation.
 """
 import sys
 import json
@@ -26,9 +26,9 @@ def seed():
 
             servers_data = [
                 {
-                    "hostname": "rj45",
+                    "hostname": "pantau-core-01",
                     "ip_address": "192.168.1.100",
-                    "api_key": "key_rj45_master_node_sec89a",
+                    "api_key": "key_pantau_core_01_seed",
                     "group_name": "Core NOC",
                     "tier": 1,
                     "is_active": 1,

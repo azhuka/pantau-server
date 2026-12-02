@@ -8,9 +8,9 @@ from core.security import get_password_hash
 from models.user import User
 
 def main():
-    parser = argparse.ArgumentParser(description="Kelola akun pengguna Pantau Server")
-    parser.add_argument("--username", required=True, help="Username target")
-    parser.add_argument("--password", required=True, help="Password baru")
+    parser = argparse.ArgumentParser(description="Manage Pantau Server user accounts")
+    parser.add_argument("--username", required=True, help="Target username")
+    parser.add_argument("--password", required=True, help="New password")
     parser.add_argument("--role", default="master_admin", choices=["master_admin", "operator", "viewer"])
     args = parser.parse_args()
 
@@ -24,7 +24,7 @@ def main():
             user.role = args.role
             user.is_active = 1
             user.password_changed_at = now
-            print(f"[OK] Akun '{args.username}' berhasil diperbarui dengan password baru.")
+            print(f"[OK] Account '{args.username}' updated with new password.")
         else:
             new_user = User(
                 username=args.username,
@@ -34,7 +34,7 @@ def main():
                 password_changed_at=now,
             )
             db.add(new_user)
-            print(f"[OK] Akun baru '{args.username}' (role={args.role}) berhasil dibuat.")
+            print(f"[OK] New account '{args.username}' (role={args.role}) created.")
         db.commit()
     finally:
         db.close()

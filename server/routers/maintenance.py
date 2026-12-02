@@ -10,11 +10,10 @@ from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
 from core.database import get_db
-from models.misc import AuditLog, MaintenanceWindow
-from models.server import Server
 from models.user import User
 from routers.auth import get_current_user
 from services.maintenance_service import (
+    create_maintenance_window_entry,
     evaluate_maintenance_windows,
     get_active_servers_map,
     get_window_by_id,
@@ -162,38 +161,22 @@ def create_maintenance_window(
         if scope_type == "multi" and (not sids_list or not all(user.can_access_server(x) for x in sids_list)):
             raise HTTPException(status_code=403, detail="Access denied for one or more selected assets")
 
-    now = utcnow()
-    initial_status = "active" if (schedule_type == "once" and start_dt <= now < end_dt) else "scheduled"
-
-    win = MaintenanceWindow(
+    win = create_maintenance_window_entry(
+        db,
         title=title,
         description=str(body.get("description") or "").strip() or None,
         scope_type=scope_type,
         server_id=sid,
-        server_ids=sids_json,
+        server_ids_json=sids_json,
         server_group=sgroup,
         schedule_type=schedule_type,
-        start_time=start_dt,
-        end_time=end_dt,
+        start_dt=start_dt,
+        end_dt=end_dt,
         repeat_days=str(body.get("repeat_days") or "").strip()[:50] or None,
         repeat_time_start=str(body.get("repeat_time_start") or "").strip()[:10] or None,
         repeat_time_end=str(body.get("repeat_time_end") or "").strip()[:10] or None,
-        is_active=1,
-        status=initial_status,
-        created_by=user.username,
-    )
-    db.add(win)
-    db.add(AuditLog(
-        server_id=sid,
         username=user.username,
-        action="maintenance_create",
-        target=title,
-        result="success",
-        created_at=now,
-    ))
-    db.commit()
-    evaluate_maintenance_windows(db, now)
-    db.refresh(win)
+    )
     servers_map = get_active_servers_map(db)
     return {"ok": True, "window": _win_to_dict(win, servers_map), "message": f"Maintenance window '{title}' created"}
 

@@ -117,6 +117,20 @@ export function getMeterColor(val) {
   return '#10b981'
 }
 
+export function getUsageToneClass(val, warn = 60, crit = 80) {
+  const num = Number(val || 0)
+  if (num > crit) return 'text-rose-400 font-bold'
+  if (num > warn) return 'text-amber-400 font-bold'
+  return 'text-gray-200 font-medium'
+}
+
+export function getBarFillClass(val, base = 'cyber-bar-fill-cyan', warn = 60, crit = 80) {
+  const num = Number(val || 0)
+  if (num > crit) return 'cyber-bar-fill-crimson'
+  if (num > warn) return 'cyber-bar-fill-amber'
+  return base
+}
+
 export function isServerOnline(s) {
   if (!s) return false
   if (s.is_online !== undefined) return Boolean(s.is_online)
@@ -238,7 +252,7 @@ export function formatIncidentTip(prob) {
   }
 
   if (key.includes('cpu')) {
-    return 'CPU utilization exceeds designated 85% normal threshold.'
+    return 'CPU utilization exceeds designated normal threshold.'
   }
 
   if (key.includes('ram')) {

@@ -72,7 +72,22 @@ def inject_server_key_entry(db: Session, sid: int, username: str) -> dict | None
             pub_key_content = f.read().strip()
 
     is_local = server.ip_address in ("127.0.0.1", "localhost", "::1")
-    if is_local and pub_key_content:
+    if not is_local:
+        db.add(AuditLog(
+            server_id=sid,
+            username=username,
+            action="inject_key",
+            target=server.hostname,
+            result="failed",
+            created_at=utcnow(),
+        ))
+        db.commit()
+        return {
+            "ok": False,
+            "error": f"Remote SSH key injection for {server.hostname} is not supported from the control plane; configure authorized_keys on the host directly.",
+        }
+
+    if pub_key_content:
         auth_keys_path = os.path.join(ssh_dir, "authorized_keys")
         existing_keys = ""
         if os.path.exists(auth_keys_path):

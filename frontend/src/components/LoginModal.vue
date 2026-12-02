@@ -14,8 +14,8 @@
         <div>
           <div class="font-bold text-sm tracking-wider text-gray-100 flex items-center gap-2">
             <span class="text-cyan-400 font-extrabold">{{ t('app_name') }}</span>
-            <span class="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-cyan-950/80 text-cyan-300 border border-cyan-800/60 tracking-normal">
-              v0.1.229
+            <span v-if="appVersion" class="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-cyan-950/80 text-cyan-300 border border-cyan-800/60 tracking-normal">
+              v{{ appVersion }}
             </span>
           </div>
           <div class="text-[10px] text-gray-400 tracking-widest uppercase flex items-center gap-1.5">
@@ -149,11 +149,22 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useI18n } from '../i18n'
 
 const emit = defineEmits(['logged-in'])
 const { t } = useI18n()
+const appVersion = ref('')
+
+onMounted(async () => {
+  try {
+    const res = await fetch('/api/health', { cache: 'no-store' })
+    if (res.ok) {
+      const data = await res.json().catch(() => ({}))
+      if (data?.version) appVersion.value = data.version
+    }
+  } catch { /* ignore */ }
+})
 
 const step = ref('credentials') // 'credentials' | '2fa'
 const username = ref('')

@@ -348,6 +348,11 @@ def build_server_full_report_payload(
 
     actor_obj = user_actor or User(id=0, username=generated_by, role="operator")
     action_history_rows = get_server_action_history_payload(db, sid, actor_obj, limit=100).get("actions", [])
+    master_names: set[str] = set()
+    if not actor_obj.is_master_admin:
+        master_names = {
+            u[0] for u in db.query(User.username).filter(User.role == "master_admin").all()
+        }
 
     return {
         "ok": True,
@@ -501,7 +506,7 @@ def build_server_full_report_payload(
                 "message": p.message,
                 "started_at": p.started_at.isoformat() + "Z" if p.started_at else "",
                 "resolved_at": p.resolved_at.isoformat() + "Z" if p.resolved_at else "",
-                "acknowledged_by": p.acknowledged_by or "",
+                "acknowledged_by": ("System" if p.acknowledged_by in master_names else p.acknowledged_by) if p.acknowledged_by else "",
                 "is_ignored": bool(p.is_ignored),
             }
             for p in recent_probs

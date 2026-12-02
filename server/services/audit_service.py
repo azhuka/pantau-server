@@ -50,8 +50,8 @@ def query_audit_entries_with_meta(
             return [], 0, False
 
     cutoff_start, cutoff_end = _compute_time_window(period, start_date, end_date)
-    server_map = {s.id: s.hostname for s in db.query(Server).all()}
-    svc_map = {s.id: s.service_name for s in db.query(Service).all()}
+    server_map = {sid_val: hname for sid_val, hname in db.query(Server.id, Server.hostname).all()}
+    svc_map = {svc_id: sname for svc_id, sname in db.query(Service.id, Service.service_name).all()}
 
     kw = q.strip().lower()
     matching_sids = [sid for sid, hname in server_map.items() if kw and kw in (hname or "").lower()]

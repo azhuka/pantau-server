@@ -97,7 +97,7 @@ def load_config():
                     base.update(json.load(f))
                 break
         except (PermissionError, OSError, json.JSONDecodeError) as e:
-            print(f"[CONFIG] Gagal membaca {cfg_path}: {e}", file=sys.stderr)
+            print(f"[CONFIG] Failed to read {cfg_path}: {e}", file=sys.stderr)
 
     if v := os.environ.get("MONITOR_SERVER_URL"):
         base["server_url"] = v
@@ -110,8 +110,8 @@ def load_config():
             pass
 
     if not base["api_key"]:
-        print("[FATAL] API Key belum dikonfigurasi!")
-        print("  Set MONITOR_API_KEY atau isi /etc/pantau/config.json")
+        print("[FATAL] API Key is not configured!")
+        print("  Set MONITOR_API_KEY or populate /etc/pantau/config.json")
         sys.exit(1)
 
     return base
@@ -399,9 +399,9 @@ def http_health_check(port: int, addr: str) -> dict:
             code = resp.status
             note = ""
             if code >= 500:
-                note = " (halaman error, service hidup)"
+                note = " (error page, service alive)"
             elif code in (301, 302, 307, 308):
-                note = " (redirect, service hidup)"
+                note = " (redirect, service alive)"
             return {
                 "response_time_ms": int(elapsed),
                 "health_message": f"HTTP {code}{note}",
@@ -491,7 +491,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.229"
+AGENT_VERSION = "0.1.230"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -745,14 +745,15 @@ IPT="/usr/sbin/iptables"
 case "$ACTION" in
     block|unblock) ;;
     enable)
+        DASHBOARD_PORT="$(python3 -c 'import json,urllib.parse;u=json.load(open("/etc/pantau/config.json")).get("server_url","");print(urllib.parse.urlparse(u).port or 8400)' 2>/dev/null || echo 8400)"
         if command -v ufw >/dev/null 2>&1; then
             ufw allow 22/tcp >/dev/null 2>&1 || true
             ufw allow ssh >/dev/null 2>&1 || true
-            ufw allow 8400/tcp >/dev/null 2>&1 || true
+            ufw allow "${DASHBOARD_PORT}/tcp" >/dev/null 2>&1 || true
             ufw allow 80/tcp >/dev/null 2>&1 || true
             ufw allow 443/tcp >/dev/null 2>&1 || true
             out="$(ufw --force enable 2>&1)" || fail "UFW enable failed: $out"
-            echo "OK: UFW firewall enabled (SSH, Dashboard 8400, and Web ports allowed)"
+            echo "OK: UFW firewall enabled (SSH, Dashboard ${DASHBOARD_PORT}, and Web ports allowed)"
             exit 0
         fi
         fail "ufw is not installed on this system"
@@ -785,7 +786,8 @@ case "$ACTION" in
             *) fail "Invalid protocol: '$PROTO' (must be tcp or udp)" ;;
         esac
 
-        if [ "$PORT_NUM" = "22" ] || [ "$PORT_NUM" = "8400" ]; then
+        DASHBOARD_PORT="$(python3 -c 'import json,urllib.parse;u=json.load(open("/etc/pantau/config.json")).get("server_url","");print(urllib.parse.urlparse(u).port or 8400)' 2>/dev/null || echo 8400)"
+        if [ "$PORT_NUM" = "22" ] || [ "$PORT_NUM" = "$DASHBOARD_PORT" ]; then
             fail "Port $PORT_NUM (SSH / Pantau Dashboard) is protected and cannot be blocked!"
         fi
         if ! [[ "$PORT_NUM" =~ ^[0-9]+$ ]] || [ "$PORT_NUM" -lt 1 ] || [ "$PORT_NUM" -gt 65535 ]; then
@@ -1631,7 +1633,6 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
         urls.append(target_url)
     if server_url:
         urls.append(f"{server_url}/api/agent/latest-code")
-    urls.append("https://raw.githubusercontent.com/azhuka/pantau-server/master/package/opt/pantau/agent/agent_pantau.py")
 
     # Hilangkan duplikasi URL
     seen_urls = set()
@@ -1802,17 +1803,17 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
                     )
                     if chk_bak.returncode != 0:
                         backup_ok = False
-                        backup_err = f"Uji integritas berkas cadangan gagal (exit code {chk_bak.returncode})"
+                        backup_err = f"Backup integrity check failed (exit code {chk_bak.returncode})"
                 except Exception as che:
                     backup_ok = False
-                    backup_err = f"Uji integritas berkas cadangan gagal: {che}"
+                    backup_err = f"Backup integrity check failed: {che}"
 
             if not backup_ok:
                 return {
                     "ok": False,
                     "output": (
-                        f"Pembaruan ditolak: Gagal membuat cadangan berkas aktif ({backup_err}). "
-                        "Berkas target aman dan tidak disentuh demi perlindungan anti-bricking."
+                        f"Update rejected: Failed to create backup of active file ({backup_err}). "
+                        "Target file left untouched for anti-bricking protection."
                     )
                 }
 
@@ -1828,14 +1829,14 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
                 os.replace(tmp_target, target_path)
                 written = True
             except OSError as e:
-                print(f"[OTA] Tulis langsung gagal ({e}), beralih ke wrapper pantau-file...")
+                print(f"[OTA] Direct write failed ({e}), falling back to pantau-file wrapper...")
 
         if not written:
             res_write = run_file_op("write", {"path": target_path, "content": code_str})
             if not res_write.get("ok"):
                 return {
                     "ok": False,
-                    "output": f"Gagal menulis berkas agen ke {target_path}: {res_write.get('error', 'unknown error')}"
+                    "output": f"Failed to write agent file to {target_path}: {res_write.get('error', 'unknown error')}"
                 }
             run_file_op("chmod", {"path": target_path, "mode": "0755"})
             written = True
@@ -1870,12 +1871,12 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
             else:
                 post_err_detail = (post_check.stderr or post_check.stdout or f"exit code {post_check.returncode}").strip()
         except subprocess.TimeoutExpired:
-            post_err_detail = "Pre-flight runtime check pasca-tulis timeout (>15 detik)"
+            post_err_detail = "Post-write pre-flight runtime check timed out (>15s)"
         except Exception as pce:
-            post_err_detail = f"Eksekusi uji pasca-tulis gagal: {pce}"
+            post_err_detail = f"Post-write check execution failed: {pce}"
 
         if not post_check_ok:
-            print(f"[OTA ERROR] Verifikasi pasca-tulis gagal ({post_err_detail}). Memulai auto-rollback...")
+            print(f"[OTA ERROR] Post-write verification failed ({post_err_detail}). Starting auto-rollback...")
             rollback_done = False
             candidate_backups = [backup_path]
             if os.path.exists(target_dir):
@@ -1931,8 +1932,8 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
             return {
                 "ok": False,
                 "output": (
-                    f"Pembaruan gagal saat verifikasi integritas target ({post_err_detail[:200]}). "
-                    f"{'Rollback instan ke cadangan sehat berhasil.' if rollback_done else 'Rollback darurat gagal.'}"
+                    f"Update failed during target integrity verification ({post_err_detail[:200]}). "
+                    f"{'Instant rollback to healthy backup succeeded.' if rollback_done else 'Emergency rollback failed.'}"
                 )
             }
 
@@ -2520,7 +2521,7 @@ def collect_disk_smart_health(disk_name: str, disk_model: str = "", platform_typ
 
     res["health"] = "unknown"
     res["status_label"] = "N/A"
-    res["detail"] = "SMART tidak tersedia"
+    res["detail"] = "SMART unavailable"
     return res
 
 
@@ -10060,13 +10061,13 @@ def main():
             and "127.0.0.1" not in server_url
             and "localhost" not in server_url):
         print(
-            f"[PERINGATAN KEAMANAN] server_url menggunakan HTTP (bukan HTTPS): {server_url}. "
-            "API key dikirim tanpa enkripsi! Pertimbangkan untuk menggunakan HTTPS "
-            "dengan reverse proxy (Nginx + TLS) di sisi server."
+            f"[SECURITY WARNING] server_url uses HTTP (not HTTPS): {server_url}. "
+            "API key is transmitted unencrypted! Consider using HTTPS "
+            "with a reverse proxy (Nginx + TLS) on the server."
         )
 
     print(f"[INFO] Server URL  : {cfg['server_url']}")
-    print(f"[INFO] Interval    : {cfg['interval_seconds']} detik")
+    print(f"[INFO] Interval    : {cfg['interval_seconds']}s")
     print(f"[INFO] Hostname    : {get_hostname()}")
     print(f"[INFO] IP Address  : {get_local_ip()}")
     print(f"[INFO] Mode        : {'root' if IS_ROOT else 'user pantau (sudo ss/wrapper)'}")
@@ -10083,7 +10084,7 @@ def main():
 
     def handle_signal(sig, frame):
         nonlocal running
-        print(f"\n[INFO] Signal {sig} diterima, menghentikan agen...")
+        print(f"\n[INFO] Signal {sig} received, stopping agent...")
         running = False
 
     signal.signal(signal.SIGINT, handle_signal)
@@ -10109,7 +10110,7 @@ def run_once(cfg: dict):
         _run_once(cfg)
     except Exception:
         traceback.print_exc()
-        print("[ERROR] Satu siklus gagal; agen tetap berjalan.")
+        print("[ERROR] Cycle failed; agent remains running.")
 
 
 def _run_once(cfg: dict):
@@ -10131,9 +10132,9 @@ def _run_once(cfg: dict):
     removed_ports = set(prev_services) - set(current_ports)
 
     for p in new_ports:
-        print(f"  [NEW] Service baru: {current_ports[p]} (port {p})")
+        print(f"  [NEW] New service: {current_ports[p]} (port {p})")
     for p in removed_ports:
-        print(f"  [GONE] Service hilang: {prev_services[p]} (port {p})")
+        print(f"  [GONE] Service removed: {prev_services[p]} (port {p})")
 
     prev_services = current_ports
 
@@ -10163,10 +10164,10 @@ def _run_once(cfg: dict):
     apt = last_apt
 
     if send_report(cfg, services, system, accounts, units, apt, pkg_changed):
-        print(f"[OK] Laporan terkirim ({len(services)} services, {total_conns} conns, "
+        print(f"[OK] Report sent ({len(services)} services, {total_conns} conns, "
               f"CPU {system['cpu']:.0f}%)")
     else:
-        print("[FAIL] Gagal mengirim laporan")
+        print("[FAIL] Failed to send report")
 
     # 2. Polling command dari Dashboard
     try:
@@ -10182,13 +10183,13 @@ if __name__ == "__main__":
         # Inisialisasi modul dan validasi interpreter Python berhasil.
         # Periksa integritas konstanta dan fungsi penting sebelum keluar 0 tanpa efek samping.
         if not (isinstance(AGENT_VERSION, str) and AGENT_VERSION):
-            print("ERROR: Konstanta AGENT_VERSION tidak terdefinisi atau kosong", file=sys.stderr)
+            print("ERROR: AGENT_VERSION constant is undefined or empty", file=sys.stderr)
             sys.exit(1)
         if not callable(main):
-            print("ERROR: Fungsi main() tidak terdefinisi", file=sys.stderr)
+            print("ERROR: main() function is undefined", file=sys.stderr)
             sys.exit(1)
         if not callable(_exec_update_agent):
-            print("ERROR: Fungsi _exec_update_agent() tidak terdefinisi", file=sys.stderr)
+            print("ERROR: _exec_update_agent() function is undefined", file=sys.stderr)
             sys.exit(1)
         print(f"Pantau Agent v{AGENT_VERSION} runtime pre-flight check OK")
         sys.exit(0)
@@ -10197,10 +10198,10 @@ if __name__ == "__main__":
         sys.exit(0)
     if any(arg in sys.argv for arg in ("-h", "--help")):
         print(f"Pantau Monitoring Agent v{AGENT_VERSION}")
-        print("Penggunaan: agent_pantau.py [OPSI]")
-        print("Opsi:")
-        print("  --test-runtime, --check-syntax-only  Uji integritas sintaks & inisialisasi modul tanpa menjalankan loop")
-        print("  -v, --version                        Tampilkan versi agen")
-        print("  -h, --help                           Tampilkan bantuan ini")
+        print("Usage: agent_pantau.py [OPTIONS]")
+        print("Options:")
+        print("  --test-runtime, --check-syntax-only  Verify syntax and module initialization without running main loop")
+        print("  -v, --version                        Show agent version")
+        print("  -h, --help                           Show this help message")
         sys.exit(0)
     main()

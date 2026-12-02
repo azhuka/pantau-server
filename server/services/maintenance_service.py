@@ -129,3 +129,55 @@ def mutate_window_state(db: Session, win: MaintenanceWindow, action: str, userna
     ))
     db.commit()
     return msg
+
+
+def create_maintenance_window_entry(
+    db: Session,
+    *,
+    title: str,
+    description: Optional[str],
+    scope_type: str,
+    server_id: Optional[int],
+    server_ids_json: Optional[str],
+    server_group: Optional[str],
+    schedule_type: str,
+    start_dt: datetime,
+    end_dt: datetime,
+    repeat_days: Optional[str],
+    repeat_time_start: Optional[str],
+    repeat_time_end: Optional[str],
+    username: str,
+) -> MaintenanceWindow:
+    """Persist a new maintenance window, write audit log, and evaluate immediate status."""
+    now = utcnow()
+    initial_status = "active" if (schedule_type == "once" and start_dt <= now < end_dt) else "scheduled"
+    win = MaintenanceWindow(
+        title=title,
+        description=description,
+        scope_type=scope_type,
+        server_id=server_id,
+        server_ids=server_ids_json,
+        server_group=server_group,
+        schedule_type=schedule_type,
+        start_time=start_dt,
+        end_time=end_dt,
+        repeat_days=repeat_days,
+        repeat_time_start=repeat_time_start,
+        repeat_time_end=repeat_time_end,
+        is_active=1,
+        status=initial_status,
+        created_by=username,
+    )
+    db.add(win)
+    db.add(AuditLog(
+        server_id=server_id,
+        username=username,
+        action="maintenance_create",
+        target=title,
+        result="success",
+        created_at=now,
+    ))
+    db.commit()
+    evaluate_maintenance_windows(db, now)
+    db.refresh(win)
+    return win

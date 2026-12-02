@@ -6,11 +6,11 @@ _RUNTIME_SECRET = secrets.token_hex(32)
 
 
 class Settings(BaseSettings):
-    APP_VERSION: str = "0.1.229"
+    APP_VERSION: str = "0.1.230"
     DB_HOST: str = "127.0.0.1"
     DB_PORT: int = 3306
     DB_USER: str = "pantau_db"
-    DB_PASS: str = "pantau_server"
+    DB_PASS: str = ""
     DB_NAME: str = "pantau_db"
     SERVER_HOST: str = "0.0.0.0"
     SERVER_PORT: int = 8400

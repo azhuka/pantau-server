@@ -3,6 +3,7 @@
 import json
 from datetime import datetime
 from core.time_utils import utcnow
+from config import settings
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 import security_auth
@@ -281,7 +282,7 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
         port_spec = str(params.get("port") or "").strip()
         rule_type = str(params.get("rule") or "deny").strip().lower()
         port_num_str = port_spec.split("/")[0].strip()
-        if rule_type in ("deny", "block", "deny-port") and port_num_str in ("22", "8400"):
+        if rule_type in ("deny", "block", "deny-port") and port_num_str in ("22", str(settings.SERVER_PORT)):
             raise HTTPException(status_code=400, detail=f"Management port {port_num_str} is protected by system guardrails and cannot be blocked.")
 
     if action in ("poweroff_host", "reboot_host"):

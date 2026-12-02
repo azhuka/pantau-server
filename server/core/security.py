@@ -38,95 +38,66 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     else:
         expire = utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode.update({"exp": expire})
-    encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm="HS256")
+    encoded_jwt = jwt.encode(to_encode, settings.effective_secret_key, algorithm="HS256")
     return encoded_jwt
 
 def decode_access_token(token: str) -> Optional[dict]:
     try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
+        payload = jwt.decode(token, settings.effective_secret_key, algorithms=["HS256"])
         return payload
-    except Exception:
+    except jwt.PyJWTError:
         return None
 
 
-# ---------------------------------------------------------------------------
-# Sesi Unlock Web Terminal (Ephemeral Lease) - Zero Unattended Hijack
-# ---------------------------------------------------------------------------
-_terminal_unlocks: dict[tuple[int, int], datetime] = {}
-_terminal_unlocks_lock = threading.Lock()
+class _LeaseStore:
+    """Thread-safe ephemeral lease store keyed by (user_id, server_id)."""
+
+    def __init__(self) -> None:
+        self._leases: dict[tuple[int, int], datetime] = {}
+        self._lock = threading.Lock()
+
+    def is_unlocked(self, user_id: int, server_id: int) -> bool:
+        with self._lock:
+            exp = self._leases.get((user_id, server_id))
+            if not exp:
+                return False
+            if utcnow() > exp:
+                self._leases.pop((user_id, server_id), None)
+                return False
+            return True
+
+    def remaining(self, user_id: int, server_id: int) -> int:
+        with self._lock:
+            exp = self._leases.get((user_id, server_id))
+            if not exp:
+                return 0
+            rem = int((exp - utcnow()).total_seconds())
+            if rem <= 0:
+                self._leases.pop((user_id, server_id), None)
+                return 0
+            return rem
+
+    def set(self, user_id: int, server_id: int, duration_minutes: int) -> None:
+        with self._lock:
+            self._leases[(user_id, server_id)] = utcnow() + timedelta(minutes=duration_minutes)
+
+    def revoke(self, user_id: int, server_id: int) -> None:
+        with self._lock:
+            self._leases.pop((user_id, server_id), None)
 
 
-def is_terminal_unlocked(user_id: int, server_id: int) -> bool:
-    with _terminal_unlocks_lock:
-        exp = _terminal_unlocks.get((user_id, server_id))
-        if not exp:
-            return False
-        if utcnow() > exp:
-            _terminal_unlocks.pop((user_id, server_id), None)
-            return False
-        return True
+_terminal_leases = _LeaseStore()
+_file_manager_leases = _LeaseStore()
 
+is_terminal_unlocked = _terminal_leases.is_unlocked
+get_terminal_lease_remaining = _terminal_leases.remaining
+set_terminal_unlock = _terminal_leases.set
+revoke_terminal_unlock = _terminal_leases.revoke
 
-def get_terminal_lease_remaining(user_id: int, server_id: int) -> int:
-    with _terminal_unlocks_lock:
-        exp = _terminal_unlocks.get((user_id, server_id))
-        if not exp:
-            return 0
-        rem = int((exp - utcnow()).total_seconds())
-        if rem <= 0:
-            _terminal_unlocks.pop((user_id, server_id), None)
-            return 0
-        return rem
-
-
-def set_terminal_unlock(user_id: int, server_id: int, duration_minutes: int) -> None:
-    with _terminal_unlocks_lock:
-        _terminal_unlocks[(user_id, server_id)] = utcnow() + timedelta(minutes=duration_minutes)
-
-
-def revoke_terminal_unlock(user_id: int, server_id: int) -> None:
-    with _terminal_unlocks_lock:
-        _terminal_unlocks.pop((user_id, server_id), None)
-
-
-# ---------------------------------------------------------------------------
-# Sesi Unlock Remote File Manager (Ephemeral Lease) - Zero Unattended Hijack
-# ---------------------------------------------------------------------------
-_file_manager_unlocks: dict[tuple[int, int], datetime] = {}
-_file_manager_unlocks_lock = threading.Lock()
-
-
-def is_file_manager_unlocked(user_id: int, server_id: int) -> bool:
-    with _file_manager_unlocks_lock:
-        exp = _file_manager_unlocks.get((user_id, server_id))
-        if not exp:
-            return False
-        if utcnow() > exp:
-            _file_manager_unlocks.pop((user_id, server_id), None)
-            return False
-        return True
-
-
-def get_file_manager_lease_remaining(user_id: int, server_id: int) -> int:
-    with _file_manager_unlocks_lock:
-        exp = _file_manager_unlocks.get((user_id, server_id))
-        if not exp:
-            return 0
-        rem = int((exp - utcnow()).total_seconds())
-        if rem <= 0:
-            _file_manager_unlocks.pop((user_id, server_id), None)
-            return 0
-        return rem
-
-
-def set_file_manager_unlock(user_id: int, server_id: int, duration_minutes: int) -> None:
-    with _file_manager_unlocks_lock:
-        _file_manager_unlocks[(user_id, server_id)] = utcnow() + timedelta(minutes=duration_minutes)
-
-
-def revoke_file_manager_unlock(user_id: int, server_id: int) -> None:
-    with _file_manager_unlocks_lock:
-        _file_manager_unlocks.pop((user_id, server_id), None)
+is_file_manager_unlocked = _file_manager_leases.is_unlocked
+get_file_manager_lease_remaining = _file_manager_leases.remaining
+set_file_manager_unlock = _file_manager_leases.set
+revoke_file_manager_unlock = _file_manager_leases.revoke
 
 
 # ---------------------------------------------------------------------------
