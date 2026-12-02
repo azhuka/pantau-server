@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.217
+
+- Added search input and dropdown filters (Operator, Action, Status, Reset) to `WorkspaceActionHistoryTable.vue`.
+
+
 ### Versi v0.1.216
 
 - Separated `ServerFullReportModal.vue` into two report modes/buttons: **Host & System Report** and **Incident History Report** (`ServerReportIncidentsSection.vue`), with dedicated CSV and PDF exporters (`exportServerHostReportCsv`/`printServerHostReportHtml` and `exportServerIncidentsReportCsv`/`printServerIncidentsReportHtml`).
