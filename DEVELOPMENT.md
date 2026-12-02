@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.234
+
+- Fixed regression in probe_service.py (_validate_probe_host) where ip.is_private blocked legitimate internal LAN/VPN synthetic probe targets (172.30.1.x).
+
+
 ### Versi v0.1.233
 
 - Fixed missing timedelta import in system_service.py causing 500 on /api/status-page/summary.\n- Hardened SPA fallback in main.py against path traversal.\n- Hardened probe_service.py (SSRF loopback/private IP block, ICMP -- separator & timeout process kill, socket context manager).\n- Enforced can_terminal on terminal lock, can_audit on alias FIM ack routes, allowed_server_ids on probe server list, and 400 validation for duration_minutes.\n- Fixed Proxmox HA auto-revive uptime lookup, added DB rollback on commit/session errors, and TTL eviction for stale detached terminal sessions.\n- Fixed frontend deep-linking (ssh/storage), Workspace double-fetch & AbortController race condition, auth token retention on transient errors, timer/resize listener leaks, and modal line-count/disabled-button compliance.
