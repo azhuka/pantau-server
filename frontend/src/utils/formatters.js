@@ -16,10 +16,20 @@ export function formatUptime(secs) {
   return `${m}m`
 }
 
+export function parseUtcDate(isoStr) {
+  if (!isoStr) return new Date(NaN)
+  if (isoStr instanceof Date) return isoStr
+  const s = String(isoStr).trim()
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(s) && !/[Zz]|[+-]\d{2}:?\d{2}$/.test(s)) {
+    return new Date(s.replace(' ', 'T') + 'Z')
+  }
+  return new Date(s)
+}
+
 export function formatIncidentTime(isoStr) {
   if (!isoStr) return '-'
   try {
-    const d = new Date(isoStr)
+    const d = parseUtcDate(isoStr)
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
     const day = String(d.getDate()).padStart(2, '0')
     const mon = months[d.getMonth()]
@@ -34,7 +44,7 @@ export function formatIncidentTime(isoStr) {
 export function formatFullTime(isoStr) {
   if (!isoStr) return '-'
   try {
-    return new Date(isoStr).toLocaleString('en-GB', { hour12: false })
+    return parseUtcDate(isoStr).toLocaleString('en-GB', { hour12: false })
   } catch {
     return String(isoStr)
   }
@@ -43,7 +53,7 @@ export function formatFullTime(isoStr) {
 export function formatRelativeTime(isoStr) {
   if (!isoStr) return 'Never'
   try {
-    const diffSec = Math.max(0, Math.floor((Date.now() - new Date(isoStr).getTime()) / 1000))
+    const diffSec = Math.max(0, Math.floor((Date.now() - parseUtcDate(isoStr).getTime()) / 1000))
     if (diffSec < 60) return `${diffSec}s ago`
     if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`
     if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`
@@ -72,8 +82,8 @@ export function severityDotClass(sev) {
 export function formatIncidentDuration(startedAt, _locale = null, resolvedAt = null) {
   if (!startedAt) return '-'
   try {
-    const start = new Date(startedAt).getTime()
-    const end = resolvedAt ? new Date(resolvedAt).getTime() : Date.now()
+    const start = parseUtcDate(startedAt).getTime()
+    const end = resolvedAt ? parseUtcDate(resolvedAt).getTime() : Date.now()
     const diff = Math.max(0, Math.floor((end - start) / 1000))
     if (diff < 60) return `${diff}s`
     const d = Math.floor(diff / 86400)
@@ -111,7 +121,7 @@ export function isServerOnline(s) {
   if (!s) return false
   if (s.is_online !== undefined) return Boolean(s.is_online)
   if (s.last_seen) {
-    const last = new Date(s.last_seen).getTime()
+    const last = parseUtcDate(s.last_seen).getTime()
     return (Date.now() - last) <= 60000
   }
   return false

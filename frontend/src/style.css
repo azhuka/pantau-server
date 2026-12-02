@@ -534,6 +534,49 @@
 :root[data-theme="light"] .text-cyan-400 {
   color: #0369a1;
 }
+:root[data-theme="light"] .text-emerald-300,
+:root[data-theme="light"] .text-emerald-400 {
+  color: #047857;
+}
+:root[data-theme="light"] [class*="bg-cyan-950"] {
+  background-color: #e0f2fe;
+  color: #0369a1;
+  border-color: #7dd3fc;
+}
+:root[data-theme="light"] [class*="bg-sky-950"] {
+  background-color: #e0f2fe;
+  color: #0369a1;
+  border-color: #7dd3fc;
+}
+:root[data-theme="light"] [class*="bg-emerald-950"] {
+  background-color: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+:root[data-theme="light"] [class*="bg-rose-950"] {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+:root[data-theme="light"] [class*="bg-amber-950"],
+:root[data-theme="light"] [class*="bg-orange-950"] {
+  background-color: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+:root[data-theme="light"] [class*="bg-purple-950"] {
+  background-color: #f3e8ff;
+  color: #6b21a8;
+  border-color: #d8b4fe;
+}
+:root[data-theme="light"] [class*="bg-slate-900"],
+:root[data-theme="light"] [class*="bg-slate-950"],
+:root[data-theme="light"] [class*="bg-gray-800"],
+:root[data-theme="light"] [class*="bg-gray-900"] {
+  background-color: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
+}
 :root[data-theme="light"] .border-gray-800 {
   border-color: #cbd5e1;
 }

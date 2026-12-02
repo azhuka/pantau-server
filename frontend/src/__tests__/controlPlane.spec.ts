@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { useControlPlaneStore } from '../stores/controlPlane'
 import { extractErrorMessage, getAuthHeaders } from '../utils/api'
 import { useToast } from '../utils/useToast'
+import { formatRelativeTime, parseUtcDate } from '../utils/formatters'
 
 describe('Control Plane Store & Core Utils', () => {
   beforeEach(() => {
@@ -50,5 +51,13 @@ describe('Control Plane Store & Core Utils', () => {
     expect(store.activeProblemsCount).toBe(2)
     expect(store.activeSSHCount).toBe(1)
     expect(store.activeDangerIncidents).toHaveLength(1)
+  })
+
+  it('parseUtcDate normalizes naive ISO timestamps as UTC', () => {
+    const naive = parseUtcDate('2026-12-02T15:00:00')
+    const explicit = parseUtcDate('2026-12-02T15:00:00Z')
+    expect(naive.getTime()).toBe(explicit.getTime())
+    const recentIso = new Date(Date.now() - 10_000).toISOString().replace('Z', '')
+    expect(formatRelativeTime(recentIso)).toMatch(/^\d+s ago$/)
   })
 })

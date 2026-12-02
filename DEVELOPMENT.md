@@ -627,6 +627,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.229
+
+- Added `parseUtcDate` in `frontend/src/utils/formatters.js` so naive UTC timestamps parse accurately as UTC (with Vitest regression test).\n- Fixed Light Mode badge/pill background and text contrast in `frontend/src/style.css`.
+
+
 ### Versi v0.1.228
 
 - Fixed MySQL InnoDB 1213 deadlock on `GET /api/commands` in `agent_dispatch_service.py` by checking stale OTA rows via lock-free `SELECT` before updating.
