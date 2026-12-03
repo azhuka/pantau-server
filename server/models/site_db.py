@@ -1,6 +1,7 @@
 """SQLAlchemy models for deployed Sites/Apps and local Database profiles per server."""
 
 from sqlalchemy import Column, Integer, String, Text, SmallInteger, TIMESTAMP, ForeignKey, func
+from sqlalchemy.dialects.mysql import INTEGER as MYSQL_INTEGER
 from core.database import Base
 
 
@@ -10,7 +11,7 @@ class ServerSite(Base):
     __tablename__ = "server_sites"
 
     id = Column(Integer, primary_key=True, index=True)
-    server_id = Column(Integer, ForeignKey("servers.id", ondelete="CASCADE"), nullable=False, index=True)
+    server_id = Column(MYSQL_INTEGER(unsigned=True), ForeignKey("servers.id", ondelete="CASCADE"), nullable=False, index=True)
     app_name = Column(String(128), nullable=False)
     site_url = Column(String(255), nullable=False)
     web_server = Column(String(48), nullable=False, default="nginx")  # nginx, apache2, openlitespeed, nginx-proxy
@@ -31,7 +32,7 @@ class ServerDbProfile(Base):
     __tablename__ = "server_db_profiles"
 
     id = Column(Integer, primary_key=True, index=True)
-    server_id = Column(Integer, ForeignKey("servers.id", ondelete="CASCADE"), nullable=False, index=True)
+    server_id = Column(MYSQL_INTEGER(unsigned=True), ForeignKey("servers.id", ondelete="CASCADE"), nullable=False, index=True)
     name = Column(String(100), nullable=False)
     engine = Column(String(24), nullable=False, default="mysql")  # mysql (V1), postgresql (V2)
     host = Column(String(128), nullable=False, default="127.0.0.1")

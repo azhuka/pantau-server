@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.242
+
+Fixed unsigned server_id FK type and added idempotent table creation in core/schema_sync.py.
+
+
 ### Versi v0.1.241
 
 Fixed get_current_user and dispatch_server_action_entry imports in sites/databases routers.
