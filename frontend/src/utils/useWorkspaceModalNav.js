@@ -26,7 +26,7 @@ export function useWorkspaceModalNav({
     else if (tool === 'maintenance') showMaintenanceModal.value = true
     else if (tool === 'ssh') activeSubTab.value = 'accounts'
     else if (tool === 'storage') activeSubTab.value = 'overview'
-    else if (tool && ['overview', 'problems', 'services', 'ports', 'processes', 'firewall', 'accounts', 'cron', 'fim', 'packages', 'ssl', 'sites', 'logs'].includes(tool)) {
+    else if (tool && ['overview', 'problems', 'services', 'ports', 'processes', 'firewall', 'accounts', 'cron', 'fim', 'packages', 'ssl', 'logs'].includes(tool)) {
       activeSubTab.value = tool
     }
   }, { immediate: true })

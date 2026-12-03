@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.255
+
+- Removed the Sites tab, Vhost Editor, Database Manager (HeidiSQL), backend sites/databases modules, and agent RPC handlers.
+
+
 ### Versi v0.1.254
 
 - Replaced remaining em-dashes in backend problem/audit messages and README with standard punctuation.

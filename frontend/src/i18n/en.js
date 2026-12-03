@@ -480,10 +480,6 @@ export default {
   perm_can_manage_viewers_desc: 'Add and remove viewer-category (read-only guest) accounts.',
   perm_can_probing: 'Manage Synthetic Probing',
   perm_can_probing_desc: 'Add, modify, pause, and test HTTP/ICMP/TCP endpoint probes.',
-  perm_can_manage_sites: 'Sites & Web Server Management',
-  perm_can_manage_sites_desc: 'Manage deployed sites, edit web server vhost configs, and run config syntax checks.',
-  perm_can_manage_databases: 'Database Management (HeidiSQL)',
-  perm_can_manage_databases_desc: 'Manage local DB profiles, browse tables, run SQL queries, and manage DB users.',
   rbac_title: 'Operator Authority Policy (RBAC Parity)',
   rbac_master_admin: 'Master Admin: Absolute authority over configuration, users, and assets.',
   rbac_full_operator: 'Full Operator: Equal operational authority to command assets (restart service, kill process, terminate SSH session).',
@@ -624,7 +620,6 @@ export default {
   tab_fim: 'Integrity (FIM)',
   tab_packages: 'Packages',
   tab_ssl: 'SSL/TLS',
-  tab_sites: 'Sites',
   tab_logs: 'Logs',
 
   // Incident & Severity Modals

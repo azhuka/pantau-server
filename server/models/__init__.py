@@ -6,7 +6,6 @@ from models.command import Command, LogRequest
 from models.fim import FIMPath, FIMEvent
 from models.probe import ProbeTarget, ProbeLog
 from models.misc import AuditLog, MaintenanceWindow, SystemSetting
-from models.site_db import ServerSite, ServerDbProfile
 
 __all__ = [
     "Base",
@@ -29,6 +28,4 @@ __all__ = [
     "AuditLog",
     "MaintenanceWindow",
     "SystemSetting",
-    "ServerSite",
-    "ServerDbProfile",
 ]

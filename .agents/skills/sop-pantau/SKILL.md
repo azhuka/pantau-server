@@ -13,8 +13,8 @@ Berkas ini adalah panduan kerja prosedural (*actionable runbook*) bagi pengemban
 Sebelum memicu skrip rilis, seluruh berkas yang dimodifikasi wajib diuji secara mandiri:
 
 ```bash
-# 1. Uji sintaksis seluruh berkas Python backend
-/home/bos/pantau-server/env/bin/python3 -m py_compile server/config.py server/main.py
+# 1. Uji sintaksis seluruh berkas Python backend & agen
+/home/bos/pantau-server/env/bin/python3 -m py_compile server/config.py server/main.py agent/agent_pantau.py
 
 # 2. Uji kompilasi frontend Vue 3 & aset produksi
 npm run build --prefix /home/bos/pantau-server/frontend

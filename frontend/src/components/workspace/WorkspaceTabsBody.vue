@@ -111,16 +111,6 @@
       :is-viewer="currentUser?.role === 'viewer'"
       @ssl-action="$emit('generic-action', $event)"
     />
-    <WorkspaceSitesTab
-      v-else-if="activeSubTab === 'sites'"
-      :server-id="serverId"
-      :server="server"
-      :is-online="Boolean(server?.is_online)"
-      :is-viewer="currentUser?.role === 'viewer'"
-      :can-manage-sites="Boolean(currentUser?.is_master_admin || currentUser?.role === 'operator_utama' || permissions.can_manage_sites)"
-      :can-manage-db="Boolean(currentUser?.is_master_admin || currentUser?.role === 'operator_utama' || permissions.can_manage_databases)"
-      @open-file-manager="$emit('open-file-manager', $event)"
-    />
     <WorkspaceLogsTab
       v-else-if="activeSubTab === 'logs'"
       :server-id="serverId"
@@ -144,7 +134,6 @@ import WorkspaceCronTab from './tabs/WorkspaceCronTab.vue'
 import WorkspaceFimTab from './tabs/WorkspaceFimTab.vue'
 import WorkspacePackagesTab from './tabs/WorkspacePackagesTab.vue'
 import WorkspaceSslTab from './tabs/WorkspaceSslTab.vue'
-import WorkspaceSitesTab from './tabs/WorkspaceSitesTab.vue'
 import WorkspaceLogsTab from './tabs/WorkspaceLogsTab.vue'
 
 defineProps({

@@ -2,16 +2,13 @@
 
 import logging
 from sqlalchemy import text
-from core.database import SessionLocal, engine
-from models.site_db import ServerDbProfile, ServerSite
+from core.database import SessionLocal
 
 logger = logging.getLogger("pantau")
 
 
 def ensure_schema_columns() -> None:
     """Idempotently add new columns and tables introduced in incremental releases."""
-    ServerSite.__table__.create(bind=engine, checkfirst=True)
-    ServerDbProfile.__table__.create(bind=engine, checkfirst=True)
     db = SessionLocal()
     try:
         has_auto_fix = db.execute(text("SHOW COLUMNS FROM servers LIKE 'auto_fix_enabled'")).first()

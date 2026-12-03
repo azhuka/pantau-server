@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from config import settings
 from core.database import SessionLocal
 from core.schema_sync import ensure_schema_columns
-from routers import api_agent, auth, servers, problems, terminal, files, users, audit, probes, maintenance, status_page, reports, sites, databases
+from routers import api_agent, auth, servers, problems, terminal, files, users, audit, probes, maintenance, status_page, reports
 from routers import settings as settings_router
 from services.problem_service import check_all_servers_stale, run_retention_prune
 from services.probe_service import run_due_probes
@@ -122,8 +122,6 @@ app.include_router(probes.router)
 app.include_router(maintenance.router)
 app.include_router(status_page.router)
 app.include_router(reports.router)
-app.include_router(sites.router)
-app.include_router(databases.router)
 
 @app.get("/api/health")
 def healthcheck():
