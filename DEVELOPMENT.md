@@ -630,6 +630,14 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.239
+
+### Fixed & Improved (v0.1.239)
+- **Universal Tooltip Engine (`frontend/src/utils/tooltip.js`):** Memperbaiki bug tooltip tersangkut saat hover cepat (`<160ms`), menambahkan listener `scroll` fase *capture* untuk kontainer berscroll, mengganti cache `dataset.pantauTip` dengan mekanisme *restore* `title` + `MutationObserver` agar perubahan `:title` dinamis langsung diperbarui, menambahkan dukungan navigasi keyboard (`focusin`/`focusout` + `aria-describedby`), serta posisi panah indikator (`data-placement`).
+- **Tooltip Theme & Pointer Hygiene (`frontend/src/style.css`):** Menambahkan variabel CSS semantik (`--tip-bg`, `--tip-text`, `--tip-border`, `--tip-shadow`) untuk kontras optimal pada Dark Mode & Light Mode, indikator panah arah, dan `pointer-events: none` saat tersembunyi.
+- **Workspace Titlebar (`WorkspaceTitlebar.vue`):** Memperbaiki tooltip tombol refresh agar menampilkan status *Refresh* saat idle dan *Syncing...* saat memuat.
+
+
 ### Versi v0.1.238
 
 Fixed _is_server_online in auto_fix_service.py to evaluate Server.last_seen rather than a non-existent status column.

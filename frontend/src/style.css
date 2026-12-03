@@ -21,6 +21,10 @@
     --hud-amber: #f59e0b;
     --hud-crimson: #f43f5e;
     --hud-violet: #a855f7;
+    --tip-bg: rgba(11, 19, 36, 0.96);
+    --tip-text: #f8fafc;
+    --tip-border: rgba(56, 189, 248, 0.45);
+    --tip-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(56, 189, 248, 0.14);
   }
 
   html {
@@ -112,17 +116,18 @@
   z-index: 999999;
   display: none;
   opacity: 0;
-  pointer-events: auto;
+  pointer-events: none;
   max-width: 420px;
   min-width: 40px;
-  background: #0b1324;
-  color: #f8fafc;
-  border: 1px solid rgba(56, 189, 248, 0.5);
-  border-radius: 4px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(56, 189, 248, 0.15);
-  padding: 4px 8px;
+  background: var(--tip-bg);
+  color: var(--tip-text);
+  border: 1px solid var(--tip-border);
+  border-radius: 5px;
+  box-shadow: var(--tip-shadow);
+  padding: 5px 9px;
   font-family: inherit;
   font-size: 12px;
+  font-weight: 500;
   line-height: 1.4;
   transition: opacity 0.12s cubic-bezier(0.16, 1, 0.3, 1), transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
   transform: translateY(2px) scale(0.98);
@@ -133,7 +138,42 @@
 .pantau-copy-tooltip.show {
   display: block;
   opacity: 1;
+  pointer-events: auto;
   transform: translateY(0) scale(1);
+}
+.pantau-copy-tooltip::before,
+.pantau-copy-tooltip::after {
+  content: "";
+  position: absolute;
+  left: var(--tip-arrow-x, 50%);
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.pantau-copy-tooltip[data-placement="top"]::before {
+  bottom: -6px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 6px solid var(--tip-border);
+}
+.pantau-copy-tooltip[data-placement="top"]::after {
+  bottom: -5px;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 5px solid var(--tip-bg);
+}
+.pantau-copy-tooltip[data-placement="bottom"]::before {
+  top: -6px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 6px solid var(--tip-border);
+}
+.pantau-copy-tooltip[data-placement="bottom"]::after {
+  top: -5px;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 5px solid var(--tip-bg);
 }
 .pantau-tip-text {
   word-break: break-word;
@@ -515,6 +555,10 @@
   --bg-card-hover: #e2e8f0;
   --card-bg: #ffffff;
   --border-tactical: rgba(15, 23, 42, 0.16);
+  --tip-bg: #0f172a;
+  --tip-text: #f8fafc;
+  --tip-border: rgba(15, 23, 42, 0.85);
+  --tip-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
 }
 :root[data-theme="light"] body,
 :root[data-theme="light"] #app > div {
