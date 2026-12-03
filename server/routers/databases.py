@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from core.database import get_db
-from core.dependencies import get_current_user
+from routers.auth import get_current_user
 from models.site_db import ServerDbProfile
 from models.user import User
 from schemas.site_db import (

@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from core.database import get_db
-from core.dependencies import get_current_user
+from routers.auth import get_current_user
 from models.site_db import ServerSite
 from models.user import User
 from schemas.site_db import (
@@ -13,7 +13,7 @@ from schemas.site_db import (
     WebServerReloadRequest,
     WebServerTestRequest,
 )
-from services.agent_dispatch_service import dispatch_server_action
+from services.server_actions_service import dispatch_server_action_entry
 from services.file_manager_service import check_access_and_online_server
 from services.site_db_service import (
     dispatch_agent_rpc,
@@ -178,4 +178,4 @@ def reload_webserver_service(sid: int, req: WebServerReloadRequest, user: User =
         raise HTTPException(status_code=403, detail="Permission 'can_manage_sites' or 'can_services' is required")
     unit = map_webserver_to_systemd_unit(req.web_server)
     action_type = "reload_service" if req.action == "reload" else "restart_service"
-    return dispatch_server_action(db, sid, user, action_type, unit)
+    return dispatch_server_action_entry(db, sid, {"action": action_type, "service_name": unit}, user)

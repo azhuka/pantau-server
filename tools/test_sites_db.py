@@ -85,5 +85,9 @@ class TestSitesAndDbV1(unittest.TestCase):
         self.assertEqual(agent_pantau._sql_literal(None), "NULL")
 
 
+    def test_main_app_imports_cleanly(self):
+        import main
+        self.assertTrue(hasattr(main, "app"))
+
 if __name__ == "__main__":
     unittest.main()
