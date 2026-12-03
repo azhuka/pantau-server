@@ -14,7 +14,7 @@
         <option value="caddy">caddy</option>
         <option value="openlitespeed">openlitespeed</option>
       </select>
-      <button type="button" :disabled="!isOnline || loading || !manualPath.trim()" @click="loadConfig" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-cyan-300 border border-cyan-700/50 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+      <button type="button" :disabled="!isOnline || loading || !manualPath.trim()" @click="loadConfig" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-cyan-300 border border-cyan-700/50 cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="!isOnline ? 'Server is offline' : (!manualPath.trim() ? 'Select or enter a config file path first' : 'Load config file')">
         {{ loading ? 'Loading...' : 'Load' }}
       </button>
     </div>
@@ -25,16 +25,16 @@
         <span v-if="isDirty" class="px-1.5 py-0.5 rounded bg-amber-950/70 border border-amber-600/50 text-amber-300 text-[10px]">Unsaved</span>
       </div>
       <div class="flex items-center gap-2">
-        <button type="button" :disabled="!canManage || !isOnline || !manualPath.trim() || saving" @click="saveConfig" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" :title="canManage ? 'Save vhost config (backup saved to /var/backups/pantau-vhost)' : 'Requires Sites management permission'">
+        <button type="button" :disabled="!canManage || !isOnline || !manualPath.trim() || saving" @click="saveConfig" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="!canManage ? 'Requires Sites management permission' : (!isOnline ? 'Server is offline' : (!manualPath.trim() ? 'Select or load a config file first' : 'Save vhost config (backup saved to /var/backups/pantau-vhost)'))">
           {{ saving ? 'Saving...' : 'Save' }}
         </button>
-        <button type="button" :disabled="!isOnline || testing" @click="testConfig" class="px-3 py-1.5 rounded bg-sky-800/80 hover:bg-sky-700 text-sky-100 border border-sky-600/60 font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+        <button type="button" :disabled="!isOnline || testing" @click="testConfig" class="px-3 py-1.5 rounded bg-sky-800/80 hover:bg-sky-700 text-sky-100 border border-sky-600/60 font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="!isOnline ? 'Server is offline' : 'Run syntax check on host'">
           {{ testing ? 'Testing...' : 'Test Config' }}
         </button>
-        <button type="button" :disabled="!canManage || !isOnline || reloading" @click="reloadService('reload')" class="px-3 py-1.5 rounded bg-amber-800/80 hover:bg-amber-700 text-amber-100 border border-amber-600/60 font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+        <button type="button" :disabled="!canManage || !isOnline || reloading" @click="reloadService('reload')" class="px-3 py-1.5 rounded bg-amber-800/80 hover:bg-amber-700 text-amber-100 border border-amber-600/60 font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="!canManage ? 'Requires Sites management permission' : (!isOnline ? 'Server is offline' : 'Gracefully reload web server configuration')">
           {{ reloading ? 'Running...' : 'Reload' }}
         </button>
-        <button v-if="!confirmRestart" type="button" :disabled="!canManage || !isOnline || reloading" @click="confirmRestart = true" class="px-3 py-1.5 rounded bg-rose-900/70 hover:bg-rose-800 text-rose-100 border border-rose-600/60 font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+        <button v-if="!confirmRestart" type="button" :disabled="!canManage || !isOnline || reloading" @click="confirmRestart = true" class="px-3 py-1.5 rounded bg-rose-900/70 hover:bg-rose-800 text-rose-100 border border-rose-600/60 font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="!canManage ? 'Requires Sites management permission' : (!isOnline ? 'Server is offline' : 'Restart web server service (brief connection drop)')">
           Restart
         </button>
         <template v-else>

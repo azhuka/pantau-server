@@ -2,7 +2,7 @@
   <div class="w-64 shrink-0 bg-noc-void border border-gray-800 rounded-lg flex flex-col overflow-hidden font-mono text-xs">
     <div class="px-3 py-2 border-b border-gray-800 bg-noc-surface/70 flex items-center justify-between">
       <span class="font-bold text-cyan-300">Schemas</span>
-      <button type="button" :disabled="!isOnline || loading" @click="$emit('refresh')" class="text-gray-400 hover:text-cyan-300 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" title="Refresh schemas">
+      <button type="button" :disabled="!isOnline || loading" @click="$emit('refresh')" class="text-gray-400 hover:text-cyan-300 cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="!isOnline ? 'Server is offline' : 'Refresh schemas'">
         <svg class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
       </button>
     </div>

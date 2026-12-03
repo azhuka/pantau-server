@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.246
+
+Moved vhost scanning into privileged pantau-file (with dynamic nginx include discovery), split SitesListPane and DbHeidiPane under 250 lines, enforced Tier-3 26x26px SVG row actions and 0.38 disabled tooltips, and eliminated standalone double-render.
+
+
 ### Versi v0.1.245
 
 Fixed comment-line vhost parsing, isolated vhost .bak backups, added Caddy/httpd/OLS domain mapping, decoupled RBAC from File Manager, added synchronous webserver reload RPC, and completed HeidiSQL row CRUD, indexes, and error handling.

@@ -2,7 +2,7 @@
   <div class="flex flex-col h-full space-y-2 font-mono text-xs">
     <div class="flex items-center justify-between gap-2">
       <span class="text-[11px] text-gray-400">Active DB: <strong class="text-cyan-300">{{ selectedDb || '(none)' }}</strong></span>
-      <button type="button" :disabled="!isOnline || running || !sql.trim()" @click="run" class="px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+      <button type="button" :disabled="!isOnline || running || !sql.trim()" @click="run" class="px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="!isOnline ? 'Server is offline' : (!sql.trim() ? 'Enter SQL query first' : 'Execute SQL query (Ctrl+Enter)')">
         {{ running ? 'Running...' : 'Run Query (Ctrl+Enter)' }}
       </button>
     </div>

@@ -492,7 +492,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.245"
+AGENT_VERSION = "0.1.246"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -8184,6 +8184,7 @@ import grp
 import hashlib
 import subprocess
 import re
+import glob
 from pathlib import Path
 from datetime import datetime
 
@@ -9482,6 +9483,8 @@ def main():
         action_test_webserver_config(params.get("web_server", ""))
     elif action == "reload_webserver":
         action_reload_webserver(params.get("web_server", ""), params.get("action", "reload"))
+    elif action == "scan_vhosts":
+        action_scan_vhosts()
     else:
         err_exit(f"Unknown action: '{action}'")
 
@@ -9555,6 +9558,50 @@ def action_reload_webserver(raw_ws: str, act: str = "reload") -> None:
     sys.exit(0)
 
 
+def action_scan_vhosts() -> None:
+    skip_suffixes = (".bak", ".disabled", ".orig", ".tmp", ".swp", "~")
+    nginx_globs = ["/etc/nginx/sites-enabled/*", "/etc/nginx/conf.d/*.conf", "/etc/nginx/nginx.conf"]
+    if os.path.isfile("/etc/nginx/nginx.conf"):
+        try:
+            with open("/etc/nginx/nginx.conf", "r", encoding="utf-8", errors="replace") as nf:
+                for m in re.finditer(r"^\s*include\s+([^;\s]+);", nf.read(128_000), re.M):
+                    inc = m.group(1).strip()
+                    if any(k in inc for k in ("sites-enabled", "conf.d", "vhost", "domains")) and inc not in nginx_globs:
+                        nginx_globs.append(inc)
+        except OSError:
+            pass
+    patterns = [
+        ("nginx", nginx_globs),
+        ("apache2", ["/etc/apache2/sites-enabled/*.conf"]),
+        ("httpd", ["/etc/httpd/conf.d/*.conf", "/etc/httpd/sites-enabled/*.conf"]),
+        ("caddy", ["/etc/caddy/Caddyfile", "/etc/caddy/conf.d/*.caddy", "/etc/caddy/sites-enabled/*"]),
+        ("openlitespeed", ["/usr/local/lsws/conf/vhosts/*/vhconf.conf"]),
+    ]
+    files = []
+    seen = set()
+    for ws_kind, globs in patterns:
+        for pat in globs:
+            for fpath in sorted(glob.glob(pat)):
+                if fpath in seen or not os.path.isfile(fpath) or os.path.basename(fpath).endswith(skip_suffixes):
+                    continue
+                seen.add(fpath)
+                try:
+                    with open(os.path.realpath(fpath), "r", encoding="utf-8", errors="replace") as f:
+                        content = f.read(256_000)
+                except OSError:
+                    content = ""
+                files.append({"web_server": ws_kind, "path": fpath, "content": content})
+    ols_conf = ""
+    if os.path.isfile("/usr/local/lsws/conf/httpd_config.conf"):
+        try:
+            with open("/usr/local/lsws/conf/httpd_config.conf", "r", encoding="utf-8", errors="replace") as f:
+                ols_conf = f.read(256_000)
+        except OSError:
+            pass
+    print(json.dumps({"ok": True, "files": files, "ols_conf": ols_conf}))
+    sys.exit(0)
+
+
 if __name__ == "__main__":
     main()'''
 
@@ -9571,7 +9618,7 @@ def ensure_pantau_file_updated(force: bool = False) -> bool:
                     cur_content = f.read()
             except Exception:
                 pass
-            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content:
+            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content:
                 return True
 
         content_to_write = PANTAU_FILE_SCRIPT_BODY.strip() + "\n"
@@ -9930,10 +9977,11 @@ def _parse_caddy_vhosts(path: str, content: str) -> list[dict]:
     return sites
 
 
-def _load_ols_domain_map() -> dict[str, tuple[str, bool]]:
+def _load_ols_domain_map(cfg_text: str | None = None) -> dict[str, tuple[str, bool]]:
     """Map OLS vhost name -> (primary_domain, is_ssl) from httpd_config.conf."""
     mapping: dict[str, tuple[str, bool]] = {}
-    cfg_text = _read_text_safe("/usr/local/lsws/conf/httpd_config.conf")
+    if cfg_text is None:
+        cfg_text = _read_text_safe("/usr/local/lsws/conf/httpd_config.conf")
     if not cfg_text:
         return mapping
     for blk in re.findall(r"listener\s+\S+\s*\{(.*?)\}", cfg_text, re.S | re.I):
@@ -9968,43 +10016,54 @@ def _parse_ols_vhosts(path: str, content: str, domain_map: dict[str, tuple[str, 
 
 
 def _detect_sites_on_host() -> dict:
-    """Scan Nginx, Apache2/HTTPD, Caddy, and OpenLiteSpeed vhost configs on this host."""
+    """Scan Nginx, Apache2/HTTPD, Caddy, and OpenLiteSpeed vhost configs via privileged pantau-file."""
     detected: list[dict] = []
     seen_keys: set[tuple[str, str]] = set()
     config_files: list[dict] = []
-    ols_map = _load_ols_domain_map()
 
-    patterns = [
-        ("nginx", ["/etc/nginx/sites-enabled/*", "/etc/nginx/conf.d/*.conf", "/etc/nginx/nginx.conf"]),
-        ("apache2", ["/etc/apache2/sites-enabled/*.conf"]),
-        ("httpd", ["/etc/httpd/conf.d/*.conf", "/etc/httpd/sites-enabled/*.conf"]),
-        ("caddy", ["/etc/caddy/Caddyfile", "/etc/caddy/conf.d/*.caddy", "/etc/caddy/sites-enabled/*"]),
-        ("openlitespeed", ["/usr/local/lsws/conf/vhosts/*/vhconf.conf"]),
-    ]
+    scan_res = run_file_op("scan_vhosts", {})
+    if scan_res.get("ok") and isinstance(scan_res.get("files"), list):
+        ols_map = _load_ols_domain_map(scan_res.get("ols_conf") or "")
+        entries = scan_res["files"]
+    else:
+        ols_map = _load_ols_domain_map()
+        entries = []
+        patterns = [
+            ("nginx", ["/etc/nginx/sites-enabled/*", "/etc/nginx/conf.d/*.conf", "/etc/nginx/nginx.conf"]),
+            ("apache2", ["/etc/apache2/sites-enabled/*.conf"]),
+            ("httpd", ["/etc/httpd/conf.d/*.conf", "/etc/httpd/sites-enabled/*.conf"]),
+            ("caddy", ["/etc/caddy/Caddyfile", "/etc/caddy/conf.d/*.caddy", "/etc/caddy/sites-enabled/*"]),
+            ("openlitespeed", ["/usr/local/lsws/conf/vhosts/*/vhconf.conf"]),
+        ]
+        for ws_kind, globs in patterns:
+            for pat in globs:
+                for fpath in sorted(glob.glob(pat)):
+                    if not os.path.isfile(fpath) or os.path.basename(fpath).endswith(_SKIP_CONFIG_SUFFIXES):
+                        continue
+                    entries.append({"web_server": ws_kind, "path": fpath, "content": _read_text_safe(os.path.realpath(fpath))})
 
-    for ws_kind, globs in patterns:
-        for pat in globs:
-            for fpath in sorted(glob.glob(pat)):
-                if not os.path.isfile(fpath) or os.path.basename(fpath).endswith(_SKIP_CONFIG_SUFFIXES):
-                    continue
-                real_p = os.path.realpath(fpath)
-                config_files.append({"web_server": ws_kind, "path": fpath})
-                text = _read_text_safe(real_p)
-                if not text:
-                    continue
-                if ws_kind == "nginx":
-                    parsed = _parse_nginx_vhosts(fpath, text)
-                elif ws_kind in ("apache2", "httpd"):
-                    parsed = _parse_apache_vhosts(fpath, text, ws_kind=ws_kind)
-                elif ws_kind == "caddy":
-                    parsed = _parse_caddy_vhosts(fpath, text)
-                else:
-                    parsed = _parse_ols_vhosts(fpath, text, domain_map=ols_map)
-                for item in parsed:
-                    key = (item["site_url"], item["config_path"])
-                    if key not in seen_keys:
-                        seen_keys.add(key)
-                        detected.append(item)
+    for ent in entries:
+        ws_kind = ent.get("web_server") or "nginx"
+        fpath = ent.get("path") or ""
+        text = ent.get("content") or ""
+        if not fpath:
+            continue
+        config_files.append({"web_server": ws_kind, "path": fpath})
+        if not text:
+            continue
+        if ws_kind == "nginx":
+            parsed = _parse_nginx_vhosts(fpath, text)
+        elif ws_kind in ("apache2", "httpd"):
+            parsed = _parse_apache_vhosts(fpath, text, ws_kind=ws_kind)
+        elif ws_kind == "caddy":
+            parsed = _parse_caddy_vhosts(fpath, text)
+        else:
+            parsed = _parse_ols_vhosts(fpath, text, domain_map=ols_map)
+        for item in parsed:
+            key = (item["site_url"], item["config_path"])
+            if key not in seen_keys:
+                seen_keys.add(key)
+                detected.append(item)
 
     return {"ok": True, "sites": detected, "config_files": config_files}
 

@@ -6,10 +6,10 @@
         <span class="text-[11px] text-gray-400">{{ filteredSites.length }} sites</span>
       </div>
       <div class="flex items-center gap-2">
-        <button type="button" :disabled="!isOnline || syncing" @click="loadSites(true)" class="px-2.5 py-1.5 rounded bg-gray-800/80 hover:bg-gray-700 text-cyan-300 border border-cyan-700/50 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition" :title="isOnline ? 'Re-scan Nginx, Apache2, HTTPD, Caddy, and OpenLiteSpeed configs' : 'Server offline'">
+        <button type="button" :disabled="!isOnline || syncing" @click="loadSites(true)" class="px-2.5 py-1.5 rounded bg-gray-800/80 hover:bg-gray-700 text-cyan-300 border border-cyan-700/50 cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed transition" :title="!isOnline ? 'Server is offline' : (syncing ? 'Scanning vhost configs...' : 'Re-scan Nginx, Apache2, HTTPD, Caddy, and OpenLiteSpeed configs')">
           {{ syncing ? 'Scanning...' : 'Detect Sites' }}
         </button>
-        <button type="button" :disabled="!canManage" @click="openAddModal" class="px-2.5 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition" :title="canManage ? 'Add site manually' : 'Requires Sites management permission'">
+        <button type="button" :disabled="!canManage" @click="openAddModal" class="px-2.5 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed transition" :title="canManage ? 'Add site manually' : 'Requires Sites management permission'">
           + Add Site
         </button>
       </div>
@@ -55,7 +55,7 @@
               <div v-if="site.upstream_target" class="text-[10px] text-sky-300 truncate max-w-[260px]" :title="site.upstream_target">Upstream: {{ site.upstream_target }}</div>
             </td>
             <td class="px-3 py-2 text-right">
-              <button v-if="isViewer || !canManage" type="button" @click="openExternalUrl(site.site_url)" class="inline-flex items-center justify-center w-[26px] h-[26px] rounded bg-gray-800 hover:bg-gray-700 text-cyan-300 border border-gray-700 cursor-pointer" title="Open Site in new tab">
+              <button v-if="isViewer || !canManage" type="button" @click="openExternalUrl(site.site_url)" class="inline-flex items-center justify-center w-[26px] h-[26px] rounded-[4px] bg-gray-800 hover:bg-gray-700 text-cyan-300 border border-gray-700 cursor-pointer" title="Open Site in new tab">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
               </button>
               <button v-else type="button" @click.stop="toggleMenu(site, $event)" class="px-2 h-[24px] min-w-[58px] rounded bg-gray-800/90 hover:bg-cyan-950 text-cyan-300 border border-cyan-700/50 text-[11px] font-semibold cursor-pointer inline-flex items-center justify-center gap-1">
@@ -82,61 +82,29 @@
           <button type="button" @click="confirmDeleteTarget = menuSite; menuSite = null" class="w-full px-3 py-1.5 text-left text-rose-400 hover:bg-rose-950/60 cursor-pointer">Delete</button>
         </div>
       </div>
-
-      <div v-if="showFormModal" class="fixed inset-0 z-[100030] flex items-center justify-center bg-black/75 p-4">
-        <div class="bg-noc-surface border border-cyan-500/50 rounded-xl w-full max-w-md p-4 space-y-3 font-mono text-xs shadow-2xl">
-          <div class="flex items-center justify-between border-b border-gray-800 pb-2">
-            <h3 class="font-bold text-cyan-300 text-sm">{{ editingId ? 'Edit Site' : 'Add Site' }}</h3>
-            <button type="button" @click="showFormModal = false" class="text-gray-400 hover:text-white cursor-pointer">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </div>
-          <div v-if="formError" class="px-2.5 py-1.5 rounded bg-rose-950/60 border border-rose-700/70 text-rose-200 text-[11px]">{{ formError }}</div>
-          <div class="space-y-2">
-            <div><label class="text-gray-400 block mb-1">App Name</label><input v-model="form.app_name" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" placeholder="e.g. Billing Portal" /></div>
-            <div><label class="text-gray-400 block mb-1">Site URL</label><input v-model="form.site_url" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" placeholder="https://app.example.com" /></div>
-            <div>
-              <label class="text-gray-400 block mb-1">Web Server</label>
-              <select v-model="form.web_server" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100">
-                <option value="nginx">nginx</option>
-                <option value="nginx-proxy">nginx-proxy</option>
-                <option value="apache2">apache2</option>
-                <option value="httpd">httpd</option>
-                <option value="caddy">caddy</option>
-                <option value="openlitespeed">openlitespeed</option>
-              </select>
-            </div>
-            <div><label class="text-gray-400 block mb-1">Directory Path</label><input v-model="form.root_path" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" placeholder="/var/www/app/public" /></div>
-            <div><label class="text-gray-400 block mb-1">Config File Path (Optional)</label><input v-model="form.config_path" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" placeholder="/etc/nginx/sites-enabled/app.conf" /></div>
-            <div><label class="text-gray-400 block mb-1">Upstream Target (Optional)</label><input v-model="form.upstream_target" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" placeholder="http://127.0.0.1:3000" /></div>
-            <div><label class="text-gray-400 block mb-1">Notes (Optional)</label><input v-model="form.notes" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" placeholder="Production reverse proxy" /></div>
-          </div>
-          <div class="flex justify-end gap-2 pt-2 border-t border-gray-800">
-            <button type="button" @click="showFormModal = false" class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 hover:text-white cursor-pointer">Cancel</button>
-            <button type="button" :disabled="saving" @click="submitForm" class="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-40">{{ saving ? 'Saving...' : 'Save' }}</button>
-          </div>
-        </div>
-      </div>
-
-      <div v-if="confirmDeleteTarget" class="fixed inset-0 z-[100030] flex items-center justify-center bg-black/75 p-4">
-        <div class="bg-noc-surface border border-rose-500/50 rounded-xl w-full max-w-sm p-4 space-y-3 font-mono text-xs shadow-2xl">
-          <h3 class="font-bold text-rose-300 text-sm">Remove Site</h3>
-          <p class="text-gray-300">Remove <strong class="text-white">{{ confirmDeleteTarget.app_name }}</strong> ({{ confirmDeleteTarget.site_url }}) from the site inventory?</p>
-          <div class="flex justify-end gap-2 pt-2 border-t border-gray-800">
-            <button type="button" @click="confirmDeleteTarget = null" class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 hover:text-white cursor-pointer">Cancel</button>
-            <button type="button" :disabled="deleting" @click="deleteSite(confirmDeleteTarget)" class="px-3 py-1.5 rounded bg-rose-700 hover:bg-rose-600 text-white font-bold cursor-pointer disabled:opacity-40">{{ deleting ? 'Removing...' : 'Remove' }}</button>
-          </div>
-        </div>
-      </div>
     </Teleport>
+
+    <SiteFormModal
+      :show-form-modal="showFormModal"
+      :editing-id="editingId"
+      :form="form"
+      :form-error="formError"
+      :saving="saving"
+      :confirm-delete-target="confirmDeleteTarget"
+      :deleting="deleting"
+      @close-form="showFormModal = false"
+      @submit="submitForm"
+      @cancel-delete="confirmDeleteTarget = null"
+      @confirm-delete="deleteSite"
+    />
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { apiFetch } from '../../../utils/api'
-import { useModalEsc } from '../../../utils/useModalEsc'
 import NocTablePagination from '../../common/NocTablePagination.vue'
+import SiteFormModal from './SiteFormModal.vue'
 
 const props = defineProps({
   serverId: { type: [Number, String], required: true },
@@ -147,20 +115,9 @@ const props = defineProps({
 })
 const emit = defineEmits(['open-file-manager', 'open-vhost', 'sites-loaded', 'sites-changed', 'modal-open-change'])
 
-const sites = ref([])
-const loading = ref(false)
-const syncing = ref(false)
-const saving = ref(false)
-const deleting = ref(false)
-const search = ref('')
-const page = ref(1)
-const pageSize = ref(10)
-const feedback = ref(null)
-const formError = ref('')
-const menuSite = ref(null)
-const menuStyle = ref({})
-const showFormModal = ref(false)
-const confirmDeleteTarget = ref(null)
+const sites = ref([]); const loading = ref(false); const syncing = ref(false); const saving = ref(false); const deleting = ref(false)
+const search = ref(''); const page = ref(1); const pageSize = ref(10); const feedback = ref(null); const formError = ref('')
+const menuSite = ref(null); const menuStyle = ref({}); const showFormModal = ref(false); const confirmDeleteTarget = ref(null)
 const editingId = ref(null)
 const form = ref({ app_name: '', site_url: '', web_server: 'nginx', root_path: '/var/www/', config_path: '', upstream_target: '', notes: '' })
 
@@ -169,10 +126,7 @@ const filteredSites = computed(() => {
   if (!q) return sites.value
   return sites.value.filter(s => [s.app_name, s.site_url, s.web_server, s.root_path, s.upstream_target].some(v => String(v || '').toLowerCase().includes(q)))
 })
-const paginatedSites = computed(() => {
-  const start = (page.value - 1) * pageSize.value
-  return filteredSites.value.slice(start, start + pageSize.value)
-})
+const paginatedSites = computed(() => filteredSites.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 
 watch(search, () => { page.value = 1 })
 watch(() => props.refreshKey, () => { loadSites(false) })
@@ -185,11 +139,7 @@ function toggleMenu(site, ev) {
   if (menuSite.value?.id === site.id) { menuSite.value = null; return }
   const rect = ev.currentTarget.getBoundingClientRect()
   const openUp = rect.bottom + 180 > window.innerHeight
-  menuStyle.value = {
-    position: 'fixed',
-    top: openUp ? `${Math.max(8, rect.top - 170)}px` : `${rect.bottom + 4}px`,
-    left: `${Math.max(8, rect.right - 176)}px`,
-  }
+  menuStyle.value = { position: 'fixed', top: openUp ? `${Math.max(8, rect.top - 170)}px` : `${rect.bottom + 4}px`, left: `${Math.max(8, rect.right - 176)}px` }
   menuSite.value = site
 }
 
@@ -199,11 +149,7 @@ async function loadSites(sync = false) {
     const res = await apiFetch(`/api/servers/${props.serverId}/sites?sync=${sync ? 'true' : 'false'}`)
     sites.value = res.sites || []
     emit('sites-loaded', res)
-  } catch (e) {
-    feedback.value = { ok: false, msg: e?.message || 'Failed to load sites' }
-  } finally {
-    loading.value = false; syncing.value = false
-  }
+  } catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to load sites' } } finally { loading.value = false; syncing.value = false }
 }
 
 function openAddModal() {
@@ -214,56 +160,29 @@ function openAddModal() {
 
 function openEditModal(site) {
   editingId.value = site.id; formError.value = ''
-  form.value = {
-    app_name: site.app_name,
-    site_url: site.site_url,
-    web_server: site.web_server,
-    root_path: site.root_path,
-    config_path: site.config_path || '',
-    upstream_target: site.upstream_target || '',
-    notes: site.notes || '',
-  }
+  form.value = { app_name: site.app_name, site_url: site.site_url, web_server: site.web_server, root_path: site.root_path, config_path: site.config_path || '', upstream_target: site.upstream_target || '', notes: site.notes || '' }
   showFormModal.value = true
 }
 
 async function submitForm() {
-  if (!form.value.app_name.trim() || !form.value.site_url.trim() || !form.value.root_path.trim()) {
-    formError.value = 'App Name, Site URL, and Directory Path are required.'
-    return
-  }
+  if (!form.value.app_name.trim() || !form.value.site_url.trim() || !form.value.root_path.trim()) { formError.value = 'App Name, Site URL, and Directory Path are required.'; return }
   saving.value = true; formError.value = ''
   try {
     const url = editingId.value ? `/api/servers/${props.serverId}/sites/${editingId.value}` : `/api/servers/${props.serverId}/sites`
     await apiFetch(url, { method: editingId.value ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form.value) })
-    showFormModal.value = false
-    feedback.value = { ok: true, msg: editingId.value ? 'Site updated.' : 'Site added.' }
-    await loadSites(false)
-    emit('sites-changed')
-  } catch (e) {
-    formError.value = e?.message || 'Failed to save site'
-  } finally {
-    saving.value = false
-  }
+    showFormModal.value = false; feedback.value = { ok: true, msg: editingId.value ? 'Site updated.' : 'Site added.' }
+    await loadSites(false); emit('sites-changed')
+  } catch (e) { formError.value = e?.message || 'Failed to save site' } finally { saving.value = false }
 }
 
 async function deleteSite(site) {
   deleting.value = true
   try {
     await apiFetch(`/api/servers/${props.serverId}/sites/${site.id}`, { method: 'DELETE' })
-    confirmDeleteTarget.value = null
-    feedback.value = { ok: true, msg: `Removed '${site.app_name}'.` }
-    await loadSites(false)
-    emit('sites-changed')
-  } catch (e) {
-    feedback.value = { ok: false, msg: e?.message || 'Failed to delete site' }
-    confirmDeleteTarget.value = null
-  } finally {
-    deleting.value = false
-  }
+    confirmDeleteTarget.value = null; feedback.value = { ok: true, msg: `Removed '${site.app_name}'.` }
+    await loadSites(false); emit('sites-changed')
+  } catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to delete site' }; confirmDeleteTarget.value = null } finally { deleting.value = false }
 }
-
-useModalEsc(() => showFormModal.value, () => { showFormModal.value = false })
-useModalEsc(() => Boolean(confirmDeleteTarget.value), () => { confirmDeleteTarget.value = null })
 
 const closeDropdown = () => { menuSite.value = null }
 onMounted(() => { window.addEventListener('click', closeDropdown); loadSites(false) })

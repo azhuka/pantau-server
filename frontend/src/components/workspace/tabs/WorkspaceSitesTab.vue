@@ -1,6 +1,7 @@
 <template>
   <div class="space-y-4 font-mono text-xs">
-    <div class="flex flex-wrap items-center justify-between gap-2 bg-noc-void/70 border border-cyan-500/20 rounded-xl px-4 py-3">
+    <template v-if="!isStandalone">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-noc-void/70 border border-cyan-500/20 rounded-xl px-4 py-3">
       <div>
         <h3 class="text-sm font-bold text-cyan-300">Deployed Sites & Database Workspace</h3>
         <p class="text-[11px] text-gray-400">Auto-detected web apps, vhost configs (Nginx / Apache2 / HTTPD / Caddy / OpenLiteSpeed), and local MySQL database manager.</p>
@@ -12,15 +13,16 @@
       </div>
     </div>
 
-    <SitesListPane
-      :server-id="serverId"
-      :is-online="isOnline"
-      :is-viewer="isViewer"
-      :can-manage="canManageSites"
-      :refresh-key="sitesRefreshKey"
-      @open-file-manager="p => $emit('open-file-manager', p)"
-      @open-vhost="openVhostFromRow"
-    />
+      <SitesListPane
+        :server-id="serverId"
+        :is-online="isOnline"
+        :is-viewer="isViewer"
+        :can-manage="canManageSites"
+        :refresh-key="sitesRefreshKey"
+        @open-file-manager="p => $emit('open-file-manager', p)"
+        @open-vhost="openVhostFromRow"
+      />
+    </template>
 
     <SitesManagerModal
       :open="showModal"
