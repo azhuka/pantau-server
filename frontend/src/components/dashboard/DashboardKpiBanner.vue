@@ -5,7 +5,7 @@
       href="#assets"
       @click.prevent="$emit('nav', 'assets')"
       id="kpi-card-total"
-      class="noc-panel p-3.5 px-4 rounded-xl flex flex-col justify-between hover:border-cyan-400/50 transition cursor-pointer group shadow-lg"
+      class="noc-panel p-3.5 px-4 rounded-xl flex flex-col justify-between hover:border-cyan-400/50 transition cursor-pointer group"
       :title="t('dash_open_assets')"
     >
 
@@ -31,15 +31,15 @@
         </div>
         <div class="flex items-center gap-1.5 font-mono text-xs shrink-0 whitespace-nowrap">
           <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold whitespace-nowrap shrink-0 bg-emerald-950/80 text-emerald-300 border border-emerald-700/60" :title="t('online')">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 beacon-live shrink-0"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
             <span>{{ upCount }} {{ t('dash_kpi_up').toUpperCase() }}</span>
           </span>
           <span
             class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold whitespace-nowrap shrink-0"
-            :class="downCount > 0 ? 'bg-rose-950/80 text-rose-300 border border-rose-700/70 radar-critical' : 'bg-gray-800/80 text-gray-400 border border-gray-700'"
+            :class="downCount > 0 ? 'bg-rose-950/80 text-rose-300 border border-rose-700/70' : 'bg-gray-800/80 text-gray-400 border border-gray-700'"
             :title="t('offline')"
           >
-            <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="downCount > 0 ? 'bg-rose-400 radar-critical' : 'bg-gray-500'"></span>
+            <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="downCount > 0 ? 'bg-rose-400' : 'bg-gray-500'"></span>
             <span>{{ downCount }} {{ t('dash_kpi_down').toUpperCase() }}</span>
           </span>
         </div>
@@ -47,7 +47,7 @@
     </a>
 
     <!-- KARTU 2: THREAT & ANOMALY MATRIX (1fr - Memanjang & Fleksibel) -->
-    <div id="kpi-card-prob" class="noc-panel p-3.5 px-4 rounded-xl flex flex-col justify-between shadow-lg">
+    <div id="kpi-card-prob" class="noc-panel p-3.5 px-4 rounded-xl flex flex-col justify-between">
 
       <div class="flex items-center justify-between mb-2">
         <div class="text-xs font-bold uppercase tracking-wider text-gray-400 font-mono flex items-center gap-2 whitespace-nowrap">
@@ -77,13 +77,12 @@
     <!-- KARTU 3: SATELLITE CHRONO & PRECISION CLOCK -->
     <div
       id="dashClockWidget"
-      class="noc-panel p-3.5 px-4 rounded-xl flex flex-col justify-between shadow-lg cursor-help"
+      class="noc-panel p-3.5 px-4 rounded-xl flex flex-col justify-between cursor-help"
       :title="`${currentTime} (UTC: ${currentUtcTime})`"
     >
 
       <div class="flex items-center justify-between mb-1">
         <div class="text-xs font-bold uppercase tracking-wider text-gray-400 font-mono flex items-center gap-2 whitespace-nowrap">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 beacon-live shrink-0"></span>
           <span>{{ t('dash_kpi_system_clock').toUpperCase() }}</span>
         </div>
         <span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-950/80 text-emerald-300 font-mono font-bold border border-emerald-700/60 shrink-0">
@@ -99,9 +98,9 @@
         <div class="w-[1px] h-9 bg-cyan-500/20" aria-hidden="true"></div>
         <div class="flex items-baseline text-2xl font-black text-cyan-400 tracking-wider font-mono">
           <span>{{ clockHours }}</span>
-          <span class="text-cyan-500/60 animate-pulse mx-0.5">:</span>
+          <span class="text-cyan-500/60 mx-0.5">:</span>
           <span>{{ clockMinutes }}</span>
-          <span class="text-cyan-500/60 animate-pulse mx-0.5">:</span>
+          <span class="text-cyan-500/60 mx-0.5">:</span>
           <span class="text-cyan-300 text-base font-bold">{{ clockSeconds }}</span>
         </div>
       </div>

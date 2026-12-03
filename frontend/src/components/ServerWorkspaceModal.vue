@@ -1,5 +1,5 @@
 <template>
-  <div v-if="isOpen && !isMinimized" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-2 sm:p-4 transition-all duration-200">
+  <div v-if="isOpen && !isMinimized" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4 transition-all duration-200">
     <div
       :class="['bg-noc-surface border border-cyan-500/40 rounded-xl flex flex-col overflow-hidden transition-all duration-200', isMaximized ? 'w-full h-full' : 'w-full max-w-[1440px] h-[90vh]']"
       @click="showHostDropdown = false"
@@ -134,7 +134,7 @@
           <span>HOTKEYS: <kbd class="px-1.5 py-0.2 bg-gray-900 border border-gray-700 rounded text-cyan-300 font-bold">[</kbd> PREV / <kbd class="px-1.5 py-0.2 bg-gray-900 border border-gray-700 rounded text-cyan-300 font-bold">]</kbd> NEXT / <kbd class="px-1.5 py-0.2 bg-gray-900 border border-gray-700 rounded text-cyan-300 font-bold">ESC</kbd> {{ t('shelf_close') }}</span>
         </div>
         <div class="flex items-center gap-2">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 beacon-live"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           <span class="text-emerald-400 font-bold">SECURE CONNECTION ACTIVE</span>
         </div>
       </div>

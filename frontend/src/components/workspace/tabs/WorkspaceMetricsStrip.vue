@@ -78,7 +78,7 @@ const swapPct = computed(() => {
         <h3 class="text-[11px] font-bold text-cyan-400 uppercase tracking-wider">Real-Time Metrics — Resource &amp; Load</h3>
       </div>
       <span class="inline-flex items-center gap-1.5 text-[10px] text-emerald-400 font-semibold">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 beacon-live"></span>LIVE
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>LIVE
       </span>
     </div>
 

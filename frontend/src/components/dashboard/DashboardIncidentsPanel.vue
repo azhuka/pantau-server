@@ -1,5 +1,5 @@
 <template>
-  <div id="dash-problems-card" class="noc-panel rounded-xl overflow-hidden shadow-lg">
+  <div id="dash-problems-card" class="noc-panel rounded-xl overflow-hidden">
 
     <div class="bg-noc-card border-b border-cyan-500/20 px-4 py-2.5 flex items-center justify-between flex-wrap gap-2">
       <div class="flex items-center gap-2.5 font-mono">
@@ -142,16 +142,16 @@ defineEmits(['nav', 'open-detail'])
 const { t, locale } = useI18n()
 
 function sevDotClass(sev) {
-  if (sev === 'danger') return 'bg-rose-400 radar-critical'
-  if (sev === 'critical' || sev === 'average') return 'bg-orange-400 radar-critical'
-  if (sev === 'warning') return 'bg-amber-400 radar-warning'
+  if (sev === 'danger') return 'bg-rose-400'
+  if (sev === 'critical' || sev === 'average') return 'bg-orange-400'
+  if (sev === 'warning') return 'bg-amber-400'
   return 'bg-cyan-400'
 }
 
 function sevBadgeClass(sev) {
-  if (sev === 'danger') return 'bg-rose-950 text-rose-300 border-rose-700/80 radar-critical'
-  if (sev === 'critical' || sev === 'average') return 'bg-orange-950 text-orange-300 border-orange-700/80 radar-critical'
-  if (sev === 'warning') return 'bg-amber-950 text-amber-300 border-amber-700/80 radar-warning'
+  if (sev === 'danger') return 'bg-rose-950 text-rose-300 border-rose-700/80'
+  if (sev === 'critical' || sev === 'average') return 'bg-orange-950 text-orange-300 border-orange-700/80'
+  if (sev === 'warning') return 'bg-amber-950 text-amber-300 border-amber-700/80'
   return 'bg-cyan-950 text-cyan-300 border-cyan-700/80'
 }
 

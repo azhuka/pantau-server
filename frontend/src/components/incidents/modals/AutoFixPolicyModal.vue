@@ -1,6 +1,6 @@
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-70 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 font-mono select-none">
-    <div class="noc-panel rounded-xl max-w-xl w-full p-5 space-y-4 shadow-2xl border border-cyan-500/40 bg-noc-surface text-gray-200 max-h-[90vh] overflow-y-auto">
+  <div v-if="isOpen" class="fixed inset-0 z-70 bg-black/85 flex items-center justify-center p-4 select-none">
+    <div class="noc-panel rounded-xl max-w-xl w-full p-5 space-y-4 shadow-lg border border-cyan-500/40 bg-noc-surface text-gray-200 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-gray-800 pb-3">
         <div class="flex items-center gap-2 text-cyan-400 font-bold text-xs uppercase tracking-wider">
           <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

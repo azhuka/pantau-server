@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-3">
     <!-- Active Table Card -->
-    <div class="noc-panel rounded-xl border border-gray-800 bg-noc-surface shadow-lg p-4 font-mono select-none">
+    <div class="noc-panel rounded-xl border border-gray-800 bg-noc-surface p-4 select-none">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-gray-800/80">
         <!-- Title & Live Counter -->
         <div class="flex items-center gap-2.5">
@@ -123,7 +123,7 @@
           v-if="openActId && activeActProb"
           @click.stop
           :style="actDropdownStyle"
-          class="rounded-md bg-noc-surface border border-gray-700 shadow-2xl py-1 z-[100005] text-xs font-mono"
+          class="rounded-md bg-noc-surface border border-gray-700 shadow-lg py-1 z-[100005] text-xs font-mono"
         >
           <button v-if="activeActProb.probe_id" @click="$emit('open-workspace', { server_id: activeActProb.server_id, problem: activeActProb }); closeActDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>

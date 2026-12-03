@@ -29,7 +29,7 @@
     <!-- Dropdown Menu -->
     <div
       v-if="isOpen"
-      class="absolute right-0 top-full mt-1.5 w-64 bg-noc-surface/95 border border-cyan-500/40 rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.85)] backdrop-blur-md z-50 p-2.5 select-none text-xs"
+      class="absolute right-0 top-full mt-1.5 w-64 bg-noc-surface border border-cyan-500/40 rounded-lg shadow-lg z-50 p-2.5 select-none text-xs"
     >
       <!-- Header with Title and Reset -->
       <div class="flex items-center justify-between pb-2 border-b border-cyan-900/40 mb-2">

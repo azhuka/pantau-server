@@ -2,8 +2,7 @@
   <div class="space-y-6">
     <div class="border-b border-gray-800 pb-4 flex items-center justify-between flex-wrap gap-4">
       <div>
-        <h2 class="text-xs font-bold text-gray-200 uppercase tracking-widest font-mono flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-cyan-400 beacon-live"></span>
+        <h2 class="text-xs font-bold text-gray-200 uppercase tracking-widest flex items-center gap-2">
           <span>{{ activeTab === 'rbac' ? t('settings_title') : t('settings_subtab_master_control') }}</span>
         </h2>
         <p class="text-xs text-gray-400 font-mono mt-1">{{ activeTab === 'rbac' ? t('settings_header_desc_rbac') : t('settings_header_desc_mc') }}</p>

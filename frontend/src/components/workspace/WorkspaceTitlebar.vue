@@ -22,15 +22,15 @@
             @click="canEditMaint ? $emit('open-maintenance') : null"
             :title="canEditMaint ? t('tooltip_view_maint') : t('status_maint')"
           >
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
             <span>{{ t('status_maint') }}</span>
             <span v-if="canEditMaint" class="text-[10px] text-amber-200 underline font-semibold">{{ t('btn_view') || 'View' }}</span>
           </span>
           <span v-else-if="isOnline" class="inline-flex items-center gap-1 px-2 py-0.2 rounded text-[11px] font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 shrink-0">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 beacon-live"></span>LIVE
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>LIVE
           </span>
           <span v-else class="inline-flex items-center gap-1 px-2 py-0.2 rounded text-[11px] font-bold bg-rose-950/80 text-rose-300 border border-rose-700/60 shrink-0">
-            <span class="w-1.5 h-1.5 rounded-full bg-rose-500 radar-critical"></span>DOWN
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>DOWN
           </span>
           <span class="text-xs font-mono text-cyan-300 font-semibold shrink-0">({{ server?.ip_address }})</span>
           <span v-if="server?.is_proxmox_ha" class="text-[10px] px-1.5 py-0.2 rounded bg-amber-950/80 text-amber-300 border border-amber-800 font-bold shrink-0" title="Host is protected by Proxmox HA">PROXMOX HA</span>
@@ -64,7 +64,7 @@
             <span class="text-[10px] text-cyan-400">▾</span>
           </button>
 
-          <div v-if="showHostDropdown" class="absolute right-0 top-full mt-2 w-80 bg-noc-surface border border-cyan-500/50 rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.8)] p-2.5 z-[9999] text-xs backdrop-blur-md">
+          <div v-if="showHostDropdown" class="absolute right-0 top-full mt-2 w-80 bg-noc-surface border border-cyan-500/50 rounded-lg shadow-lg p-2.5 z-[9999] text-xs">
             <div class="relative mb-2">
               <input :value="hostSearchQuery" @input="$emit('update:hostSearchQuery', $event.target.value)" type="text" :placeholder="t('ws_search_asset')" class="w-full bg-noc-void border border-cyan-800/80 rounded px-2.5 py-1.5 text-xs text-gray-100 placeholder-gray-500 focus:outline-none focus:border-cyan-400 font-mono" autofocus />
             </div>
@@ -78,7 +78,7 @@
               >
                 <div>
                   <div class="font-mono text-gray-200 flex items-center gap-1.5 text-xs font-semibold">
-                    <span class="w-2 h-2 rounded-full" :class="h.is_online ? 'bg-emerald-400 beacon-live' : 'bg-rose-500 radar-critical'"></span>
+                    <span class="w-2 h-2 rounded-full" :class="h.is_online ? 'bg-emerald-400' : 'bg-rose-500'"></span>
                     <span>{{ h.hostname }}</span>
                   </div>
                   <div class="text-[11px] text-gray-400 font-mono">{{ h.ip_address }}</div>

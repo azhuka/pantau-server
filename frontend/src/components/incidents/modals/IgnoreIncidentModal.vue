@@ -1,9 +1,9 @@
 <template>
   <div
     v-if="isOpen && problem"
-    class="fixed inset-0 z-70 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 font-mono select-none"
+    class="fixed inset-0 z-70 bg-black/85 flex items-center justify-center p-4 select-none"
   >
-    <div class="noc-panel rounded-xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-amber-500/50 bg-noc-surface text-gray-200">
+    <div class="noc-panel rounded-xl max-w-md w-full p-5 space-y-4 shadow-lg border border-amber-500/50 bg-noc-surface text-gray-200">
 
       <!-- Header -->
       <div class="flex items-center justify-between border-b border-gray-800 pb-3">

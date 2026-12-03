@@ -1,10 +1,9 @@
 <template>
-  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in font-mono">
-    <div class="w-full max-w-lg bg-noc-surface border border-cyan-500/50 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 animate-fade-in">
+    <div class="w-full max-w-lg bg-noc-surface border border-cyan-500/50 rounded-xl shadow-lg overflow-hidden flex flex-col max-h-[90vh]">
       <!-- Header -->
       <div class="p-4 bg-noc-surface border-b border-cyan-900/50 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <div class="w-3 h-3 rounded-full bg-cyan-400"></div>
           <div>
             <h3 class="text-sm font-bold text-gray-100 uppercase tracking-wider">
               Two-Factor Authentication Setup (2FA)

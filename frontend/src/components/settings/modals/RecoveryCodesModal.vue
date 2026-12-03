@@ -1,10 +1,9 @@
 <template>
-  <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto font-mono text-xs">
-    <div class="bg-noc-card border border-amber-600/50 rounded-xl w-full max-w-lg p-5 shadow-2xl my-8 space-y-4">
+  <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto text-xs">
+    <div class="bg-noc-card border border-amber-600/50 rounded-xl w-full max-w-lg p-5 shadow-lg my-8 space-y-4">
       <!-- Header -->
       <div class="flex items-center justify-between pb-3 border-b border-gray-800">
         <div class="flex items-center gap-2">
-          <div class="w-3 h-3 rounded-full bg-amber-400"></div>
           <h3 class="text-sm font-bold text-gray-100 uppercase tracking-wider">
             {{ t('settings_recovery_codes_title') || 'Backup Recovery Codes (2FA)' }}
           </h3>

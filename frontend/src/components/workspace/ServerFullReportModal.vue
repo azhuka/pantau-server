@@ -1,6 +1,6 @@
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-[20000] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 font-mono select-none">
-    <div class="noc-panel rounded-xl max-w-6xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-cyan-500/40">
+  <div v-if="isOpen" class="fixed inset-0 z-[20000] bg-black/85 flex items-center justify-center p-4 select-none">
+    <div class="noc-panel rounded-xl max-w-6xl w-full max-h-[90vh] flex flex-col shadow-lg border border-cyan-500/40">
 
       <!-- Header -->
       <div class="p-4 border-b border-gray-800 flex items-center justify-between gap-3 shrink-0 bg-noc-surface flex-wrap">

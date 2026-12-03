@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="isOpen"
-    class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-mono select-none"
+    class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 select-none"
   >
     <div class="noc-panel rounded-xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl border" :class="cardBorderClass">
 
@@ -185,7 +185,7 @@ watch(() => props.isOpen, (open) => {
 const TITLES = { danger: 'sdm_title_danger', critical: 'sdm_title_critical', warning: 'sdm_title_warning', info: 'sdm_title_info', ignored: 'sdm_title_ignored' }
 const modalTitle = computed(() => t(TITLES[props.severity] || 'sdm_title_default'))
 
-const DOTS = { danger: 'bg-rose-500 radar-critical', critical: 'bg-orange-500 radar-critical', warning: 'bg-amber-400 radar-warning', info: 'bg-sky-400', ignored: 'bg-slate-400' }
+const DOTS = { danger: 'bg-rose-500', critical: 'bg-orange-500', warning: 'bg-amber-400', info: 'bg-sky-400', ignored: 'bg-slate-400' }
 const dotClass = computed(() => DOTS[props.severity] || 'bg-gray-400')
 
 const BADGES = { danger: 'bg-rose-950/90 text-rose-300 border border-rose-600/80', critical: 'bg-orange-950/90 text-orange-300 border border-orange-600/80', warning: 'bg-amber-950/90 text-amber-300 border border-amber-600/80', info: 'bg-sky-950/90 text-sky-300 border border-sky-600/80', ignored: 'bg-slate-900 text-slate-300 border border-slate-700' }

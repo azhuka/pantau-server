@@ -1,9 +1,9 @@
 <template>
   <div
     v-if="isOpen"
-    class="fixed inset-0 z-[20000] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 font-mono text-xs"
+    class="fixed inset-0 z-[20000] bg-black/85 flex items-center justify-center p-4 text-xs"
   >
-    <div class="bg-noc-card border border-cyan-500/40 rounded-xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+    <div class="bg-noc-card border border-cyan-500/40 rounded-xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-lg overflow-hidden">
       <div class="px-5 py-3 border-b border-gray-800 bg-noc-surface flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2.5">
           <h3 class="text-sm font-bold text-cyan-300">Storage Analysis</h3>

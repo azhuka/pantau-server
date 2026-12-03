@@ -32,7 +32,7 @@
         :aria-label="t('toolbar_maint')"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span v-if="server?.is_maintenance" class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+        <span v-if="server?.is_maintenance" class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-400"></span>
       </button>
 
       <span

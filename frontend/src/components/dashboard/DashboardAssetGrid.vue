@@ -69,9 +69,9 @@
       <div class="mt-3 pt-2 border-t border-cyan-500/10 flex items-center justify-between text-[11px] font-mono text-gray-400">
         <span>UP · {{ formatUptime(s.uptime_secs, locale) }}</span>
         <div v-if="s.active_problems_count > 0" class="inline-flex items-center gap-1">
-          <span v-if="s.danger_count > 0" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-700 radar-critical" :title="s.danger_msgs">{{ s.danger_count }}</span>
-          <span v-if="s.critical_count > 0" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-orange-950 text-orange-300 border border-orange-700 radar-critical" :title="s.critical_msgs">{{ s.critical_count }}</span>
-          <span v-if="s.warning_count > 0" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-950 text-amber-300 border border-amber-700 radar-warning" :title="s.warning_msgs">{{ s.warning_count }}</span>
+          <span v-if="s.danger_count > 0" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-700" :title="s.danger_msgs">{{ s.danger_count }}</span>
+          <span v-if="s.critical_count > 0" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-orange-950 text-orange-300 border border-orange-700" :title="s.critical_msgs">{{ s.critical_count }}</span>
+          <span v-if="s.warning_count > 0" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-950 text-amber-300 border border-amber-700" :title="s.warning_msgs">{{ s.warning_count }}</span>
           <span v-if="s.info_count > 0" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-950 text-sky-300 border border-sky-700" :title="s.info_msgs">{{ s.info_count }}</span>
         </div>
       </div>
@@ -92,11 +92,11 @@ defineEmits(['inspect-node'])
 const { t, locale } = useI18n()
 
 function nodeDotClass(s) {
-  if (!s.is_online) return 'bg-rose-500 radar-critical'
-  if (s.is_maintenance) return 'bg-amber-400 animate-pulse'
-  if (s.danger_count > 0) return 'bg-rose-400 radar-critical'
-  if (s.critical_count > 0) return 'bg-orange-400 radar-critical'
-  if (s.warning_count > 0) return 'bg-amber-400 radar-warning'
-  return 'bg-emerald-400 beacon-live'
+  if (!s.is_online) return 'bg-rose-500'
+  if (s.is_maintenance) return 'bg-amber-400'
+  if (s.danger_count > 0) return 'bg-rose-400'
+  if (s.critical_count > 0) return 'bg-orange-400'
+  if (s.warning_count > 0) return 'bg-amber-400'
+  return 'bg-emerald-400'
 }
 </script>

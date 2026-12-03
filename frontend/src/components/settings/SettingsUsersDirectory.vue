@@ -3,7 +3,6 @@
     <div class="flex items-center justify-between flex-wrap gap-3">
       <div>
         <h3 class="text-xs font-bold text-gray-200 uppercase tracking-widest flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
           <span>{{ t('settings_users_title') }}</span>
         </h3>
         <p class="text-xs text-gray-400 mt-0.5">{{ t('settings_dir_desc') }}</p>

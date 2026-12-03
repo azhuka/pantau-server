@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="open"
-    class="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 transition-all"
+    class="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 p-4 transition-all"
     :class="{ '!p-0': isFullscreen || isFullWindow }"
     @keydown.esc="handleEsc"
   >

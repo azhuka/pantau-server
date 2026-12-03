@@ -87,7 +87,7 @@
       <!-- Floating Interactive Tooltip -->
       <div
         v-if="hoveredIdx !== null && points[hoveredIdx]"
-        class="pointer-events-none absolute z-30 bg-noc-card/95 border border-gray-600/80 rounded-md px-2.5 py-1.5 shadow-2xl text-[10.5px] font-mono backdrop-blur-sm whitespace-nowrap"
+        class="pointer-events-none absolute z-30 bg-noc-card border border-gray-600/80 rounded-md px-2.5 py-1.5 shadow-lg text-[10.5px] font-mono whitespace-nowrap"
         :style="tooltipStyle"
       >
         <div class="text-gray-400 text-[10px] mb-0.5">{{ fmtFullTime(points[hoveredIdx].t) }}</div>

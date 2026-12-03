@@ -2,14 +2,14 @@
   <!-- AUTH LOADING SPLASH -->
   <div v-if="store.authChecking" class="min-h-screen bg-noc-void text-gray-100 flex flex-col items-center justify-center font-mono select-none">
     <div class="flex flex-col items-center gap-4">
-      <div class="w-12 h-12 rounded-xl bg-cyan-950/80 border border-cyan-500/50 flex items-center justify-center text-cyan-300 animate-pulse">
+      <div class="w-12 h-12 rounded-xl bg-cyan-950/80 border border-cyan-500/50 flex items-center justify-center text-cyan-300">
         <svg class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
           <line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>
         </svg>
       </div>
       <div class="text-xs text-cyan-400 tracking-widest uppercase flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+        <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
         <span>INITIALIZING NOC CONTROL PLANE...</span>
       </div>
     </div>
@@ -35,7 +35,7 @@
     <div
       v-if="store.activeDangerIncidents.length > 0"
       @click="handleNav('incidents')"
-      class="bg-gradient-to-r from-rose-950 via-red-900 to-rose-950 border-b border-rose-500/40 text-white px-4 py-2 cursor-pointer hover:brightness-110 transition select-none"
+      class="bg-rose-950 border-b border-rose-500/40 text-white px-4 py-2 cursor-pointer hover:bg-rose-900/90 transition select-none"
       role="alert"
     >
       <div class="max-w-[1650px] mx-auto flex items-center justify-between gap-3 text-xs font-mono">
@@ -72,14 +72,14 @@
     </main>
 
     <!-- FOOTER STATUS BAR -->
-    <footer class="border-t border-gray-800/80 bg-noc-surface/95 backdrop-blur-md py-2.5 px-6 flex items-center justify-between text-xs text-gray-400 font-mono fixed bottom-0 left-0 right-0 z-30 shadow-2xl">
+    <footer class="border-t border-gray-800/80 bg-noc-surface py-2.5 px-6 flex items-center justify-between text-xs text-gray-400 font-mono fixed bottom-0 left-0 right-0 z-30">
       <div class="flex items-center gap-3">
         <span class="text-gray-300 font-bold">PANTAU NOC CONTROL</span>
         <span>·</span>
         <span>{{ t('footer_hotkeys') }}</span>
       </div>
       <div class="flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 beacon-live"></span>
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
         <span class="text-emerald-400 font-semibold">{{ t('footer_live_synced') }}</span>
       </div>
     </footer>

@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="isOpen"
-    class="fixed inset-0 z-[15000] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 font-mono select-none"
+    class="fixed inset-0 z-[15000] flex items-center justify-center bg-black/75 p-4 select-none"
   >
     <div class="bg-noc-surface border border-cyan-500/50 shadow-[0_20px_50px_rgba(0,0,0,0.9)] rounded-xl w-full max-w-[500px] overflow-hidden">
       <!-- Titlebar -->
@@ -36,7 +36,7 @@
               v-if="server?.is_maintenance"
               class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold bg-amber-950/80 text-amber-300 border border-amber-600/60"
             >
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
               {{ t('maint_active') }}
             </span>
             <span

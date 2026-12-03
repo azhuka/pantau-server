@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-3">
     <!-- Resolved / MTTR History Card -->
-    <div class="noc-panel rounded-xl border border-gray-800 bg-noc-surface shadow-lg p-4 font-mono select-none">
+    <div class="noc-panel rounded-xl border border-gray-800 bg-noc-surface p-4 select-none">
       <!-- Header & MTTR KPI Ribbon -->
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-gray-800/80">
         <div>

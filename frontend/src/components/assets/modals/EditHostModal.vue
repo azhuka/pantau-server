@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="isOpen"
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm select-none"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 select-none"
   >
     <div class="relative w-full max-w-lg bg-noc-card border border-cyan-500/50 rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.9)] overflow-hidden font-mono text-xs">
       <!-- Modal Header -->

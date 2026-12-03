@@ -1,9 +1,8 @@
 <template>
   <div class="space-y-4">
-    <div class="noc-panel p-3.5 px-4 rounded-xl flex items-center justify-between gap-3 shadow-lg">
+    <div class="noc-panel p-3.5 px-4 rounded-xl flex items-center justify-between gap-3">
       <div>
-        <h2 class="text-sm font-bold text-gray-100 uppercase tracking-wider font-mono flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-cyan-400 beacon-live"></span>
+        <h2 class="text-sm font-bold text-gray-100 uppercase tracking-wider flex items-center gap-2">
           <span>ASSET INVENTORY MATRIX</span>
           <span v-if="assetCategory === 'servers'" class="text-xs text-cyan-400 font-bold">({{ filteredServers.length }} {{ t('nodes_monitored') }})</span>
           <span v-else class="text-xs text-cyan-400 font-bold">({{ endpointCount }} endpoints)</span>
@@ -34,7 +33,7 @@
     </div>
 
     <template v-if="assetCategory === 'servers'">
-      <div class="noc-panel rounded-xl p-4 space-y-3 shadow-2xl mb-8">
+      <div class="noc-panel rounded-xl p-4 space-y-3 mb-8">
 
         <AssetFilterBar
           :servers="servers"

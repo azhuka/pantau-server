@@ -152,20 +152,20 @@ const infoCount = computed(() => activeProblems.value.filter(p => !p.severity ||
 const ignoredCount = computed(() => props.problems.filter(p => p.is_ignored).length)
 
 const incidentDotClass = computed(() => {
-  if (dangerCount.value > 0) return 'bg-rose-400 radar-critical'
-  if (criticalCount.value > 0) return 'bg-orange-400 radar-critical'
-  if (warnCount.value > 0) return 'bg-amber-400 radar-warning'
+  if (dangerCount.value > 0) return 'bg-rose-400'
+  if (criticalCount.value > 0) return 'bg-orange-400'
+  if (warnCount.value > 0) return 'bg-amber-400'
   if (infoCount.value > 0) return 'bg-cyan-400'
-  return 'bg-emerald-400 beacon-live'
+  return 'bg-emerald-400'
 })
 
 const incidentBadgeClass = computed(() => {
   if (activeProblems.value.length === 0) {
     return props.servers.length === 0 ? 'bg-gray-800/80 text-gray-400 border border-gray-700' : 'bg-emerald-950/80 text-emerald-300 border border-emerald-800'
   }
-  if (dangerCount.value > 0) return 'bg-rose-950/80 text-rose-300 border border-rose-800 radar-critical'
-  if (criticalCount.value > 0) return 'bg-orange-950/80 text-orange-300 border border-orange-800 radar-critical'
-  if (warnCount.value > 0) return 'bg-amber-950/80 text-amber-300 border border-amber-800 radar-warning'
+  if (dangerCount.value > 0) return 'bg-rose-950/80 text-rose-300 border border-rose-800'
+  if (criticalCount.value > 0) return 'bg-orange-950/80 text-orange-300 border border-orange-800'
+  if (warnCount.value > 0) return 'bg-amber-950/80 text-amber-300 border border-amber-800'
   if (infoCount.value > 0) return 'bg-cyan-950/80 text-cyan-300 border border-cyan-800'
   return 'bg-slate-900/80 text-slate-400 border border-slate-700'
 })

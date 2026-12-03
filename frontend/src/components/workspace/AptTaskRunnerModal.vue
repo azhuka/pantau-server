@@ -3,7 +3,7 @@
     v-if="isOpen"
     :class="minimized
       ? 'bg-noc-surface border-b border-cyan-500/30 flex flex-col overflow-hidden font-mono text-xs shrink-0'
-      : 'fixed inset-0 z-[36000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm select-none'"
+      : 'fixed inset-0 z-[36000] flex items-center justify-center p-4 bg-black/80 select-none'"
   >
       <div
         :class="minimized

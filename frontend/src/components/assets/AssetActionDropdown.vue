@@ -4,7 +4,7 @@
       v-if="server"
       @click.stop
       :style="dropdownStyle"
-      class="bg-noc-surface border border-cyan-500/50 rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.85)] p-1.5 z-[9999] text-xs font-mono backdrop-blur-md text-left transition-all select-none"
+      class="bg-noc-surface border border-cyan-500/50 rounded-lg shadow-lg p-1.5 z-[9999] text-xs font-mono text-left transition-all select-none"
     >
       <button
         type="button"

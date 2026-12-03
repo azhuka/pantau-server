@@ -1,6 +1,6 @@
 <template>
-  <div v-if="open" class="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 backdrop-blur-sm transition-all" :class="isFullWindow || isStandalone ? 'p-0' : 'p-4'">
-    <div class="bg-noc-surface border border-cyan-500/50 shadow-2xl flex flex-col overflow-hidden font-mono transition-all" :class="isFullWindow || isStandalone ? 'w-full h-full rounded-none border-none' : 'w-[95vw] max-w-[1320px] h-[86vh] min-h-[580px] rounded-xl'">
+  <div v-if="open" class="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 transition-all" :class="isFullWindow || isStandalone ? 'p-0' : 'p-4'">
+    <div class="bg-noc-surface border border-cyan-500/50 shadow-lg flex flex-col overflow-hidden transition-all" :class="isFullWindow || isStandalone ? 'w-full h-full rounded-none border-none' : 'w-[95vw] max-w-[1320px] h-[86vh] min-h-[580px] rounded-xl'">
       <!-- Titlebar -->
       <div class="bg-noc-void border-b border-cyan-500/20 px-4 py-2.5 flex items-center justify-between shrink-0 select-none">
         <div class="flex items-center gap-2.5">

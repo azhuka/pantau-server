@@ -29,7 +29,7 @@
     </div>
 
     <!-- Endpoints Table (Unified Filter + Table) -->
-    <div class="noc-panel rounded-xl p-4 space-y-3 shadow-2xl mb-8">
+    <div class="noc-panel rounded-xl p-4 space-y-3 mb-8">
 
       <div class="p-3 rounded-lg bg-noc-void/80 border border-gray-800/80 flex flex-wrap items-center justify-between gap-2.5 text-xs font-mono">
         <div class="flex flex-wrap items-center gap-2 flex-1">
@@ -126,7 +126,7 @@
     </div>
 
     <Teleport to="body">
-      <div v-if="openMenuProbe" @click.stop :style="menuStyle" class="flex flex-col w-[178px] rounded-md bg-noc-surface border border-gray-700 shadow-2xl py-1 z-[100005] text-xs font-mono">
+      <div v-if="openMenuProbe" @click.stop :style="menuStyle" class="flex flex-col w-[178px] rounded-md bg-noc-surface border border-gray-700 shadow-lg py-1 z-[100005] text-xs font-mono">
         <button @click="testNow(openMenuProbe); closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 cursor-pointer">Test Now</button>
         <button @click="historyTarget = openMenuProbe; closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-gray-200 cursor-pointer border-t border-gray-800/60">History</button>
         <button @click="toggleProbe(openMenuProbe); closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-amber-300 cursor-pointer border-t border-gray-800/60">{{ openMenuProbe.is_active ? 'Pause Monitoring' : 'Resume Monitoring' }}</button>

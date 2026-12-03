@@ -2,9 +2,9 @@
   <Teleport to="body">
     <div
       v-if="state.isOpen"
-      class="fixed inset-0 z-[100015] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm select-none"
+      class="fixed inset-0 z-[100015] flex items-center justify-center p-4 bg-black/75 select-none"
     >
-      <div class="w-full max-w-md bg-noc-card border rounded-xl shadow-2xl overflow-hidden font-mono text-xs" :class="borderClass">
+      <div class="w-full max-w-md bg-noc-card border rounded-xl shadow-lg overflow-hidden text-xs" :class="borderClass">
         <div class="flex items-center justify-between px-4 py-3 bg-noc-card border-b border-gray-800">
           <span class="font-bold text-gray-100 uppercase tracking-wider text-xs">{{ state.title }}</span>
           <button type="button" @click="cancel" class="text-gray-400 hover:text-white p-1 rounded hover:bg-white/10 cursor-pointer" title="Close">

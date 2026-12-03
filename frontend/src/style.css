@@ -131,8 +131,6 @@
   line-height: 1.4;
   transition: opacity 0.12s cubic-bezier(0.16, 1, 0.3, 1), transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
   transform: translateY(2px) scale(0.98);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   user-select: text !important;
 }
 .pantau-copy-tooltip.show {
@@ -182,13 +180,11 @@
 }
 
 /* ---------- Clean Enterprise NOC Cards & Panels ---------- */
-.noc-panel,
 .noc-panel {
   position: relative;
   border-radius: 8px;
   background: var(--bg-surface);
   border: 1px solid rgba(148, 163, 184, 0.14);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
 }
 
 .noc-panel[class*="border-rose-"],
@@ -205,50 +201,7 @@
   display: none;
 }
 
-/* Subtle Status Indicator */
-@keyframes beacon-pulse {
-  0%, 100% { opacity: 0.75; }
-  50% { opacity: 1; }
-}
-
-.beacon-live {
-  animation: beacon-pulse 2.4s infinite ease-in-out;
-}
-
-/* High-tech Radar Beacon Ring */
-@keyframes radar-ring {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-  70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-}
-
-.beacon-radar {
-  animation: radar-ring 2s infinite ease-out;
-}
-
-/* Pulse for human SSH intrusion alert */
-@keyframes radar-alert {
-  0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
-  70% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
-}
-
-.radar-warning {
-  animation: radar-alert 1.8s infinite;
-}
-
-/* Pulse for critical down/offline node */
-@keyframes critical-alert {
-  0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7); }
-  70% { box-shadow: 0 0 0 8px rgba(244, 63, 94, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
-}
-
-.radar-critical {
-  animation: critical-alert 1.6s infinite;
-}
-
-/* ---------- Cyber Progress Bars & Gauges ---------- */
+/* ---------- Progress Bars & Gauges ---------- */
 .cyber-bar-track {
   width: 100%;
   height: 5px;
@@ -260,29 +213,25 @@
 
 .cyber-bar-fill-cyan {
   height: 100%;
-  background: linear-gradient(90deg, #0284c7 0%, #38bdf8 100%);
-  box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+  background: #0ea5e9;
   transition: width 0.3s ease;
 }
 
 .cyber-bar-fill-emerald {
   height: 100%;
-  background: linear-gradient(90deg, #059669 0%, #10b981 100%);
-  box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+  background: #10b981;
   transition: width 0.3s ease;
 }
 
 .cyber-bar-fill-amber {
   height: 100%;
-  background: linear-gradient(90deg, #d97706 0%, #f59e0b 100%);
-  box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+  background: #f59e0b;
   transition: width 0.3s ease;
 }
 
 .cyber-bar-fill-crimson {
   height: 100%;
-  background: linear-gradient(90deg, #e11d48 0%, #f43f5e 100%);
-  box-shadow: 0 0 8px rgba(244, 63, 94, 0.5);
+  background: #f43f5e;
   transition: width 0.3s ease;
 }
 
@@ -529,7 +478,7 @@
   --bg-surface: #050507;
   --bg-card: #0a0a0e;
   --bg-card-hover: #121218;
-  --card-bg: linear-gradient(135deg, rgba(10, 10, 14, 0.98) 0%, rgba(4, 4, 6, 0.98) 100%);
+  --card-bg: #0a0a0e;
 }
 :root[data-theme="obsidian"] body,
 :root[data-theme="obsidian"] #app > div {
@@ -541,7 +490,7 @@
   --bg-surface: #071329;
   --bg-card: #0c1b38;
   --bg-card-hover: #13284f;
-  --card-bg: linear-gradient(135deg, rgba(12, 27, 56, 0.95) 0%, rgba(7, 17, 36, 0.95) 100%);
+  --card-bg: #0c1b38;
 }
 :root[data-theme="navy"] body,
 :root[data-theme="navy"] #app > div {
@@ -568,7 +517,7 @@
 :root[data-theme="light"] .noc-panel {
   background: #ffffff;
   color: #0f172a;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+  border-color: #cbd5e1;
 }
 :root[data-theme="light"] .text-gray-100,
 :root[data-theme="light"] .text-gray-200 {
@@ -663,21 +612,17 @@
   height: 100%;
   border-radius: 1px;
   background: rgba(255, 255, 255, 0.08);
-  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  transition: background-color 0.2s ease;
 }
 .meter-led-seg.on-green {
-  background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
-  box-shadow: 0 0 2px rgba(16, 185, 129, 0.5);
+  background: #10b981;
 }
 .meter-led-seg.on-yellow {
-  background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
-  box-shadow: 0 0 2px rgba(245, 158, 11, 0.5);
+  background: #f59e0b;
 }
 .meter-led-seg.on-orange {
-  background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
-  box-shadow: 0 0 2px rgba(249, 115, 22, 0.5);
+  background: #ea580c;
 }
 .meter-led-seg.on-red {
-  background: linear-gradient(180deg, #f87171 0%, #ef4444 100%);
-  box-shadow: 0 0 3px rgba(239, 68, 68, 0.6);
+  background: #ef4444;
 }

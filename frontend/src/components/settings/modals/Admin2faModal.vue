@@ -1,10 +1,9 @@
 <template>
-  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in font-mono">
-    <div class="w-full max-w-md bg-noc-surface border border-amber-500/40 rounded-xl shadow-2xl overflow-hidden flex flex-col">
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 animate-fade-in">
+    <div class="w-full max-w-md bg-noc-surface border border-amber-500/40 rounded-xl shadow-lg overflow-hidden flex flex-col">
       <!-- Header -->
       <div class="p-4 bg-noc-surface border-b border-amber-900/40 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <div class="w-3 h-3 rounded-full bg-amber-400"></div>
           <div>
             <h3 class="text-sm font-bold text-gray-100 uppercase tracking-wider">
               Manage Operator 2FA

@@ -136,7 +136,7 @@
     <!-- BOTTOM SYSTEM FOOTER -->
     <footer class="relative z-10 w-full max-w-5xl mx-auto pb-2 flex flex-col sm:flex-row items-center justify-between text-[11px] text-gray-400 font-mono gap-2 border-t border-gray-800/60 pt-3">
       <div class="flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 beacon-live"></span>
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
         <span class="text-gray-300 font-semibold tracking-wider">PANTAU SERVER CONTROL PLANE</span>
       </div>
       <div class="text-gray-400">

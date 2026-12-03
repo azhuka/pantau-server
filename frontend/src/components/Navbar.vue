@@ -1,5 +1,5 @@
 <template>
-  <header class="bg-noc-surface/95 border-b border-cyan-500/20 px-4 sm:px-6 h-14 flex items-center justify-between sticky top-0 z-40 select-none backdrop-blur-md shadow-[0_4px_20px_rgba(0,0,0,0.6)]">
+  <header class="bg-noc-surface border-b border-cyan-500/20 px-4 sm:px-6 h-14 flex items-center justify-between sticky top-0 z-40 select-none">
     <!-- LEFT: BRAND & TACTICAL NAVIGATION -->
     <div class="flex items-center gap-3 min-w-0">
       <!-- Mobile Drawer Trigger -->
@@ -112,7 +112,7 @@
     <div class="flex items-center gap-2 shrink-0">
       <!-- Live Heartbeat Beacon -->
       <div class="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded bg-noc-void border border-cyan-900/40 text-xs font-mono font-semibold text-emerald-400 whitespace-nowrap shrink-0">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 beacon-live beacon-radar shrink-0"></span>
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
         <span class="tracking-wider text-[11px]">LIVE</span>
       </div>
 
@@ -148,7 +148,7 @@
   <!-- Mobile Navigation Drawer -->
   <div
     v-if="mobileMenuOpen"
-    class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm md:hidden flex"
+    class="fixed inset-0 z-50 bg-black/75 md:hidden flex"
     @click.self="mobileMenuOpen = false"
   >
     <div class="w-64 bg-noc-surface border-r border-cyan-500/30 h-full p-4 flex flex-col gap-2 font-mono text-xs shadow-2xl">

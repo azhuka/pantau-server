@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
-    <div v-if="pkgName" class="fixed inset-0 z-[100020] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 font-mono">
-      <div class="w-full max-w-4xl max-h-[82vh] flex flex-col rounded-xl bg-noc-surface border border-cyan-500/40 shadow-2xl overflow-hidden">
+    <div v-if="pkgName" class="fixed inset-0 z-[100020] bg-black/75 flex items-center justify-center p-4 font-mono">
+      <div class="w-full max-w-4xl max-h-[82vh] flex flex-col rounded-xl bg-noc-surface border border-cyan-500/40 shadow-lg overflow-hidden">
         <div class="flex items-center justify-between px-4 py-3 border-b border-cyan-500/20 bg-noc-void gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-2 h-2 rounded-full bg-cyan-400 shrink-0"></span>

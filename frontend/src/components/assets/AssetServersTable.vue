@@ -40,7 +40,7 @@
               class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold bg-amber-950/80 text-amber-300 border border-amber-600/60"
               :title="s.maintenance_reason ? `${t('status_maint')}: ${s.maintenance_reason}` : t('tooltip_node_maint')"
             >
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>MAINT
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>MAINT
             </span>
             <span
               v-else-if="s.is_online"
@@ -51,7 +51,7 @@
               <span class="w-1.5 h-1.5 rounded-full" :class="liveDotClass(s)"></span>LIVE
             </span>
             <span v-else class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold bg-rose-950/80 text-rose-300 border border-rose-700/60" :title="t('tooltip_node_offline')">
-              <span class="w-1.5 h-1.5 rounded-full bg-rose-500 radar-critical"></span>DOWN
+              <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>DOWN
             </span>
           </td>
 
@@ -200,10 +200,10 @@ function liveBadgeClass(s) {
 }
 
 function liveDotClass(s) {
-  if (s.danger_count > 0) return 'bg-rose-400 radar-critical'
-  if (s.critical_count > 0) return 'bg-orange-400 radar-critical'
-  if (s.warning_count > 0) return 'bg-amber-400 radar-warning'
-  return 'bg-emerald-400 beacon-live'
+  if (s.danger_count > 0) return 'bg-rose-400'
+  if (s.critical_count > 0) return 'bg-orange-400'
+  if (s.warning_count > 0) return 'bg-amber-400'
+  return 'bg-emerald-400'
 }
 
 function platformBadgeClass(pt) {

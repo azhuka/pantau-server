@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.250
+
+- Removed decorative status dots beside page/modal headings, endless pulse/glow animations, excessive backdrop-blur, gradient progress bars, and heavy shadows on flat panels across frontend components.
+
+
 ### Versi v0.1.249
 
 Replaced remaining apiFetch calls with apiJson across SitesListPane, WebServerConfigPane, DbHeidiDataPane, and DbHeidiQueryPane; widened search input to prevent placeholder clipping; hid redundant window/popout controls in standalone tab mode.

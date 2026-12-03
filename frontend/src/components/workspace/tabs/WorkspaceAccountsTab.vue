@@ -4,7 +4,7 @@
     <div class="noc-panel rounded-xl p-4">
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">{{ t('ws_ssh_active_title') }}</h3>
-        <span v-if="(activeSSHSessions || []).length > 0" class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-950 text-amber-300 border border-amber-800 radar-warning">
+        <span v-if="(activeSSHSessions || []).length > 0" class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-950 text-amber-300 border border-amber-800">
           {{ activeSSHSessions.length }} {{ t('ws_ssh_sessions_count') }}
         </span>
       </div>

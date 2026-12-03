@@ -1,11 +1,10 @@
 <template>
   <div class="space-y-4">
     <!-- Header -->
-    <div class="noc-panel p-3.5 px-4 rounded-xl flex items-center justify-between shadow-lg gap-3 flex-wrap">
+    <div class="noc-panel p-3.5 px-4 rounded-xl flex items-center justify-between gap-3 flex-wrap">
 
       <div>
-        <h2 class="text-sm font-bold text-gray-100 uppercase tracking-wider font-mono flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-cyan-400 beacon-live"></span>
+        <h2 class="text-sm font-bold text-gray-100 uppercase tracking-wider flex items-center gap-2">
           <span>SYSTEM AUDIT TRAIL</span>
           <span v-if="lastSyncTime" class="text-[11px] font-normal text-emerald-400/90 normal-case tracking-normal">
             live · {{ lastSyncTime }}
@@ -41,7 +40,7 @@
     </div>
 
     <!-- Audit Table Card (Unified Filter + Table) -->
-    <div class="noc-panel rounded-xl p-4 space-y-3 shadow-2xl mb-8">
+    <div class="noc-panel rounded-xl p-4 space-y-3 mb-8">
 
       <AuditFilterBar
         :users="metaUsers"

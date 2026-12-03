@@ -7,7 +7,7 @@
         @mouseenter="pause(item.id)"
         @mouseleave="resume(item.id)"
         @click="handleClick(item)"
-        class="pointer-events-auto relative overflow-hidden rounded-xl border shadow-2xl font-mono text-xs backdrop-blur-md transition-all px-3.5 py-2.5 space-y-1"
+        class="pointer-events-auto relative overflow-hidden rounded-xl border shadow-lg text-xs transition-all px-3.5 py-2.5 space-y-1"
         :class="[toastClass(item.type), item.onClick ? 'cursor-pointer hover:brightness-110' : '']"
       >
         <!-- Header Row: Icon + Title + Host/Duration Badges + Close -->

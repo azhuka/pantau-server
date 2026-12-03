@@ -2,7 +2,7 @@
   <div
     v-if="isOpen && problem"
     id="problem-detail-modal"
-    class="fixed inset-0 z-[20000] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 font-mono select-none"
+    class="fixed inset-0 z-[20000] bg-black/85 flex items-center justify-center p-4 select-none"
   >
     <div class="noc-panel rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-cyan-500/40">
 

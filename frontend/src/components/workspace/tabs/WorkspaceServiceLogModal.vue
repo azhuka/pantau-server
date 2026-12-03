@@ -1,11 +1,11 @@
 <template>
   <Teleport to="body">
-    <div v-if="target" class="fixed inset-0 z-[100020] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 font-mono">
-      <div class="w-full max-w-5xl max-h-[85vh] flex flex-col rounded-xl bg-noc-surface border border-cyan-500/40 shadow-2xl overflow-hidden">
+    <div v-if="target" class="fixed inset-0 z-[100020] bg-black/75 flex items-center justify-center p-4 font-mono">
+      <div class="w-full max-w-5xl max-h-[85vh] flex flex-col rounded-xl bg-noc-surface border border-cyan-500/40 shadow-lg overflow-hidden">
         <!-- 1. Header: Identity + Live Tail, Refresh, Copy, Download, Open in Logs Tab, Close -->
         <div class="flex items-center justify-between px-4 py-3 border-b border-cyan-500/20 bg-noc-void flex-wrap gap-2">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="w-2 h-2 rounded-full" :class="liveTail && serverOnline ? 'bg-emerald-400 beacon-live' : 'bg-gray-500'"></span>
+            <span class="w-2 h-2 rounded-full" :class="liveTail && serverOnline ? 'bg-emerald-400' : 'bg-gray-500'"></span>
             <h3 class="text-xs font-bold text-gray-100 uppercase tracking-wider">
               Service Logs: <span class="text-cyan-300">{{ displayTitle }}</span>
             </h3>

@@ -11,7 +11,7 @@ const emit = defineEmits(['restore', 'close'])
 </script>
 
 <template>
-  <div class="fixed bottom-10 right-6 z-40 bg-noc-card/95 border border-cyan-500/50 rounded-xl shadow-2xl p-2 px-4 flex items-center gap-3 backdrop-blur-md transition-all hover:border-cyan-400 group select-none">
+  <div class="fixed bottom-10 right-6 z-40 bg-noc-card border border-cyan-500/50 rounded-xl shadow-lg p-2 px-4 flex items-center gap-3 transition-all hover:border-cyan-400 group select-none">
     <div class="flex items-center gap-2.5 cursor-pointer" @click="emit('restore')" :title="t('tooltip_shelf_open')">
       <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect width="20" height="14" x="2" y="3" rx="2"/>
@@ -20,7 +20,7 @@ const emit = defineEmits(['restore', 'close'])
       </svg>
       <div>
         <div class="text-xs font-bold text-gray-100 font-mono flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full" :class="workspaceHost?.is_online ? 'bg-emerald-400 beacon-live' : 'bg-rose-500 radar-critical'"></span>
+          <span class="w-2 h-2 rounded-full" :class="workspaceHost?.is_online ? 'bg-emerald-400' : 'bg-rose-500'"></span>
           <span>{{ workspaceHost?.hostname || 'Server' }}</span>
           <span class="text-xs text-cyan-300 font-semibold">({{ workspaceHost?.ip_address }})</span>
         </div>

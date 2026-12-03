@@ -41,7 +41,7 @@ function formatLeaseTime(secs) {
         style="color:#86efac; background:rgba(34,197,94,0.15); border:1px solid rgba(34,197,94,0.35); font-size:11px; padding:2px 8px; border-radius:4px"
         :title="t('term_session_active_badge')"
       >
-        <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#22c55e; margin-right:5px; box-shadow:0 0 6px #22c55e"></span>
+        <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#22c55e; margin-right:5px"></span>
         <span class="hidden sm:inline">{{ t('term_session_active_badge') }}</span>
       </span>
 
@@ -207,7 +207,6 @@ function formatLeaseTime(secs) {
 
 .t-status-dot.active {
   background: #27c93f;
-  box-shadow: 0 0 6px rgba(39, 201, 63, 0.6);
 }
 
 .t-status-dot.closed {

@@ -73,9 +73,9 @@ export function severityBadgeClass(sev) {
 
 export function severityDotClass(sev) {
   const s = (sev || '').toLowerCase()
-  if (s === 'danger') return 'bg-rose-500 radar-critical'
-  if (s === 'critical' || s === 'average') return 'bg-orange-500 radar-critical'
-  if (s === 'warning') return 'bg-amber-400 radar-warning'
+  if (s === 'danger') return 'bg-rose-500'
+  if (s === 'critical' || s === 'average') return 'bg-orange-500'
+  if (s === 'warning') return 'bg-amber-400'
   return 'bg-sky-400'
 }
 

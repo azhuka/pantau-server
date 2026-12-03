@@ -3,7 +3,6 @@
 
     <div class="flex items-center justify-between border-b border-cyan-500/20 pb-2 flex-wrap gap-2">
       <div class="flex items-center gap-2 flex-wrap">
-        <span class="w-2 h-2 rounded-full bg-cyan-400 beacon-live"></span>
         <h3 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">Packages</h3>
         <button
           type="button"
@@ -154,7 +153,7 @@
     <NocTablePagination v-model:page="currentPage" v-model:pageSize="pageSize" :total="sortedPackages.length" unitLabel="packages" :pageSizeOptions="[10, 25, 50, 100, 'all']" />
 
     <Teleport to="body">
-      <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-noc-card border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
+      <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-noc-card border border-cyan-800/80 shadow-lg z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
         <div class="py-0.5">
           <button
             type="button"
