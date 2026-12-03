@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.244
+
+Moved test_webserver_config execution into auto-updated pantau-file wrapper so non-root pantau agents run nginx -t / apache2ctl -t / lswsctrl configtest without sudo password errors.
+
+
 ### Versi v0.1.243
 
 Fixed apiFetch vs apiJson response parsing bug across Sites/Vhost/DB/Services components, replaced non-SVG symbols with SVG icons, added disabled tooltips and useModalEsc.

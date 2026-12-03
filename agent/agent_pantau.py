@@ -492,7 +492,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.243"
+AGENT_VERSION = "0.1.244"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -9471,8 +9471,44 @@ def main():
         action_storage_reclaim(params.get("target", ""))
     elif action == "duplicate":
         action_duplicate(params.get("source_path", params.get("source", "")), params.get("target_name", ""))
+    elif action == "test_webserver_config":
+        action_test_webserver_config(params.get("web_server", ""))
     else:
         err_exit(f"Unknown action: '{action}'")
+
+
+def action_test_webserver_config(raw_ws: str) -> None:
+    ws = str(raw_ws or "").strip().lower().removesuffix(".service")
+    cmd_map = {
+        "nginx": [["nginx", "-t"]],
+        "nginx-proxy": [["nginx", "-t"]],
+        "apache2": [["apache2ctl", "-t"], ["apachectl", "-t"]],
+        "httpd": [["httpd", "-t"], ["apachectl", "-t"]],
+        "openlitespeed": [["/usr/local/lsws/bin/lswsctrl", "configtest"], ["/usr/local/lsws/bin/openlitespeed", "-t"]],
+        "lsws": [["/usr/local/lsws/bin/lswsctrl", "configtest"], ["/usr/local/lsws/bin/openlitespeed", "-t"]],
+        "lshttpd": [["/usr/local/lsws/bin/lswsctrl", "configtest"], ["/usr/local/lsws/bin/openlitespeed", "-t"]],
+    }
+    cmds = cmd_map.get(ws)
+    if not cmds:
+        err_exit(f"Unsupported web server type for config test: {ws}")
+    for base_cmd in cmds:
+        binary = base_cmd[0]
+        if "/" in binary and not os.path.exists(binary):
+            continue
+        if "/" not in binary and not shutil.which(binary):
+            continue
+        proc = subprocess.run(base_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15)
+        out = (proc.stdout.decode("utf-8", errors="replace") + "\n" + proc.stderr.decode("utf-8", errors="replace")).strip()
+        print(json.dumps({
+            "ok": proc.returncode == 0,
+            "web_server": ws,
+            "command": " ".join(base_cmd),
+            "returncode": proc.returncode,
+            "output": out or ("Syntax OK" if proc.returncode == 0 else "Config test failed"),
+        }))
+        sys.exit(0)
+    print(json.dumps({"ok": False, "web_server": ws, "output": f"Binary for '{ws}' not found on host."}))
+    sys.exit(0)
 
 
 if __name__ == "__main__":
@@ -9491,7 +9527,7 @@ def ensure_pantau_file_updated(force: bool = False) -> bool:
                     cur_content = f.read()
             except Exception:
                 pass
-            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "Path is required." in cur_content:
+            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "Path is required." in cur_content:
                 return True
 
         content_to_write = PANTAU_FILE_SCRIPT_BODY.strip() + "\n"
@@ -9849,33 +9885,11 @@ def _detect_sites_on_host() -> dict:
 
 
 def _exec_test_webserver_config(params: dict) -> dict:
-    """Run syntax check for an allowlisted web server type."""
+    """Run syntax check for an allowlisted web server type via privileged pantau-file wrapper."""
     raw_ws = str(params.get("web_server") or "").strip().lower().removesuffix(".service")
-    cmds = _WEBSERVER_TEST_MAP.get(raw_ws)
-    if not cmds:
+    if raw_ws not in _WEBSERVER_TEST_MAP:
         return {"ok": False, "error": f"Unsupported web server type for config test: {raw_ws}"}
-
-    for base_cmd in cmds:
-        binary = base_cmd[0]
-        if "/" in binary and not os.path.exists(binary):
-            continue
-        if "/" not in binary and not shutil.which(binary):
-            continue
-        cmd = base_cmd if IS_ROOT else ["/usr/bin/sudo", "-n", *base_cmd]
-        try:
-            proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15)
-            out = (proc.stdout.decode("utf-8", errors="replace") + "\n" + proc.stderr.decode("utf-8", errors="replace")).strip()
-            return {
-                "ok": proc.returncode == 0,
-                "web_server": raw_ws,
-                "command": " ".join(base_cmd),
-                "returncode": proc.returncode,
-                "output": out or ("Syntax OK" if proc.returncode == 0 else "Config test failed"),
-            }
-        except Exception as e:
-            return {"ok": False, "web_server": raw_ws, "command": " ".join(base_cmd), "output": str(e)}
-
-    return {"ok": False, "web_server": raw_ws, "output": f"Binary for '{raw_ws}' not found on host."}
+    return run_file_op("test_webserver_config", {"web_server": raw_ws})
 
 
 def _sql_ident(name: str) -> str:
