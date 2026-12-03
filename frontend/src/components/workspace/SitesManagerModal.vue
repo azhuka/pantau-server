@@ -9,15 +9,15 @@
           <span class="text-xs text-cyan-400">({{ server?.ip_address }})</span>
         </div>
         <div class="flex items-center gap-1.5">
-          <button type="button" @click="isFullWindow = !isFullWindow" class="px-2.5 py-1 rounded bg-gray-800/80 hover:bg-gray-700 text-gray-200 text-xs cursor-pointer" :title="isFullWindow ? 'Restore window' : 'Full window'">
-            {{ isFullWindow ? 'Restore' : 'Full Window' }}
+          <button type="button" @click="isFullWindow = !isFullWindow" class="w-7 h-7 inline-flex items-center justify-center rounded bg-gray-800/80 hover:bg-gray-700 text-gray-200 cursor-pointer" :title="isFullWindow ? 'Restore window' : 'Full window'">
+            <svg v-if="isFullWindow" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
           </button>
-          <button type="button" @click="popoutWindow" class="px-2.5 py-1 rounded bg-gray-800/80 hover:bg-gray-700 text-cyan-300 text-xs cursor-pointer inline-flex items-center gap-1" title="Open in new browser tab">
-            <span>New Tab</span>
-            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          <button type="button" @click="popoutWindow" class="w-7 h-7 inline-flex items-center justify-center rounded bg-gray-800/80 hover:bg-gray-700 text-cyan-300 cursor-pointer" title="Open in new browser tab">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           </button>
-          <button type="button" @click="$emit('close')" class="px-2.5 py-1 rounded bg-rose-950/70 hover:bg-rose-900 text-rose-200 text-xs cursor-pointer" title="Close (Esc)">
-            Close
+          <button type="button" @click="$emit('close')" class="w-7 h-7 inline-flex items-center justify-center rounded bg-rose-950/70 hover:bg-rose-900 text-rose-200 cursor-pointer" title="Close (Esc)">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
       </div>
@@ -39,6 +39,8 @@
           :can-manage="canManageSites"
           @open-file-manager="p => $emit('open-file-manager', p)"
           @open-vhost="s => { selectedSiteForVhost = s; activeTab = 'vhost' }"
+          @sites-changed="$emit('sites-changed')"
+          @modal-open-change="v => { childModalOpen = v }"
         />
         <WebServerConfigPane
           v-else-if="activeTab === 'vhost'"
@@ -50,7 +52,9 @@
         <DbHeidiPane
           v-else-if="activeTab === 'database'"
           :server-id="server.id"
+          :is-online="isOnline"
           :can-manage="canManageDb"
+          @modal-open-change="v => { childModalOpen = v }"
         />
       </div>
     </div>
@@ -68,12 +72,14 @@ const props = defineProps({
   open: { type: Boolean, default: false },
   server: { type: Object, default: () => ({}) },
   initialTab: { type: String, default: 'list' },
+  initialSite: { type: Object, default: null },
+  startFullWindow: { type: Boolean, default: false },
   isOnline: { type: Boolean, default: true },
   isViewer: { type: Boolean, default: false },
   canManageSites: { type: Boolean, default: false },
   canManageDb: { type: Boolean, default: false },
 })
-const emit = defineEmits(['close', 'open-file-manager'])
+const emit = defineEmits(['close', 'open-file-manager', 'sites-changed'])
 
 const subTabs = [
   { id: 'list', label: 'List' },
@@ -81,13 +87,25 @@ const subTabs = [
   { id: 'database', label: 'Database' },
 ]
 const activeTab = ref(props.initialTab || 'list')
-const isFullWindow = ref(false)
-const selectedSiteForVhost = ref(null)
+const isFullWindow = ref(props.startFullWindow)
+const selectedSiteForVhost = ref(props.initialSite || null)
+const childModalOpen = ref(false)
 
+watch(() => props.open, (val) => {
+  if (val) {
+    activeTab.value = props.initialTab || 'list'
+    selectedSiteForVhost.value = props.initialSite || null
+    if (props.startFullWindow) isFullWindow.value = true
+  } else {
+    childModalOpen.value = false
+  }
+})
 watch(() => props.initialTab, (val) => { if (val) activeTab.value = val })
+watch(() => props.initialSite, (val) => { selectedSiteForVhost.value = val || null })
+
 function popoutWindow() {
   window.open(`/?standalone=sites&sid=${props.server.id}&sub=${activeTab.value}`, `pantau_sites_${props.server.id}`, 'noopener')
 }
 
-useModalEsc(() => props.open, () => emit('close'))
+useModalEsc(() => props.open && !childModalOpen.value, () => emit('close'))
 </script>

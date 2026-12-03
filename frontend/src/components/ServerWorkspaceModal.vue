@@ -34,7 +34,7 @@
         :is-terminal-open="isTerminalOpen"
         :apt-task-running="aptTaskRunning"
         @open-terminal="openTerminalModal"
-        @open-file-manager="openFileManagerModal"
+        @open-file-manager="openFileManagerAtPath('')"
         @open-maintenance="showMaintenanceModal = true"
         @os-update="triggerOSUpdate"
         @os-upgrade="triggerOSUpgrade"

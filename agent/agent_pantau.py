@@ -492,7 +492,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.244"
+AGENT_VERSION = "0.1.245"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -8560,7 +8560,14 @@ def action_write(path: str, content: str, make_backup: bool = True) -> None:
     backup_file = None
     if make_backup and st_orig and st_orig.st_size > 0:
         try:
-            backup_file = path + ".bak"
+            vhost_prefixes = ("/etc/nginx/", "/etc/apache2/", "/etc/httpd/", "/etc/caddy/", "/usr/local/lsws/")
+            if any(path.startswith(p) for p in vhost_prefixes):
+                bdir = "/var/backups/pantau-vhost"
+                os.makedirs(bdir, mode=0o700, exist_ok=True)
+                safe_name = path.lstrip("/").replace("/", "_") + ".bak"
+                backup_file = os.path.join(bdir, safe_name)
+            else:
+                backup_file = path + ".bak"
             if os.path.islink(backup_file):
                 os.unlink(backup_file)
             shutil.copy2(path, backup_file, follow_symlinks=False)
@@ -9473,6 +9480,8 @@ def main():
         action_duplicate(params.get("source_path", params.get("source", "")), params.get("target_name", ""))
     elif action == "test_webserver_config":
         action_test_webserver_config(params.get("web_server", ""))
+    elif action == "reload_webserver":
+        action_reload_webserver(params.get("web_server", ""), params.get("action", "reload"))
     else:
         err_exit(f"Unknown action: '{action}'")
 
@@ -9484,6 +9493,7 @@ def action_test_webserver_config(raw_ws: str) -> None:
         "nginx-proxy": [["nginx", "-t"]],
         "apache2": [["apache2ctl", "-t"], ["apachectl", "-t"]],
         "httpd": [["httpd", "-t"], ["apachectl", "-t"]],
+        "caddy": [["caddy", "validate", "--config", "/etc/caddy/Caddyfile"]],
         "openlitespeed": [["/usr/local/lsws/bin/lswsctrl", "configtest"], ["/usr/local/lsws/bin/openlitespeed", "-t"]],
         "lsws": [["/usr/local/lsws/bin/lswsctrl", "configtest"], ["/usr/local/lsws/bin/openlitespeed", "-t"]],
         "lshttpd": [["/usr/local/lsws/bin/lswsctrl", "configtest"], ["/usr/local/lsws/bin/openlitespeed", "-t"]],
@@ -9511,6 +9521,40 @@ def action_test_webserver_config(raw_ws: str) -> None:
     sys.exit(0)
 
 
+def action_reload_webserver(raw_ws: str, act: str = "reload") -> None:
+    ws = str(raw_ws or "").strip().lower().removesuffix(".service")
+    action = str(act or "reload").strip().lower()
+    if action not in ("reload", "restart"):
+        err_exit(f"Unsupported action: {action}")
+    unit_map = {
+        "nginx": "nginx",
+        "nginx-proxy": "nginx",
+        "apache2": "apache2",
+        "httpd": "httpd",
+        "caddy": "caddy",
+        "openlitespeed": "lsws",
+        "lsws": "lsws",
+        "lshttpd": "lsws",
+    }
+    unit = unit_map.get(ws)
+    if not unit:
+        err_exit(f"Unsupported web server type: {ws}")
+    if unit == "lsws" and os.path.exists("/usr/local/lsws/bin/lswsctrl"):
+        base_cmd = ["/usr/local/lsws/bin/lswsctrl", action]
+    else:
+        base_cmd = ["systemctl", action, unit]
+    proc = subprocess.run(base_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=25)
+    out = (proc.stdout.decode("utf-8", errors="replace") + "\n" + proc.stderr.decode("utf-8", errors="replace")).strip()
+    print(json.dumps({
+        "ok": proc.returncode == 0,
+        "web_server": ws,
+        "unit": unit,
+        "action": action,
+        "output": out or (f"{unit} {action} succeeded" if proc.returncode == 0 else f"{unit} {action} failed"),
+    }))
+    sys.exit(0)
+
+
 if __name__ == "__main__":
     main()'''
 
@@ -9527,7 +9571,7 @@ def ensure_pantau_file_updated(force: bool = False) -> bool:
                     cur_content = f.read()
             except Exception:
                 pass
-            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "Path is required." in cur_content:
+            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content:
                 return True
 
         content_to_write = PANTAU_FILE_SCRIPT_BODY.strip() + "\n"
@@ -9764,10 +9808,22 @@ _WEBSERVER_TEST_MAP = {
     "nginx-proxy": [["nginx", "-t"]],
     "apache2": [["apache2ctl", "-t"], ["apachectl", "-t"]],
     "httpd": [["httpd", "-t"], ["apachectl", "-t"]],
+    "caddy": [["caddy", "validate", "--config", "/etc/caddy/Caddyfile"]],
     "openlitespeed": [["/usr/local/lsws/bin/lswsctrl", "configtest"], ["/usr/local/lsws/bin/openlitespeed", "-t"]],
     "lsws": [["/usr/local/lsws/bin/lswsctrl", "configtest"], ["/usr/local/lsws/bin/openlitespeed", "-t"]],
     "lshttpd": [["/usr/local/lsws/bin/lswsctrl", "configtest"], ["/usr/local/lsws/bin/openlitespeed", "-t"]],
 }
+_SKIP_CONFIG_SUFFIXES = (".bak", ".disabled", ".orig", ".tmp", ".swp", "~")
+
+
+def _strip_hash_comments(text: str) -> str:
+    """Strip lines or inline segments starting with '#'."""
+    cleaned = []
+    for line in text.splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        cleaned.append(re.sub(r"(?<!\S)#.*$", "", line))
+    return "\n".join(cleaned)
 
 
 def _read_text_safe(path: str) -> str:
@@ -9781,23 +9837,29 @@ def _read_text_safe(path: str) -> str:
 
 def _parse_nginx_vhosts(path: str, content: str) -> list[dict]:
     sites = []
-    # Split approximate server blocks
-    blocks = re.split(r"(?m)^\s*server\s*\{", content)
-    for blk in (blocks[1:] if len(blocks) > 1 else [content]):
+    clean = _strip_hash_comments(content)
+    blocks = re.split(r"(?m)^\s*server\s*\{", clean)
+    is_main_conf = os.path.basename(path) == "nginx.conf"
+    block_list = blocks[1:] if len(blocks) > 1 else ([] if is_main_conf else [clean])
+    for blk in block_list:
         names_m = re.findall(r"server_name\s+([^;]+);", blk)
         root_m = re.search(r"^\s*root\s+([^;\s]+);", blk, re.M)
         proxy_m = re.search(r"proxy_pass\s+([^;\s]+);", blk)
         domains = []
         for nm in names_m:
             for tok in nm.split():
-                if tok and tok not in ("_", "localhost", "127.0.0.1"):
-                    domains.append(tok)
-        if not domains and not root_m and not proxy_m:
+                if not tok or tok in ("_", "localhost", "127.0.0.1") or tok.startswith("~"):
+                    continue
+                clean_tok = tok.lstrip("*.") if tok.startswith("*.") else tok
+                if clean_tok:
+                    domains.append(clean_tok)
+        if not domains and not root_m:
             continue
         primary_domain = domains[0] if domains else os.path.basename(path).removesuffix(".conf")
         ws_type = "nginx-proxy" if (proxy_m and not root_m) else "nginx"
         root_path = root_m.group(1).strip() if root_m else "/var/www"
-        scheme = "https" if ("listen 443" in blk or "ssl_certificate" in blk) else "http"
+        has_ssl = bool(re.search(r"\blisten\s+[^;]*443\b", blk) or re.search(r"\bssl_certificate\s+", blk))
+        scheme = "https" if has_ssl else "http"
         sites.append({
             "app_name": primary_domain,
             "site_url": f"{scheme}://{primary_domain}",
@@ -9809,21 +9871,29 @@ def _parse_nginx_vhosts(path: str, content: str) -> list[dict]:
     return sites
 
 
-def _parse_apache_vhosts(path: str, content: str) -> list[dict]:
+def _parse_apache_vhosts(path: str, content: str, ws_kind: str = "apache2") -> list[dict]:
     sites = []
-    blocks = re.findall(r"<VirtualHost\b[^>]*>(.*?)</VirtualHost>", content, re.S | re.I)
-    for blk in blocks:
+    clean = _strip_hash_comments(content)
+    blocks = re.findall(r"<VirtualHost\b([^>]*)>(.*?)</VirtualHost>", clean, re.S | re.I)
+    for vh_addr, blk in blocks:
         sn_m = re.search(r"^\s*ServerName\s+(\S+)", blk, re.M | re.I)
+        sa_m = re.search(r"^\s*ServerAlias\s+([^\n]+)", blk, re.M | re.I)
         doc_m = re.search(r"^\s*DocumentRoot\s+\"?([^\"\s\n]+)\"?", blk, re.M | re.I)
         proxy_m = re.search(r"^\s*ProxyPass\s+\S+\s+(\S+)", blk, re.M | re.I)
-        if not sn_m and not doc_m:
+        if not sn_m and not sa_m and not doc_m:
             continue
-        domain = sn_m.group(1).strip() if sn_m else os.path.basename(path).removesuffix(".conf")
-        scheme = "https" if "SSLEngine on" in blk else "http"
+        if sn_m:
+            domain = sn_m.group(1).strip()
+        elif sa_m:
+            domain = sa_m.group(1).split()[0].strip()
+        else:
+            domain = os.path.basename(path).removesuffix(".conf")
+        has_ssl = bool(re.search(r"^\s*SSLEngine\s+on\b", blk, re.M | re.I) or ":443" in vh_addr)
+        scheme = "https" if has_ssl else "http"
         sites.append({
             "app_name": domain,
             "site_url": f"{scheme}://{domain}",
-            "web_server": "apache2",
+            "web_server": ws_kind,
             "root_path": doc_m.group(1).strip() if doc_m else "/var/www/html",
             "config_path": path,
             "upstream_target": proxy_m.group(1).strip() if proxy_m else None,
@@ -9831,15 +9901,65 @@ def _parse_apache_vhosts(path: str, content: str) -> list[dict]:
     return sites
 
 
-def _parse_ols_vhosts(path: str, content: str) -> list[dict]:
+def _parse_caddy_vhosts(path: str, content: str) -> list[dict]:
+    sites = []
+    clean = _strip_hash_comments(content)
+    for m in re.finditer(r"(?m)^\s*([^{\s][^{\n]*?)\s*\{(.*?)^\s*\}", clean, re.S):
+        addrs = [a.strip().rstrip(",") for a in m.group(1).split() if a.strip()]
+        body = m.group(2)
+        if not addrs or addrs[0].startswith("(") or addrs[0] in ("", "global"):
+            continue
+        raw_addr = addrs[0]
+        if raw_addr.startswith("http://") or raw_addr.startswith("https://"):
+            site_url = raw_addr
+            domain = raw_addr.split("://", 1)[1].split("/", 1)[0]
+        else:
+            domain = raw_addr.split(":", 1)[0]
+            scheme = "http" if raw_addr.startswith(":") or raw_addr.endswith(":80") else "https"
+            site_url = f"{scheme}://{domain}" if domain else f"http://localhost{raw_addr}"
+        root_m = re.search(r"^\s*root\s+(?:\*\s+)?(\S+)", body, re.M)
+        proxy_m = re.search(r"^\s*reverse_proxy\s+(?:\S+\s+)?(\S+)", body, re.M)
+        sites.append({
+            "app_name": domain or os.path.basename(path),
+            "site_url": site_url,
+            "web_server": "caddy",
+            "root_path": root_m.group(1).strip() if root_m else "/var/www",
+            "config_path": path,
+            "upstream_target": proxy_m.group(1).strip() if proxy_m else None,
+        })
+    return sites
+
+
+def _load_ols_domain_map() -> dict[str, tuple[str, bool]]:
+    """Map OLS vhost name -> (primary_domain, is_ssl) from httpd_config.conf."""
+    mapping: dict[str, tuple[str, bool]] = {}
+    cfg_text = _read_text_safe("/usr/local/lsws/conf/httpd_config.conf")
+    if not cfg_text:
+        return mapping
+    for blk in re.findall(r"listener\s+\S+\s*\{(.*?)\}", cfg_text, re.S | re.I):
+        is_ssl = bool(re.search(r"\bsecure\s+1\b", blk, re.I))
+        for m in re.finditer(r"^\s*map\s+(\S+)\s+([^\n]+)", blk, re.M | re.I):
+            vh = m.group(1).strip()
+            doms = [d.strip().rstrip(",") for d in m.group(2).split(",") if d.strip() and d.strip() != "*"]
+            if doms:
+                prev = mapping.get(vh)
+                if not prev or is_ssl:
+                    mapping[vh] = (doms[0].split()[0], is_ssl)
+    return mapping
+
+
+def _parse_ols_vhosts(path: str, content: str, domain_map: dict[str, tuple[str, bool]] | None = None) -> list[dict]:
     doc_m = re.search(r"docRoot\s+(\S+)", content)
     vhost_name = Path(path).parent.name
     if not doc_m and vhost_name in ("Example", "DEFAULT"):
         return []
     root_path = (doc_m.group(1).strip() if doc_m else "/usr/local/lsws/Example/html").replace("$VH_ROOT", f"/usr/local/lsws/{vhost_name}")
+    mapped = (domain_map or {}).get(vhost_name)
+    domain = mapped[0] if mapped else vhost_name
+    scheme = "https" if (mapped and mapped[1]) else "http"
     return [{
-        "app_name": vhost_name,
-        "site_url": f"http://{vhost_name}",
+        "app_name": domain,
+        "site_url": f"{scheme}://{domain}",
         "web_server": "openlitespeed",
         "root_path": root_path,
         "config_path": path,
@@ -9848,21 +9968,24 @@ def _parse_ols_vhosts(path: str, content: str) -> list[dict]:
 
 
 def _detect_sites_on_host() -> dict:
-    """Scan Nginx, Apache2, and OpenLiteSpeed vhost configs on this host."""
+    """Scan Nginx, Apache2/HTTPD, Caddy, and OpenLiteSpeed vhost configs on this host."""
     detected: list[dict] = []
     seen_keys: set[tuple[str, str]] = set()
     config_files: list[dict] = []
+    ols_map = _load_ols_domain_map()
 
     patterns = [
-        ("nginx", ["/etc/nginx/sites-enabled/*", "/etc/nginx/conf.d/*.conf"]),
-        ("apache2", ["/etc/apache2/sites-enabled/*.conf", "/etc/httpd/conf.d/*.conf"]),
+        ("nginx", ["/etc/nginx/sites-enabled/*", "/etc/nginx/conf.d/*.conf", "/etc/nginx/nginx.conf"]),
+        ("apache2", ["/etc/apache2/sites-enabled/*.conf"]),
+        ("httpd", ["/etc/httpd/conf.d/*.conf", "/etc/httpd/sites-enabled/*.conf"]),
+        ("caddy", ["/etc/caddy/Caddyfile", "/etc/caddy/conf.d/*.caddy", "/etc/caddy/sites-enabled/*"]),
         ("openlitespeed", ["/usr/local/lsws/conf/vhosts/*/vhconf.conf"]),
     ]
 
     for ws_kind, globs in patterns:
         for pat in globs:
             for fpath in sorted(glob.glob(pat)):
-                if not os.path.isfile(fpath):
+                if not os.path.isfile(fpath) or os.path.basename(fpath).endswith(_SKIP_CONFIG_SUFFIXES):
                     continue
                 real_p = os.path.realpath(fpath)
                 config_files.append({"web_server": ws_kind, "path": fpath})
@@ -9871,10 +9994,12 @@ def _detect_sites_on_host() -> dict:
                     continue
                 if ws_kind == "nginx":
                     parsed = _parse_nginx_vhosts(fpath, text)
-                elif ws_kind == "apache2":
-                    parsed = _parse_apache_vhosts(fpath, text)
+                elif ws_kind in ("apache2", "httpd"):
+                    parsed = _parse_apache_vhosts(fpath, text, ws_kind=ws_kind)
+                elif ws_kind == "caddy":
+                    parsed = _parse_caddy_vhosts(fpath, text)
                 else:
-                    parsed = _parse_ols_vhosts(fpath, text)
+                    parsed = _parse_ols_vhosts(fpath, text, domain_map=ols_map)
                 for item in parsed:
                     key = (item["site_url"], item["config_path"])
                     if key not in seen_keys:
@@ -9928,7 +10053,7 @@ def _run_mysql_cli(conn: dict, sql: str, database: str | None = None, timeout: i
                 tf.write(f"port={int(conn.get('port') or 3306)}\n")
         os.chmod(tmp_path, 0o600)
 
-        cmd = [mysql_bin, f"--defaults-extra-file={tmp_path}", "--batch", "--raw", "--default-character-set=utf8mb4"]
+        cmd = [mysql_bin, f"--defaults-extra-file={tmp_path}", "--batch", "--default-character-set=utf8mb4"]
         if database:
             cmd.append(database)
 
@@ -10184,6 +10309,12 @@ def _file_worker_loop(cfg: dict) -> None:
                         res = _detect_sites_on_host()
                     elif action == "test_webserver_config":
                         res = _exec_test_webserver_config(params)
+                    elif action == "reload_webserver":
+                        raw_ws = str(params.get("web_server") or "").strip().lower().removesuffix(".service")
+                        if raw_ws not in _WEBSERVER_TEST_MAP:
+                            res = {"ok": False, "error": f"Unsupported web server type: {raw_ws}"}
+                        else:
+                            res = run_file_op("reload_webserver", {"web_server": raw_ws, "action": params.get("action", "reload")})
                     elif action == "db_exec":
                         res = _exec_db_op(params)
                     else:

@@ -3,18 +3,20 @@
 import base64
 import hashlib
 import hmac
+import re
 import secrets
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from config import settings
+from core.time_utils import utcnow
 from models.misc import AuditLog
 from models.server import Server
 from models.site_db import ServerDbProfile, ServerSite
 from models.user import User
-from services.file_manager_service import check_access_and_online_server, file_dispatcher
+from services.file_manager_service import file_dispatcher
 
 ALLOWED_WEBSERVER_TYPES = frozenset({
-    "nginx", "nginx-proxy", "apache2", "httpd", "openlitespeed", "lsws", "lshttpd"
+    "nginx", "nginx-proxy", "apache2", "httpd", "caddy", "openlitespeed", "lsws", "lshttpd"
 })
 _READONLY_SQL_PREFIXES = ("SELECT", "SHOW", "DESCRIBE", "DESC", "EXPLAIN")
 
@@ -65,6 +67,32 @@ def decrypt_db_password(token: str | None) -> str | None:
         return None
 
 
+def check_site_db_access(user: User, sid: int, db: Session, require_online: bool = True) -> Server:
+    """Verify server scope, Sites/DB or Viewer role access, and optional online status."""
+    if not user.can_access_server(sid):
+        raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this server.")
+    if not (
+        user.is_master_admin
+        or user.is_viewer
+        or user.has_perm("can_manage_sites")
+        or user.has_perm("can_manage_databases")
+    ):
+        raise HTTPException(status_code=403, detail="Access denied: Sites or Database permission is required.")
+
+    server = db.query(Server).filter(Server.id == sid, Server.is_active == 1).first()
+    if not server:
+        raise HTTPException(status_code=404, detail="Server not found.")
+
+    if require_online:
+        now = utcnow()
+        if not (server.last_seen and (now - server.last_seen).total_seconds() <= 60):
+            raise HTTPException(
+                status_code=409,
+                detail="Server is offline. Remote agent operations are disabled until pantau-agent reconnects.",
+            )
+    return server
+
+
 def require_site_manage(user: User) -> None:
     if not (user.is_master_admin or user.has_perm("can_manage_sites")):
         raise HTTPException(status_code=403, detail="Permission 'can_manage_sites' is required")
@@ -76,10 +104,16 @@ def require_db_manage(user: User) -> None:
 
 
 def is_readonly_sql(sql: str) -> bool:
-    stripped = (sql or "").strip().lstrip("(").strip()
+    """Return True only for a single read-only SQL statement (no stacked statements)."""
+    cleaned = re.sub(r"/\*.*?\*/", " ", sql or "", flags=re.S)
+    lines = [ln for ln in cleaned.splitlines() if not ln.lstrip().startswith("--")]
+    stripped = "\n".join(lines).strip().rstrip(";").strip()
     if not stripped:
         return True
-    first_word = stripped.split(None, 1)[0].upper()
+    # Reject stacked multi-statements such as 'SELECT 1; DROP TABLE x'
+    if ";" in re.sub(r"'(?:\\.|[^'])*'|\"(?:\\.|[^\"])*\"", "", stripped):
+        return False
+    first_word = stripped.lstrip("(").strip().split(None, 1)[0].upper()
     return first_word in _READONLY_SQL_PREFIXES
 
 
@@ -124,12 +158,13 @@ def serialize_db_profile(row: ServerDbProfile) -> dict:
     }
 
 
-def sync_detected_sites(db: Session, sid: int, detected: list[dict]) -> list[ServerSite]:
+def sync_detected_sites(db: Session, sid: int, detected: list[dict], prune_missing: bool = False) -> list[ServerSite]:
     """Merge auto-detected sites without overwriting manual entries or operator overrides."""
     existing = db.query(ServerSite).filter(ServerSite.server_id == sid).all()
     by_key: dict[tuple[str, str], ServerSite] = {
         (r.site_url, r.config_path or ""): r for r in existing
     }
+    seen_keys: set[tuple[str, str]] = set()
 
     for item in detected:
         url = str(item.get("site_url") or "").strip()[:255]
@@ -137,13 +172,17 @@ def sync_detected_sites(db: Session, sid: int, detected: list[dict]) -> list[Ser
         if not url:
             continue
         key = (url, cfg_path)
+        seen_keys.add(key)
         row = by_key.get(key)
         if row:
-            if row.source == "auto" and not row.is_overridden and not row.is_deleted:
-                row.app_name = str(item.get("app_name") or row.app_name)[:128]
-                row.web_server = str(item.get("web_server") or row.web_server)[:48]
-                row.root_path = str(item.get("root_path") or row.root_path)[:512]
-                row.upstream_target = item.get("upstream_target")
+            if row.source == "auto" and not row.is_overridden:
+                if prune_missing and row.is_deleted:
+                    row.is_deleted = 0
+                if not row.is_deleted:
+                    row.app_name = str(item.get("app_name") or row.app_name)[:128]
+                    row.web_server = str(item.get("web_server") or row.web_server)[:48]
+                    row.root_path = str(item.get("root_path") or row.root_path)[:512]
+                    row.upstream_target = item.get("upstream_target")
         else:
             new_row = ServerSite(
                 server_id=sid,
@@ -159,6 +198,12 @@ def sync_detected_sites(db: Session, sid: int, detected: list[dict]) -> list[Ser
             )
             db.add(new_row)
             by_key[key] = new_row
+
+    if prune_missing:
+        for row in existing:
+            if row.source == "auto" and not row.is_overridden and not row.is_deleted:
+                if (row.site_url, row.config_path or "") not in seen_keys:
+                    row.is_deleted = 1
 
     db.commit()
     return (
@@ -186,7 +231,7 @@ def map_webserver_to_systemd_unit(ws: str) -> str:
 
 
 async def dispatch_agent_rpc(user: User, sid: int, db: Session, action: str, params: dict, timeout: int = 25) -> dict:
-    check_access_and_online_server(user, sid, db, require_unlock=False)
+    check_site_db_access(user, sid, db, require_online=True)
     res = await file_dispatcher.dispatch(sid, action, params, timeout=timeout)
     if not res.get("ok") and res.get("error") and "timed out" in str(res.get("error")).lower():
         raise HTTPException(status_code=504, detail=res.get("error"))

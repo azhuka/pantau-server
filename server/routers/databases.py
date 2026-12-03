@@ -15,8 +15,8 @@ from schemas.site_db import (
     DbRowUpdateRequest,
     DbUserActionRequest,
 )
-from services.file_manager_service import check_access_and_online_server
 from services.site_db_service import (
+    check_site_db_access,
     decrypt_db_password,
     dispatch_agent_rpc,
     encrypt_db_password,
@@ -53,7 +53,7 @@ def _profile_conn_payload(row: ServerDbProfile) -> dict:
 
 @router.get("/profiles")
 def list_profiles(sid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    check_access_and_online_server(user, sid, db, require_unlock=False)
+    check_site_db_access(user, sid, db, require_online=False)
     rows = (
         db.query(ServerDbProfile)
         .filter(ServerDbProfile.server_id == sid)
@@ -66,7 +66,7 @@ def list_profiles(sid: int, user: User = Depends(get_current_user), db: Session 
 @router.post("/profiles")
 def create_profile(sid: int, req: DbProfileCreateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     require_db_manage(user)
-    check_access_and_online_server(user, sid, db, require_unlock=False)
+    check_site_db_access(user, sid, db, require_online=False)
     row = ServerDbProfile(
         server_id=sid,
         name=req.name.strip(),
@@ -89,7 +89,7 @@ def create_profile(sid: int, req: DbProfileCreateRequest, user: User = Depends(g
 @router.put("/profiles/{pid}")
 def update_profile(sid: int, pid: int, req: DbProfileUpdateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     require_db_manage(user)
-    check_access_and_online_server(user, sid, db, require_unlock=False)
+    check_site_db_access(user, sid, db, require_online=False)
     row = _get_profile_or_404(db, sid, pid)
     if req.name is not None:
         row.name = req.name.strip()
@@ -114,7 +114,7 @@ def update_profile(sid: int, pid: int, req: DbProfileUpdateRequest, user: User =
 @router.delete("/profiles/{pid}")
 def delete_profile(sid: int, pid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     require_db_manage(user)
-    check_access_and_online_server(user, sid, db, require_unlock=False)
+    check_site_db_access(user, sid, db, require_online=False)
     row = _get_profile_or_404(db, sid, pid)
     pname = row.name
     db.delete(row)

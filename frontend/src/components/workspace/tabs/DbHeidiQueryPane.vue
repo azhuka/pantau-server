@@ -2,7 +2,7 @@
   <div class="flex flex-col h-full space-y-2 font-mono text-xs">
     <div class="flex items-center justify-between gap-2">
       <span class="text-[11px] text-gray-400">Active DB: <strong class="text-cyan-300">{{ selectedDb || '(none)' }}</strong></span>
-      <button type="button" :disabled="running || !sql.trim()" @click="run" class="px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="!sql.trim() ? 'Enter SQL query first' : (running ? 'Executing query...' : 'Execute SQL query (Ctrl+Enter)')">
+      <button type="button" :disabled="!isOnline || running || !sql.trim()" @click="run" class="px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
         {{ running ? 'Running...' : 'Run Query (Ctrl+Enter)' }}
       </button>
     </div>
@@ -41,25 +41,29 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { apiJson } from '../../../utils/api'
+import { ref, watch } from 'vue'
+import { apiFetch } from '../../../utils/api'
 
 const props = defineProps({
   serverId: { type: [Number, String], required: true },
   profileId: { type: Number, required: true },
   selectedDb: { type: String, default: '' },
+  isOnline: { type: Boolean, default: true },
 })
 
 const sql = ref('SHOW TABLES;')
 const running = ref(false)
 const result = ref(null)
 
+watch(() => [props.profileId, props.selectedDb], () => { result.value = null })
+
 async function run() {
-  if (!sql.value.trim()) return
+  if (!props.isOnline || !sql.value.trim()) return
   running.value = true
   try {
-    result.value = await apiJson(`/api/servers/${props.serverId}/databases/query`, {
+    result.value = await apiFetch(`/api/servers/${props.serverId}/databases/query`, {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ profile_id: props.profileId, database: props.selectedDb || null, sql: sql.value }),
     })
   } catch (e) {

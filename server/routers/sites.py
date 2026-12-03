@@ -13,9 +13,9 @@ from schemas.site_db import (
     WebServerReloadRequest,
     WebServerTestRequest,
 )
-from services.server_actions_service import dispatch_server_action_entry
-from services.file_manager_service import check_access_and_online_server
+from core.time_utils import utcnow
 from services.site_db_service import (
+    check_site_db_access,
     dispatch_agent_rpc,
     map_webserver_to_systemd_unit,
     normalize_webserver_name,
@@ -30,14 +30,15 @@ router = APIRouter(prefix="/api/servers/{sid}/sites", tags=["sites"])
 
 @router.get("")
 async def list_sites(sid: int, sync: bool = False, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    check_access_and_online_server(user, sid, db, require_unlock=False)
+    server = check_site_db_access(user, sid, db, require_online=False)
     config_files: list[dict] = []
     if sync:
         res = await dispatch_agent_rpc(user, sid, db, "detect_sites", {}, timeout=20)
-        if res.get("ok"):
-            rows = sync_detected_sites(db, sid, res.get("sites") or [])
-            config_files = res.get("config_files") or []
-            return {"ok": True, "sites": [serialize_site(r) for r in rows], "config_files": config_files}
+        if not res.get("ok"):
+            raise HTTPException(status_code=400, detail=res.get("error", "Failed to detect sites on host"))
+        rows = sync_detected_sites(db, sid, res.get("sites") or [], prune_missing=True)
+        config_files = res.get("config_files") or []
+        return {"ok": True, "sites": [serialize_site(r) for r in rows], "config_files": config_files}
 
     rows = (
         db.query(ServerSite)
@@ -45,10 +46,11 @@ async def list_sites(sid: int, sync: bool = False, user: User = Depends(get_curr
         .order_by(ServerSite.app_name.asc())
         .all()
     )
-    if not rows:
+    is_online = bool(server.last_seen and (utcnow() - server.last_seen).total_seconds() <= 60)
+    if not rows and is_online:
         res = await dispatch_agent_rpc(user, sid, db, "detect_sites", {}, timeout=20)
         if res.get("ok"):
-            rows = sync_detected_sites(db, sid, res.get("sites") or [])
+            rows = sync_detected_sites(db, sid, res.get("sites") or [], prune_missing=False)
             config_files = res.get("config_files") or []
     return {"ok": True, "sites": [serialize_site(r) for r in rows], "config_files": config_files}
 
@@ -56,7 +58,7 @@ async def list_sites(sid: int, sync: bool = False, user: User = Depends(get_curr
 @router.post("")
 def create_site(sid: int, req: SiteCreateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     require_site_manage(user)
-    check_access_and_online_server(user, sid, db, require_unlock=False)
+    check_site_db_access(user, sid, db, require_online=False)
     ws = normalize_webserver_name(req.web_server)
     row = ServerSite(
         server_id=sid,
@@ -81,7 +83,7 @@ def create_site(sid: int, req: SiteCreateRequest, user: User = Depends(get_curre
 @router.put("/{site_id}")
 def update_site(sid: int, site_id: int, req: SiteUpdateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     require_site_manage(user)
-    check_access_and_online_server(user, sid, db, require_unlock=False)
+    check_site_db_access(user, sid, db, require_online=False)
     row = db.query(ServerSite).filter(ServerSite.id == site_id, ServerSite.server_id == sid, ServerSite.is_deleted == 0).first()
     if not row:
         raise HTTPException(status_code=404, detail="Site not found")
@@ -110,7 +112,7 @@ def update_site(sid: int, site_id: int, req: SiteUpdateRequest, user: User = Dep
 @router.delete("/{site_id}")
 def delete_site(sid: int, site_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     require_site_manage(user)
-    check_access_and_online_server(user, sid, db, require_unlock=False)
+    check_site_db_access(user, sid, db, require_online=False)
     row = db.query(ServerSite).filter(ServerSite.id == site_id, ServerSite.server_id == sid, ServerSite.is_deleted == 0).first()
     if not row:
         raise HTTPException(status_code=404, detail="Site not found")
@@ -173,9 +175,16 @@ async def test_webserver_config(sid: int, req: WebServerTestRequest, user: User 
 
 
 @router.post("/webserver/reload")
-def reload_webserver_service(sid: int, req: WebServerReloadRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+async def reload_webserver_service(sid: int, req: WebServerReloadRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if not (user.is_master_admin or user.has_perm("can_manage_sites") or user.has_perm("can_services")):
         raise HTTPException(status_code=403, detail="Permission 'can_manage_sites' or 'can_services' is required")
-    unit = map_webserver_to_systemd_unit(req.web_server)
-    action_type = "reload_service" if req.action == "reload" else "restart_service"
-    return dispatch_server_action_entry(db, sid, {"action": action_type, "service_name": unit}, user)
+    ws = normalize_webserver_name(req.web_server)
+    unit = map_webserver_to_systemd_unit(ws)
+    res = await dispatch_agent_rpc(
+        user, sid, db, "reload_webserver", {"web_server": ws, "action": req.action}, timeout=30
+    )
+    ok = bool(res.get("ok"))
+    output = res.get("output") or res.get("error") or ""
+    if ok:
+        record_site_db_audit(db, sid, user.username, f"webserver_{req.action}", unit, f"{req.action} {ws}: {output[:200]}")
+    return {"ok": ok, "web_server": ws, "unit": unit, "action": req.action, "output": output}

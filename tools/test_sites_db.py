@@ -39,14 +39,17 @@ class TestSitesAndDbV1(unittest.TestCase):
         self.assertTrue(is_readonly_sql("SELECT * FROM users;"))
         self.assertTrue(is_readonly_sql("  show databases;"))
         self.assertTrue(is_readonly_sql("EXPLAIN SELECT 1"))
+        self.assertFalse(is_readonly_sql("SELECT 1; DROP TABLE users;"))
         self.assertFalse(is_readonly_sql("DROP TABLE users;"))
         self.assertFalse(is_readonly_sql("INSERT INTO users VALUES (1);"))
         self.assertFalse(is_readonly_sql("UPDATE users SET name='x';"))
 
     def test_webserver_normalization_and_allowlist(self):
         self.assertEqual(normalize_webserver_name("nginx.service"), "nginx")
+        self.assertEqual(normalize_webserver_name("caddy"), "caddy")
         self.assertEqual(map_webserver_to_systemd_unit("nginx-proxy"), "nginx")
         self.assertEqual(map_webserver_to_systemd_unit("openlitespeed"), "lsws")
+        self.assertEqual(map_webserver_to_systemd_unit("caddy"), "caddy")
         with self.assertRaises(HTTPException):
             normalize_webserver_name("rm -rf /")
 
@@ -76,6 +79,34 @@ class TestSitesAndDbV1(unittest.TestCase):
         self.assertEqual(parsed_ap[0]["site_url"], "http://portal.local")
         self.assertEqual(parsed_ap[0]["root_path"], "/var/www/portal")
         self.assertEqual(parsed_ap[0]["web_server"], "apache2")
+
+        # Commented-out server blocks and listen 443 must be ignored
+        commented_nx = """
+        server {
+            listen 80 default_server;
+            # listen 443 ssl default_server;
+            root /var/www/html;
+            server_name _;
+        }
+        #server {
+        #    server_name example.com;
+        #    root /var/www/example.com;
+        #}
+        """
+        parsed_c = agent_pantau._parse_nginx_vhosts("/etc/nginx/sites-enabled/default", commented_nx)
+        self.assertEqual(len(parsed_c), 1)
+        self.assertEqual(parsed_c[0]["site_url"], "http://default")
+
+        caddy_conf = """
+        app.example.org {
+            reverse_proxy 127.0.0.1:8080
+        }
+        """
+        parsed_cd = agent_pantau._parse_caddy_vhosts("/etc/caddy/Caddyfile", caddy_conf)
+        self.assertEqual(len(parsed_cd), 1)
+        self.assertEqual(parsed_cd[0]["site_url"], "https://app.example.org")
+        self.assertEqual(parsed_cd[0]["upstream_target"], "127.0.0.1:8080")
+        self.assertEqual(parsed_cd[0]["web_server"], "caddy")
 
     def test_agent_sql_ident_and_literal(self):
         self.assertEqual(agent_pantau._sql_ident("users_2026"), "`users_2026`")

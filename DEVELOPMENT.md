@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.245
+
+Fixed comment-line vhost parsing, isolated vhost .bak backups, added Caddy/httpd/OLS domain mapping, decoupled RBAC from File Manager, added synchronous webserver reload RPC, and completed HeidiSQL row CRUD, indexes, and error handling.
+
+
 ### Versi v0.1.244
 
 Moved test_webserver_config execution into auto-updated pantau-file wrapper so non-root pantau agents run nginx -t / apache2ctl -t / lswsctrl configtest without sudo password errors.
