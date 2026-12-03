@@ -66,7 +66,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { apiFetch } from '../../../utils/api'
+import { apiJson } from '../../../utils/api'
 
 const props = defineProps({
   serverId: { type: [Number, String], required: true },
@@ -92,7 +92,7 @@ const isDirty = computed(() => content.value !== loadedContent.value)
 
 async function fetchConfigFiles() {
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/sites/vhost/files`)
+    const res = await apiJson(`/api/servers/${props.serverId}/sites/vhost/files`)
     configFiles.value = res.config_files || []
   } catch { /* ignore */ }
 }
@@ -115,7 +115,7 @@ async function loadConfig() {
   if (!path) return
   loading.value = true
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/sites/vhost/content?path=${encodeURIComponent(path)}`)
+    const res = await apiJson(`/api/servers/${props.serverId}/sites/vhost/content?path=${encodeURIComponent(path)}`)
     content.value = res.content || ''
     loadedContent.value = content.value
     statusBanner.value = null
@@ -129,9 +129,8 @@ async function loadConfig() {
 async function saveConfig() {
   saving.value = true
   try {
-    await apiFetch(`/api/servers/${props.serverId}/sites/vhost/save`, {
+    await apiJson(`/api/servers/${props.serverId}/sites/vhost/save`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ config_path: manualPath.value.trim(), content: content.value, web_server: webServer.value, make_backup: true }),
     })
     loadedContent.value = content.value
@@ -146,9 +145,8 @@ async function saveConfig() {
 async function testConfig() {
   testing.value = true
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/sites/webserver/test-config`, {
+    const res = await apiJson(`/api/servers/${props.serverId}/sites/webserver/test-config`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ web_server: webServer.value }),
     })
     statusBanner.value = { ok: res.ok, title: `Test Config (${res.web_server}): ${res.ok ? 'SYNTAX OK' : 'FAILED'}`, output: res.output }
@@ -162,9 +160,8 @@ async function testConfig() {
 async function reloadService(action) {
   reloading.value = true
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/sites/webserver/reload`, {
+    const res = await apiJson(`/api/servers/${props.serverId}/sites/webserver/reload`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ web_server: webServer.value, action }),
     })
     const ok = Boolean(res?.ok)

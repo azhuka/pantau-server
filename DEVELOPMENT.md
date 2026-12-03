@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.249
+
+Replaced remaining apiFetch calls with apiJson across SitesListPane, WebServerConfigPane, DbHeidiDataPane, and DbHeidiQueryPane; widened search input to prevent placeholder clipping; hid redundant window/popout controls in standalone tab mode.
+
+
 ### Versi v0.1.248
 
 Added conditional Test Config action to monitored web server entries in WorkspaceServiceActionMenu.vue.

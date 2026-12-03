@@ -81,7 +81,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { apiFetch } from '../../../utils/api'
+import { apiJson } from '../../../utils/api'
 import { useModalEsc } from '../../../utils/useModalEsc'
 
 const props = defineProps({
@@ -121,8 +121,8 @@ async function submitRow() {
       profile_id: props.profileId, database: props.selectedDb, table: props.selectedTable,
       action: editingOriginal.value ? 'update' : 'insert', values: rowValues.value, where: editingOriginal.value || {},
     }
-    const res = await apiFetch(`/api/servers/${props.serverId}/databases/row`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    const res = await apiJson(`/api/servers/${props.serverId}/databases/row`, {
+      method: 'POST', body: JSON.stringify(payload),
     })
     if (!res.ok) { rowError.value = res.error || 'Row operation failed'; return }
     showRowModal.value = false
@@ -134,8 +134,8 @@ async function submitRow() {
 async function deleteRow(row) {
   savingRow.value = true
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/databases/row`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+    const res = await apiJson(`/api/servers/${props.serverId}/databases/row`, {
+      method: 'POST',
       body: JSON.stringify({ profile_id: props.profileId, database: props.selectedDb, table: props.selectedTable, action: 'delete', values: {}, where: rowToDict(row) }),
     })
     confirmDeleteRow.value = null

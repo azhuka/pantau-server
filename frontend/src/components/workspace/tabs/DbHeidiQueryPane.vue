@@ -42,7 +42,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { apiFetch } from '../../../utils/api'
+import { apiJson } from '../../../utils/api'
 
 const props = defineProps({
   serverId: { type: [Number, String], required: true },
@@ -61,9 +61,8 @@ async function run() {
   if (!props.isOnline || !sql.value.trim()) return
   running.value = true
   try {
-    result.value = await apiFetch(`/api/servers/${props.serverId}/databases/query`, {
+    result.value = await apiJson(`/api/servers/${props.serverId}/databases/query`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ profile_id: props.profileId, database: props.selectedDb || null, sql: sql.value }),
     })
   } catch (e) {

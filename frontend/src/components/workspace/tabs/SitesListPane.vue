@@ -2,7 +2,7 @@
   <div class="space-y-3 font-mono text-xs">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <input v-model="search" type="text" placeholder="Filter by app, URL, web server, or path..." class="bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-cyan-400 w-64" />
+        <input v-model="search" type="text" placeholder="Filter by app, URL, web server, or path..." class="bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-cyan-400 w-72 sm:w-80" />
         <span class="text-[11px] text-gray-400">{{ filteredSites.length }} sites</span>
       </div>
       <div class="flex items-center gap-2">
@@ -102,7 +102,7 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { apiFetch } from '../../../utils/api'
+import { apiJson } from '../../../utils/api'
 import NocTablePagination from '../../common/NocTablePagination.vue'
 import SiteFormModal from './SiteFormModal.vue'
 
@@ -146,7 +146,7 @@ function toggleMenu(site, ev) {
 async function loadSites(sync = false) {
   if (sync) syncing.value = true; else loading.value = true
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/sites?sync=${sync ? 'true' : 'false'}`)
+    const res = await apiJson(`/api/servers/${props.serverId}/sites?sync=${sync ? 'true' : 'false'}`)
     sites.value = res.sites || []
     emit('sites-loaded', res)
   } catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to load sites' } } finally { loading.value = false; syncing.value = false }
@@ -169,7 +169,7 @@ async function submitForm() {
   saving.value = true; formError.value = ''
   try {
     const url = editingId.value ? `/api/servers/${props.serverId}/sites/${editingId.value}` : `/api/servers/${props.serverId}/sites`
-    await apiFetch(url, { method: editingId.value ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form.value) })
+    await apiJson(url, { method: editingId.value ? 'PUT' : 'POST', body: JSON.stringify(form.value) })
     showFormModal.value = false; feedback.value = { ok: true, msg: editingId.value ? 'Site updated.' : 'Site added.' }
     await loadSites(false); emit('sites-changed')
   } catch (e) { formError.value = e?.message || 'Failed to save site' } finally { saving.value = false }
@@ -178,7 +178,7 @@ async function submitForm() {
 async function deleteSite(site) {
   deleting.value = true
   try {
-    await apiFetch(`/api/servers/${props.serverId}/sites/${site.id}`, { method: 'DELETE' })
+    await apiJson(`/api/servers/${props.serverId}/sites/${site.id}`, { method: 'DELETE' })
     confirmDeleteTarget.value = null; feedback.value = { ok: true, msg: `Removed '${site.app_name}'.` }
     await loadSites(false); emit('sites-changed')
   } catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to delete site' }; confirmDeleteTarget.value = null } finally { deleting.value = false }
