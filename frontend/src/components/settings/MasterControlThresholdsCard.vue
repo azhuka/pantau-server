@@ -148,4 +148,8 @@ const emit = defineEmits(['reset', 'save'])
 .th-input:focus {
   border-color: #06b6d4;
 }
+.th-input:focus-visible {
+  outline: 2px solid var(--hud-accent, #38bdf8);
+  outline-offset: 1px;
+}
 </style>

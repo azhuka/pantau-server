@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.253
+
+- Added global focus-visible outlines, pointer cursor base rules, prefers-reduced-motion support, and cleaned document title.
+
+
 ### Versi v0.1.252
 
 - Replaced decorative separator banners and numbered/all-caps comments with concise sentence-case comments across backend, agent, and frontend.
