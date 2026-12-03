@@ -62,7 +62,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useModalEsc } from '../../utils/useModalEsc'
 import SitesListPane from './tabs/SitesListPane.vue'
 import WebServerConfigPane from './tabs/WebServerConfigPane.vue'
@@ -81,11 +81,16 @@ const props = defineProps({
 })
 const emit = defineEmits(['close', 'open-file-manager', 'sites-changed'])
 
-const subTabs = [
-  { id: 'list', label: 'List' },
-  { id: 'vhost', label: 'Vhost' },
-  { id: 'database', label: 'Database' },
-]
+const subTabs = computed(() => {
+  const tabs = []
+  if (props.isViewer || props.canManageSites) {
+    tabs.push({ id: 'list', label: 'List' }, { id: 'vhost', label: 'Vhost' })
+  }
+  if (props.isViewer || props.canManageDb) {
+    tabs.push({ id: 'database', label: 'Database' })
+  }
+  return tabs
+})
 const activeTab = ref(props.initialTab || 'list')
 const isFullWindow = ref(props.startFullWindow)
 const selectedSiteForVhost = ref(props.initialSite || null)

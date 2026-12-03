@@ -16,6 +16,7 @@ from services.site_db_service import (
     is_readonly_sql,
     map_webserver_to_systemd_unit,
     normalize_webserver_name,
+    validate_vhost_config_path,
 )
 import agent_pantau
 
@@ -52,6 +53,13 @@ class TestSitesAndDbV1(unittest.TestCase):
         self.assertEqual(map_webserver_to_systemd_unit("caddy"), "caddy")
         with self.assertRaises(HTTPException):
             normalize_webserver_name("rm -rf /")
+
+    def test_vhost_path_allowlist(self):
+        self.assertEqual(validate_vhost_config_path("/etc/nginx/sites-enabled/default"), "/etc/nginx/sites-enabled/default")
+        with self.assertRaises(HTTPException):
+            validate_vhost_config_path("/etc/shadow")
+        with self.assertRaises(HTTPException):
+            validate_vhost_config_path("/etc/nginx/../../etc/passwd")
 
     def test_agent_vhost_parsers(self):
         nginx_conf = """

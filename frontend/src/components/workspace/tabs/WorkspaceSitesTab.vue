@@ -7,13 +7,14 @@
         <p class="text-[11px] text-gray-400">Auto-detected web apps, vhost configs (Nginx / Apache2 / HTTPD / Caddy / OpenLiteSpeed), and local MySQL database manager.</p>
       </div>
       <div class="flex items-center gap-2">
-        <button type="button" @click="openModal('list')" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer">Open Sites Manager</button>
-        <button type="button" @click="openModal('vhost')" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-sky-300 border border-sky-700/50 font-semibold cursor-pointer">Vhost Editor</button>
-        <button type="button" @click="openModal('database')" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-emerald-300 border border-emerald-700/50 font-semibold cursor-pointer">Database (HeidiSQL)</button>
+        <button v-if="isViewer || canManageSites" type="button" @click="openModal('list')" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer">Open Sites Manager</button>
+        <button v-if="isViewer || canManageSites" type="button" @click="openModal('vhost')" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-sky-300 border border-sky-700/50 font-semibold cursor-pointer">Vhost Editor</button>
+        <button v-if="isViewer || canManageDb" type="button" @click="openModal('database')" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-emerald-300 border border-emerald-700/50 font-semibold cursor-pointer">Database (HeidiSQL)</button>
       </div>
     </div>
 
       <SitesListPane
+        v-if="isViewer || canManageSites"
         :server-id="serverId"
         :is-online="isOnline"
         :is-viewer="isViewer"

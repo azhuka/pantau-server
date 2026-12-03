@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import hmac
+import os
 import re
 import secrets
 from fastapi import HTTPException
@@ -18,6 +19,7 @@ from services.file_manager_service import file_dispatcher
 ALLOWED_WEBSERVER_TYPES = frozenset({
     "nginx", "nginx-proxy", "apache2", "httpd", "caddy", "openlitespeed", "lsws", "lshttpd"
 })
+VHOST_ALLOWED_PREFIXES = ("/etc/nginx/", "/etc/apache2/", "/etc/httpd/", "/etc/caddy/", "/usr/local/lsws/")
 _READONLY_SQL_PREFIXES = ("SELECT", "SHOW", "DESCRIBE", "DESC", "EXPLAIN")
 
 
@@ -67,17 +69,33 @@ def decrypt_db_password(token: str | None) -> str | None:
         return None
 
 
-def check_site_db_access(user: User, sid: int, db: Session, require_online: bool = True) -> Server:
-    """Verify server scope, Sites/DB or Viewer role access, and optional online status."""
+def validate_vhost_config_path(raw_path: str) -> str:
+    """Ensure vhost config path is an absolute path inside an allowlisted web server directory."""
+    if not raw_path or not raw_path.startswith("/"):
+        raise HTTPException(status_code=400, detail="Valid absolute config path is required")
+    norm = os.path.normpath(raw_path)
+    if not any(norm.startswith(p) for p in VHOST_ALLOWED_PREFIXES):
+        raise HTTPException(
+            status_code=403,
+            detail="Config path must reside inside /etc/nginx, /etc/apache2, /etc/httpd, /etc/caddy, or /usr/local/lsws",
+        )
+    return norm
+
+
+def check_site_db_access(
+    user: User, sid: int, db: Session, domain: str = "sites", require_online: bool = True
+) -> Server:
+    """Verify server scope, domain permission (sites vs databases) or Viewer access, and optional online status."""
     if not user.can_access_server(sid):
         raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this server.")
-    if not (
-        user.is_master_admin
-        or user.is_viewer
-        or user.has_perm("can_manage_sites")
-        or user.has_perm("can_manage_databases")
-    ):
-        raise HTTPException(status_code=403, detail="Access denied: Sites or Database permission is required.")
+    if domain == "databases":
+        allowed = user.is_master_admin or user.is_viewer or user.has_perm("can_manage_databases")
+        err_msg = "Access denied: Database permission (can_manage_databases) is required."
+    else:
+        allowed = user.is_master_admin or user.is_viewer or user.has_perm("can_manage_sites")
+        err_msg = "Access denied: Sites permission (can_manage_sites) is required."
+    if not allowed:
+        raise HTTPException(status_code=403, detail=err_msg)
 
     server = db.query(Server).filter(Server.id == sid, Server.is_active == 1).first()
     if not server:
@@ -230,8 +248,10 @@ def map_webserver_to_systemd_unit(ws: str) -> str:
     return clean
 
 
-async def dispatch_agent_rpc(user: User, sid: int, db: Session, action: str, params: dict, timeout: int = 25) -> dict:
-    check_site_db_access(user, sid, db, require_online=True)
+async def dispatch_agent_rpc(
+    user: User, sid: int, db: Session, action: str, params: dict, timeout: int = 25, domain: str = "sites"
+) -> dict:
+    check_site_db_access(user, sid, db, domain=domain, require_online=True)
     res = await file_dispatcher.dispatch(sid, action, params, timeout=timeout)
     if not res.get("ok") and res.get("error") and "timed out" in str(res.get("error")).lower():
         raise HTTPException(status_code=504, detail=res.get("error"))

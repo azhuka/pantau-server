@@ -23,6 +23,7 @@ from services.site_db_service import (
     require_site_manage,
     serialize_site,
     sync_detected_sites,
+    validate_vhost_config_path,
 )
 
 router = APIRouter(prefix="/api/servers/{sid}/sites", tags=["sites"])
@@ -137,29 +138,28 @@ async def list_vhost_files(sid: int, user: User = Depends(get_current_user), db:
 
 @router.get("/vhost/content")
 async def read_vhost_content(sid: int, path: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if not path or not path.startswith("/"):
-        raise HTTPException(status_code=400, detail="Valid absolute config path is required")
-    res = await dispatch_agent_rpc(user, sid, db, "cat", {"path": path}, timeout=20)
+    clean_path = validate_vhost_config_path(path)
+    res = await dispatch_agent_rpc(user, sid, db, "cat", {"path": clean_path}, timeout=20, domain="sites")
     if not res.get("ok"):
         raise HTTPException(status_code=400, detail=res.get("error", "Failed to read vhost config file"))
-    return {"ok": True, "path": path, "content": res.get("content", "")}
+    return {"ok": True, "path": clean_path, "content": res.get("content", "")}
 
 
 @router.post("/vhost/save")
 async def save_vhost_content(sid: int, req: VhostSaveRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     require_site_manage(user)
-    if not req.config_path.startswith("/"):
-        raise HTTPException(status_code=400, detail="Valid absolute config path is required")
+    clean_path = validate_vhost_config_path(req.config_path)
     normalize_webserver_name(req.web_server)
     res = await dispatch_agent_rpc(
         user, sid, db, "write",
-        {"path": req.config_path, "content": req.content, "make_backup": req.make_backup},
+        {"path": clean_path, "content": req.content, "make_backup": req.make_backup},
         timeout=25,
+        domain="sites",
     )
     if not res.get("ok"):
         raise HTTPException(status_code=400, detail=res.get("error", "Failed to write vhost config file"))
-    record_site_db_audit(db, sid, user.username, "vhost_save", req.config_path, f"Saved {len(req.content)} bytes ({req.web_server})")
-    return {"ok": True, "path": req.config_path, "backup_created": res.get("backup_created")}
+    record_site_db_audit(db, sid, user.username, "vhost_save", clean_path, f"Saved {len(req.content)} bytes ({req.web_server})")
+    return {"ok": True, "path": clean_path, "backup_created": res.get("backup_created")}
 
 
 @router.post("/webserver/test-config")

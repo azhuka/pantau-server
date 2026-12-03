@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.247
+
+Restricted vhost read/save paths to allowlisted web server directories, separated Sites vs Databases RBAC checks on backend and UI sub-tabs, and standardized disabled button opacity/tooltips in DbHeidiModals.
+
+
 ### Versi v0.1.246
 
 Moved vhost scanning into privileged pantau-file (with dynamic nginx include discovery), split SitesListPane and DbHeidiPane under 250 lines, enforced Tier-3 26x26px SVG row actions and 0.38 disabled tooltips, and eliminated standalone double-render.

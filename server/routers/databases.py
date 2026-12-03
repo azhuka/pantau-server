@@ -53,7 +53,7 @@ def _profile_conn_payload(row: ServerDbProfile) -> dict:
 
 @router.get("/profiles")
 def list_profiles(sid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    check_site_db_access(user, sid, db, require_online=False)
+    check_site_db_access(user, sid, db, domain="databases", require_online=False)
     rows = (
         db.query(ServerDbProfile)
         .filter(ServerDbProfile.server_id == sid)
@@ -66,7 +66,7 @@ def list_profiles(sid: int, user: User = Depends(get_current_user), db: Session 
 @router.post("/profiles")
 def create_profile(sid: int, req: DbProfileCreateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     require_db_manage(user)
-    check_site_db_access(user, sid, db, require_online=False)
+    check_site_db_access(user, sid, db, domain="databases", require_online=False)
     row = ServerDbProfile(
         server_id=sid,
         name=req.name.strip(),
@@ -89,7 +89,7 @@ def create_profile(sid: int, req: DbProfileCreateRequest, user: User = Depends(g
 @router.put("/profiles/{pid}")
 def update_profile(sid: int, pid: int, req: DbProfileUpdateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     require_db_manage(user)
-    check_site_db_access(user, sid, db, require_online=False)
+    check_site_db_access(user, sid, db, domain="databases", require_online=False)
     row = _get_profile_or_404(db, sid, pid)
     if req.name is not None:
         row.name = req.name.strip()
@@ -114,7 +114,7 @@ def update_profile(sid: int, pid: int, req: DbProfileUpdateRequest, user: User =
 @router.delete("/profiles/{pid}")
 def delete_profile(sid: int, pid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     require_db_manage(user)
-    check_site_db_access(user, sid, db, require_online=False)
+    check_site_db_access(user, sid, db, domain="databases", require_online=False)
     row = _get_profile_or_404(db, sid, pid)
     pname = row.name
     db.delete(row)
@@ -130,6 +130,7 @@ async def test_profile_connection(sid: int, pid: int, user: User = Depends(get_c
         user, sid, db, "db_exec",
         {"op": "test_connection", "conn": _profile_conn_payload(row), "database": row.default_database},
         timeout=20,
+        domain="databases",
     )
     return res
 
@@ -137,7 +138,7 @@ async def test_profile_connection(sid: int, pid: int, user: User = Depends(get_c
 @router.get("/schemas")
 async def list_schemas(sid: int, profile_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     row = _get_profile_or_404(db, sid, profile_id)
-    return await dispatch_agent_rpc(user, sid, db, "db_exec", {"op": "list_databases", "conn": _profile_conn_payload(row)}, timeout=20)
+    return await dispatch_agent_rpc(user, sid, db, "db_exec", {"op": "list_databases", "conn": _profile_conn_payload(row)}, timeout=20, domain="databases")
 
 
 @router.get("/tables")
@@ -147,6 +148,7 @@ async def list_tables(sid: int, profile_id: int, database: str, user: User = Dep
         user, sid, db, "db_exec",
         {"op": "list_tables", "conn": _profile_conn_payload(row), "database": database},
         timeout=20,
+        domain="databases",
     )
 
 
@@ -157,6 +159,7 @@ async def get_table_structure(sid: int, profile_id: int, database: str, table: s
         user, sid, db, "db_exec",
         {"op": "table_structure", "conn": _profile_conn_payload(row), "database": database, "table": table},
         timeout=20,
+        domain="databases",
     )
 
 
@@ -170,6 +173,7 @@ async def get_table_data(
         user, sid, db, "db_exec",
         {"op": "table_data", "conn": _profile_conn_payload(row), "database": database, "table": table, "limit": limit, "offset": offset},
         timeout=25,
+        domain="databases",
     )
 
 
@@ -183,6 +187,7 @@ async def run_sql_query(sid: int, req: DbQueryRequest, user: User = Depends(get_
         user, sid, db, "db_exec",
         {"op": "run_query", "conn": _profile_conn_payload(row), "database": req.database, "sql": req.sql},
         timeout=30,
+        domain="databases",
     )
     if not readonly and res.get("ok"):
         record_site_db_audit(db, sid, user.username, "db_query_write", f"{row.name}/{req.database or '-'}", req.sql[:200])
@@ -228,7 +233,7 @@ async def create_database(sid: int, req: DbCreateDatabaseRequest, user: User = D
 @router.get("/users")
 async def list_db_users(sid: int, profile_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     row = _get_profile_or_404(db, sid, profile_id)
-    return await dispatch_agent_rpc(user, sid, db, "db_exec", {"op": "list_users", "conn": _profile_conn_payload(row)}, timeout=20)
+    return await dispatch_agent_rpc(user, sid, db, "db_exec", {"op": "list_users", "conn": _profile_conn_payload(row)}, timeout=20, domain="databases")
 
 
 @router.post("/users")
@@ -261,6 +266,7 @@ async def export_sql_dump(sid: int, profile_id: int, database: str, user: User =
         user, sid, db, "db_exec",
         {"op": "export_sql", "conn": _profile_conn_payload(row), "database": database},
         timeout=50,
+        domain="databases",
     )
 
 

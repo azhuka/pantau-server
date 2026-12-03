@@ -21,7 +21,7 @@
         </div>
         <div class="flex justify-end gap-2 pt-2 border-t border-gray-800">
           <button type="button" @click="$emit('update:showProfileModal', false)" class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 cursor-pointer">Cancel</button>
-          <button type="button" :disabled="busy" @click="$emit('save-profile')" class="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-40">{{ busy ? 'Saving...' : 'Save' }}</button>
+          <button type="button" :disabled="busy" @click="$emit('save-profile')" class="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="busy ? 'Saving DB profile...' : 'Save DB profile'">{{ busy ? 'Saving...' : 'Save' }}</button>
         </div>
       </div>
     </div>
@@ -39,7 +39,7 @@
         <div><label class="text-gray-400 block mb-1">Charset</label><input v-model="dbForm.charset" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" /></div>
         <div class="flex justify-end gap-2 pt-2 border-t border-gray-800">
           <button type="button" @click="$emit('update:showCreateDbModal', false)" class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 cursor-pointer">Cancel</button>
-          <button type="button" :disabled="busy" @click="$emit('create-db')" class="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold cursor-pointer disabled:opacity-40">{{ busy ? 'Creating...' : 'Create' }}</button>
+          <button type="button" :disabled="busy" @click="$emit('create-db')" class="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="busy ? 'Creating database...' : 'Create database'">{{ busy ? 'Creating...' : 'Create' }}</button>
         </div>
       </div>
     </div>
@@ -60,7 +60,7 @@
         <textarea :value="importSqlText" @input="$emit('update:importSqlText', $event.target.value)" rows="10" placeholder="Paste SQL statements here..." class="w-full bg-noc-void border border-gray-700 rounded p-2 text-gray-100"></textarea>
         <div class="flex justify-end gap-2">
           <button type="button" @click="$emit('update:showImportModal', false)" class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 cursor-pointer">Cancel</button>
-          <button type="button" :disabled="busy || !importSqlText.trim()" @click="$emit('run-import')" class="px-3 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold cursor-pointer disabled:opacity-40">{{ busy ? 'Importing...' : 'Execute Import' }}</button>
+          <button type="button" :disabled="busy || !importSqlText.trim()" @click="$emit('run-import')" class="px-3 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="!importSqlText.trim() ? 'Paste or load an SQL file first' : (busy ? 'Importing SQL...' : 'Execute SQL import')">{{ busy ? 'Importing...' : 'Execute Import' }}</button>
         </div>
       </div>
     </div>
@@ -80,7 +80,7 @@
         <input v-model="uForm.database" placeholder="Grant DB (* or db_name)" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" @click="$emit('update:showUserModal', false)" class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 cursor-pointer">Cancel</button>
-          <button type="button" :disabled="busy" @click="$emit('create-user')" class="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-40">{{ busy ? 'Creating...' : 'Create & Grant' }}</button>
+          <button type="button" :disabled="busy" @click="$emit('create-user')" class="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="busy ? 'Creating DB user...' : 'Create user and grant privileges'">{{ busy ? 'Creating...' : 'Create & Grant' }}</button>
         </div>
       </div>
     </div>
@@ -91,7 +91,7 @@
         <p class="text-gray-300">{{ confirmPrompt.message }}</p>
         <div class="flex justify-end gap-2 pt-2 border-t border-gray-800">
           <button type="button" @click="$emit('cancel-confirm')" class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 cursor-pointer">Cancel</button>
-          <button type="button" :disabled="busy" @click="$emit('accept-confirm')" class="px-3 py-1.5 rounded bg-rose-700 hover:bg-rose-600 text-white font-bold cursor-pointer disabled:opacity-40">{{ busy ? 'Working...' : 'Confirm' }}</button>
+          <button type="button" :disabled="busy" @click="$emit('accept-confirm')" class="px-3 py-1.5 rounded bg-rose-700 hover:bg-rose-600 text-white font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="busy ? 'Working...' : 'Confirm action'">{{ busy ? 'Working...' : 'Confirm' }}</button>
         </div>
       </div>
     </div>
