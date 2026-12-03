@@ -94,6 +94,14 @@ OPERATOR_PERMISSIONS: Dict[str, Dict[str, str]] = {
         "label": "Endpoint & Network Probing",
         "desc": "Create, update, pause, and trigger HTTP/ICMP/TCP endpoint probes.",
     },
+    "can_manage_sites": {
+        "label": "Sites & Web Server Management",
+        "desc": "Manage deployed sites, inspect/edit web server vhost configs, and run config syntax checks.",
+    },
+    "can_manage_databases": {
+        "label": "Database Management (HeidiSQL)",
+        "desc": "Manage local database connection profiles, browse tables, run SQL queries, and manage DB users.",
+    },
 }
 
 

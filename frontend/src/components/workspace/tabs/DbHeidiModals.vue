@@ -1,0 +1,59 @@
+<template>
+  <Teleport to="body">
+    <div v-if="showProfileModal" class="fixed inset-0 z-[100030] flex items-center justify-center bg-black/75 p-4">
+      <div class="bg-noc-surface border border-cyan-500/50 rounded-xl w-full max-w-md p-4 space-y-2.5 font-mono text-xs">
+        <div class="flex items-center justify-between border-b border-gray-800 pb-2">
+          <h3 class="font-bold text-cyan-300">{{ editingProfileId ? 'Edit DB Profile' : 'New DB Profile' }}</h3>
+          <button type="button" @click="$emit('update:showProfileModal', false)" class="text-gray-400 hover:text-white cursor-pointer">✕</button>
+        </div>
+        <div><label class="text-gray-400 block mb-1">Profile Name</label><input v-model="pForm.name" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" placeholder="Local MariaDB" /></div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2"><label class="text-gray-400 block mb-1">Host</label><input v-model="pForm.host" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" /></div>
+          <div><label class="text-gray-400 block mb-1">Port</label><input v-model.number="pForm.port" type="number" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" /></div>
+        </div>
+        <div><label class="text-gray-400 block mb-1">Unix Socket (Optional)</label><input v-model="pForm.socket_path" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" placeholder="/run/mysqld/mysqld.sock" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-gray-400 block mb-1">Username</label><input v-model="pForm.username" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" /></div>
+          <div><label class="text-gray-400 block mb-1">Password</label><input v-model="pForm.password" type="password" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" :placeholder="editingProfileId ? '(unchanged)' : ''" /></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-gray-800">
+          <button type="button" @click="$emit('update:showProfileModal', false)" class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 cursor-pointer">Cancel</button>
+          <button type="button" @click="$emit('save-profile')" class="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="showImportModal" class="fixed inset-0 z-[100030] flex items-center justify-center bg-black/75 p-4">
+      <div class="bg-noc-surface border border-cyan-500/50 rounded-xl w-full max-w-lg p-4 space-y-3 font-mono text-xs">
+        <div class="flex items-center justify-between border-b border-gray-800 pb-2"><h3 class="font-bold text-amber-300">Import SQL into {{ selectedDb }}</h3><button type="button" @click="$emit('update:showImportModal', false)" class="text-gray-400 cursor-pointer">✕</button></div>
+        <textarea :value="importSqlText" @input="$emit('update:importSqlText', $event.target.value)" rows="10" placeholder="Paste SQL statements here..." class="w-full bg-noc-void border border-gray-700 rounded p-2 text-gray-100"></textarea>
+        <div class="flex justify-end gap-2"><button type="button" @click="$emit('update:showImportModal', false)" class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 cursor-pointer">Cancel</button><button type="button" @click="$emit('run-import')" class="px-3 py-1.5 rounded bg-amber-600 text-white font-bold cursor-pointer">Execute Import</button></div>
+      </div>
+    </div>
+
+    <div v-if="showUserModal" class="fixed inset-0 z-[100030] flex items-center justify-center bg-black/75 p-4">
+      <div class="bg-noc-surface border border-cyan-500/50 rounded-xl w-full max-w-sm p-4 space-y-2.5 font-mono text-xs">
+        <div class="flex items-center justify-between border-b border-gray-800 pb-2"><h3 class="font-bold text-cyan-300">Create DB User</h3><button type="button" @click="$emit('update:showUserModal', false)" class="text-gray-400 cursor-pointer">✕</button></div>
+        <input v-model="uForm.db_user" placeholder="Username" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
+        <input v-model="uForm.db_host" placeholder="Host (localhost or %)" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
+        <input v-model="uForm.password" type="password" placeholder="Password" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
+        <input v-model="uForm.database" placeholder="Grant DB (* or db_name)" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
+        <div class="flex justify-end gap-2 pt-2"><button type="button" @click="$emit('update:showUserModal', false)" class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 cursor-pointer">Cancel</button><button type="button" @click="$emit('create-user')" class="px-3 py-1.5 rounded bg-cyan-600 text-white font-bold cursor-pointer">Create & Grant</button></div>
+      </div>
+    </div>
+  </Teleport>
+</template>
+
+<script setup>
+defineProps({
+  showProfileModal: Boolean,
+  editingProfileId: { type: Number, default: null },
+  pForm: { type: Object, required: true },
+  showImportModal: Boolean,
+  selectedDb: { type: String, default: '' },
+  importSqlText: { type: String, default: '' },
+  showUserModal: Boolean,
+  uForm: { type: Object, required: true },
+})
+defineEmits(['update:showProfileModal', 'update:showImportModal', 'update:importSqlText', 'update:showUserModal', 'save-profile', 'run-import', 'create-user'])
+</script>

@@ -10,11 +10,15 @@ defineProps({
 
 const emit = defineEmits([
   'exec',
+  'test-config',
   'open-logs',
   'select-history',
   'toggle-ignore',
   'remove',
 ])
+
+const WEBSERVER_UNITS = new Set(['nginx', 'apache2', 'httpd', 'lsws', 'lshttpd', 'openlitespeed'])
+const isWebServerUnit = (name) => WEBSERVER_UNITS.has(String(name || '').trim().toLowerCase().replace(/\.service$/, ''))
 </script>
 
 <template>
@@ -25,6 +29,7 @@ const emit = defineEmits([
           <button type="button" :disabled="!isOnline" @click="emit('exec', 'restart_service', menuTarget.name)" class="w-full px-3 py-1.5 text-left text-cyan-300 hover:bg-cyan-950/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" :title="isOnline ? 'Restart service' : 'Server offline'">Restart</button>
           <button type="button" :disabled="!isOnline || isUnitActive(menuTarget)" @click="emit('exec', 'start_service', menuTarget.name)" class="w-full px-3 py-1.5 text-left text-emerald-300 hover:bg-emerald-950/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" :title="isUnitActive(menuTarget) ? 'Service is already running' : 'Start service'">Start</button>
           <button type="button" :disabled="!isOnline || !isUnitActive(menuTarget)" @click="emit('exec', 'reload_service', menuTarget.name)" class="w-full px-3 py-1.5 text-left text-amber-300 hover:bg-amber-950/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" :title="!isUnitActive(menuTarget) ? 'Service is not running' : 'Reload configuration'">Reload</button>
+          <button v-if="isWebServerUnit(menuTarget.name)" type="button" :disabled="!isOnline" @click="emit('test-config', menuTarget.name)" class="w-full px-3 py-1.5 text-left text-sky-300 hover:bg-sky-950/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" :title="isOnline ? 'Run web server config syntax check' : 'Server offline'">Test Config</button>
           <button type="button" :disabled="!isOnline || !isUnitActive(menuTarget) || isProtected(menuTarget.name)" @click="emit('exec', 'stop_service', menuTarget.name)" class="w-full px-3 py-1.5 text-left text-rose-400 hover:bg-rose-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" :title="isProtected(menuTarget.name) ? 'Protected critical system service' : (!isUnitActive(menuTarget) ? 'Service is already stopped' : 'Stop service')">Stop</button>
         </div>
         <div class="py-0.5">

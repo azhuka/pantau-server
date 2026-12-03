@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.240
+
+Added Sites tab in Asset Details with SitesManagerModal (List, Vhost, Database), conditional Test Config in Services tab, and granular RBAC permissions.
+
+
 ### Versi v0.1.239
 
 ### Fixed & Improved (v0.1.239)
@@ -1996,3 +2001,17 @@ Memperbaiki kalkulasi posisi dropdown menu aksi pada Remote File Manager agar ot
   - `server/routers/api_agent.py` (`648` → `147` baris): antrean command OTA, sinkronisasi status APT, dan task log interaktif dipindahkan ke `server/services/agent_dispatch_service.py`.
   - `server/routers/terminal.py` (`642` → `209` baris): `TerminalBridgeDispatcher`, otorisasi WebSocket PTY, dan step-up lease terminal dipindahkan ke `server/services/terminal_bridge_service.py`.
   - `server/routers/problems.py` (`576` → `105` baris) & `server/routers/probes.py` (`464` → `81` baris): kueri insiden/MTTR/triase dipindahkan ke `server/services/problem_query_service.py` dan CRUD/eksekusi probe ke `server/services/probe_crud_service.py`.
+
+### Manajemen Sites, Vhost Web Server & Database Gaya HeidiSQL (V1)
+
+- **Model & RBAC (`server/models/site_db.py`, `server/security_auth.py`):**
+  - Menambahkan tabel `server_sites` (`ServerSite`) untuk inventaris aplikasi/situs terdeteksi otomatis maupun manual (dengan perlindungan `is_overridden` & tombstone `is_deleted`), serta `server_db_profiles` (`ServerDbProfile`) untuk profil koneksi MySQL/MariaDB lokal yang kata sandinya dienkripsi simetris terautentikasi (`SHA-256 CTR + HMAC-SHA256`) berbasis `settings.SECRET_KEY`.
+  - Menambahkan izin granular `can_manage_sites` dan `can_manage_databases` pada `OPERATOR_PERMISSIONS`.
+- **Eksekusi Agen Lokal (`agent/agent_pantau.py`):**
+  - Menambahkan handler RPC `detect_sites` (memindai vhost Nginx, Apache2, dan OpenLiteSpeed), `test_webserver_config` (`nginx -t`, `apache2ctl -t`, `lswsctrl configtest`), dan `db_exec` (mengeksekusi query, inspeksi skema/tabel/data, manajemen user, dan `mysqldump`/import SQL melalui berkas kredensial sementara `0600` yang langsung dihapus pada blok `finally`).
+- **Backend API (`server/routers/sites.py`, `server/routers/databases.py`, `server/services/site_db_service.py`):**
+  - Endpoint `/api/servers/{sid}/sites/*` untuk sinkronisasi/CRUD situs, baca/simpan konfig vhost, `Test Config`, dan `Reload`/`Restart` layanan web server.
+  - Endpoint `/api/servers/{sid}/databases/*` untuk profil koneksi, penjelajahan skema/tabel/data, eksekusi SQL, mutasi baris, manajemen user DB, serta export/import SQL.
+- **Antarmuka Frontend (`frontend/src/components/workspace/`):**
+  - Tab `Sites` di `Asset Details` membuka `SitesManagerModal.vue` (mendukung mode modal, *Full Window*, dan pop-out tab browser baru `?standalone=sites`) dengan 3 sub-tab: `List` (`SitesListPane.vue` 5 kolom + klik path langsung ke `RemoteFileManagerModal` + `Actions ▾`), `Vhost` (`WebServerConfigPane.vue`), dan `Database` (`DbHeidiPane.vue`, `DbHeidiTree.vue`, `DbHeidiQueryPane.vue`, `DbHeidiModals.vue`).
+  - Menambahkan aksi `Test Config` pada `WorkspaceServiceActionMenu.vue` dan `WorkspaceServicesTab.vue` khusus untuk unit layanan web server (`nginx`, `apache2`, `httpd`, `lsws`, `lshttpd`, `openlitespeed`).

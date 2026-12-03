@@ -26,7 +26,8 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
         can_terminal: true, can_server_control: true, can_manage_servers: true,
         can_services: true, can_processes: true, can_firewall: true,
         can_users_sys: true, can_cron: true, can_apt: true,
-        can_ota: true, can_ssl: true, can_audit: true, can_file_manager: true
+        can_ota: true, can_ssl: true, can_audit: true, can_file_manager: true,
+        can_manage_sites: true, can_manage_databases: true
       }
     }
     return props.currentUser.permissions || {}
@@ -47,6 +48,7 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
       cron: Boolean(p.can_cron || isViewer),
       packages: Boolean(p.can_apt || isViewer),
       ssl: Boolean(p.can_ssl || isViewer),
+      sites: Boolean(p.can_manage_sites || p.can_manage_databases || isViewer),
       logs: Boolean(p.can_audit || p.can_services || isViewer),
       fim: Boolean(p.can_audit || isViewer)
     }
@@ -80,6 +82,7 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
       { id: 'fim', label: t('tab_fim') },
       { id: 'packages', label: t('tab_packages') },
       { id: 'ssl', label: t('tab_ssl') },
+      { id: 'sites', label: t('tab_sites') },
       { id: 'logs', label: t('tab_logs') }
     ]
     return allTabs.filter(tab => canAccessTab(tab.id))

@@ -104,6 +104,7 @@
         @delete-server="childModalsRef?.openDeleteModal()"
         @refresh="refreshData"
           @refresh-problems="refreshData(); emit('refresh-problems')"
+          @open-file-manager="openFileManagerAtPath"
           @terminate-ssh-problem="terminateSSHSessionFromProblem"
           @ack-problem="handleWorkspaceProblemAck"
           @service-action="handleServiceAction"
@@ -149,6 +150,7 @@
       v-model:show-guardrail-modal="showGuardrailModal"
       :guardrail-action="guardrailAction"
       v-model:show-file-manager-modal="showFileManagerModal"
+      :file-manager-initial-path="fileManagerInitialPath"
       v-model:show-maintenance-modal="showMaintenanceModal"
       v-model:show-terminal-unlock-modal="showTerminalUnlockModal"
       v-model:show-file-manager-unlock-modal="showFileManagerUnlockModal"
@@ -223,6 +225,11 @@ const {
   stopLeaseCountdown, openTerminalModal, onTerminalUnlocked,
   confirmCloseTerminal, confirmLockTerminal, openFileManagerModal
 } = useWorkspaceConsole({ currentServerId, server, t })
+const fileManagerInitialPath = ref('')
+function openFileManagerAtPath(targetPath) {
+  fileManagerInitialPath.value = targetPath || ''
+  openFileManagerModal()
+}
 const {
   aptRunnerOpen, aptRunnerMinimized, aptTaskRunning, aptTaskId, aptTaskUnit, aptTaskDetail,
   aptTaskStartedAt, refreshingPackages, pkgLogTarget, aptTaskLabel, aptElapsedFormatted,

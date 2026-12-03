@@ -12,6 +12,7 @@
     <RemoteFileManagerModal
       :open="showFileManagerModal"
       :server="server || { id: serverId, hostname: server?.hostname || 'Server', ip_address: server?.ip_address }"
+      :initial-path="fileManagerInitialPath"
       @close="$emit('update:showFileManagerModal', false)"
       @open-terminal="$emit('open-terminal-from-fm')"
     />
@@ -114,6 +115,7 @@ defineProps({
   showGuardrailModal: { type: Boolean, default: false },
   guardrailAction: { type: String, default: 'reboot' },
   showFileManagerModal: { type: Boolean, default: false },
+  fileManagerInitialPath: { type: String, default: '' },
   showMaintenanceModal: { type: Boolean, default: false },
   showTerminalUnlockModal: { type: Boolean, default: false },
   showFileManagerUnlockModal: { type: Boolean, default: false },

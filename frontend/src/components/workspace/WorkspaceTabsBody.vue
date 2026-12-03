@@ -111,6 +111,16 @@
       :is-viewer="currentUser?.role === 'viewer'"
       @ssl-action="$emit('generic-action', $event)"
     />
+    <WorkspaceSitesTab
+      v-else-if="activeSubTab === 'sites'"
+      :server-id="serverId"
+      :server="server"
+      :is-online="Boolean(server?.is_online)"
+      :is-viewer="currentUser?.role === 'viewer'"
+      :can-manage-sites="Boolean(currentUser?.is_master_admin || currentUser?.role === 'operator_utama' || permissions.can_manage_sites)"
+      :can-manage-db="Boolean(currentUser?.is_master_admin || currentUser?.role === 'operator_utama' || permissions.can_manage_databases)"
+      @open-file-manager="$emit('open-file-manager', $event)"
+    />
     <WorkspaceLogsTab
       v-else-if="activeSubTab === 'logs'"
       :server-id="serverId"
@@ -134,6 +144,7 @@ import WorkspaceCronTab from './tabs/WorkspaceCronTab.vue'
 import WorkspaceFimTab from './tabs/WorkspaceFimTab.vue'
 import WorkspacePackagesTab from './tabs/WorkspacePackagesTab.vue'
 import WorkspaceSslTab from './tabs/WorkspaceSslTab.vue'
+import WorkspaceSitesTab from './tabs/WorkspaceSitesTab.vue'
 import WorkspaceLogsTab from './tabs/WorkspaceLogsTab.vue'
 
 defineProps({
@@ -169,6 +180,6 @@ defineEmits([
   'refresh', 'refresh-problems', 'update:activeSubTab', 'terminate-ssh-problem', 'ack-problem',
   'service-action', 'monitored-updated', 'open-logs-tab', 'monitor-port', 'kill-process',
   'firewall-port', 'generic-action', 'terminate-ssh', 'user-action', 'fim-ack', 'fim-unack',
-  'fim-ack-all', 'upgrade-package', 'upgrade-all', 'refresh-packages', 'clear-cache', 'view-logs'
+  'fim-ack-all', 'upgrade-package', 'upgrade-all', 'refresh-packages', 'clear-cache', 'view-logs', 'open-file-manager'
 ])
 </script>

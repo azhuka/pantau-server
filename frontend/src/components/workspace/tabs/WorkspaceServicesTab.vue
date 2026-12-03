@@ -155,6 +155,14 @@
       <NocTablePagination v-model:page="currentPage" v-model:pageSize="pageSize" :total="filteredServices.length" unitLabel="services" :pageSizeOptions="[10, 25, 50, 100, 'all']" />
     </div>
 
+    <div v-if="testConfigResult" class="rounded-lg border p-3 font-mono text-xs space-y-1.5" :class="testConfigResult.ok ? 'bg-emerald-950/30 border-emerald-700/60 text-emerald-200' : 'bg-rose-950/30 border-rose-700/60 text-rose-200'">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-bold">Test Config ({{ testConfigResult.web_server }}) — {{ testConfigResult.ok ? 'SYNTAX OK' : 'FAILED' }} <span v-if="testConfigResult.command" class="text-gray-400 font-normal">({{ testConfigResult.command }})</span></span>
+        <button type="button" @click="testConfigResult = null" class="px-2 py-0.5 rounded bg-gray-900/70 border border-gray-700 text-gray-300 hover:text-white cursor-pointer text-[11px]">Dismiss</button>
+      </div>
+      <pre class="whitespace-pre-wrap text-[11px] bg-noc-void/70 border border-gray-800 rounded p-2 max-h-40 overflow-y-auto text-gray-200">{{ testConfigResult.output }}</pre>
+    </div>
+
     <WorkspaceServiceActionMenu
       :menu-target="menuTarget"
       :menu-kind="menuKind"
@@ -163,6 +171,7 @@
       :is-unit-active="isUnitActive"
       :is-protected="isProtected"
       @exec="execSvc"
+      @test-config="runWebServerConfigTest"
       @open-logs="openLogs"
       @select-history="ms => { historyTarget = ms; menuTarget = null }"
       @toggle-ignore="toggleIgnore"
@@ -172,6 +181,8 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import { apiFetch } from '../../../utils/api'
 import { useI18n } from '../../../i18n'
 import { useWorkspaceServices } from '../../../utils/useWorkspaceServices'
 import NocFilterPanel from '../../common/NocFilterPanel.vue'
@@ -203,4 +214,21 @@ const {
   toggleSort, isUnitActive, isProtected, svcBadgeClass,
   openMenu, execSvc, openLogs, submitAddService, toggleIgnore, removeMonitored,
 } = useWorkspaceServices({ props, emit })
+
+const testConfigResult = ref(null)
+async function runWebServerConfigTest(unitName) {
+  menuTarget.value = null
+  const clean = String(unitName || '').trim().toLowerCase().replace(/\.service$/, '')
+  testConfigResult.value = { ok: true, web_server: clean, command: 'running...', output: 'Executing syntax check via pantau-agent...' }
+  try {
+    const res = await apiFetch(`/api/servers/${props.serverId}/sites/webserver/test-config`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ web_server: clean }),
+    })
+    testConfigResult.value = res
+  } catch (e) {
+    testConfigResult.value = { ok: false, web_server: clean, command: '', output: e?.message || 'Failed to test config' }
+  }
+}
 </script>

@@ -1,0 +1,66 @@
+<template>
+  <div class="space-y-4 font-mono text-xs">
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-noc-void/70 border border-cyan-500/20 rounded-xl px-4 py-3">
+      <div>
+        <h3 class="text-sm font-bold text-cyan-300">Deployed Sites & Database Workspace</h3>
+        <p class="text-[11px] text-gray-400">Auto-detected web apps, vhost configs (Nginx / Apache2 / OpenLiteSpeed), and local HeidiSQL-style database manager.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" @click="openModal('list')" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer">Open Sites Manager</button>
+        <button type="button" @click="openModal('vhost')" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-sky-300 border border-sky-700/50 font-semibold cursor-pointer">Vhost Editor</button>
+        <button type="button" @click="openModal('database')" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-emerald-300 border border-emerald-700/50 font-semibold cursor-pointer">Database (HeidiSQL)</button>
+      </div>
+    </div>
+
+    <SitesListPane
+      :server-id="serverId"
+      :is-online="isOnline"
+      :is-viewer="isViewer"
+      :can-manage="canManageSites"
+      @open-file-manager="p => $emit('open-file-manager', p)"
+      @open-vhost="openVhostFromRow"
+    />
+
+    <SitesManagerModal
+      :open="showModal"
+      :server="server"
+      :initial-tab="modalTab"
+      :is-online="isOnline"
+      :is-viewer="isViewer"
+      :can-manage-sites="canManageSites"
+      :can-manage-db="canManageDb"
+      @close="showModal = false"
+      @open-file-manager="p => { showModal = false; $emit('open-file-manager', p) }"
+    />
+  </div>
+</template>
+
+<script setup>
+import { onMounted, ref } from 'vue'
+import SitesListPane from './SitesListPane.vue'
+import SitesManagerModal from '../SitesManagerModal.vue'
+
+defineProps({
+  serverId: { type: [Number, String], required: true },
+  server: { type: Object, required: true },
+  isOnline: { type: Boolean, default: true },
+  isViewer: { type: Boolean, default: false },
+  canManageSites: { type: Boolean, default: false },
+  canManageDb: { type: Boolean, default: false },
+})
+defineEmits(['open-file-manager'])
+
+const showModal = ref(false)
+const modalTab = ref('list')
+const openModal = (tab) => { modalTab.value = tab; showModal.value = true }
+const openVhostFromRow = () => { modalTab.value = 'vhost'; showModal.value = true }
+
+onMounted(() => {
+  const params = new URLSearchParams(window.location.search)
+  if (params.get('standalone') === 'sites') {
+    const sub = params.get('sub')
+    modalTab.value = ['list', 'vhost', 'database'].includes(sub) ? sub : 'list'
+    showModal.value = true
+  }
+})
+</script>

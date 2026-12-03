@@ -171,7 +171,8 @@ import FileManagerTable from './FileManagerTable.vue'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
-  server: { type: Object, default: () => ({}) }
+  server: { type: Object, default: () => ({}) },
+  initialPath: { type: String, default: '' }
 })
 
 const emit = defineEmits(['close', 'open-terminal'])
@@ -233,7 +234,7 @@ function handleEsc() {
 }
 
 watch(() => props.open, (newVal) => {
-  if (newVal) loadDirectory(currentPath.value)
+  if (newVal) loadDirectory(props.initialPath || currentPath.value)
 })
 useModalEsc(() => props.open, () => emit('close'))
 </script>
