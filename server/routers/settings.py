@@ -59,9 +59,7 @@ def record_audit(
         logger.warning("Failed to record audit log: %s", e)
 
 
-# ---------------------------------------------------------------------------
-# GLOBAL THRESHOLDS API
-# ---------------------------------------------------------------------------
+# Global thresholds API
 @router.get("/api/settings/thresholds")
 def api_get_thresholds(
     user: User = Depends(get_current_user),
@@ -120,9 +118,7 @@ def api_reset_thresholds(
     return {"ok": True, "thresholds": dict(DEFAULT_THRESHOLDS)}
 
 
-# ---------------------------------------------------------------------------
-# MASTER CONTROL CENTER API
-# ---------------------------------------------------------------------------
+# Master Control Center API
 @router.get("/api/master-control/status")
 def api_master_control_status(
     user: User = Depends(get_current_user),

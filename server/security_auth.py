@@ -130,9 +130,7 @@ def validate_password_strength(password: str) -> Tuple[bool, str]:
     return True, ""
 
 
-# ---------------------------------------------------------------------------
 # RFC 6238 / RFC 4226 TOTP (Two-Factor Authentication)
-# ---------------------------------------------------------------------------
 
 def generate_totp_secret() -> str:
     """Hasilkan secret key 160-bit Base32 untuk TOTP."""

@@ -98,9 +98,7 @@ set_file_manager_unlock = _file_manager_leases.set
 revoke_file_manager_unlock = _file_manager_leases.revoke
 
 
-# ---------------------------------------------------------------------------
-# Pelacak Validasi Kunci Agen In-Memory (Zero DB hammering)
-# ---------------------------------------------------------------------------
+# In-memory agent key validation cache (zero DB hammering)
 _AGENT_KEY_CACHE: dict[str, tuple[int, float]] = {}
 _AGENT_KEY_CACHE_LOCK = threading.Lock()
 

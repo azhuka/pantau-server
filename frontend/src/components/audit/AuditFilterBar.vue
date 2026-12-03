@@ -5,7 +5,7 @@
     @reset="$emit('reset')"
   >
     <template #fields>
-      <!-- 1. Operator / User Filter -->
+      <!-- Operator / user filter -->
       <div class="noc-filter-col" title="Filter by executing operator">
         <label class="noc-filter-label" for="audit-user-filter">{{ t('flt_operator') }}</label>
         <select
@@ -19,7 +19,7 @@
         </select>
       </div>
 
-      <!-- 2. Target Server / Asset Filter -->
+      <!-- Target server / asset filter -->
       <div class="noc-filter-col" title="Filter by target asset">
         <label class="noc-filter-label" for="audit-server-filter">{{ t('flt_asset') }}</label>
         <select
@@ -33,7 +33,7 @@
         </select>
       </div>
 
-      <!-- 3. Action Category & Specific Action Filter -->
+      <!-- Action category & specific action filter -->
       <div class="noc-filter-col" title="Filter by operation category or action">
         <label class="noc-filter-label" for="audit-action-filter">{{ t('flt_action') }}</label>
         <select
@@ -50,7 +50,7 @@
         </select>
       </div>
 
-      <!-- 4. Status Filter -->
+      <!-- Status filter -->
       <div class="noc-filter-col" title="Filter execution status">
         <label class="noc-filter-label" for="audit-status-filter">{{ t('flt_status') }}</label>
         <select
@@ -67,7 +67,7 @@
         </select>
       </div>
 
-      <!-- 5. Custom Date Range -->
+      <!-- Custom date range -->
       <div class="noc-filter-col" title="Custom audit date range">
         <span class="noc-filter-label">{{ t('flt_date_range') }}</span>
         <div class="noc-date-range">
@@ -89,7 +89,7 @@
         </div>
       </div>
 
-      <!-- 6. Debounced Search Keyword -->
+      <!-- Debounced search keyword -->
       <div class="noc-filter-col-search" title="Search operator, host, action, or parameters">
         <label class="noc-filter-label" for="audit-search-input">{{ t('flt_search') }}</label>
         <div class="noc-filter-search-box">

@@ -1,6 +1,6 @@
 <template>
   <header class="bg-noc-surface border-b border-cyan-500/20 px-4 sm:px-6 h-14 flex items-center justify-between sticky top-0 z-40 select-none">
-    <!-- LEFT: BRAND & TACTICAL NAVIGATION -->
+    <!-- Brand and primary navigation -->
     <div class="flex items-center gap-3 min-w-0">
       <!-- Mobile Drawer Trigger -->
       <button
@@ -39,7 +39,7 @@
 
       <!-- Navigation -->
       <nav class="hidden md:flex items-center gap-1 border-l border-gray-800/80 pl-3 text-xs font-mono overflow-x-auto no-scrollbar">
-        <!-- 1: DASHBOARD -->
+        <!-- Dashboard -->
         <button
           @click="$emit('nav', 'dashboard')"
           :class="[
@@ -52,7 +52,7 @@
           <span>{{ t('nav_dashboard') }}</span>
         </button>
 
-        <!-- 2: INCIDENTS -->
+        <!-- Incidents -->
         <button
           @click="$emit('nav', 'incidents')"
           :class="[
@@ -65,7 +65,7 @@
           <span>{{ t('nav_incidents') }}</span>
         </button>
 
-        <!-- 3: ASSET INVENTORY -->
+        <!-- Asset Inventory -->
         <button
           @click="$emit('nav', 'assets')"
           :class="[
@@ -78,7 +78,7 @@
           <span>{{ t('nav_assets') }}</span>
         </button>
 
-        <!-- 4: AUDIT TRAIL -->
+        <!-- Audit Trail -->
         <button
           v-if="user?.is_master_admin || user?.permissions?.can_audit"
           @click="$emit('nav', 'audit')"
@@ -92,7 +92,7 @@
           <span>{{ t('nav_audit') }}</span>
         </button>
 
-        <!-- 5: SETTINGS & RBAC -->
+        <!-- Settings & RBAC -->
         <button
           v-if="user?.is_master_admin || user?.permissions?.can_manage_users || user?.permissions?.can_manage_viewers"
           @click="$emit('nav', 'settings')"
@@ -108,7 +108,7 @@
       </nav>
     </div>
 
-    <!-- RIGHT: LIVE STATUS, FULLSCREEN & OPERATOR PROFILE -->
+    <!-- Live status, fullscreen, and operator profile -->
     <div class="flex items-center gap-2 shrink-0">
       <!-- Live Heartbeat Beacon -->
       <div class="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded bg-noc-void border border-cyan-900/40 text-xs font-mono font-semibold text-emerald-400 whitespace-nowrap shrink-0">

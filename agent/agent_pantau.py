@@ -78,9 +78,7 @@ AUTH_FILE = "/var/log/auth.log"
 _sudo_ss_warned = False
 
 
-# ---------------------------------------------------------------------------
 # Config
-# ---------------------------------------------------------------------------
 def load_config():
     base = {
         "server_url": "http://127.0.0.1:8400",
@@ -118,9 +116,7 @@ def load_config():
     return base
 
 
-# ---------------------------------------------------------------------------
 # Service detection
-# ---------------------------------------------------------------------------
 def _run_cmd(cmd: list[str], timeout: int = 5) -> "subprocess.CompletedProcess | None":
     try:
         return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
@@ -307,9 +303,7 @@ def is_web_port(port: int) -> bool:
     return port in (80, 443, 8080, 8443, 8081, 8082, 3000, 5000)
 
 
-# ---------------------------------------------------------------------------
-# Health checks dalam
-# ---------------------------------------------------------------------------
+# Internal health checks
 def _connect_host(addr: str | None) -> str:
     """
     Normalisasi bind address dari `ss` untuk dipakai koneksi health check.
@@ -492,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.251"
+AGENT_VERSION = "0.1.252"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -559,9 +553,7 @@ def detect_all_services() -> list[dict]:
     return unique
 
 
-# ---------------------------------------------------------------------------
 # HTTP helpers
-# ---------------------------------------------------------------------------
 def http_json_request(cfg: dict, path: str, method: str = "GET", data: dict | None = None, timeout: int = 10):
     """HTTP JSON request dengan API key. Return (status_code, response_dict)."""
     url = cfg["server_url"].rstrip("/") + path
@@ -639,9 +631,7 @@ def send_report(cfg: dict, services: list, system: dict,
     return False
 
 
-# ---------------------------------------------------------------------------
 # Command execution (restart/start/stop)
-# ---------------------------------------------------------------------------
 def check_pending_commands(cfg: dict) -> list[dict]:
     """Polling antrian command dari Dashboard."""
     code, data = http_json_request(cfg, "/api/commands", "GET")
@@ -1823,9 +1813,7 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
         target_dir = os.path.dirname(target_path)
         backup_path = f"{target_path}.bak"
 
-        # -----------------------------------------------------------------
-        # Atomic Backup: Amankan berkas aktif yang saat ini berjalan ke .bak
-        # -----------------------------------------------------------------
+        # Atomic backup: preserve currently running agent to .bak before overwrite
         if os.path.exists(target_path):
             backup_ok = False
             backup_err = ""
@@ -1909,9 +1897,7 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
             run_file_op("chmod", {"path": target_path, "mode": "0755"})
             written = True
 
-        # -----------------------------------------------------------------
-        # Verifikasi Pasca-Tulis & Auto-Rollback:
-        # -----------------------------------------------------------------
+        # Post-write verification and auto-rollback
         try:
             baks = sorted(
                 [os.path.join(target_dir, fn) for fn in os.listdir(target_dir) if fn.startswith("agent_pantau.py.bak.")],

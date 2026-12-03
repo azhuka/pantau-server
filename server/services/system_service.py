@@ -112,9 +112,7 @@ def _proc_disks() -> list:
     return mounts[:8]
 
 
-# ---------------------------------------------------------------------------
-# Master Control: Inspeksi & Pemeliharaan Database
-# ---------------------------------------------------------------------------
+# Master Control: database inspection and maintenance
 def get_database_status(db: Session) -> dict:
     """Mengambil status ukuran tabel basis data untuk Master Control."""
     try:

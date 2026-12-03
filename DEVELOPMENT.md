@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.252
+
+- Replaced decorative separator banners and numbered/all-caps comments with concise sentence-case comments across backend, agent, and frontend.
+
+
 ### Versi v0.1.251
 
 - Replaced prose em-dashes with colons/parentheses and removed step-narration comments across Vue components.

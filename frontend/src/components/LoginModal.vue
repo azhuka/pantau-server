@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-screen w-full bg-noc-void text-gray-100 flex flex-col justify-between p-4 sm:p-6 select-none relative overflow-hidden font-sans">
-    <!-- TOP BAR: BRAND HEADER -->
+    <!-- Brand header -->
     <header class="relative z-10 flex items-center justify-between w-full max-w-5xl mx-auto pt-2">
       <div class="flex items-center gap-3">
         <div class="w-8 h-8 rounded-lg bg-noc-surface border border-gray-800 flex items-center justify-center text-cyan-400">
@@ -26,7 +26,7 @@
       </div>
     </header>
 
-    <!-- CENTER LOGIN CARD -->
+    <!-- Login card -->
     <div class="relative z-10 w-full max-w-sm mx-auto my-auto py-8">
       <div class="noc-panel rounded-xl p-6 sm:p-7">
         <!-- Brand Icon & Header -->
@@ -133,7 +133,7 @@
       </div>
     </div>
 
-    <!-- BOTTOM SYSTEM FOOTER -->
+    <!-- System footer -->
     <footer class="relative z-10 w-full max-w-5xl mx-auto pb-2 flex flex-col sm:flex-row items-center justify-between text-[11px] text-gray-400 font-mono gap-2 border-t border-gray-800/60 pt-3">
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
