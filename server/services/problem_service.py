@@ -88,7 +88,7 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
 
             if host_reachable:
                 sev = "critical" if tier_val in (1, 3) else "warning"
-                msg = f"Agent down (> {dur_txt}) — Host Reachable"
+                msg = f"Agent down (> {dur_txt}): Host Reachable"
                 tip = (
                     "Server is reachable via network/SSH, but pantau-agent stopped reporting. "
                     "Initial check: sudo systemctl status pantau-agent && sudo journalctl -u pantau-agent -n 30"
@@ -96,7 +96,7 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
             elif tier_val == 1:
                 if sec_silent >= 180.0:
                     sev = "danger"
-                    msg = f"Agent silent (> {dur_txt}) — HOST OFFLINE"
+                    msg = f"Agent silent (> {dur_txt}): HOST OFFLINE"
                     tip = "Host is unreachable via Ping and SSH. Check hypervisor console (Proxmox), power supply, firewall, or network link."
                 else:
                     sev = "critical"
@@ -104,7 +104,7 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
                     tip = "Telemetry interrupted and host did not respond to Ping/SSH. Verify network link and host power state."
             elif tier_val == 3:
                 sev = "critical"
-                msg = f"Agent silent (> {dur_txt}) — HOST OFFLINE" if sec_silent >= 180.0 else f"Agent silent (> {dur_txt})"
+                msg = f"Agent silent (> {dur_txt}): HOST OFFLINE" if sec_silent >= 180.0 else f"Agent silent (> {dur_txt})"
                 tip = "Production (Standard) host is unreachable via Ping and SSH. Check hypervisor console or network link."
             else:
                 sev = "warning"
@@ -125,7 +125,7 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
                     action="incident_escalated",
                     target="agent_stale",
                     result=sev,
-                    meta=f"{srv.hostname}: severity changed [{old_sev.upper()} -> {sev.upper()}] — {msg}",
+                    meta=f"{srv.hostname}: severity changed [{old_sev.upper()} -> {sev.upper()}]: {msg}",
                     created_at=now,
                 ))
         else:
@@ -548,7 +548,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             tip = f"Unit '{svc_name}' was intentionally stopped by operator ({op_by})."
         elif svc_name in oom_event_map:
             sev = "danger" if is_prod else "warning"
-            msg = f"Service {svc_name} down — killed by Kernel OOM Killer"
+            msg = f"Service {svc_name} down: killed by Kernel OOM Killer"
             tip = f"Primary process for '{svc_name}' was terminated by OOM Killer. Verify RAM availability and restart unit."
         else:
             down_secs = 0.0
@@ -564,7 +564,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             excerpt_raw = str(failed_excerpts.get(svc_name) or "")
             root_line = _extract_journal_root_cause(excerpt_raw)
             if root_line:
-                tip = f"Journal: {root_line} — Check 'journalctl -u {svc_name} -n 30' and restart service."
+                tip = f"Journal: {root_line}. Check 'journalctl -u {svc_name} -n 30' and restart service."
             else:
                 tip = f"Crucial service '{svc_name}' is not running. Restart the service or inspect systemd journal logs."
         _add(
@@ -860,7 +860,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                     action="incident_escalated",
                     target=k,
                     result=inst["severity"],
-                    meta=f"{srv.hostname}: severity changed [{old_sev.upper()} -> {inst['severity'].upper()}] — {inst['message']}",
+                    meta=f"{srv.hostname}: severity changed [{old_sev.upper()} -> {inst['severity'].upper()}]: {inst['message']}",
                     created_at=now,
                 ))
         else:

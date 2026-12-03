@@ -556,7 +556,7 @@ def _translate_legacy_result(raw: Optional[str]) -> str:
     if low.startswith("aksi tidak dikenal oleh agen ini"):
         m = re.search(r"\('([^']+)'\)", text)
         act = m.group(1) if m else "action"
-        return f"Unsupported action '{act}' on installed agent version — upgrade agent required"
+        return f"Unsupported action '{act}' on installed agent version: upgrade agent required"
     if low.startswith("restart agen"):
         return "Agent restart scheduled (systemd will restart daemon)"
     if low.startswith("mode pemeliharaan diaktifkan"):

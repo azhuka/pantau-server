@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.254
+
+- Replaced remaining em-dashes in backend problem/audit messages and README with standard punctuation.
+
+
 ### Versi v0.1.253
 
 - Added global focus-visible outlines, pointer cursor base rules, prefers-reduced-motion support, and cleaned document title.

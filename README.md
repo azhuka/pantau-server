@@ -1,6 +1,6 @@
 # Pantau Server
 
-[![Version](https://img.shields.io/badge/version-v0.1.253-blue.svg)](file:///home/bos/pantau-server/server/config.py)
+[![Version](https://img.shields.io/badge/version-v0.1.254-blue.svg)](file:///home/bos/pantau-server/server/config.py)
 [![Backend](https://img.shields.io/badge/backend-FastAPI%20%7C%20Python%203.12-emerald.svg)](file:///home/bos/pantau-server/server/main.py)
 [![Frontend](https://img.shields.io/badge/frontend-Vue%203%20%7C%20Tailwind%20CSS-cyan.svg)](file:///home/bos/pantau-server/frontend/src/App.vue)
 [![Database](https://img.shields.io/badge/database-MySQL%208.0%2B%20%7C%20MariaDB-orange.svg)](file:///home/bos/pantau-server/server/models/)
@@ -13,7 +13,7 @@ Pantau Server is a self-hosted Linux infrastructure monitoring and operations co
 ## Key Capabilities
 
 * **Passive Macro Dashboard:** 24/7 situational awareness with KPI cards, active incident summary, and Table/Grid asset views (including linked endpoint status) with zero pagination on the main screen.
-* **Synthetic Endpoints & Network Probing:** Monitor HTTP/HTTPS, ICMP Ping, and TCP Port targets with immediate connection validation on save, interactive SVG latency charts, 24h/30d uptime tracking, and 3-tier environment severity mapping (`Production — Crucial`, `Production — Standard`, `Non-Production`).
+* **Synthetic Endpoints & Network Probing:** Monitor HTTP/HTTPS, ICMP Ping, and TCP Port targets with immediate connection validation on save, interactive SVG latency charts, 24h/30d uptime tracking, and 3-tier environment severity mapping (`Production (Crucial)`, `Production (Standard)`, `Non-Production`).
 * **Smart Incident Triage & Controlled Auto-Heal:**
   - **4-Level Severity Taxonomy:** `Danger` (Red), `Critical` (Orange), `Warning` (Yellow), and `Info` (Blue).
   - **Agent vs Host Reachability Probe:** Automatically tests TCP/22 and ICMP Ping when a host heartbeat stops to distinguish `Agent down (Host Reachable)` from `HOST OFFLINE`.
