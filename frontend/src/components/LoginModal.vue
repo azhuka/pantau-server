@@ -48,7 +48,7 @@
           </p>
         </div>
 
-        <!-- Step 1: Username & Password -->
+        <!-- Username & Password -->
         <form v-if="step === 'credentials'" @submit.prevent="handleLogin" class="space-y-4 font-mono">
           <div>
             <label class="block text-xs font-semibold text-gray-300 mb-1.5 uppercase tracking-wider text-[11px]">{{ t('login_username') }}</label>
@@ -91,7 +91,7 @@
           </button>
         </form>
 
-        <!-- Step 2: 2FA / TOTP Challenge -->
+        <!-- 2FA / TOTP Challenge -->
         <form v-else-if="step === '2fa'" @submit.prevent="handle2faVerify" class="space-y-4 font-mono">
           <div>
             <label class="block text-xs font-semibold text-gray-300 mb-1.5 uppercase tracking-wider text-[11px]">{{ t('login_2fa_label') }}</label>

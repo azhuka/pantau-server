@@ -31,7 +31,7 @@
 
     <!-- Complete Incidents Table -->
     <div class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden max-h-[52vh] overflow-y-auto">
-      <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">All Recorded Incidents — {{ report.host.hostname }} ({{ report.incidents.length }})</div>
+      <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">All Recorded Incidents: {{ report.host.hostname }} ({{ report.incidents.length }})</div>
       <table class="w-full text-left text-[11px]">
         <thead>
           <tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase">

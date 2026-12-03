@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.251
+
+- Replaced prose em-dashes with colons/parentheses and removed step-narration comments across Vue components.
+
+
 ### Versi v0.1.250
 
 - Removed decorative status dots beside page/modal headings, endless pulse/glow animations, excessive backdrop-blur, gradient progress bars, and heavy shadows on flat panels across frontend components.

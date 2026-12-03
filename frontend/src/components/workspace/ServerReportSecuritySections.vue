@@ -12,7 +12,7 @@
         </table>
       </div>
       <div class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden max-h-56 overflow-y-auto">
-        <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Firewall — {{ report.firewall?.backend || '-' }} ({{ report.firewall?.status }}) · {{ report.firewall?.rules_count ?? 0 }} Rules</div>
+        <div class="px-3 py-1.5 bg-noc-surface border-b border-gray-800 text-[10px] font-bold text-cyan-300 uppercase sticky top-0">Firewall: {{ report.firewall?.backend || '-' }} ({{ report.firewall?.status }}) · {{ report.firewall?.rules_count ?? 0 }} Rules</div>
         <table class="w-full text-left text-[11px]">
           <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('col_rule') || 'Rule / Blocked IP' }}</th></tr></thead>
           <tbody class="divide-y divide-gray-800/50">

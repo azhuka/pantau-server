@@ -23,7 +23,7 @@
 
       <!-- Body -->
       <div class="p-4 space-y-4 overflow-y-auto text-xs">
-        <!-- Step 1: Scan QR / Secret (Before Confirmation) -->
+        <!-- Scan QR / Secret (Before Confirmation) -->
         <div v-if="!confirmedCodes" class="space-y-4">
           <div v-if="loadingInit" class="text-center py-8 text-gray-400 flex flex-col items-center gap-2">
             <span class="w-4 h-4 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></span>
@@ -86,7 +86,7 @@
           </div>
         </div>
 
-        <!-- Step 2: Show Recovery Codes (After Confirmation) -->
+        <!-- Show Recovery Codes (After Confirmation) -->
         <div v-else class="space-y-3">
           <div class="p-3 rounded-lg bg-amber-950/40 border border-amber-800/60 text-amber-200">
             <h4 class="font-bold text-sm flex items-center gap-1.5 mb-1 text-amber-300">

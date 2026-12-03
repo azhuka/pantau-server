@@ -86,7 +86,7 @@
                 </div>
                 <div class="text-[11px] text-gray-400 mt-0.5 truncate max-w-md" :title="p.last_error || p.target">
                   {{ p.target }}{{ p.port ? `:${p.port}` : '' }}
-                  <span v-if="p.last_error && p.status !== 'up'" class="text-rose-300 ml-1">— {{ p.last_error }}</span>
+                  <span v-if="p.last_error && p.status !== 'up'" class="text-rose-300 ml-1">: {{ p.last_error }}</span>
                 </div>
               </td>
               <td class="py-2 px-3 text-gray-300 whitespace-nowrap">{{ p.server_hostname || 'Standalone' }}</td>

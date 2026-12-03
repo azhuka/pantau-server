@@ -64,8 +64,8 @@
               v-model="form.tier"
               class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition cursor-pointer"
             >
-              <option :value="1">Production — Crucial (Core)</option>
-              <option :value="3">Production — Standard (Supporting)</option>
+              <option :value="1">Production (Crucial / Core)</option>
+              <option :value="3">Production (Standard / Supporting)</option>
               <option :value="2">Non-Production (Staging / Test)</option>
             </select>
           </div>
@@ -227,7 +227,7 @@ async function regenerateKey() {
     const data = await res.json()
     if (!res.ok) throw new Error(data.detail || 'Failed to regenerate API key')
     newApiKey.value = data.api_key
-    toast.success('New API key generated. Copy it now — it is shown only once.')
+    toast.success('New API key generated. Copy it now: it is shown only once.')
   } catch (err) {
     toast.error(err.message)
   } finally {

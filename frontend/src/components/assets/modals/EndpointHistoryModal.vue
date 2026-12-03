@@ -3,7 +3,7 @@
     <div class="noc-panel rounded-xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-cyan-500/40 bg-noc-surface text-gray-200 font-mono overflow-hidden">
       <div class="flex items-center justify-between border-b border-gray-800 px-5 py-3.5 shrink-0">
         <div>
-          <h3 class="text-sm font-bold text-cyan-300 uppercase tracking-wider">Endpoint History &amp; Analytics — {{ detail.name || probe.name }}</h3>
+          <h3 class="text-sm font-bold text-cyan-300 uppercase tracking-wider">Endpoint History &amp; Analytics: {{ detail.name || probe.name }}</h3>
           <p class="text-[11px] text-gray-400 mt-0.5">
             {{ (detail.probe_type || probe.probe_type || '').toUpperCase() }} · {{ detail.target || probe.target }}{{ (detail.port || probe.port) ? `:${detail.port || probe.port}` : '' }}
           </p>

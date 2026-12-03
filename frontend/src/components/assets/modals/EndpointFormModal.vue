@@ -39,8 +39,8 @@
             <div>
               <label class="block text-gray-400 font-bold mb-1">Environment &amp; Criticality</label>
               <select v-model="form.tier" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none">
-                <option :value="1">Production — Crucial (Core)</option>
-                <option :value="3">Production — Standard (Supporting)</option>
+                <option :value="1">Production (Crucial / Core)</option>
+                <option :value="3">Production (Standard / Supporting)</option>
                 <option :value="2">Non-Production (Staging / Test)</option>
               </select>
             </div>
@@ -138,7 +138,7 @@
               <span class="font-bold uppercase">{{ testResult.status }}</span>
               <span v-if="testResult.latency_ms !== null && testResult.latency_ms !== undefined" class="ml-2">({{ Math.round(testResult.latency_ms) }} ms)</span>
               <span v-if="testResult.status_code" class="ml-2 text-gray-300">HTTP {{ testResult.status_code }}</span>
-              <span v-if="testResult.error_message" class="ml-2 text-rose-200">— {{ testResult.error_message }}</span>
+              <span v-if="testResult.error_message" class="ml-2 text-rose-200">: {{ testResult.error_message }}</span>
             </div>
           </div>
         </div>
