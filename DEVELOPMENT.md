@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.248
+
+Added conditional Test Config action to monitored web server entries in WorkspaceServiceActionMenu.vue.
+
+
 ### Versi v0.1.247
 
 Restricted vhost read/save paths to allowlisted web server directories, separated Sites vs Databases RBAC checks on backend and UI sub-tabs, and standardized disabled button opacity/tooltips in DbHeidiModals.
