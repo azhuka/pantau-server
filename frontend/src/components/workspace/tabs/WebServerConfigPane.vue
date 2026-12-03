@@ -13,7 +13,7 @@
         <option value="httpd">httpd</option>
         <option value="openlitespeed">openlitespeed</option>
       </select>
-      <button type="button" :disabled="!isOnline || loading" @click="loadConfig" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-cyan-300 border border-cyan-700/50 cursor-pointer disabled:opacity-40">
+      <button type="button" :disabled="!isOnline || loading" @click="loadConfig" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-cyan-300 border border-cyan-700/50 cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="!isOnline ? 'Server offline' : 'Load config file'">
         {{ loading ? 'Loading...' : 'Load' }}
       </button>
     </div>
@@ -21,16 +21,16 @@
     <div class="flex flex-wrap items-center justify-between gap-2 bg-noc-void/60 border border-gray-800 rounded-lg px-3 py-2">
       <span class="text-[11px] text-gray-400 truncate">File: <strong class="text-gray-200">{{ manualPath || 'None selected' }}</strong></span>
       <div class="flex items-center gap-2">
-        <button type="button" :disabled="!canManage || !isOnline || !manualPath || saving" @click="saveConfig" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" :title="canManage ? 'Save vhost config (creates .bak)' : 'Requires Sites management permission'">
+        <button type="button" :disabled="!canManage || !isOnline || !manualPath || saving" @click="saveConfig" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="!canManage ? 'Requires Sites management permission' : (!isOnline ? 'Server offline' : (!manualPath ? 'Select a config file first' : 'Save vhost config (creates .bak)'))">
           {{ saving ? 'Saving...' : 'Save' }}
         </button>
-        <button type="button" :disabled="!isOnline || testing" @click="testConfig" class="px-3 py-1.5 rounded bg-sky-800/80 hover:bg-sky-700 text-sky-100 border border-sky-600/60 font-bold cursor-pointer disabled:opacity-40">
+        <button type="button" :disabled="!isOnline || testing" @click="testConfig" class="px-3 py-1.5 rounded bg-sky-800/80 hover:bg-sky-700 text-sky-100 border border-sky-600/60 font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="!isOnline ? 'Server offline' : 'Run web server config syntax test'">
           {{ testing ? 'Testing...' : 'Test Config' }}
         </button>
-        <button type="button" :disabled="!canManage || !isOnline || reloading" @click="reloadService('reload')" class="px-3 py-1.5 rounded bg-amber-800/80 hover:bg-amber-700 text-amber-100 border border-amber-600/60 font-bold cursor-pointer disabled:opacity-40">
+        <button type="button" :disabled="!canManage || !isOnline || reloading" @click="reloadService('reload')" class="px-3 py-1.5 rounded bg-amber-800/80 hover:bg-amber-700 text-amber-100 border border-amber-600/60 font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="!canManage ? 'Requires Sites management permission' : (!isOnline ? 'Server offline' : 'Reload web server configuration')">
           Reload
         </button>
-        <button type="button" :disabled="!canManage || !isOnline || reloading" @click="reloadService('restart')" class="px-3 py-1.5 rounded bg-rose-900/70 hover:bg-rose-800 text-rose-100 border border-rose-600/60 font-bold cursor-pointer disabled:opacity-40">
+        <button type="button" :disabled="!canManage || !isOnline || reloading" @click="reloadService('restart')" class="px-3 py-1.5 rounded bg-rose-900/70 hover:bg-rose-800 text-rose-100 border border-rose-600/60 font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="!canManage ? 'Requires Sites management permission' : (!isOnline ? 'Server offline' : 'Restart web server service')">
           Restart
         </button>
       </div>
@@ -39,7 +39,7 @@
     <div v-if="statusBanner" class="rounded-lg border p-2.5 space-y-1" :class="statusBanner.ok ? 'bg-emerald-950/30 border-emerald-700/60 text-emerald-200' : 'bg-rose-950/30 border-rose-700/60 text-rose-200'">
       <div class="flex items-center justify-between">
         <span class="font-bold">{{ statusBanner.title }}</span>
-        <button type="button" @click="statusBanner = null" class="text-gray-400 hover:text-white cursor-pointer">✕</button>
+        <button type="button" @click="statusBanner = null" class="text-gray-400 hover:text-white cursor-pointer p-0.5" title="Dismiss"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <pre v-if="statusBanner.output" class="whitespace-pre-wrap text-[11px] bg-noc-void/70 border border-gray-800 rounded p-2 max-h-32 overflow-y-auto text-gray-200">{{ statusBanner.output }}</pre>
     </div>
@@ -56,7 +56,7 @@
 
 <script setup>
 import { onMounted, ref, watch } from 'vue'
-import { apiFetch } from '../../../utils/api'
+import { apiJson } from '../../../utils/api'
 
 const props = defineProps({
   serverId: { type: [Number, String], required: true },
@@ -78,7 +78,7 @@ const statusBanner = ref(null)
 
 async function fetchConfigFiles() {
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/sites/vhost/files`)
+    const res = await apiJson(`/api/servers/${props.serverId}/sites/vhost/files`)
     configFiles.value = res.config_files || []
   } catch { /* ignore */ }
 }
@@ -95,7 +95,7 @@ async function loadConfig() {
   if (!manualPath.value) return
   loading.value = true
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/sites/vhost/content?path=${encodeURIComponent(manualPath.value)}`)
+    const res = await apiJson(`/api/servers/${props.serverId}/sites/vhost/content?path=${encodeURIComponent(manualPath.value)}`)
     content.value = res.content || ''
     statusBanner.value = null
   } catch (e) {
@@ -108,9 +108,8 @@ async function loadConfig() {
 async function saveConfig() {
   saving.value = true
   try {
-    await apiFetch(`/api/servers/${props.serverId}/sites/vhost/save`, {
+    await apiJson(`/api/servers/${props.serverId}/sites/vhost/save`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ config_path: manualPath.value, content: content.value, web_server: webServer.value, make_backup: true }),
     })
     statusBanner.value = { ok: true, title: 'Vhost config saved. Run "Test Config" before Reload.', output: '' }
@@ -124,9 +123,8 @@ async function saveConfig() {
 async function testConfig() {
   testing.value = true
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/sites/webserver/test-config`, {
+    const res = await apiJson(`/api/servers/${props.serverId}/sites/webserver/test-config`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ web_server: webServer.value }),
     })
     statusBanner.value = { ok: res.ok, title: `Test Config (${res.web_server}): ${res.ok ? 'SYNTAX OK' : 'FAILED'}`, output: res.output }
@@ -140,9 +138,8 @@ async function testConfig() {
 async function reloadService(action) {
   reloading.value = true
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/sites/webserver/reload`, {
+    const res = await apiJson(`/api/servers/${props.serverId}/sites/webserver/reload`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ web_server: webServer.value, action }),
     })
     statusBanner.value = { ok: true, title: `${action.toUpperCase()} dispatched for ${webServer.value}`, output: res?.message || 'Command queued' }

@@ -12,8 +12,9 @@
           <button type="button" @click="isFullWindow = !isFullWindow" class="px-2.5 py-1 rounded bg-gray-800/80 hover:bg-gray-700 text-gray-200 text-xs cursor-pointer" :title="isFullWindow ? 'Restore window' : 'Full window'">
             {{ isFullWindow ? 'Restore' : 'Full Window' }}
           </button>
-          <button type="button" @click="popoutWindow" class="px-2.5 py-1 rounded bg-gray-800/80 hover:bg-gray-700 text-cyan-300 text-xs cursor-pointer" title="Open in new browser tab">
-            New Tab ↗
+          <button type="button" @click="popoutWindow" class="px-2.5 py-1 rounded bg-gray-800/80 hover:bg-gray-700 text-cyan-300 text-xs cursor-pointer inline-flex items-center gap-1" title="Open in new browser tab">
+            <span>New Tab</span>
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           </button>
           <button type="button" @click="$emit('close')" class="px-2.5 py-1 rounded bg-rose-950/70 hover:bg-rose-900 text-rose-200 text-xs cursor-pointer" title="Close (Esc)">
             Close

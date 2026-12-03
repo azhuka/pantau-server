@@ -182,7 +182,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { apiFetch } from '../../../utils/api'
+import { apiJson } from '../../../utils/api'
 import { useI18n } from '../../../i18n'
 import { useWorkspaceServices } from '../../../utils/useWorkspaceServices'
 import NocFilterPanel from '../../common/NocFilterPanel.vue'
@@ -221,9 +221,8 @@ async function runWebServerConfigTest(unitName) {
   const clean = String(unitName || '').trim().toLowerCase().replace(/\.service$/, '')
   testConfigResult.value = { ok: true, web_server: clean, command: 'running...', output: 'Executing syntax check via pantau-agent...' }
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/sites/webserver/test-config`, {
+    const res = await apiJson(`/api/servers/${props.serverId}/sites/webserver/test-config`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ web_server: clean }),
     })
     testConfigResult.value = res

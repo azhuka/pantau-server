@@ -9,7 +9,7 @@
         </select>
         <button v-if="canManage" type="button" @click="openProfileModal(null)" class="px-2.5 py-1 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer">+ Profile</button>
         <button v-if="canManage && activeProfileId" type="button" @click="openProfileModal(activeProfile)" class="px-2 py-1 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 cursor-pointer">Edit</button>
-        <button v-if="activeProfileId" type="button" :disabled="testingConn" @click="testConnection" class="px-2 py-1 rounded bg-sky-800/80 hover:bg-sky-700 text-sky-100 cursor-pointer disabled:opacity-40">{{ testingConn ? 'Testing...' : 'Test' }}</button>
+        <button v-if="activeProfileId" type="button" :disabled="testingConn" @click="testConnection" class="px-2 py-1 rounded bg-sky-800/80 hover:bg-sky-700 text-sky-100 cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="testingConn ? 'Testing connection...' : 'Test DB connection'">{{ testingConn ? 'Testing...' : 'Test' }}</button>
         <button v-if="canManage && activeProfileId" type="button" @click="deleteProfile" class="px-2 py-1 rounded bg-rose-900/70 hover:bg-rose-800 text-rose-200 cursor-pointer">Delete</button>
       </div>
       <div v-if="activeProfileId" class="flex items-center gap-1.5">
@@ -21,7 +21,7 @@
 
     <div v-if="feedback" class="px-3 py-1.5 rounded border flex items-center justify-between" :class="feedback.ok ? 'bg-emerald-950/40 border-emerald-700/60 text-emerald-200' : 'bg-rose-950/40 border-rose-700/60 text-rose-200'">
       <span>{{ feedback.msg }}</span>
-      <button type="button" @click="feedback = null" class="text-gray-400 hover:text-white cursor-pointer">✕</button>
+      <button type="button" @click="feedback = null" class="text-gray-400 hover:text-white cursor-pointer p-0.5" title="Dismiss"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
 
     <!-- HeidiSQL Split Body -->
@@ -53,8 +53,8 @@
               <div class="flex items-center justify-between text-[11px] text-gray-400">
                 <span>Total rows: {{ tableData.total_rows ?? 0 }}</span>
                 <div class="flex items-center gap-2">
-                  <button type="button" :disabled="dataOffset === 0" @click="dataOffset = Math.max(0, dataOffset - 100); loadTableData()" class="px-2 py-0.5 rounded bg-gray-800 text-gray-200 disabled:opacity-40 cursor-pointer">Prev</button>
-                  <button type="button" :disabled="(dataOffset + 100) >= (tableData.total_rows || 0)" @click="dataOffset += 100; loadTableData()" class="px-2 py-0.5 rounded bg-gray-800 text-gray-200 disabled:opacity-40 cursor-pointer">Next</button>
+                  <button type="button" :disabled="dataOffset === 0" @click="dataOffset = Math.max(0, dataOffset - 100); loadTableData()" class="px-2 py-0.5 rounded bg-gray-800 text-gray-200 disabled:opacity-[0.38] disabled:cursor-not-allowed cursor-pointer" :title="dataOffset === 0 ? 'Already at first page' : 'Previous 100 rows'">Prev</button>
+                  <button type="button" :disabled="(dataOffset + 100) >= (tableData.total_rows || 0)" @click="dataOffset += 100; loadTableData()" class="px-2 py-0.5 rounded bg-gray-800 text-gray-200 disabled:opacity-[0.38] disabled:cursor-not-allowed cursor-pointer" :title="(dataOffset + 100) >= (tableData.total_rows || 0) ? 'No more rows' : 'Next 100 rows'">Next</button>
                   <button type="button" @click="loadTableData" class="px-2 py-0.5 rounded bg-gray-800 text-cyan-300 cursor-pointer">Refresh</button>
                 </div>
               </div>
@@ -130,11 +130,10 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { apiFetch } from '../../../utils/api'
+import { apiJson } from '../../../utils/api'
 import DbHeidiTree from './DbHeidiTree.vue'
 import DbHeidiQueryPane from './DbHeidiQueryPane.vue'
 import DbHeidiModals from './DbHeidiModals.vue'
-
 const props = defineProps({ serverId: { type: [Number, String], required: true }, canManage: { type: Boolean, default: false } })
 const profiles = ref([]); const activeProfileId = ref(null); const databases = ref([]); const tables = ref([])
 const selectedDb = ref(''); const selectedTable = ref(''); const paneTab = ref('data')
@@ -145,17 +144,18 @@ const pForm = ref({ name: 'Local MySQL', host: '127.0.0.1', port: 3306, socket_p
 const showImportModal = ref(false); const importSqlText = ref(''); const showUserModal = ref(false)
 const uForm = ref({ db_user: '', db_host: 'localhost', password: '', database: '*' })
 const activeProfile = computed(() => profiles.value.find(p => p.id === activeProfileId.value) || null)
-
 async function loadProfiles() {
-  const res = await apiFetch(`/api/servers/${props.serverId}/databases/profiles`)
-  profiles.value = res.profiles || []
-  if (profiles.value.length && !activeProfileId.value) { activeProfileId.value = profiles.value[0].id; await loadSchemas() }
+  try {
+    const res = await apiJson(`/api/servers/${props.serverId}/databases/profiles`)
+    profiles.value = res.profiles || []
+    if (profiles.value.length && !activeProfileId.value) { activeProfileId.value = profiles.value[0].id; await loadSchemas() }
+  } catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to load DB profiles' } }
 }
 async function onProfileChange() { selectedDb.value = ''; selectedTable.value = ''; tables.value = []; if (activeProfileId.value) await loadSchemas() }
 async function testConnection() {
   testingConn.value = true
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/databases/profiles/${activeProfileId.value}/test`, { method: 'POST' })
+    const res = await apiJson(`/api/servers/${props.serverId}/databases/profiles/${activeProfileId.value}/test`, { method: 'POST' })
     feedback.value = res.ok ? { ok: true, msg: `Connected: ${res.rows?.[0]?.[0] || 'MySQL OK'}` } : { ok: false, msg: res.error || 'Connection failed' }
   } catch (e) { feedback.value = { ok: false, msg: e?.message || 'Test failed' } } finally { testingConn.value = false }
 }
@@ -163,32 +163,35 @@ async function loadSchemas() {
   if (!activeProfileId.value) return
   loadingSchemas.value = true
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/databases/schemas?profile_id=${activeProfileId.value}`)
+    const res = await apiJson(`/api/servers/${props.serverId}/databases/schemas?profile_id=${activeProfileId.value}`)
     if (!res.ok) { feedback.value = { ok: false, msg: res.error }; databases.value = []; return }
     databases.value = (res.rows || []).map(r => ({ name: r[0], size_bytes: r[1], table_count: r[2] }))
-  } finally { loadingSchemas.value = false }
+  } catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to load schemas' } } finally { loadingSchemas.value = false }
 }
 async function selectDatabase(dbName) {
   selectedDb.value = dbName; selectedTable.value = ''; loadingTables.value = true
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/databases/tables?profile_id=${activeProfileId.value}&database=${encodeURIComponent(dbName)}`)
+    const res = await apiJson(`/api/servers/${props.serverId}/databases/tables?profile_id=${activeProfileId.value}&database=${encodeURIComponent(dbName)}`)
     tables.value = (res.rows || []).map(r => ({ name: r[0], engine: r[1], rows_est: r[2] }))
-  } finally { loadingTables.value = false }
+  } catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to load tables' } } finally { loadingTables.value = false }
 }
 async function selectTable(tbl) { selectedTable.value = tbl; dataOffset.value = 0; if (paneTab.value === 'structure') await loadStructure(); else await loadTableData() }
 async function loadTableData() {
   if (!selectedDb.value || !selectedTable.value) return
-  const res = await apiFetch(`/api/servers/${props.serverId}/databases/data?profile_id=${activeProfileId.value}&database=${encodeURIComponent(selectedDb.value)}&table=${encodeURIComponent(selectedTable.value)}&limit=100&offset=${dataOffset.value}`)
-  tableData.value = res.ok ? res : { columns: [], rows: [], total_rows: 0 }
+  try {
+    const res = await apiJson(`/api/servers/${props.serverId}/databases/data?profile_id=${activeProfileId.value}&database=${encodeURIComponent(selectedDb.value)}&table=${encodeURIComponent(selectedTable.value)}&limit=100&offset=${dataOffset.value}`)
+    tableData.value = res.ok ? res : { columns: [], rows: [], total_rows: 0 }
+  } catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to load table data' } }
 }
 async function loadStructure() {
   if (!selectedDb.value || !selectedTable.value) return
-  tableStruct.value = await apiFetch(`/api/servers/${props.serverId}/databases/structure?profile_id=${activeProfileId.value}&database=${encodeURIComponent(selectedDb.value)}&table=${encodeURIComponent(selectedTable.value)}`)
+  try { tableStruct.value = await apiJson(`/api/servers/${props.serverId}/databases/structure?profile_id=${activeProfileId.value}&database=${encodeURIComponent(selectedDb.value)}&table=${encodeURIComponent(selectedTable.value)}`) }
+  catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to load table structure' } }
 }
 async function switchPaneTab(t) { paneTab.value = t; if (t === 'data') await loadTableData(); else if (t === 'structure') await loadStructure(); else if (t === 'users') await loadDbUsers() }
 async function loadDbUsers() {
-  const res = await apiFetch(`/api/servers/${props.serverId}/databases/users?profile_id=${activeProfileId.value}`)
-  dbUsers.value = res.ok ? (res.rows || []) : []
+  try { const res = await apiJson(`/api/servers/${props.serverId}/databases/users?profile_id=${activeProfileId.value}`); dbUsers.value = res.ok ? (res.rows || []) : [] }
+  catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to load DB users' } }
 }
 function openProfileModal(p) {
   editingProfileId.value = p?.id || null
@@ -196,33 +199,50 @@ function openProfileModal(p) {
   showProfileModal.value = true
 }
 async function saveProfile() {
-  const url = editingProfileId.value ? `/api/servers/${props.serverId}/databases/profiles/${editingProfileId.value}` : `/api/servers/${props.serverId}/databases/profiles`
-  await apiFetch(url, { method: editingProfileId.value ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pForm.value) })
-  showProfileModal.value = false; await loadProfiles()
+  try {
+    const url = editingProfileId.value ? `/api/servers/${props.serverId}/databases/profiles/${editingProfileId.value}` : `/api/servers/${props.serverId}/databases/profiles`
+    await apiJson(url, { method: editingProfileId.value ? 'PUT' : 'POST', body: JSON.stringify(pForm.value) })
+    showProfileModal.value = false; await loadProfiles()
+  } catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to save DB profile' } }
 }
-async function deleteProfile() { await apiFetch(`/api/servers/${props.serverId}/databases/profiles/${activeProfileId.value}`, { method: 'DELETE' }); activeProfileId.value = null; databases.value = []; await loadProfiles() }
+async function deleteProfile() {
+  try {
+    await apiJson(`/api/servers/${props.serverId}/databases/profiles/${activeProfileId.value}`, { method: 'DELETE' })
+    activeProfileId.value = null; databases.value = []; await loadProfiles()
+  } catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to delete DB profile' } }
+}
 async function createDatabasePrompt() {
   const db = window.prompt('New database name:'); if (!db) return
-  const res = await apiFetch(`/api/servers/${props.serverId}/databases/create-db`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile_id: activeProfileId.value, database: db }) })
-  feedback.value = res.ok ? { ok: true, msg: `Database '${db}' created.` } : { ok: false, msg: res.error }; await loadSchemas()
+  try {
+    const res = await apiJson(`/api/servers/${props.serverId}/databases/create-db`, { method: 'POST', body: JSON.stringify({ profile_id: activeProfileId.value, database: db }) })
+    feedback.value = res.ok ? { ok: true, msg: `Database '${db}' created.` } : { ok: false, msg: res.error }; await loadSchemas()
+  } catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to create database' } }
 }
 async function exportSql() {
-  const res = await apiFetch(`/api/servers/${props.serverId}/databases/export?profile_id=${activeProfileId.value}&database=${encodeURIComponent(selectedDb.value)}`)
-  if (!res.ok) { feedback.value = { ok: false, msg: res.error }; return }
-  const blob = new Blob([res.sql], { type: 'application/sql' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${selectedDb.value}.sql`; a.click()
+  try {
+    const res = await apiJson(`/api/servers/${props.serverId}/databases/export?profile_id=${activeProfileId.value}&database=${encodeURIComponent(selectedDb.value)}`)
+    if (!res.ok) { feedback.value = { ok: false, msg: res.error }; return }
+    const blob = new Blob([res.sql], { type: 'application/sql' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${selectedDb.value}.sql`; a.click()
+  } catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to export SQL' } }
 }
 async function runImportSql() {
-  const res = await apiFetch(`/api/servers/${props.serverId}/databases/import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile_id: activeProfileId.value, database: selectedDb.value, sql_content: importSqlText.value }) })
-  showImportModal.value = false; feedback.value = res.ok ? { ok: true, msg: 'SQL imported successfully.' } : { ok: false, msg: res.error }; await selectDatabase(selectedDb.value)
+  try {
+    const res = await apiJson(`/api/servers/${props.serverId}/databases/import`, { method: 'POST', body: JSON.stringify({ profile_id: activeProfileId.value, database: selectedDb.value, sql_content: importSqlText.value }) })
+    showImportModal.value = false; feedback.value = res.ok ? { ok: true, msg: 'SQL imported successfully.' } : { ok: false, msg: res.error }; await selectDatabase(selectedDb.value)
+  } catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to import SQL' } }
 }
 async function createDbUser() {
-  await apiFetch(`/api/servers/${props.serverId}/databases/users`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile_id: activeProfileId.value, action: 'create', ...uForm.value }) })
-  await apiFetch(`/api/servers/${props.serverId}/databases/users`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile_id: activeProfileId.value, action: 'grant', ...uForm.value }) })
-  showUserModal.value = false; await loadDbUsers()
+  try {
+    await apiJson(`/api/servers/${props.serverId}/databases/users`, { method: 'POST', body: JSON.stringify({ profile_id: activeProfileId.value, action: 'create', ...uForm.value }) })
+    await apiJson(`/api/servers/${props.serverId}/databases/users`, { method: 'POST', body: JSON.stringify({ profile_id: activeProfileId.value, action: 'grant', ...uForm.value }) })
+    showUserModal.value = false; await loadDbUsers()
+  } catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to create DB user' } }
 }
 async function dropDbUser(u, h) {
-  await apiFetch(`/api/servers/${props.serverId}/databases/users`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile_id: activeProfileId.value, action: 'drop', db_user: u, db_host: h }) })
-  await loadDbUsers()
+  try {
+    await apiJson(`/api/servers/${props.serverId}/databases/users`, { method: 'POST', body: JSON.stringify({ profile_id: activeProfileId.value, action: 'drop', db_user: u, db_host: h }) })
+    await loadDbUsers()
+  } catch (e) { feedback.value = { ok: false, msg: e?.message || 'Failed to drop DB user' } }
 }
 onMounted(loadProfiles)
 </script>

@@ -4,7 +4,9 @@
       <div class="bg-noc-surface border border-cyan-500/50 rounded-xl w-full max-w-md p-4 space-y-2.5 font-mono text-xs">
         <div class="flex items-center justify-between border-b border-gray-800 pb-2">
           <h3 class="font-bold text-cyan-300">{{ editingProfileId ? 'Edit DB Profile' : 'New DB Profile' }}</h3>
-          <button type="button" @click="$emit('update:showProfileModal', false)" class="text-gray-400 hover:text-white cursor-pointer">✕</button>
+          <button type="button" @click="$emit('update:showProfileModal', false)" class="text-gray-400 hover:text-white cursor-pointer p-0.5" title="Close">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
         <div><label class="text-gray-400 block mb-1">Profile Name</label><input v-model="pForm.name" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" placeholder="Local MariaDB" /></div>
         <div class="grid grid-cols-3 gap-2">
@@ -25,7 +27,12 @@
 
     <div v-if="showImportModal" class="fixed inset-0 z-[100030] flex items-center justify-center bg-black/75 p-4">
       <div class="bg-noc-surface border border-cyan-500/50 rounded-xl w-full max-w-lg p-4 space-y-3 font-mono text-xs">
-        <div class="flex items-center justify-between border-b border-gray-800 pb-2"><h3 class="font-bold text-amber-300">Import SQL into {{ selectedDb }}</h3><button type="button" @click="$emit('update:showImportModal', false)" class="text-gray-400 cursor-pointer">✕</button></div>
+        <div class="flex items-center justify-between border-b border-gray-800 pb-2">
+          <h3 class="font-bold text-amber-300">Import SQL into {{ selectedDb }}</h3>
+          <button type="button" @click="$emit('update:showImportModal', false)" class="text-gray-400 hover:text-white cursor-pointer p-0.5" title="Close">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
         <textarea :value="importSqlText" @input="$emit('update:importSqlText', $event.target.value)" rows="10" placeholder="Paste SQL statements here..." class="w-full bg-noc-void border border-gray-700 rounded p-2 text-gray-100"></textarea>
         <div class="flex justify-end gap-2"><button type="button" @click="$emit('update:showImportModal', false)" class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 cursor-pointer">Cancel</button><button type="button" @click="$emit('run-import')" class="px-3 py-1.5 rounded bg-amber-600 text-white font-bold cursor-pointer">Execute Import</button></div>
       </div>
@@ -33,7 +40,12 @@
 
     <div v-if="showUserModal" class="fixed inset-0 z-[100030] flex items-center justify-center bg-black/75 p-4">
       <div class="bg-noc-surface border border-cyan-500/50 rounded-xl w-full max-w-sm p-4 space-y-2.5 font-mono text-xs">
-        <div class="flex items-center justify-between border-b border-gray-800 pb-2"><h3 class="font-bold text-cyan-300">Create DB User</h3><button type="button" @click="$emit('update:showUserModal', false)" class="text-gray-400 cursor-pointer">✕</button></div>
+        <div class="flex items-center justify-between border-b border-gray-800 pb-2">
+          <h3 class="font-bold text-cyan-300">Create DB User</h3>
+          <button type="button" @click="$emit('update:showUserModal', false)" class="text-gray-400 hover:text-white cursor-pointer p-0.5" title="Close">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
         <input v-model="uForm.db_user" placeholder="Username" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
         <input v-model="uForm.db_host" placeholder="Host (localhost or %)" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
         <input v-model="uForm.password" type="password" placeholder="Password" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" />
@@ -45,7 +57,9 @@
 </template>
 
 <script setup>
-defineProps({
+import { useModalEsc } from '../../../utils/useModalEsc'
+
+const props = defineProps({
   showProfileModal: Boolean,
   editingProfileId: { type: Number, default: null },
   pForm: { type: Object, required: true },
@@ -55,5 +69,14 @@ defineProps({
   showUserModal: Boolean,
   uForm: { type: Object, required: true },
 })
-defineEmits(['update:showProfileModal', 'update:showImportModal', 'update:importSqlText', 'update:showUserModal', 'save-profile', 'run-import', 'create-user'])
+const emit = defineEmits(['update:showProfileModal', 'update:showImportModal', 'update:importSqlText', 'update:showUserModal', 'save-profile', 'run-import', 'create-user'])
+
+useModalEsc(
+  () => props.showProfileModal || props.showImportModal || props.showUserModal,
+  () => {
+    if (props.showProfileModal) emit('update:showProfileModal', false)
+    else if (props.showImportModal) emit('update:showImportModal', false)
+    else if (props.showUserModal) emit('update:showUserModal', false)
+  }
+)
 </script>

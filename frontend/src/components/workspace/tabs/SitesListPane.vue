@@ -6,10 +6,10 @@
         <span class="text-[11px] text-gray-400">{{ filteredSites.length }} sites</span>
       </div>
       <div class="flex items-center gap-2">
-        <button type="button" :disabled="!isOnline || syncing" @click="loadSites(true)" class="px-2.5 py-1.5 rounded bg-gray-800/80 hover:bg-gray-700 text-cyan-300 border border-cyan-700/50 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition" :title="isOnline ? 'Re-scan Nginx, Apache2, and OpenLiteSpeed configs' : 'Server offline'">
+        <button type="button" :disabled="!isOnline || syncing" @click="loadSites(true)" class="px-2.5 py-1.5 rounded bg-gray-800/80 hover:bg-gray-700 text-cyan-300 border border-cyan-700/50 cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed transition" :title="!isOnline ? 'Server offline' : (syncing ? 'Scanning in progress' : 'Re-scan Nginx, Apache2, and OpenLiteSpeed configs')">
           {{ syncing ? 'Scanning...' : 'Detect Sites' }}
         </button>
-        <button type="button" :disabled="!canManage" @click="openAddModal" class="px-2.5 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition" :title="canManage ? 'Add site manually' : 'Requires Sites management permission'">
+        <button type="button" :disabled="!canManage" @click="openAddModal" class="px-2.5 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed transition" :title="canManage ? 'Add site manually' : 'Requires Sites management permission'">
           + Add Site
         </button>
       </div>
@@ -17,7 +17,7 @@
 
     <div v-if="feedback" class="px-3 py-2 rounded border text-xs flex items-center justify-between" :class="feedback.ok ? 'bg-emerald-950/40 border-emerald-700/60 text-emerald-200' : 'bg-rose-950/40 border-rose-700/60 text-rose-200'">
       <span>{{ feedback.msg }}</span>
-      <button type="button" @click="feedback = null" class="text-gray-400 hover:text-white cursor-pointer">✕</button>
+      <button type="button" @click="feedback = null" class="text-gray-400 hover:text-white cursor-pointer p-0.5" title="Dismiss"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
 
     <div class="overflow-x-auto border border-gray-800 rounded-lg bg-noc-void/50">
@@ -82,7 +82,7 @@
         <div class="bg-noc-surface border border-cyan-500/50 rounded-xl w-full max-w-md p-4 space-y-3 font-mono text-xs shadow-2xl">
           <div class="flex items-center justify-between border-b border-gray-800 pb-2">
             <h3 class="font-bold text-cyan-300 text-sm">{{ editingId ? 'Edit Site' : 'Add Site' }}</h3>
-            <button type="button" @click="showFormModal = false" class="text-gray-400 hover:text-white cursor-pointer">✕</button>
+            <button type="button" @click="showFormModal = false" class="text-gray-400 hover:text-white cursor-pointer p-0.5" title="Close"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
           </div>
           <div class="space-y-2">
             <div><label class="text-gray-400 block mb-1">App Name</label><input v-model="form.app_name" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-100" placeholder="e.g. Billing Portal" /></div>
@@ -102,7 +102,7 @@
           </div>
           <div class="flex justify-end gap-2 pt-2 border-t border-gray-800">
             <button type="button" @click="showFormModal = false" class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 hover:text-white cursor-pointer">Cancel</button>
-            <button type="button" :disabled="saving" @click="submitForm" class="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-40">{{ saving ? 'Saving...' : 'Save' }}</button>
+            <button type="button" :disabled="saving" @click="submitForm" class="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="saving ? 'Saving site...' : 'Save site'">{{ saving ? 'Saving...' : 'Save' }}</button>
           </div>
         </div>
       </div>
@@ -112,7 +112,8 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { apiFetch } from '../../../utils/api'
+import { apiJson } from '../../../utils/api'
+import { useModalEsc } from '../../../utils/useModalEsc'
 import NocTablePagination from '../../common/NocTablePagination.vue'
 
 const props = defineProps({
@@ -160,7 +161,7 @@ function toggleMenu(site, ev) {
 async function loadSites(sync = false) {
   if (sync) syncing.value = true; else loading.value = true
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/sites?sync=${sync ? 'true' : 'false'}`)
+    const res = await apiJson(`/api/servers/${props.serverId}/sites?sync=${sync ? 'true' : 'false'}`)
     sites.value = res.sites || []
     emit('sites-loaded', res)
   } catch (e) {
@@ -186,7 +187,7 @@ async function submitForm() {
   saving.value = true
   try {
     const url = editingId.value ? `/api/servers/${props.serverId}/sites/${editingId.value}` : `/api/servers/${props.serverId}/sites`
-    await apiFetch(url, { method: editingId.value ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form.value) })
+    await apiJson(url, { method: editingId.value ? 'PUT' : 'POST', body: JSON.stringify(form.value) })
     showFormModal.value = false
     feedback.value = { ok: true, msg: editingId.value ? 'Site updated.' : 'Site added.' }
     await loadSites(false)
@@ -199,7 +200,7 @@ async function submitForm() {
 
 async function deleteSite(site) {
   try {
-    await apiFetch(`/api/servers/${props.serverId}/sites/${site.id}`, { method: 'DELETE' })
+    await apiJson(`/api/servers/${props.serverId}/sites/${site.id}`, { method: 'DELETE' })
     feedback.value = { ok: true, msg: `Removed '${site.app_name}'.` }
     await loadSites(false)
   } catch (e) {
@@ -208,6 +209,7 @@ async function deleteSite(site) {
 }
 
 const closeDropdown = () => { menuSite.value = null }
+useModalEsc(() => showFormModal.value, () => { showFormModal.value = false })
 onMounted(() => { window.addEventListener('click', closeDropdown); loadSites(false) })
 onUnmounted(() => window.removeEventListener('click', closeDropdown))
 </script>

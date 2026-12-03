@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.243
+
+Fixed apiFetch vs apiJson response parsing bug across Sites/Vhost/DB/Services components, replaced non-SVG symbols with SVG icons, added disabled tooltips and useModalEsc.
+
+
 ### Versi v0.1.242
 
 Fixed unsigned server_id FK type and added idempotent table creation in core/schema_sync.py.
