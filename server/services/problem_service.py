@@ -1,9 +1,10 @@
 import json
+import logging
 import re
 from datetime import datetime, timedelta
-from core.time_utils import utcnow
+from core.time_utils import utcnow, naive_utc
 from typing import Optional
-from sqlalchemy import desc
+from sqlalchemy import desc, text
 from sqlalchemy.orm import Session
 from config import settings
 from models.server import Server, Service, SystemSnapshot
@@ -33,6 +34,8 @@ from services.auto_fix_service import (
     queue_auto_fix_plan,
 )
 
+logger = logging.getLogger("pantau.problem")
+
 def check_server_stale(db: Session, srv: Server, now: datetime = None):
     """
     Evaluate whether a monitored client node is silent/offline (agent_stale).
@@ -49,7 +52,7 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
     if was_maint:
         db.commit()
 
-    ls = srv.last_seen.replace(tzinfo=None) if srv.last_seen and srv.last_seen.tzinfo else srv.last_seen
+    ls = naive_utc(srv.last_seen)
     sec_silent = (now - ls).total_seconds() if ls else 999999.0
     tier_val = int(getattr(srv, "tier", 1) or 1)
 
@@ -258,7 +261,7 @@ def _collect_operator_stopped_services(db: Session, srv: Server, now: datetime) 
                         op_map[clean] = by
                         op_map[tgt.lower()] = by
     except Exception:
-        pass
+        logger.warning("Operator-action map build failed; operator attribution may be incomplete", exc_info=True)
     return op_map
 
 
@@ -554,7 +557,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             down_secs = 0.0
             open_svc = existing_map.get(k)
             if open_svc and open_svc.started_at:
-                st_dt = open_svc.started_at.replace(tzinfo=None) if open_svc.started_at.tzinfo else open_svc.started_at
+                st_dt = naive_utc(open_svc.started_at) or now
                 down_secs = max(0.0, (now - st_dt).total_seconds())
             if is_prod:
                 sev = "danger" if down_secs >= 60.0 else "critical"
@@ -786,7 +789,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 {"path": ap.path, "status": ap.status, "category": ap.category},
             )
     except Exception:
-        pass
+        logger.warning("FIM incident sync failed", exc_info=True)
 
     # 10. Synchronize Active Incidents to Database
     # 10. Upsert Active Incidents & Evaluate Smart Auto-Fix Plans

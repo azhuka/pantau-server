@@ -2,7 +2,7 @@
 
 import json
 from datetime import datetime, timedelta
-from core.time_utils import utcnow
+from core.time_utils import utcnow, naive_utc
 from typing import Optional
 from sqlalchemy import func, case, text, and_, desc
 from sqlalchemy.orm import Session
@@ -143,7 +143,7 @@ def build_sla_report_payload(
     generated_by: str = "Operator",
     allowed_server_ids: Optional[list[int]] = None,
 ) -> dict:
-    """Aggregate fleet/asset health, resource averages, incident counts, MTTR, and endpoint status."""
+    """Aggregate asset health, resource averages, incident counts, MTTR, and endpoint status."""
     start, now = _parse_range(range_key)
 
     srv_q = db.query(Server).filter(Server.is_active == 1)
@@ -173,7 +173,8 @@ def build_sla_report_payload(
         ex = extras_map.get(s.id)
         st = snap_stats.get(s.id, {})
         ib = inc_by_srv.get(s.id, {"total": 0, "active": 0, "severe": 0})
-        is_online = bool(s.last_seen and s.last_seen >= online_cutoff)
+        last_seen = naive_utc(s.last_seen)
+        is_online = bool(last_seen and last_seen >= online_cutoff)
         if is_online:
             online_count += 1
         asset_rows.append({
@@ -338,7 +339,8 @@ def build_server_full_report_payload(
     )
     fim_unacked = sum(1 for e in fim_event_rows if not e.acknowledged)
 
-    is_online = bool(srv.last_seen and srv.last_seen >= now - timedelta(seconds=90))
+    last_seen = naive_utc(srv.last_seen)
+    is_online = bool(last_seen and last_seen >= now - timedelta(seconds=90))
     cpu_info = hw.get("cpu") if isinstance(hw.get("cpu"), dict) else {}
     plat_info = hw.get("platform") if isinstance(hw.get("platform"), dict) else {}
     hw_disks = hw.get("disks") if isinstance(hw.get("disks"), list) else []

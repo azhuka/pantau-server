@@ -1,4 +1,5 @@
 import json
+import logging
 from datetime import datetime, timedelta
 from core.time_utils import utcnow
 from sqlalchemy import desc
@@ -10,6 +11,8 @@ from models.fim import FIMPath, FIMEvent
 from services.problem_service import evaluate_server_problems
 
 from core.utils import hash_api_key
+
+logger = logging.getLogger("pantau.telemetry")
 
 def get_active_server_by_key(db: Session, raw_key: str) -> Server | None:
     if not raw_key:
@@ -111,6 +114,7 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
             try:
                 p_ver = json.loads(ota_cmd.params or "{}").get("version")
             except Exception:
+                logger.debug("Malformed OTA command params; skipping version match", exc_info=True)
                 p_ver = None
             if p_ver and new_ver == p_ver:
                 ota_cmd.status = "success"

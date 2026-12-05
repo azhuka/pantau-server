@@ -1,4 +1,4 @@
-"""Public Status Page API router (zero-trust summary, no sensitive internal data)."""
+"""Public Status Page API router (zero-trust summary, aggregate and anonymized only)."""
 
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session

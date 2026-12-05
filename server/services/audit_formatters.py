@@ -1,12 +1,15 @@
 """Audit label dictionaries, time window helpers, and RBAC masking formatters."""
 
 import json
+import logging
 import re
 from datetime import datetime, timedelta
 from core.time_utils import utcnow
 from typing import Optional
 
 from models.command import Command
+
+logger = logging.getLogger("pantau.audit_formatters")
 
 AUDIT_ACTION_LABELS = {
     "login": "Login",
@@ -511,7 +514,7 @@ def _format_audit_action_and_target(action: str, target: Optional[str], meta: Op
                         raw_t = str(parsed[k]).strip()
                         break
         except Exception:
-            pass
+            logger.debug("Could not parse audit target dict string", exc_info=True)
 
     if act in (
         "incident_detected", "incident_resolved", "incident_escalated", "eskalasi_insiden",

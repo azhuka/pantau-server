@@ -5,7 +5,7 @@ import os
 import threading
 import time
 from datetime import timedelta
-from core.time_utils import utcnow
+from core.time_utils import utcnow, naive_utc
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from models.probe import ProbeTarget
@@ -144,7 +144,7 @@ def get_master_control_counts(db: Session) -> tuple[int, int]:
 
 
 def build_public_status_summary(db: Session) -> dict:
-    """Build public read-only operational status summary across assets and synthetic probes."""
+    """Build public read-only operational status summary without internal identifiers."""
     now = utcnow()
     cutoff = now - timedelta(seconds=60)
 
@@ -163,7 +163,8 @@ def build_public_status_summary(db: Session) -> dict:
     maint_count = 0
 
     for s in servers:
-        online = bool(s.last_seen and s.last_seen >= cutoff)
+        last_seen = naive_utc(s.last_seen)
+        online = bool(last_seen and last_seen >= cutoff)
         if s.is_maintenance:
             st = "maintenance"
             maint_count += 1
@@ -175,21 +176,22 @@ def build_public_status_summary(db: Session) -> dict:
             degraded_count += 1
         else:
             st = "operational"
+        # ponytail: public callers get anonymized identity; add an explicit
+        # public_label opt-in before exposing real hostnames or groups.
         assets_out.append({
-            "hostname": s.hostname,
-            "group": s.group_name or "Default",
+            "label": f"Asset {len(assets_out) + 1}",
             "status": st,
         })
 
     probes_out = [
         {
-            "name": pr.name,
+            "label": f"Endpoint {idx}",
             "type": pr.probe_type,
             "status": pr.status or "unknown",
             "uptime_24h": round(pr.uptime_24h, 2) if pr.uptime_24h is not None else 100.0,
             "latency_ms": round(pr.last_latency_ms, 1) if pr.last_latency_ms is not None else None,
         }
-        for pr in probes
+        for idx, pr in enumerate(probes, start=1)
     ]
 
     overall = "operational"

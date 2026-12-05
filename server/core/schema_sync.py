@@ -28,6 +28,23 @@ def ensure_schema_columns() -> None:
         if not has_af_meta:
             db.execute(text("ALTER TABLE server_problems ADD COLUMN auto_fix_meta TEXT NULL"))
             db.commit()
+
+        db.execute(text(
+            "CREATE TABLE IF NOT EXISTS sessions ("
+            " id INT NOT NULL AUTO_INCREMENT,"
+            " sid VARCHAR(64) NOT NULL,"
+            " user_id INT NOT NULL,"
+            " ip_address VARCHAR(45) NULL,"
+            " user_agent VARCHAR(255) NULL,"
+            " expires_at DATETIME NOT NULL,"
+            " created_at DATETIME DEFAULT CURRENT_TIMESTAMP,"
+            " PRIMARY KEY (id),"
+            " UNIQUE KEY uq_sessions_sid (sid),"
+            " KEY ix_sessions_user_id (user_id),"
+            " KEY ix_sessions_expires_at (expires_at)"
+            ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+        ))
+        db.commit()
     except Exception:
         db.rollback()
         logger.exception("Failed to synchronize incremental schema columns")

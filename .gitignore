@@ -11,6 +11,7 @@ ENV/
 .env
 .env.*
 !.env.example
+server/.secret_key
 
 # Testing & Coverage
 .pytest_cache/

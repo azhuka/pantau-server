@@ -2,6 +2,7 @@
 
 import ipaddress
 import json
+import logging
 from copy import deepcopy
 from datetime import datetime, timedelta
 from typing import Any, Optional
@@ -10,12 +11,14 @@ from fastapi import HTTPException
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
-from core.time_utils import utcnow
+from core.time_utils import utcnow, naive_utc
 from models.command import Command
 from models.misc import AuditLog, SystemSetting
 from models.problem import ServerProblem
 from models.server import Server
 from models.user import User
+
+logger = logging.getLogger("pantau.auto_fix")
 
 DEFAULT_AUTO_FIX_POLICY: dict[str, Any] = {
     "enabled": True,
@@ -65,14 +68,11 @@ _PORT_CONFLICT_TOKENS = (
 )
 
 
-def _naive(dt: Optional[datetime]) -> Optional[datetime]:
-    if not dt:
-        return None
-    return dt.replace(tzinfo=None) if dt.tzinfo else dt
+# (use naive_utc from core.time_utils)
 
 
 def _is_server_online(srv: Server, now: datetime) -> bool:
-    last_seen = _naive(getattr(srv, "last_seen", None))
+    last_seen = naive_utc(getattr(srv, "last_seen", None))
     if not last_seen:
         return False
     return (now - last_seen).total_seconds() <= 90
@@ -111,7 +111,7 @@ def get_auto_fix_policy(db: Session) -> dict[str, Any]:
                         except (TypeError, ValueError):
                             pass
         except Exception:
-            pass
+            logger.debug("Invalid stored auto-fix policy JSON; falling back to defaults", exc_info=True)
     return policy
 
 
@@ -284,7 +284,7 @@ def evaluate_auto_fix_plan(
         return _plan(None)
 
     # Global maintenance / offline gate
-    maint_dt = _naive(getattr(srv, "maintenance_until", None))
+    maint_dt = naive_utc(getattr(srv, "maintenance_until", None))
     if maint_dt and maint_dt > now:
         return _plan("skipped", reason="Server is in Maintenance Mode")
 
@@ -324,7 +324,7 @@ def evaluate_auto_fix_plan(
                 continue
 
         for c in matching:
-            c_at = _naive(c.created_at)
+            c_at = naive_utc(c.created_at)
             if c.status in ("pending", "executing") and c_at and c_at >= now - timedelta(seconds=cd_secs):
                 return _plan(
                     "executing" if c.status == "executing" else "queued",

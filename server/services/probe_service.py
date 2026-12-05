@@ -78,7 +78,7 @@ def _check_ssl_expiry(hostname: str, port: int = 443, timeout: float = 5.0) -> t
                     days = (exp - utcnow()).days
                     return exp, days
     except Exception:
-        pass
+        logger.debug("TLS certificate expiry parse failed", exc_info=True)
     return None, None
 
 
@@ -193,7 +193,7 @@ async def execute_probe(probe_data: dict[str, Any]) -> ProbeResult:
             try:
                 await writer.wait_closed()
             except Exception:
-                pass
+                logger.debug("Probe writer close failed", exc_info=True)
             status = "degraded" if latency_ms > latency_thresh else "up"
             return ProbeResult(status=status, latency_ms=latency_ms)
         except asyncio.TimeoutError:

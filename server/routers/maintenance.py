@@ -1,7 +1,7 @@
 """Scheduled Maintenance Windows API router."""
 
 from datetime import datetime
-from core.time_utils import utcnow
+from core.time_utils import utcnow, naive_utc
 import json
 from typing import Optional
 
@@ -133,8 +133,8 @@ def create_maintenance_window(
         raise HTTPException(status_code=400, detail="Maintenance window title is required")
 
     try:
-        start_dt = datetime.fromisoformat(str(body.get("start_time") or "").replace("Z", "+00:00")).replace(tzinfo=None)
-        end_dt = datetime.fromisoformat(str(body.get("end_time") or "").replace("Z", "+00:00")).replace(tzinfo=None)
+        start_dt = naive_utc(datetime.fromisoformat(str(body.get("start_time") or "").replace("Z", "+00:00")))
+        end_dt = naive_utc(datetime.fromisoformat(str(body.get("end_time") or "").replace("Z", "+00:00")))
     except Exception:
         raise HTTPException(status_code=400, detail="Valid start_time and end_time (ISO-8601) are required")
 

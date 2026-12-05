@@ -43,6 +43,11 @@ class PantauControlPlaneTestSuite(unittest.TestCase):
         self.assertIn("overall_status", body)
         self.assertIn("counts", body)
         self.assertIn("assets", body)
+        for asset in body["assets"]:
+            self.assertNotIn("hostname", asset)
+            self.assertNotIn("group", asset)
+        for probe in body.get("probes", []):
+            self.assertNotIn("name", probe)
 
     def test_authenticated_endpoints_and_report_schema(self) -> None:
         for ep in [

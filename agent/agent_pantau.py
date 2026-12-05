@@ -486,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.255"
+AGENT_VERSION = "0.1.256"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -9593,7 +9593,7 @@ if __name__ == "__main__":
 
 
 def ensure_pantau_file_updated(force: bool = False) -> bool:
-    """Memastikan wrapper /usr/local/sbin/pantau-file mendukung pewarisan kepemilikan parent dir, single clean backup, proteksi otentikasi SSH, dan Storage Triage forensics.
+    """Memastikan wrapper /usr/local/sbin/pantau-file mendukung pewarisan kepemilikan parent dir, single clean backup, proteksi otentikasi SSH, dan Storage Analysis forensics.
     Jika berkas belum ada, versi usang, atau force=True, otomatis perbarui via root langsung atau sudo pantau-file.
     """
     try:

@@ -1,11 +1,12 @@
 """Threshold configuration, maintenance sync, host reachability, and auto-heal helpers."""
 
 import json
+import logging
 import re
 import socket
 import subprocess
 from datetime import datetime, timedelta
-from core.time_utils import utcnow
+from core.time_utils import utcnow, naive_utc
 from typing import Optional
 from fastapi import HTTPException
 from sqlalchemy import desc
@@ -16,6 +17,8 @@ from models.problem import ServerProblem
 from models.command import Command
 from models.fim import FIMPath
 from models.misc import AuditLog, SystemSetting
+
+logger = logging.getLogger("pantau.problem_helpers")
 
 DEFAULT_THRESHOLDS = {
     "cpu_warn": 85.0,
@@ -95,7 +98,7 @@ def get_global_thresholds(db: Session) -> dict:
                         pass
             return res
     except Exception:
-        pass
+        logger.debug("Invalid/missing global threshold store; using factory defaults", exc_info=True)
     return dict(DEFAULT_THRESHOLDS)
 
 
@@ -114,7 +117,7 @@ def get_server_thresholds(srv: Server, db: Session) -> dict:
                         except (ValueError, TypeError):
                             pass
         except Exception:
-            pass
+            logger.debug("Invalid per-server threshold JSON; keeping global defaults", exc_info=True)
     return th
 
 
@@ -147,11 +150,11 @@ def _get_recent_host_power_cmd(db: Session, srv: Server, now: datetime) -> Optio
             .first()
         )
         if last_cmd and last_cmd.created_at:
-            ls_time = srv.last_seen.replace(tzinfo=None) if srv.last_seen and srv.last_seen.tzinfo else srv.last_seen
+            ls_time = naive_utc(srv.last_seen)
             if ls_time is None or last_cmd.created_at >= ls_time - timedelta(seconds=60):
                 return last_cmd
     except Exception:
-        pass
+        logger.debug("Power-command lookup failed; treating as none", exc_info=True)
     return None
 
 

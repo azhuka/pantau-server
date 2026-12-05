@@ -630,6 +630,18 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.256
+
+- Menambahkan sesi server-side yang dapat dicabut: token membawa `jti`, tabel `sessions` dibuat otomatis, dan logout menghapus sesi aktif.
+- `get_current_user` menolak token yang sesinya sudah dicabut atau kedaluwarsa; token lama tanpa `jti` tetap diterima sampai kedaluwarsa untuk transisi.
+- `SECRET_KEY` kosong kini menghasilkan kunci persisten di `server/.secret_key` (mode 0600) alih-alih kunci acak per proses.
+- Halaman status publik tidak lagi mengirim hostname, group, atau nama probe asli; diganti label `Asset N` dan `Endpoint N`.
+- Memperbaiki `run_retention_prune` yang gagal karena `text` tidak di-import.
+- Menyeragamkan perbandingan waktu dengan `naive_utc` pada laporan, status publik, maintenance window, dan helper masalah.
+- Mengganti pola `except Exception: pass` dengan log yang sesuai atau komentar best-effort beralasan.
+- Mengganti `print` pada loop latar belakang dengan logger `pantau`.
+
+
 ### Versi v0.1.255
 
 - Removed the Sites tab, Vhost Editor, Database Manager (HeidiSQL), backend sites/databases modules, and agent RPC handlers.

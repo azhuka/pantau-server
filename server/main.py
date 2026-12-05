@@ -26,7 +26,7 @@ def _run_stale_and_maintenance_tick() -> None:
         evaluate_maintenance_windows(db)
     except Exception as exc:
         db.rollback()
-        print(f"[WARN] Stale/maintenance tick failed: {exc}")
+        logging.getLogger("pantau").warning("Stale/maintenance tick failed: %s", exc)
     finally:
         db.close()
 
@@ -38,7 +38,7 @@ def _run_retention_tick() -> None:
         run_retention_prune(db)
     except Exception as exc:
         db.rollback()
-        print(f"[WARN] Retention tick failed: {exc}")
+        logging.getLogger("pantau").warning("Retention tick failed: %s", exc)
     finally:
         db.close()
 

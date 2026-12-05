@@ -1,4 +1,5 @@
 import json
+import uuid
 from datetime import datetime, timedelta
 from core.time_utils import utcnow
 from typing import Optional
@@ -9,7 +10,7 @@ from config import settings
 import security_auth
 from core.database import get_db
 from core.security import verify_password, create_access_token, decode_access_token, oauth2_scheme
-from models.user import User, LoginAttempt
+from models.user import User, LoginAttempt, AppSession
 from models.misc import AuditLog
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
@@ -68,7 +69,30 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     user = db.query(User).filter(User.username == username, User.is_active == 1).first()
     if not user:
         raise HTTPException(status_code=401, detail="User not found or inactive")
+    jti = payload.get("jti")
+    if jti:
+        session = db.query(AppSession).filter(AppSession.sid == jti).first()
+        if not session or session.user_id != user.id or session.expires_at < utcnow():
+            raise HTTPException(status_code=401, detail="Session expired or revoked")
     return user
+
+
+def _issue_session_token(db: Session, user: User, request: Request, ip: str) -> str:
+    """Create an access token bound to a revocable server-side session."""
+    ttl = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    sid = uuid.uuid4().hex
+    token = create_access_token(
+        data={"sub": user.username, "role": user.role, "uid": user.id, "jti": sid},
+        expires_delta=ttl,
+    )
+    db.add(AppSession(
+        sid=sid,
+        user_id=user.id,
+        ip_address=ip,
+        user_agent=(request.headers.get("user-agent") or "")[:255] or None,
+        expires_at=utcnow() + ttl,
+    ))
+    return token
 
 def _serialize_auth_user(user: User) -> dict:
     """Serialize authenticated user profile and RBAC matrix."""
@@ -142,9 +166,9 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
         created_at=utcnow()
     )
     db.add(audit)
+    token = _issue_session_token(db, user, request, ip)
     db.commit()
 
-    token = create_access_token(data={"sub": user.username, "role": user.role, "uid": user.id})
     return {
         "access_token": token,
         "token_type": "bearer",
@@ -215,9 +239,9 @@ def login_2fa(req: Login2faRequest, request: Request, db: Session = Depends(get_
         created_at=utcnow()
     )
     db.add(audit)
+    token = _issue_session_token(db, user, request, ip)
     db.commit()
 
-    token = create_access_token(data={"sub": user.username, "role": user.role, "uid": user.id})
     return {
         "access_token": token,
         "token_type": "bearer",
@@ -226,7 +250,11 @@ def login_2fa(req: Login2faRequest, request: Request, db: Session = Depends(get_
     }
 
 @router.post("/logout")
-def logout(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def logout(user: User = Depends(get_current_user), db: Session = Depends(get_db), token: str = Depends(oauth2_scheme)):
+    payload = decode_access_token(token) or {}
+    jti = payload.get("jti")
+    if jti:
+        db.query(AppSession).filter(AppSession.sid == jti).delete(synchronize_session=False)
     audit = AuditLog(
         username=user.username,
         action="logout",

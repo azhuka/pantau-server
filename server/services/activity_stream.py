@@ -5,9 +5,12 @@ from collections import deque
 from datetime import datetime
 from core.time_utils import utcnow
 import json
+import logging
 import re
 import secrets
 from typing import AsyncGenerator, Dict, List, Set
+
+logger = logging.getLogger("pantau.activity_stream")
 
 MAX_RING_BUFFER = 100
 _ring_buffer: deque = deque(maxlen=MAX_RING_BUFFER)
@@ -57,7 +60,7 @@ def broadcast_activity(
                 try:
                     q.get_nowait()
                 except Exception:
-                    pass
+                    logger.debug("Failed to drop oldest SSE queue item", exc_info=True)
             q.put_nowait(item)
         except Exception:
             dead_queues.append(q)

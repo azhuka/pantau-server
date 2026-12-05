@@ -5,18 +5,21 @@ import hashlib
 import hmac
 import io
 import json
+import logging
 import re
 import secrets
 import struct
 import time
 from typing import Optional, Tuple, List, Dict
 
+logger = logging.getLogger("pantau.security")
+
 try:
     import qrcode
     try:
         import qrcode.image.svg
     except Exception:
-        pass
+        logger.debug("Optional qrcode.image.svg import unavailable", exc_info=True)
 except ImportError:
     qrcode = None
 
@@ -170,7 +173,7 @@ def generate_qr_data_url(uri: str) -> str:
                 b64 = base64.b64encode(buf.getvalue()).decode("ascii")
                 return f"data:image/svg+xml;base64,{b64}"
         except Exception:
-            pass
+            logger.debug("QR SVG rendering failed; returning empty image", exc_info=True)
         return ""
 
 

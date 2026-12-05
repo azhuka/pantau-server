@@ -1,7 +1,10 @@
+import logging
 from datetime import datetime
 from core.time_utils import utcnow
 from sqlalchemy import Column, Integer, String, Text, DateTime, TIMESTAMP, SmallInteger, func
 from core.database import Base
+
+logger = logging.getLogger("pantau.models.user")
 
 class User(Base):
     __tablename__ = "users"
@@ -81,7 +84,7 @@ class User(Base):
                     return None
                 return [int(x) for x in parsed]
         except Exception:
-            pass
+            logger.debug("Invalid allowed_server_ids JSON; falling back to CSV parse", exc_info=True)
         try:
             res = [int(x.strip()) for x in raw.split(",") if x.strip().isdigit()]
             return res if res else None
@@ -116,4 +119,4 @@ class AppSession(Base):
     ip_address = Column(String(45), nullable=True)
     user_agent = Column(String(255), nullable=True)
     expires_at = Column(DateTime, nullable=False)
-    created_at = Column(DateTime, server_default=func.now())
+    created_at = Column(DateTime, default=utcnow, server_default=func.now())

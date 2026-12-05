@@ -1,5 +1,6 @@
 """Domain service for host SSH connectivity testing and SSH public key provisioning."""
 
+import logging
 import os
 import socket
 import subprocess
@@ -8,6 +9,8 @@ from core.time_utils import utcnow
 from sqlalchemy.orm import Session
 from models.misc import AuditLog
 from models.server import Server
+
+logger = logging.getLogger("pantau.provisioning")
 
 
 def test_server_connection_payload(db: Session, sid: int) -> dict | None:
@@ -29,7 +32,7 @@ def test_server_connection_payload(db: Session, sid: int) -> dict | None:
                 try:
                     banner = sock.recv(1024).decode("utf-8", errors="ignore").strip()
                 except Exception:
-                    pass
+                    logger.debug("SSH banner read failed; continuing without banner", exc_info=True)
                 banner_info = f" ({banner})" if banner else ""
                 return {
                     "ok": True,

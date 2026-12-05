@@ -69,7 +69,7 @@ async def websocket_terminal(websocket: WebSocket, sid: int, token: str = Query(
             try:
                 await websocket.send_text(json.dumps({"type": "stdout", "data": buf}))
             except Exception:
-                pass
+                logger.debug("Failed to flush buffered terminal output", exc_info=True)
 
     try:
         while not bridge.closed:
@@ -81,7 +81,7 @@ async def websocket_terminal(websocket: WebSocket, sid: int, token: str = Query(
                     }))
                     await websocket.close(code=4403, reason="Terminal lease expired")
                 except Exception:
-                    pass
+                    logger.debug("Failed to close expired terminal lease websocket", exc_info=True)
                 break
 
             raw = await websocket.receive_text()
@@ -204,6 +204,6 @@ async def api_agent_terminal_close(session_id: str, x_api_key: str = Header(alia
                 await bridge.browser_ws.send_text(json.dumps({"type": "stdout", "data": "\r\n\x1b[90m[Shell session terminated]\x1b[0m\r\n"}))
                 await bridge.browser_ws.close()
             except Exception:
-                pass
+                logger.debug("Failed to close terminated terminal websocket", exc_info=True)
         await term_dispatcher.close_session(session_id)
     return {"ok": True}

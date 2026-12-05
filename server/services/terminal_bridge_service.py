@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 import re
 import secrets
 import time
@@ -22,6 +23,8 @@ from core.security import (
 from models.misc import AuditLog
 from models.server import Server
 from models.user import User
+
+logger = logging.getLogger("pantau.terminal_bridge")
 
 DA_QUERY_PATTERN = re.compile(
     r"\x1b\[c|\x1b\[0c|\x1b\[>c|\x1b\[>0c|\x1b\[>q|\x1b\]1[01];\?(?:\x07|\x1b\\)"
@@ -107,7 +110,7 @@ class TerminalBridgeDispatcher:
                         try:
                             await existing.browser_ws.close(code=4409, reason="Replaced by new browser connection")
                         except Exception:
-                            pass
+                            logger.debug("Failed to close replaced terminal websocket", exc_info=True)
                     existing.browser_ws = ws
                     existing.detached = False
                     existing.last_active = time.time()
@@ -160,7 +163,7 @@ class TerminalBridgeDispatcher:
                             )
                             await bridge.browser_ws.close(code=4403, reason="Terminal locked by operator")
                         except Exception:
-                            pass
+                            logger.debug("Failed to close locked terminal websocket", exc_info=True)
 
 
 term_dispatcher = TerminalBridgeDispatcher()
