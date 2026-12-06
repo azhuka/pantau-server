@@ -268,6 +268,7 @@ def list_servers_payload(db: Session, user: User) -> dict:
             "is_maintenance": bool(s.is_maintenance),
             "maintenance_until": s.maintenance_until.isoformat() if s.maintenance_until else None,
             "maintenance_reason": s.maintenance_reason,
+            "public_label": s.public_label or "",
             "notes": s.notes or "",
             "platform_override": s.platform_override or "auto",
         })
@@ -329,6 +330,7 @@ def get_server_detail_payload(db: Session, sid: int) -> dict | None:
             "is_isolated_net": bool(server.is_isolated_net),
             "auto_fix_enabled": bool(getattr(server, "auto_fix_enabled", 0)),
             "tags": server.tags,
+            "public_label": server.public_label or "",
             "notes": server.notes,
             "kernel": extras.kernel if extras else None,
             "os_label": extras.os_label if extras else None,
@@ -481,6 +483,8 @@ def update_server_entry(db: Session, sid: int, body: dict, username: str) -> dic
     if "platform_override" in body:
         po = str(body["platform_override"]).strip().lower()
         server.platform_override = po if po in ("baremetal", "vm", "lxc") else None
+    if "public_label" in body:
+        server.public_label = str(body["public_label"]).strip()[:120] if body["public_label"] else None
     if "notes" in body:
         server.notes = str(body["notes"]).strip() if body["notes"] else None
     if "auto_fix_enabled" in body or "auto_heal_enabled" in body:

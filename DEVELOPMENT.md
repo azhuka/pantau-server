@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.259
+
+Menambahkan isolasi database uji (pantau_schema_check) di tools/run_ci.py, memecah sumber agent ke agent/src/*.py dengan builder deterministik tools/build_agent.py, serta menambahkan fitur Logout All Devices dan opt-in public_label untuk halaman status publik.
+
+
 ### Versi v0.1.258
 
 Migrasi token sesi dari localStorage dan URL WebSocket ke HttpOnly cookie (pantau_session) dengan proteksi CSRF double-submit (pantau_csrf / X-CSRF-Token), perbaikan suite uji RBAC/Proxmox HA untuk validasi sesi jti, serta pemecahan chunk tab ServerWorkspaceModal secara lazy-load.

@@ -111,19 +111,19 @@ def update_version_files(new_ver: str, changelog_block: str = None) -> list:
                 f4.write_text(c4_new, encoding="utf-8")
                 modified_files.append(str(f4.relative_to(ROOT_DIR)))
 
-    # 5. agent/agent_pantau.py (Unified Single Version with Server)
-    f6 = ROOT_DIR / "agent" / "agent_pantau.py"
-    if f6.exists():
-        c6 = f6.read_text(encoding="utf-8")
-        c6_new = re.sub(
-            r'(AGENT_VERSION\s*=\s*["\'])[^"\']+(["\'])',
-            rf'\g<1>{new_ver}\g<2>',
-            c6,
-            count=1
-        )
-        if c6 != c6_new:
-            f6.write_text(c6_new, encoding="utf-8")
-            modified_files.append(str(f6.relative_to(ROOT_DIR)))
+    # 5. agent/src/01_config_services.py & agent/agent_pantau.py (Unified Single Version with Server)
+    for f6 in (ROOT_DIR / "agent" / "src" / "01_config_services.py", ROOT_DIR / "agent" / "agent_pantau.py"):
+        if f6.exists():
+            c6 = f6.read_text(encoding="utf-8")
+            c6_new = re.sub(
+                r'(AGENT_VERSION\s*=\s*["\'])[^"\']+(["\'])',
+                rf'\g<1>{new_ver}\g<2>',
+                c6,
+                count=1
+            )
+            if c6 != c6_new:
+                f6.write_text(c6_new, encoding="utf-8")
+                modified_files.append(str(f6.relative_to(ROOT_DIR)))
 
     return modified_files
 

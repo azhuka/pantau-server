@@ -321,6 +321,22 @@ def logout(response: Response, user: User = Depends(get_current_user), db: Sessi
     _clear_auth_cookies(response)
     return {"ok": True, "message": "Logged out successfully"}
 
+@router.post("/logout-all")
+def logout_all_devices(response: Response, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Revoke every active session belonging to the current user across all devices."""
+    revoked = db.query(AppSession).filter(AppSession.user_id == user.id).delete(synchronize_session=False)
+    db.add(AuditLog(
+        username=user.username,
+        action="logout_all",
+        target=user.username,
+        result="success",
+        meta=json.dumps({"revoked_sessions": int(revoked or 0)}),
+        created_at=utcnow(),
+    ))
+    db.commit()
+    _clear_auth_cookies(response)
+    return {"ok": True, "revoked_sessions": int(revoked or 0), "message": "All active sessions revoked"}
+
 @router.get("/me")
 def get_me(user: User = Depends(get_current_user)):
     return _serialize_auth_user(user)

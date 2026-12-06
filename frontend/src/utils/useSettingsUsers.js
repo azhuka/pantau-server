@@ -80,6 +80,22 @@ export function useSettingsUsers(t) {
     } catch (err) { toast.error(err.message) }
   }
 
+  async function handleLogoutAllDevices() {
+    const ok = await confirmAction({
+      title: 'Logout All Devices',
+      message: 'Revoke every active session for your account across all browsers and devices? You will need to sign in again.',
+      confirmText: 'Logout All',
+      variant: 'danger',
+    })
+    if (!ok) return
+    try {
+      const res = await apiFetch('/api/auth/logout-all', { method: 'POST' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.detail || 'Failed to revoke sessions')
+      window.location.reload()
+    } catch (err) { toast.error(err.message) }
+  }
+
   async function toggleUserStatus(u) {
     const targetState = u.is_active ? 0 : 1
     const ok = await confirmAction({ title: targetState ? 'Activate User' : 'Lock User', message: `Are you sure you want to ${targetState ? 'activate' : 'lock'} user '${u.username}'?`, confirmText: targetState ? 'Activate' : 'Lock', variant: targetState ? 'primary' : 'warning' })
@@ -108,6 +124,6 @@ export function useSettingsUsers(t) {
     filteredUsers, flashMsg, flashType, showAddModal, showEditSelfModal, showEditPermsModal, targetPermsUser,
     showAdmin2faModal, targetAdmin2faUser, showSetup2faModal, showRecoveryCodesModal, newlyGeneratedRecoveryCodes,
     showResetModal, targetResetUser, loadMetadata, loadProfile, loadUsers,
-    handleRegenerateRecoveryCodes, handleDisableOwn2fa, toggleUserStatus, deleteUser
+    handleRegenerateRecoveryCodes, handleDisableOwn2fa, handleLogoutAllDevices, toggleUserStatus, deleteUser
   }
 }

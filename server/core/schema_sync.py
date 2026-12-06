@@ -19,6 +19,11 @@ def ensure_schema_columns() -> None:
                 db.execute(text("UPDATE servers SET auto_fix_enabled = auto_heal_enabled WHERE auto_heal_enabled = 1"))
             db.commit()
 
+        has_public_label = db.execute(text("SHOW COLUMNS FROM servers LIKE 'public_label'")).first()
+        if not has_public_label:
+            db.execute(text("ALTER TABLE servers ADD COLUMN public_label VARCHAR(120) NULL"))
+            db.commit()
+
         has_af_status = db.execute(text("SHOW COLUMNS FROM server_problems LIKE 'auto_fix_status'")).first()
         if not has_af_status:
             db.execute(text("ALTER TABLE server_problems ADD COLUMN auto_fix_status VARCHAR(32) NULL"))

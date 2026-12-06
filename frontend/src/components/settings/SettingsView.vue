@@ -28,7 +28,7 @@
     </div>
 
     <div v-if="activeTab === 'rbac'" class="space-y-6">
-      <SettingsProfile2FaGrid :profile="profile" :format-time="formatTime" @edit-self="showEditSelfModal = true" @setup-2fa="showSetup2faModal = true" @regenerate-recovery="handleRegenerateRecoveryCodes" @disable-2fa="handleDisableOwn2fa" />
+      <SettingsProfile2FaGrid :profile="profile" :format-time="formatTime" @edit-self="showEditSelfModal = true" @setup-2fa="showSetup2faModal = true" @regenerate-recovery="handleRegenerateRecoveryCodes" @disable-2fa="handleDisableOwn2fa" @logout-all="handleLogoutAllDevices" />
       <SettingsUsersDirectory :users="users" :filtered-users="filteredUsers" :profile="profile" v-model:role-filter="userRoleFilter" v-model:status-filter="userStatusFilter" v-model:search-query="userSearchQuery" :can-act-on-user="canActOnUser" :format-time="formatTime" @add-user="showAddModal = true" @reset-filters="userRoleFilter = ''; userStatusFilter = ''; userSearchQuery = ''" @toggle-dropdown="toggleActionDropdown" />
     </div>
     <div v-else-if="activeTab === 'master_control'"><MasterControlSection /></div>
@@ -81,7 +81,7 @@ const {
   filteredUsers, flashMsg, flashType, showAddModal, showEditSelfModal, showEditPermsModal, targetPermsUser,
   showAdmin2faModal, targetAdmin2faUser, showSetup2faModal, showRecoveryCodesModal, newlyGeneratedRecoveryCodes,
   showResetModal, targetResetUser, loadMetadata, loadProfile, loadUsers,
-  handleRegenerateRecoveryCodes, handleDisableOwn2fa, toggleUserStatus, deleteUser
+  handleRegenerateRecoveryCodes, handleDisableOwn2fa, handleLogoutAllDevices, toggleUserStatus, deleteUser
 } = useSettingsUsers(t)
 
 const closeDropdown = () => { openDropdownId.value = null; activeDropdownUser.value = null }

@@ -71,6 +71,18 @@
           </div>
         </div>
 
+        <!-- Public Status Label (Opt-in) -->
+        <div>
+          <label class="block text-gray-400 font-bold mb-1.5">Public Status Label</label>
+          <input
+            v-model="form.public_label"
+            type="text"
+            maxlength="120"
+            placeholder="Optional label for public status page (anonymized if empty)"
+            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition"
+          />
+        </div>
+
         <!-- Platform Override -->
         <div>
           <label class="block text-gray-400 font-bold mb-1.5">{{ t('host_field_platform') }}</label>
@@ -170,7 +182,7 @@ const submitting = ref(false)
 const regenerating = ref(false)
 const newApiKey = ref('')
 const form = ref({
-  hostname: '', ip_address: '', group_name: '', tier: 1, platform_override: 'auto', auto_fix_enabled: false
+  hostname: '', ip_address: '', group_name: '', public_label: '', tier: 1, platform_override: 'auto', auto_fix_enabled: false
 })
 
 watch(() => props.server, (s) => {
@@ -178,7 +190,8 @@ watch(() => props.server, (s) => {
   if (s) {
     form.value = {
       hostname: s.hostname || '', ip_address: s.ip_address || '', group_name: s.group_name || '',
-      tier: s.tier || 1, platform_override: s.platform_override || 'auto', auto_fix_enabled: Boolean(s.auto_fix_enabled ?? s.auto_heal_enabled)
+      public_label: s.public_label || '', tier: s.tier || 1, platform_override: s.platform_override || 'auto',
+      auto_fix_enabled: Boolean(s.auto_fix_enabled ?? s.auto_heal_enabled)
     }
   }
 }, { immediate: true })

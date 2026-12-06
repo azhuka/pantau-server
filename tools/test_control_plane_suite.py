@@ -141,6 +141,48 @@ class PantauControlPlaneTestSuite(unittest.TestCase):
         )
         self.assertNotEqual(ok_csrf.status_code, 403)
 
+    def test_public_label_opt_in_and_logout_all(self) -> None:
+        # Update public_label on sample server, verify /api/status-page/summary reflects it, then clear it
+        upd = self.client.put(
+            f"/api/servers/{self.sample_sid}",
+            headers=self.headers,
+            json={"public_label": "Edge Gateway 01"},
+        )
+        self.assertEqual(upd.status_code, 200)
+        st = self.client.get("/api/status-page/summary")
+        self.assertEqual(st.status_code, 200)
+        labels = [a["label"] for a in st.json()["assets"]]
+        self.assertIn("Edge Gateway 01", labels)
+        self.client.put(f"/api/servers/{self.sample_sid}", headers=self.headers, json={"public_label": ""})
+
+        # Create a disposable session and revoke all sessions for a temporary user via /api/auth/logout-all
+        extra_sid = uuid.uuid4().hex
+        with self.engine.begin() as conn:
+            uid = int(conn.execute(text("SELECT user_id FROM sessions WHERE sid = :sid"), {"sid": self.sid}).scalar())
+            conn.execute(
+                text(
+                    "INSERT INTO sessions (sid, user_id, ip_address, expires_at, created_at) "
+                    "VALUES (:sid, :uid, '127.0.0.1', :exp, :now)"
+                ),
+                {"sid": extra_sid, "uid": uid, "exp": utcnow() + timedelta(hours=1), "now": utcnow()},
+            )
+            row = conn.execute(text("SELECT username, role FROM users WHERE id = :uid"), {"uid": uid}).fetchone()
+        extra_tok = create_access_token({"sub": row[0], "role": row[1], "uid": uid, "jti": extra_sid})
+        res = self.client.post("/api/auth/logout-all", headers={"Authorization": f"Bearer {extra_tok}"})
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.json().get("ok"))
+        me_after = self.client.get("/api/auth/me", headers=self.headers)
+        self.assertEqual(me_after.status_code, 401)
+        # Restore self.sid so other tests/teardown stay clean
+        with self.engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO sessions (sid, user_id, ip_address, expires_at, created_at) "
+                    "VALUES (:sid, :uid, '127.0.0.1', :exp, :now)"
+                ),
+                {"sid": self.sid, "uid": uid, "exp": utcnow() + timedelta(hours=1), "now": utcnow()},
+            )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

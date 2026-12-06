@@ -18,15 +18,27 @@
             </div>
           </div>
 
-          <button
-            v-if="profile && profile.role !== 'viewer'"
-            @click="$emit('edit-self')"
-            class="px-3 py-1.5 rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 hover:border-cyan-600/50 text-xs text-gray-200 hover:text-cyan-300 transition cursor-pointer flex items-center gap-1.5 font-bold shadow-sm"
-            :title="t('settings_btn_edit')"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            <span>{{ t('settings_btn_edit') || 'Edit' }}</span>
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+              v-if="profile && profile.role !== 'viewer'"
+              @click="$emit('edit-self')"
+              class="px-3 py-1.5 rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 hover:border-cyan-600/50 text-xs text-gray-200 hover:text-cyan-300 transition cursor-pointer flex items-center gap-1.5 font-bold shadow-sm"
+              :title="t('settings_btn_edit')"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              <span>{{ t('settings_btn_edit') || 'Edit' }}</span>
+            </button>
+            <button
+              v-if="profile"
+              type="button"
+              @click="$emit('logout-all')"
+              class="px-3 py-1.5 rounded bg-rose-950/70 hover:bg-rose-900 border border-rose-800/80 text-xs text-rose-200 transition cursor-pointer flex items-center gap-1.5 font-bold shadow-sm"
+              title="Revoke all active sessions on every device"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span>Logout All Devices</span>
+            </button>
+          </div>
         </div>
 
         <div class="mt-3 space-y-1.5 text-xs text-gray-300">
@@ -106,7 +118,7 @@ defineProps({
   formatTime: { type: Function, required: true }
 })
 
-defineEmits(['edit-self', 'setup-2fa', 'regenerate-recovery', 'disable-2fa'])
+defineEmits(['edit-self', 'setup-2fa', 'regenerate-recovery', 'disable-2fa', 'logout-all'])
 
 const { t } = useI18n()
 </script>

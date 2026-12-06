@@ -174,10 +174,10 @@ def build_public_status_summary(db: Session) -> dict:
             degraded_count += 1
         else:
             st = "operational"
-        # ponytail: public callers get anonymized identity; add an explicit
-        # public_label opt-in before exposing real hostnames or groups.
+        # Use explicit opt-in public_label when configured; otherwise keep asset anonymized.
+        public_label = (getattr(s, "public_label", None) or "").strip()
         assets_out.append({
-            "label": f"Asset {len(assets_out) + 1}",
+            "label": public_label or f"Asset {len(assets_out) + 1}",
             "status": st,
         })
 

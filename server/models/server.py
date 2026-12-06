@@ -23,6 +23,7 @@ class Server(Base):
     is_isolated_net = Column(SmallInteger, default=0)
     allow_web_terminal = Column(SmallInteger, default=1)
     auto_fix_enabled = Column(SmallInteger, default=0)
+    public_label = Column(String(120), nullable=True)
     notes = Column(Text, nullable=True)
 
 class ServerExtras(Base):
