@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { apiFetch } from './api'
 import { useToast, confirmAction } from './useToast'
 
 export function useDashboardIncidents(props, emit, t) {
@@ -28,11 +29,9 @@ export function useDashboardIncidents(props, emit, t) {
   }
 
   async function handleProblemAck(pid) {
-    const token = localStorage.getItem('pantau_token')
     try {
-      const res = await fetch(`/api/problems/${pid}/ack`, {
+      const res = await apiFetch(`/api/problems/${pid}/ack`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
       })
       const data = await res.json()
       if (data.ok) {
@@ -50,11 +49,9 @@ export function useDashboardIncidents(props, emit, t) {
   }
 
   async function unignoreProblem(pid) {
-    const token = localStorage.getItem('pantau_token')
     try {
-      const res = await fetch(`/api/problems/${pid}/unignore`, {
+      const res = await apiFetch(`/api/problems/${pid}/unignore`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` }
       })
       const data = await res.json()
       if (data.ok) emit('refresh-problems')
@@ -72,11 +69,9 @@ export function useDashboardIncidents(props, emit, t) {
       variant: 'danger',
     })
     if (!ok) return
-    const token = localStorage.getItem('pantau_token')
     try {
-      const res = await fetch(`/api/problems/${prob.id}/terminate-ssh`, {
+      const res = await apiFetch(`/api/problems/${prob.id}/terminate-ssh`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` }
       })
       const data = await res.json()
       if (data.ok) {

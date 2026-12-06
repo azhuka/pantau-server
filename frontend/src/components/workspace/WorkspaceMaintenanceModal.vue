@@ -125,6 +125,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../utils/api'
 import { ref, watch } from 'vue'
 import { useI18n } from '../../i18n'
 import { useModalEsc } from '../../utils/useModalEsc'
@@ -163,14 +164,9 @@ function formatMaintenanceDate(val) {
 async function submit(action) {
   if (!props.server?.id || submitting.value) return
   submitting.value = true
-  const token = localStorage.getItem('pantau_token')
   try {
-    const res = await fetch(`/api/servers/${props.server.id}/maintenance`, {
+    const res = await apiFetch(`/api/servers/${props.server.id}/maintenance`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`
-      },
       body: JSON.stringify({
         action,
         duration_minutes: durationMinutes.value,

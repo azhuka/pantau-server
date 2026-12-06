@@ -51,6 +51,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../../utils/api'
 import { ref, watch } from 'vue'
 import { useModalEsc } from '../../../utils/useModalEsc'
 
@@ -76,12 +77,8 @@ async function fetchLogs() {
   errorMsg.value = ''
   logText.value = ''
   try {
-    const token = localStorage.getItem('pantau_token')
-    const headers = { 'Content-Type': 'application/json' }
-    if (token) headers.Authorization = `Bearer ${token}`
-    const res = await fetch('/api/logs/request', {
+    const res = await apiFetch('/api/logs/request', {
       method: 'POST',
-      headers,
       body: JSON.stringify({ server_id: props.serverId, unit: 'PKG_LOGS', detail: props.pkgName, lines: 150 }),
     })
     const data = await res.json().catch(() => ({}))
@@ -89,7 +86,7 @@ async function fetchLogs() {
 
     for (let i = 0; i < 30; i++) {
       await new Promise(r => setTimeout(r, 500))
-      const poll = await fetch(`/api/logs/request/${data.id}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+      const poll = await apiFetch(`/api/logs/request/${data.id}`)
       const pData = await poll.json().catch(() => ({}))
       if (pData.status === 'success') {
         logText.value = pData.result || `No dpkg/apt log entries found for ${props.pkgName}.`

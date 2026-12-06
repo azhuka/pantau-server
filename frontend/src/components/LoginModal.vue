@@ -180,6 +180,7 @@ async function handleLogin() {
   try {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         username: username.value.trim(),
@@ -196,8 +197,8 @@ async function handleLogin() {
     if (res.ok) {
       if (data.requires_2fa) {
         preauthToken.value = data.preauth_token; step.value = '2fa'; totpCode.value = ''; errorMsg.value = ''
-      } else if (data.access_token) {
-        localStorage.setItem('pantau_token', data.access_token); emit('logged-in', data.user)
+      } else if (data.user) {
+        emit('logged-in', data.user)
       } else {
         errorMsg.value = data.detail || t('login_invalid')
       }
@@ -217,6 +218,7 @@ async function handle2faVerify() {
   try {
     const res = await fetch('/api/auth/login-2fa', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         preauth_token: preauthToken.value,
@@ -226,8 +228,7 @@ async function handle2faVerify() {
     let data = {}
     try { data = await res.json() } catch { data = { detail: res.statusText || 'Server error (' + res.status + ')' } }
 
-    if (res.ok && data.access_token) {
-      localStorage.setItem('pantau_token', data.access_token)
+    if (res.ok && data.user) {
       emit('logged-in', data.user)
     } else {
       errorMsg.value = data.detail || 'Invalid 2FA code'

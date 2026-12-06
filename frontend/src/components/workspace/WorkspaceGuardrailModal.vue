@@ -84,6 +84,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../utils/api'
 import { ref, watch } from 'vue'
 import { useModalEsc } from '../../utils/useModalEsc'
 import { useToast } from '../../utils/useToast'
@@ -118,13 +119,8 @@ async function submit() {
   errorMsg.value = ''
   const actionName = props.action === 'reboot' ? 'reboot_host' : 'poweroff_host'
   try {
-    const token = localStorage.getItem('pantau_token') || ''
-    const res = await fetch(`/api/servers/${props.server.id}/actions`, {
+    const res = await apiFetch(`/api/servers/${props.server.id}/actions`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
       body: JSON.stringify({
         action: actionName,
         params: {

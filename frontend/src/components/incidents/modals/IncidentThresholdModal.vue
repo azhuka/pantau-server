@@ -135,6 +135,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../../utils/api'
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../../i18n'
@@ -183,13 +184,8 @@ async function saveThresholds() {
   if (!canEdit.value) return
   saving.value = true
   try {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch('/api/problems/thresholds', {
+    const res = await apiFetch('/api/problems/thresholds', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`
-      },
       body: JSON.stringify(form.value)
     })
     const data = await res.json()

@@ -70,6 +70,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../../utils/api'
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref, watch } from 'vue'
 import { useI18n } from '../../../i18n'
@@ -99,14 +100,9 @@ watch(() => props.isOpen, (open) => {
 async function submitKey() {
   if (!props.server || !password.value) return
   submitting.value = true
-  const token = localStorage.getItem('pantau_token')
   try {
-    const res = await fetch(`/api/servers/${props.server.id}/inject-key`, {
+    const res = await apiFetch(`/api/servers/${props.server.id}/inject-key`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      },
       body: JSON.stringify({ password: password.value })
     })
     const data = await res.json()

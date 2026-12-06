@@ -79,6 +79,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../utils/api'
 import { useModalEsc } from '../../utils/useModalEsc'
 import { ref, watch } from 'vue'
 import { useI18n } from '../../i18n'
@@ -116,13 +117,8 @@ async function submitIgnore() {
   }
   submitting.value = true
   try {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch(`/api/problems/${props.problem.id}/ignore`, {
+    const res = await apiFetch(`/api/problems/${props.problem.id}/ignore`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`
-      },
       body: JSON.stringify({
         duration: duration.value,
         reason: reason.value.trim()

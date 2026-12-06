@@ -8,7 +8,7 @@ import { formatRelativeTime, parseUtcDate } from '../utils/formatters'
 describe('Control Plane Store & Core Utils', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    localStorage.clear()
+    document.cookie = 'pantau_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
   })
 
   it('extractErrorMessage parses FastAPI detail arrays and strings', () => {
@@ -17,10 +17,10 @@ describe('Control Plane Store & Core Utils', () => {
     expect(extractErrorMessage(null, 'Fallback')).toBe('Fallback')
   })
 
-  it('getAuthHeaders injects Bearer token only when present', () => {
+  it('getAuthHeaders injects X-CSRF-Token only when cookie is present', () => {
     expect(getAuthHeaders()).toEqual({})
-    localStorage.setItem('pantau_token', 'abc123')
-    expect(getAuthHeaders({ 'X-Test': '1' })).toEqual({ Authorization: 'Bearer abc123', 'X-Test': '1' })
+    document.cookie = 'pantau_csrf=csrf123; path=/'
+    expect(getAuthHeaders({ 'X-Test': '1' })).toEqual({ 'X-CSRF-Token': 'csrf123', 'X-Test': '1' })
   })
 
   it('useToast pushes and dismisses notifications cleanly', () => {

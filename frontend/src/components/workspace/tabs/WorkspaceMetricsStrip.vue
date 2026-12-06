@@ -1,4 +1,5 @@
 <script setup>
+import { apiFetch } from '../../../utils/api'
 import { ref, computed, watch } from 'vue'
 import { formatBytes, formatUptime } from '../../../utils/formatters'
 
@@ -21,10 +22,7 @@ function onSparkHover(ev) {
 async function fetchRecentTrend(sid) {
   if (!sid) return
   try {
-    const token = localStorage.getItem('pantau_token') || ''
-    const res = await fetch(`/api/servers/${sid}/perf?range=1h`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
+    const res = await apiFetch(`/api/servers/${sid}/perf?range=1h`)
     if (res.ok) {
       const data = await res.json()
       recentPts.value = (data.points || []).slice(-24)

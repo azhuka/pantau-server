@@ -1,4 +1,5 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { apiFetch } from './api'
 import { useToast } from './useToast'
 import { isViewerUser } from './formatters'
 
@@ -26,17 +27,9 @@ export function useIncidentView({ props, emit }) {
 
   const canManageThresholds = computed(() => !isViewerUser(props.currentUser))
 
-  function getAuthHeaders() {
-    const token = localStorage.getItem('pantau_token')
-    return {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    }
-  }
-
   async function fetchActiveProblems() {
     try {
-      const res = await fetch('/api/problems?active_only=true', { headers: getAuthHeaders() })
+      const res = await apiFetch('/api/problems?active_only=true')
       const data = await res.json()
       if (data.ok) activeProblems.value = data.problems || []
     } catch (err) { console.error('fetchActiveProblems error:', err) }
@@ -51,7 +44,7 @@ export function useIncidentView({ props, emit }) {
       })
       if (resolvedStartDate.value) params.set('start_date', resolvedStartDate.value)
       if (resolvedEndDate.value) params.set('end_date', resolvedEndDate.value)
-      const res = await fetch(`/api/problems?${params.toString()}`, { headers: getAuthHeaders() })
+      const res = await apiFetch(`/api/problems?${params.toString()}`)
       const data = await res.json()
       if (data.ok) resolvedProblems.value = data.problems || []
     } catch (err) { console.error('fetchResolvedProblems error:', err) }
@@ -59,7 +52,7 @@ export function useIncidentView({ props, emit }) {
 
   async function fetchStats() {
     try {
-      const res = await fetch('/api/problems/stats', { headers: getAuthHeaders() })
+      const res = await apiFetch('/api/problems/stats')
       const data = await res.json()
       if (data.ok) stats.value = data
     } catch (err) { console.error('fetchStats error:', err) }
@@ -67,7 +60,7 @@ export function useIncidentView({ props, emit }) {
 
   async function fetchThresholds() {
     try {
-      const res = await fetch('/api/problems/thresholds', { headers: getAuthHeaders() })
+      const res = await apiFetch('/api/problems/thresholds')
       const data = await res.json()
       if (data.ok) thresholds.value = data.thresholds || {}
     } catch (err) { console.error('fetchThresholds error:', err) }
@@ -75,7 +68,7 @@ export function useIncidentView({ props, emit }) {
 
   async function fetchAutoFixPolicy() {
     try {
-      const res = await fetch('/api/problems/auto-fix-policy', { headers: getAuthHeaders() })
+      const res = await apiFetch('/api/problems/auto-fix-policy')
       const data = await res.json()
       if (data.ok) autoFixPolicy.value = data.policy || {}
     } catch (err) { console.error('fetchAutoFixPolicy error:', err) }
@@ -89,7 +82,7 @@ export function useIncidentView({ props, emit }) {
 
   async function handleAck(probId) {
     try {
-      const res = await fetch(`/api/problems/${probId}/ack`, { method: 'POST', headers: getAuthHeaders() })
+      const res = await apiFetch(`/api/problems/${probId}/ack`, { method: 'POST' })
       const data = await res.json()
       if (data.ok) {
         const idx = activeProblems.value.findIndex(p => p.id === probId)
@@ -105,7 +98,7 @@ export function useIncidentView({ props, emit }) {
 
   async function handleUnignore(probId) {
     try {
-      const res = await fetch(`/api/problems/${probId}/unignore`, { method: 'POST', headers: getAuthHeaders() })
+      const res = await apiFetch(`/api/problems/${probId}/unignore`, { method: 'POST' })
       const data = await res.json()
       if (data.ok) await refreshAll()
       else toast.error(data.detail || 'Failed to cancel ignore incident')
@@ -126,7 +119,7 @@ export function useIncidentView({ props, emit }) {
   async function handleRunAutoFix(prob) {
     if (!prob?.id) return
     try {
-      const res = await fetch(`/api/problems/${prob.id}/auto-fix`, { method: 'POST', headers: getAuthHeaders() })
+      const res = await apiFetch(`/api/problems/${prob.id}/auto-fix`, { method: 'POST' })
       const data = await res.json()
       if (res.ok && data.ok) {
         toast.success(data.message || 'Auto-Fix queued')

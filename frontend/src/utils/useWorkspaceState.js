@@ -1,4 +1,5 @@
 import { ref, computed } from 'vue'
+import { apiFetch } from './api'
 
 export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }) {
   const loading = ref(false)
@@ -104,15 +105,14 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
     const sid = currentServerId.value
 
     loading.value = true
-    const headers = { Authorization: `Bearer ${localStorage.getItem('pantau_token')}` }
     try {
-      const res = await fetch(`/api/servers/${sid}`, { headers, signal })
+      const res = await apiFetch(`/api/servers/${sid}`, { signal })
       const data = await res.json().catch(() => ({}))
       if (seq !== loadSeq || signal.aborted) return
       if (!res.ok || !data.ok) return
       server.value = data.server
 
-      const fetchJson = (path) => fetch(`/api/servers/${sid}${path}`, { headers, signal }).then(r => r.json()).catch(() => ({}))
+      const fetchJson = (path) => apiFetch(`/api/servers/${sid}${path}`, { signal }).then(r => r.json()).catch(() => ({}))
       await Promise.allSettled([
         fetchJson('/services').then(d => { if (seq === loadSeq) { servicesList.value = d.services || []; monitoredServicesList.value = d.monitored_services || [] } }),
         fetchJson('/processes').then(d => { if (seq === loadSeq) processesList.value = d.processes || [] }),

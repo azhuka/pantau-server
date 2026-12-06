@@ -78,6 +78,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../../utils/api'
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref } from 'vue'
 import { confirmAction } from '../../../utils/useToast'
@@ -105,12 +106,8 @@ async function handleReset2fa() {
   loading.value = true
   errorMsg.value = ''
   try {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch(`/api/users/${props.user.id}/reset-2fa`, {
+    const res = await apiFetch(`/api/users/${props.user.id}/reset-2fa`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
     })
     const data = await res.json()
     if (!res.ok) throw new Error(data.detail || 'Failed to reset operator 2FA')

@@ -177,12 +177,10 @@ export function useServiceLogModal({ props, emit }) {
     pollCancelled = false
     fetching.value = true
     pollStatus.value = isTail ? 'Tail polling...' : 'Requesting logs...'
-    const token = localStorage.getItem('pantau_token')
-    const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
     try {
-      const res = await fetch('/api/logs/request', {
+      const { apiFetch } = await import('./api')
+      const res = await apiFetch('/api/logs/request', {
         method: 'POST',
-        headers,
         body: JSON.stringify({ server_id: props.serverId, unit: selectedSource.value, lines: lineLimit.value }),
       })
       const data = await res.json()
@@ -191,7 +189,7 @@ export function useServiceLogModal({ props, emit }) {
       while (!pollCancelled && Date.now() < deadline) {
         await new Promise(r => setTimeout(r, 1000))
         if (pollCancelled) break
-        const pRes = await fetch(`/api/logs/request/${data.id}`, { headers: { Authorization: `Bearer ${token}` } })
+        const pRes = await apiFetch(`/api/logs/request/${data.id}`)
         const pData = await pRes.json()
         if (pData.status === 'success') {
           rawLogText.value = pData.result || ''

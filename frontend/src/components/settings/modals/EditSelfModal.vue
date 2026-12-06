@@ -114,6 +114,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../../utils/api'
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref, reactive } from 'vue'
 import { useI18n } from '../../../i18n'
@@ -145,7 +146,6 @@ async function handleSubmit() {
 
   loading.value = true
   try {
-    const token = localStorage.getItem('pantau_token')
     const payload = {
       username: form.username.trim(),
       current_password: form.current_password.trim(),
@@ -155,12 +155,8 @@ async function handleSubmit() {
       payload.confirm_password = form.confirm_password.trim()
     }
 
-    const res = await fetch(`/api/users/${props.user.id}`, {
+    const res = await apiFetch(`/api/users/${props.user.id}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`
-      },
       body: JSON.stringify(payload)
     })
 

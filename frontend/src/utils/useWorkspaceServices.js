@@ -1,4 +1,5 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { apiFetch } from './api'
 import { confirmAction } from './useToast'
 
 /**
@@ -118,10 +119,8 @@ export function useWorkspaceServices({ props, emit }) {
   async function submitAddService() {
     adding.value = true
     try {
-      const token = localStorage.getItem('pantau_token')
-      const res = await fetch(`/api/servers/${props.serverId}/services/add`, {
+      const res = await apiFetch(`/api/servers/${props.serverId}/services/add`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(addForm.value),
       })
       const data = await res.json()
@@ -140,11 +139,9 @@ export function useWorkspaceServices({ props, emit }) {
   async function toggleIgnore(ms, ignore) {
     menuTarget.value = null
     try {
-      const token = localStorage.getItem('pantau_token')
       const ep = ignore ? 'ignore' : 'unignore'
-      const res = await fetch(`/api/servers/${props.serverId}/services/${ms.id}/${ep}`, {
+      const res = await apiFetch(`/api/servers/${props.serverId}/services/${ms.id}/${ep}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ duration: 'permanent' }),
       })
       const data = await res.json().catch(() => ({}))
@@ -164,10 +161,8 @@ export function useWorkspaceServices({ props, emit }) {
     })
     if (!ok) return
     try {
-      const token = localStorage.getItem('pantau_token')
-      const res = await fetch(`/api/servers/${props.serverId}/services/${ms.id}`, {
+      const res = await apiFetch(`/api/servers/${props.serverId}/services/${ms.id}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
       })
       const data = await res.json().catch(() => ({}))
       emit('monitored-updated', { ok: res.ok && data.ok, message: data.message || data.detail })

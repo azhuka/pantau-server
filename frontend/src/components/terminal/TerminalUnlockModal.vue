@@ -118,6 +118,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../utils/api'
 import { useModalEsc } from '../../utils/useModalEsc'
 import { ref, watch, nextTick } from 'vue'
 import { useI18n } from '../../i18n'
@@ -179,16 +180,11 @@ async function submitUnlock() {
   errorMsg.value = ''
 
   try {
-    const token = localStorage.getItem('pantau_token') || ''
-    const headers = { 'Content-Type': 'application/json' }
-    if (token) headers['Authorization'] = `Bearer ${token}`
-
     const endpoint = props.mode === 'file_manager'
       ? `/api/servers/${props.server.id}/files/unlock`
       : `/api/servers/${props.server.id}/terminal/unlock`
-    const res = await fetch(endpoint, {
+    const res = await apiFetch(endpoint, {
       method: 'POST',
-      headers,
       body: JSON.stringify({
         password: password.value,
         totp: totp.value,

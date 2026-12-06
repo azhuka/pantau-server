@@ -139,6 +139,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../../utils/api'
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref, onMounted } from 'vue'
 
@@ -155,12 +156,8 @@ const copiedCodes = ref(false)
 
 onMounted(async () => {
   try {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch('/api/users/2fa/init', {
+    const res = await apiFetch('/api/users/2fa/init', {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
     })
     let data = {}
     try {
@@ -190,13 +187,8 @@ async function handleConfirm() {
   confirming.value = true
   errorMsg.value = ''
   try {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch('/api/users/2fa/confirm', {
+    const res = await apiFetch('/api/users/2fa/confirm', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
-      },
       body: JSON.stringify({
         secret: initData.value.raw_secret,
         code: verificationCode.value.trim(),

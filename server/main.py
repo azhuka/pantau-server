@@ -2,12 +2,13 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 import os
+import secrets
 import time
 import uuid
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from config import settings
 from core.database import SessionLocal
 from core.schema_sync import ensure_schema_columns
@@ -84,6 +85,19 @@ app = FastAPI(
 
 @app.middleware("http")
 async def security_headers_middleware(request: Request, call_next):
+    if (
+        request.method in ("POST", "PUT", "PATCH", "DELETE")
+        and request.url.path.startswith("/api/")
+        and request.url.path not in ("/api/auth/login", "/api/auth/login-2fa")
+        and "pantau_session" in request.cookies
+        and not request.headers.get("authorization", "").lower().startswith("bearer ")
+        and not request.headers.get("x-api-key")
+    ):
+        csrf_cookie = request.cookies.get("pantau_csrf", "")
+        csrf_header = request.headers.get("x-csrf-token", "")
+        if not csrf_cookie or not csrf_header or not secrets.compare_digest(csrf_cookie, csrf_header):
+            return JSONResponse(status_code=403, content={"detail": "CSRF validation failed"})
+
     req_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
     t0 = time.perf_counter()
     response = await call_next(request)
@@ -111,7 +125,7 @@ if settings.allowed_origins_list:
         allow_origins=settings.allowed_origins_list,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
     )
 
 # Include Backend Routers

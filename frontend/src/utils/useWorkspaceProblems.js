@@ -1,4 +1,5 @@
 import { ref, computed, watch } from 'vue'
+import { apiFetch } from './api'
 import { isViewerUser } from './formatters'
 import { useFloatingDropdown } from './useFloatingDropdown'
 import { useToast, confirmAction } from './useToast'
@@ -87,10 +88,8 @@ export function useWorkspaceProblems({ props, emit }) {
 
   async function dispatchAction(action, params, successMsg) {
     try {
-      const token = localStorage.getItem('pantau_token')
-      const res = await fetch(`/api/servers/${props.serverId}/actions`, {
+      const res = await apiFetch(`/api/servers/${props.serverId}/actions`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ action, params }),
       })
       const data = await res.json()
@@ -134,8 +133,7 @@ export function useWorkspaceProblems({ props, emit }) {
 
   async function postProblemToggle(pid, endpoint, successMsg, failMsg) {
     try {
-      const token = localStorage.getItem('pantau_token')
-      const res = await fetch(`/api/problems/${pid}/${endpoint}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
+      const res = await apiFetch(`/api/problems/${pid}/${endpoint}`, { method: 'POST' })
       const data = await res.json()
       if (data.ok) {
         toast.success(successMsg)

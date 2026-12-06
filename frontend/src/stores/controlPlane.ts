@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { apiFetch } from '../utils/api'
 import type { ProblemItem, ServerItem, TabName, User, WorkspaceOpenPayload } from '../types/api'
 
 export const useControlPlaneStore = defineStore('controlPlane', () => {
@@ -105,13 +106,12 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
   let problemsController: AbortController | null = null
 
   async function fetchServers() {
-    const token = localStorage.getItem('pantau_token')
-    if (!token) return
+    if (!currentUser.value) return
     const gen = fetchGen
     if (serversController) serversController.abort()
     serversController = new AbortController()
     try {
-      const res = await fetch('/api/servers', { headers: { Authorization: `Bearer ${token}` }, signal: serversController.signal })
+      const res = await apiFetch('/api/servers', { signal: serversController.signal })
       if (res.ok && gen === fetchGen && currentUser.value) {
         const data = await res.json()
         if (gen === fetchGen && currentUser.value) servers.value = data.servers || []
@@ -122,13 +122,12 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
   }
 
   async function fetchProblems() {
-    const token = localStorage.getItem('pantau_token')
-    if (!token) return
+    if (!currentUser.value) return
     const gen = fetchGen
     if (problemsController) problemsController.abort()
     problemsController = new AbortController()
     try {
-      const res = await fetch('/api/problems?active_only=true', { headers: { Authorization: `Bearer ${token}` }, signal: problemsController.signal })
+      const res = await apiFetch('/api/problems?active_only=true', { signal: problemsController.signal })
       if (res.ok && gen === fetchGen && currentUser.value) {
         const data = await res.json()
         if (gen === fetchGen && currentUser.value) problems.value = data.problems || []
@@ -140,10 +139,8 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
 
   async function handleProbeNode(sid: number) {
     probingNodeId.value = sid
-    const token = localStorage.getItem('pantau_token')
-    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
     try {
-      await Promise.all([fetch(`/api/servers/${sid}`, { headers }), fetchServers(), fetchProblems()])
+      await Promise.all([apiFetch(`/api/servers/${sid}`), fetchServers(), fetchProblems()])
     } catch (err) {
       console.error('Probe node error:', err)
     } finally {
@@ -156,11 +153,7 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
     fetchGen++
     if (serversController) { serversController.abort(); serversController = null }
     if (problemsController) { problemsController.abort(); problemsController = null }
-    const token = localStorage.getItem('pantau_token')
-    if (token) {
-      try { await fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }) } catch {}
-    }
-    localStorage.removeItem('pantau_token')
+    try { await apiFetch('/api/auth/logout', { method: 'POST' }) } catch {}
     currentUser.value = null
     servers.value = []
     problems.value = []
@@ -183,17 +176,14 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
 
   async function checkAuth() {
     authChecking.value = true
-    const token = localStorage.getItem('pantau_token')
-    if (!token) { currentUser.value = null; authChecking.value = false; return }
     try {
-      const res = await fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } })
+      const res = await apiFetch('/api/auth/me')
       if (res.ok) {
         currentUser.value = await res.json()
         fetchServers()
         fetchProblems()
         checkUrlStandalone()
       } else if (res.status === 401 || res.status === 403) {
-        localStorage.removeItem('pantau_token')
         currentUser.value = null
       }
     } catch (err) {

@@ -1,9 +1,10 @@
 import json
+import secrets
 import uuid
 from datetime import datetime, timedelta
 from core.time_utils import utcnow
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from config import settings
@@ -17,6 +18,50 @@ router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 LOGIN_MAX_FAILS = 5
 LOGIN_LOCK_DURATIONS = [60, 300, 1800, 7200]
+SESSION_COOKIE_NAME = "pantau_session"
+CSRF_COOKIE_NAME = "pantau_csrf"
+
+
+def _is_https_request(request: Request) -> bool:
+    peer = request.client.host if request.client else ""
+    if peer in ("127.0.0.1", "::1", "localhost"):
+        xfp = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+        if xfp == "https":
+            return True
+    return request.url.scheme == "https"
+
+
+def _set_auth_cookies(response: Response, request: Request, token: str) -> None:
+    max_age = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    secure = _is_https_request(request)
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=secure,
+        path="/",
+        max_age=max_age,
+    )
+    response.set_cookie(
+        key=CSRF_COOKIE_NAME,
+        value=secrets.token_urlsafe(32),
+        httponly=False,
+        samesite="lax",
+        secure=secure,
+        path="/",
+        max_age=max_age,
+    )
+
+
+def _clear_auth_cookies(response: Response) -> None:
+    response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
+    response.delete_cookie(key=CSRF_COOKIE_NAME, path="/")
+
+
+def get_request_token(request: Request, bearer_token: Optional[str] = Depends(oauth2_scheme)) -> Optional[str]:
+    """Read session JWT from HttpOnly cookie first, falling back to Authorization Bearer header."""
+    return request.cookies.get(SESSION_COOKIE_NAME) or bearer_token
 
 def _client_ip(request: Request) -> str:
     peer = request.client.host if request.client else "127.0.0.1"
@@ -57,7 +102,7 @@ class TokenResponse(BaseModel):
     preauth_token: Optional[str] = None
     username: Optional[str] = None
 
-def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> User:
+def get_current_user(token: Optional[str] = Depends(get_request_token), db: Session = Depends(get_db)) -> User:
     if not token:
         raise HTTPException(status_code=401, detail="Not authenticated")
     payload = decode_access_token(token)
@@ -78,7 +123,7 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     return user
 
 
-def get_current_session_id(token: str = Depends(oauth2_scheme)) -> Optional[str]:
+def get_current_session_id(token: Optional[str] = Depends(get_request_token)) -> Optional[str]:
     """Return the server-side session id carried by the current token, if any."""
     payload = decode_access_token(token or "") or {}
     return payload.get("jti")
@@ -127,7 +172,7 @@ def _record_login_failure(db: Session, trial: LoginAttempt) -> None:
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
+def login(req: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     ip = _client_ip(request)
     trial = _login_trial(db, ip)
     remaining = _lock_remaining(trial)
@@ -175,6 +220,7 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
     db.add(audit)
     token = _issue_session_token(db, user, request, ip)
     db.commit()
+    _set_auth_cookies(response, request, token)
 
     return {
         "access_token": token,
@@ -184,7 +230,7 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
     }
 
 @router.post("/login-2fa", response_model=TokenResponse)
-def login_2fa(req: Login2faRequest, request: Request, db: Session = Depends(get_db)):
+def login_2fa(req: Login2faRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     ip = _client_ip(request)
     trial = _login_trial(db, ip)
     remaining = _lock_remaining(trial)
@@ -248,6 +294,7 @@ def login_2fa(req: Login2faRequest, request: Request, db: Session = Depends(get_
     db.add(audit)
     token = _issue_session_token(db, user, request, ip)
     db.commit()
+    _set_auth_cookies(response, request, token)
 
     return {
         "access_token": token,
@@ -257,8 +304,8 @@ def login_2fa(req: Login2faRequest, request: Request, db: Session = Depends(get_
     }
 
 @router.post("/logout")
-def logout(user: User = Depends(get_current_user), db: Session = Depends(get_db), token: str = Depends(oauth2_scheme)):
-    payload = decode_access_token(token) or {}
+def logout(response: Response, user: User = Depends(get_current_user), db: Session = Depends(get_db), token: Optional[str] = Depends(get_request_token)):
+    payload = decode_access_token(token or "") or {}
     jti = payload.get("jti")
     if jti:
         db.query(AppSession).filter(AppSession.sid == jti).delete(synchronize_session=False)
@@ -271,6 +318,7 @@ def logout(user: User = Depends(get_current_user), db: Session = Depends(get_db)
     )
     db.add(audit)
     db.commit()
+    _clear_auth_cookies(response)
     return {"ok": True, "message": "Logged out successfully"}
 
 @router.get("/me")

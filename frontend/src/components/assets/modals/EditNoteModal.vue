@@ -67,6 +67,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../../utils/api'
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref, watch } from 'vue'
 import { useI18n } from '../../../i18n'
@@ -96,14 +97,9 @@ watch([() => props.isOpen, () => props.server], ([open, s]) => {
 async function saveNote() {
   if (!props.server) return
   submitting.value = true
-  const token = localStorage.getItem('pantau_token')
   try {
-    const res = await fetch(`/api/servers/${props.server.id}/note`, {
+    const res = await apiFetch(`/api/servers/${props.server.id}/note`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      },
       body: JSON.stringify({ notes: notesContent.value })
     })
     const data = await res.json()

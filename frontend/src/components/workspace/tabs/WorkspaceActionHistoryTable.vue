@@ -107,6 +107,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../../utils/api'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from '../../../i18n'
 import { formatIncidentTime } from '../../../utils/formatters'
@@ -179,10 +180,7 @@ async function fetchActions() {
   if (!props.serverId) return
   loading.value = actions.value.length === 0
   try {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch(`/api/servers/${props.serverId}/actions?limit=100`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
+    const res = await apiFetch(`/api/servers/${props.serverId}/actions?limit=100`)
     const data = await res.json()
     if (data.ok) actions.value = data.actions || []
   } catch (e) {

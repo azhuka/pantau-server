@@ -101,6 +101,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../../utils/api'
 import { ref, computed, watch, onMounted } from 'vue'
 import { PERF_RANGES } from '../../../utils/usePerfCharts'
 import NocChartCard from './NocChartCard.vue'
@@ -127,10 +128,7 @@ async function fetchHistory() {
   if (!props.serverId || !props.serviceId) return
   loading.value = true
   try {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch(`/api/servers/${props.serverId}/services/${props.serviceId}/history?range=${selectedRange.value}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
+    const res = await apiFetch(`/api/servers/${props.serverId}/services/${props.serviceId}/history?range=${selectedRange.value}`)
     const data = await res.json()
     if (data.ok) {
       points.value = data.points || []

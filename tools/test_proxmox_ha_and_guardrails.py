@@ -4,7 +4,8 @@
 import os
 import sys
 import unittest
-from datetime import datetime
+import uuid
+from datetime import timedelta
 
 sys.path.insert(0, "/home/bos/pantau-server/server")
 os.environ["PYTHONPATH"] = "/home/bos/pantau-server/server"
@@ -16,7 +17,8 @@ from sqlalchemy.orm import sessionmaker
 from config import settings
 from main import app
 from core.security import create_access_token
-from models.user import User
+from core.time_utils import utcnow
+from models.user import AppSession, User
 from models.server import Server
 from models.misc import AuditLog
 
@@ -33,7 +35,16 @@ class TestProxmoxHAAndGuardrails(unittest.TestCase):
         if not cls.master:
             raise RuntimeError("master-admin user not found in database")
 
-        token = create_access_token({"sub": cls.master.username, "role": cls.master.role})
+        cls.session_sid = uuid.uuid4().hex
+        cls.db.add(AppSession(
+            sid=cls.session_sid,
+            user_id=cls.master.id,
+            ip_address="127.0.0.1",
+            expires_at=utcnow() + timedelta(hours=1),
+        ))
+        cls.db.commit()
+
+        token = create_access_token({"sub": cls.master.username, "role": cls.master.role, "uid": cls.master.id, "jti": cls.session_sid})
         cls.headers = {"Authorization": f"Bearer {token}"}
 
         cls.ha_srv = Server(
@@ -42,7 +53,7 @@ class TestProxmoxHAAndGuardrails(unittest.TestCase):
             api_key="test-ha-guard-key-0000",
             is_active=1,
             is_proxmox_ha=1,
-            last_seen=datetime.utcnow(),
+            last_seen=utcnow(),
         )
         cls.db.add(cls.ha_srv)
         cls.db.commit()
@@ -51,6 +62,7 @@ class TestProxmoxHAAndGuardrails(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        cls.db.query(AppSession).filter(AppSession.sid == cls.session_sid).delete()
         cls.db.query(AuditLog).filter(AuditLog.server_id == cls.sid).delete()
         cls.db.query(Server).filter(Server.id == cls.sid).delete()
         cls.db.commit()

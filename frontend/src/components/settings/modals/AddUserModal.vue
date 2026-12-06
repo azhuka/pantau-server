@@ -62,6 +62,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../../utils/api'
 import { ref, reactive, watch } from 'vue'
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { useI18n } from '../../../i18n'
@@ -103,7 +104,6 @@ async function handleSubmit() {
   errorMsg.value = ''
   loading.value = true
   try {
-    const token = localStorage.getItem('pantau_token')
     const payload = {
       username: form.username.trim(),
       password: form.password.trim(),
@@ -111,9 +111,8 @@ async function handleSubmit() {
       permissions: form.role === 'operator' ? form.permissions : {},
       allowed_server_ids: form.role === 'operator' && scopeType.value === 'custom' ? form.allowed_server_ids : null
     }
-    const res = await fetch('/api/users', {
+    const res = await apiFetch('/api/users', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(payload)
     })
     const data = await res.json()

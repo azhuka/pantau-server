@@ -81,6 +81,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../../utils/api'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../../../i18n'
 import NocFilterPanel from '../../common/NocFilterPanel.vue'
@@ -166,11 +167,9 @@ async function fetchOnDemandLogs() {
   fetching.value = true
   pollStatus.value = 'Dispatching log request...'
   pollCancelled = false
-  const token = localStorage.getItem('pantau_token')
-  const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
   try {
-    const res = await fetch('/api/logs/request', {
-      method: 'POST', headers,
+    const res = await apiFetch('/api/logs/request', {
+      method: 'POST',
       body: JSON.stringify({ server_id: props.serverId, unit: selectedSource.value, lines: lineLimit.value })
     })
     const data = await res.json()
@@ -178,7 +177,7 @@ async function fetchOnDemandLogs() {
     const deadline = Date.now() + 25000
     while (!pollCancelled && Date.now() < deadline) {
       await new Promise(r => setTimeout(r, 1200))
-      const pRes = await fetch(`/api/logs/request/${data.id}`, { headers: { Authorization: `Bearer ${token}` } })
+      const pRes = await apiFetch(`/api/logs/request/${data.id}`)
       const pData = await pRes.json()
       if (pData.status === 'success') { rawLogText.value = pData.result || ''; pollStatus.value = ''; break }
       if (pData.status === 'failed') { pollStatus.value = pData.result || 'Agent failed to read log'; break }

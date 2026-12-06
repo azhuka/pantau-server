@@ -1,6 +1,7 @@
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { Terminal } from 'xterm'
 import { FitAddon } from 'xterm-addon-fit'
+import { apiFetch } from './api'
 
 /**
  * Manages APT/package task runner xterm.js viewport, polling, and elapsed timer.
@@ -79,11 +80,8 @@ export function useAptTaskRunner({ props, emit }) {
 
   async function pollTask() {
     if (!props.taskId) return
-    const token = localStorage.getItem('pantau_token') || ''
     try {
-      const res = await fetch(`/api/logs/request/${props.taskId}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      })
+      const res = await apiFetch(`/api/logs/request/${props.taskId}`)
       const data = await res.json().catch(() => ({}))
       if (!res.ok) return
       if (data.status === 'pending') { footerNote.value = 'Waiting for remote agent to pick up task...'; return }

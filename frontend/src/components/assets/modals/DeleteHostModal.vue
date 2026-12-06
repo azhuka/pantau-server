@@ -67,6 +67,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../../utils/api'
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref } from 'vue'
 import { useI18n } from '../../../i18n'
@@ -89,13 +90,9 @@ const submitting = ref(false)
 async function confirmDelete() {
   if (!props.server) return
   submitting.value = true
-  const token = localStorage.getItem('pantau_token')
   try {
-    const res = await fetch(`/api/servers/${props.server.id}`, {
+    const res = await apiFetch(`/api/servers/${props.server.id}`, {
       method: 'DELETE',
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      }
     })
     const data = await res.json()
     if (res.ok && data.ok) {

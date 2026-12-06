@@ -1,7 +1,12 @@
+export function getCsrfToken(): string {
+  const match = document.cookie.match(/(?:^|;\s*)pantau_csrf=([^;]+)/)
+  return match ? decodeURIComponent(match[1]) : ''
+}
+
 export function getAuthHeaders(extra: Record<string, string> = {}): Record<string, string> {
-  const token = localStorage.getItem('pantau_token')
+  const csrf = getCsrfToken()
   return {
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
     ...extra,
   }
 }
@@ -34,15 +39,13 @@ export async function apiFetch(url: string, options: RequestInit = {}): Promise<
   const rawHeaders = (options.headers && typeof options.headers === 'object' && !Array.isArray(options.headers))
     ? (options.headers as Record<string, string>)
     : {}
-  const headers = getAuthHeaders(rawHeaders)
+  const method = (options.method || 'GET').toUpperCase()
+  const isMutating = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS'
+  const headers = isMutating ? getAuthHeaders(rawHeaders) : { ...rawHeaders }
   if (typeof options.body === 'string' && !headers['Content-Type'] && !headers['content-type']) {
     headers['Content-Type'] = 'application/json'
   }
-  const res = await fetch(url, { ...options, headers })
-  if (res.status === 401 && !url.includes('/api/auth/login')) {
-    localStorage.removeItem('pantau_token')
-  }
-  return res
+  return fetch(url, { ...options, credentials: 'include', headers })
 }
 
 export async function apiJson<T = Record<string, unknown>>(url: string, options: RequestInit = {}): Promise<T> {

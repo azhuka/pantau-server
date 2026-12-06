@@ -75,6 +75,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../../utils/api'
 import { ref, watch } from 'vue'
 import { useI18n } from '../../../i18n'
 import { useToast } from '../../../utils/useToast'
@@ -130,10 +131,8 @@ watch(() => props.isOpen, (open) => {
 async function savePolicy() {
   saving.value = true
   try {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch('/api/problems/auto-fix-policy', {
+    const res = await apiFetch('/api/problems/auto-fix-policy', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ ...form.value, ip_whitelist: whitelistText.value }),
     })
     const data = await res.json()

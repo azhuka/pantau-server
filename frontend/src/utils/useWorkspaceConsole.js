@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { apiFetch } from './api'
 import { useToast } from './useToast'
 
 export function useWorkspaceConsole({ currentServerId, server, t }) {
@@ -32,8 +33,7 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
     if (!server.value || !currentServerId.value) return
     if (isTerminalOpen.value) { showTerminalCloseModal.value = true; return }
     try {
-      const token = localStorage.getItem('pantau_token') || ''
-      const res = await fetch(`/api/servers/${currentServerId.value}/terminal/status`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+      const res = await apiFetch(`/api/servers/${currentServerId.value}/terminal/status`)
       const data = await res.json().catch(() => ({}))
       if (!res.ok) { toast.error(data.detail || 'Failed to check terminal status'); return }
       if (!data.allow_web_terminal) { toast.warning(t('term_disabled_msg') || 'Web Terminal is disabled for this asset.'); return }
@@ -61,10 +61,8 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
   async function confirmLockTerminal() {
     showTerminalLockModal.value = false
     try {
-      const token = localStorage.getItem('pantau_token') || ''
-      await fetch(`/api/servers/${currentServerId.value}/terminal/lock`, {
+      await apiFetch(`/api/servers/${currentServerId.value}/terminal/lock`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }
       })
     } catch (err) {
       console.error('Failed to lock terminal:', err)
@@ -76,8 +74,7 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
   async function openFileManagerModal() {
     if (!server.value || !currentServerId.value) return
     try {
-      const token = localStorage.getItem('pantau_token') || ''
-      const res = await fetch(`/api/servers/${currentServerId.value}/files/status`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+      const res = await apiFetch(`/api/servers/${currentServerId.value}/files/status`)
       const data = await res.json().catch(() => ({}))
       if (!res.ok) { toast.error(data.detail || 'Failed to check File Manager status'); return }
       if (!data.can_file_manager) { toast.error('Access denied: File Manager permission (can_file_manager) is required.'); return }

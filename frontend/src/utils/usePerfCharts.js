@@ -1,4 +1,5 @@
 import { ref, watch } from 'vue'
+import { apiFetch } from './api'
 
 export const PERF_RANGES = [
   { id: 'today', label: 'Today' },
@@ -134,9 +135,7 @@ export function usePerfCharts(props) {
     abortCtrl = new AbortController()
     loading.value = true
     try {
-      const token = localStorage.getItem('pantau_token') || ''
-      const res = await fetch(`/api/servers/${props.serverId}/perf?range=${selectedRange.value}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      const res = await apiFetch(`/api/servers/${props.serverId}/perf?range=${selectedRange.value}`, {
         signal: abortCtrl.signal,
       })
       if (res.ok) {

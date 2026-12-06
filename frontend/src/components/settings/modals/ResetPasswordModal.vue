@@ -55,6 +55,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../../utils/api'
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref } from 'vue'
 import { useI18n } from '../../../i18n'
@@ -77,13 +78,8 @@ async function handleSubmit() {
   loading.value = true
   error.value = ''
   try {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch(`/api/users/${props.user.id}/reset-password`, {
+    const res = await apiFetch(`/api/users/${props.user.id}/reset-password`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`
-      },
       body: JSON.stringify({ new_password: newPassword.value })
     })
     const data = await res.json()

@@ -4,6 +4,8 @@
 import os
 import sys
 import unittest
+import uuid
+from datetime import timedelta
 
 sys.path.insert(0, "/home/bos/pantau-server/server")
 os.environ["PYTHONPATH"] = "/home/bos/pantau-server/server"
@@ -16,7 +18,8 @@ from config import settings
 from main import app
 from core.database import get_db, Base
 from core.security import create_access_token, get_password_hash
-from models.user import User
+from core.time_utils import utcnow
+from models.user import AppSession, User
 from models.misc import AuditLog
 
 client = TestClient(app)
@@ -99,13 +102,23 @@ class TestZeroKnowledgeAndRBAC(unittest.TestCase):
             ))
             cls.db.commit()
 
-        cls.master_token = create_access_token({"sub": cls.master.username, "role": cls.master.role, "uid": cls.master.id})
-        cls.operator_token = create_access_token({"sub": cls.operator.username, "role": cls.operator.role, "uid": cls.operator.id})
-        cls.viewer_token = create_access_token({"sub": cls.viewer.username, "role": cls.viewer.role, "uid": cls.viewer.id})
+        cls.session_sids = []
+        for attr, u in (("master_token", cls.master), ("operator_token", cls.operator), ("viewer_token", cls.viewer)):
+            sid = uuid.uuid4().hex
+            cls.session_sids.append(sid)
+            cls.db.add(AppSession(
+                sid=sid,
+                user_id=u.id,
+                ip_address="127.0.0.1",
+                expires_at=utcnow() + timedelta(hours=1),
+            ))
+            setattr(cls, attr, create_access_token({"sub": u.username, "role": u.role, "uid": u.id, "jti": sid}))
+        cls.db.commit()
 
     @classmethod
     def tearDownClass(cls):
-        # Bersihkan user testing
+        # Bersihkan user & session testing
+        cls.db.query(AppSession).filter(AppSession.sid.in_(cls.session_sids)).delete(synchronize_session=False)
         cls.db.query(User).filter(User.username.in_(["op_test_zk", "op_target_zk", "vw_test_zk"])).delete(synchronize_session=False)
         cls.db.commit()
         cls.db.close()

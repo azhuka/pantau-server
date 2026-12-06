@@ -1,16 +1,14 @@
+import { apiFetch, getAuthHeaders } from './api'
 import { useToast, confirmAction } from './useToast'
 
 export function useWorkspaceActions({ props, currentServerId, actionBusy, loadServerData, emit, t }) {
   const toast = useToast()
-  const authHeaders = (json = false) => ({
-    ...(json ? { 'Content-Type': 'application/json' } : {}),
-    Authorization: `Bearer ${localStorage.getItem('pantau_token')}`
-  })
+  const authHeaders = (json = false) => getAuthHeaders(json ? { 'Content-Type': 'application/json' } : {})
 
   async function dispatchAction(action, params) {
     actionBusy.value = true
     try {
-      const res = await fetch(`/api/servers/${currentServerId.value}/actions`, {
+      const res = await apiFetch(`/api/servers/${currentServerId.value}/actions`, {
         method: 'POST',
         headers: authHeaders(true),
         body: JSON.stringify({ action, params }),
@@ -35,7 +33,7 @@ export function useWorkspaceActions({ props, currentServerId, actionBusy, loadSe
 
   async function postServerApi(path, body, fallbackErr) {
     try {
-      const res = await fetch(`/api/servers/${currentServerId.value}${path}`, {
+      const res = await apiFetch(`/api/servers/${currentServerId.value}${path}`, {
         method: 'POST',
         headers: authHeaders(Boolean(body)),
         ...(body ? { body: JSON.stringify(body) } : {}),
@@ -106,7 +104,7 @@ export function useWorkspaceActions({ props, currentServerId, actionBusy, loadSe
     const ok = await confirmAction({ title: 'Terminate SSH Session', message: t('confirm_sever_ssh_incident'), confirmText: 'Terminate', variant: 'danger' })
     if (!ok) return
     try {
-      const res = await fetch(`/api/problems/${problemId}/terminate-ssh`, { method: 'POST', headers: authHeaders() })
+      const res = await apiFetch(`/api/problems/${problemId}/terminate-ssh`, { method: 'POST', headers: authHeaders() })
       const data = await res.json()
       if (data.ok) { toast.success(t('msg_ssh_sever_sent')); loadServerData() }
       else toast.error(t('msg_failed') + (data.detail || 'Error'))
@@ -115,7 +113,7 @@ export function useWorkspaceActions({ props, currentServerId, actionBusy, loadSe
 
   async function handleWorkspaceProblemAck(problemId) {
     try {
-      const res = await fetch(`/api/problems/${problemId}/ack`, { method: 'POST', headers: authHeaders(true) })
+      const res = await apiFetch(`/api/problems/${problemId}/ack`, { method: 'POST', headers: authHeaders(true) })
       const data = await res.json()
       if (data.ok) { loadServerData(); emit('server-updated'); emit('refresh-problems') }
       else toast.error(data.detail || 'Failed to acknowledge incident')

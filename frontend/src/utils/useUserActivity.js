@@ -1,4 +1,5 @@
 import { computed, ref, watch } from 'vue'
+import { apiFetch } from './api'
 
 /**
  * Manages user activity modal fetching, category chips, filtering, pagination, and CSV export.
@@ -75,10 +76,8 @@ export function useUserActivity(props) {
     errorMsg.value = ''
     rows.value = []
     try {
-      const token = localStorage.getItem('pantau_token')
-      const res = await fetch('/api/logs/request', {
+      const res = await apiFetch('/api/logs/request', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ server_id: props.serverId, unit: 'USER_ACTIVITY', lines: 200, detail: props.username }),
       })
       const created = await res.json()
@@ -87,7 +86,7 @@ export function useUserActivity(props) {
 
       for (let i = 0; i < 20; i++) {
         await new Promise((r) => setTimeout(r, 700))
-        const poll = await fetch(`/api/logs/request/${rid}`, { headers: { Authorization: `Bearer ${token}` } })
+        const poll = await apiFetch(`/api/logs/request/${rid}`)
         const pdata = await poll.json()
         if (pdata.status === 'success') {
           const parsed = typeof pdata.result === 'string' ? JSON.parse(pdata.result || '{}') : (pdata.result || {})

@@ -143,6 +143,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../../utils/api'
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref, watch } from 'vue'
 import { useI18n } from '../../../i18n'
@@ -185,14 +186,9 @@ watch(() => props.server, (s) => {
 async function saveHost() {
   if (!props.server) return
   submitting.value = true
-  const token = localStorage.getItem('pantau_token')
   try {
-    const res = await fetch(`/api/servers/${props.server.id}`, {
+    const res = await apiFetch(`/api/servers/${props.server.id}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      },
       body: JSON.stringify(form.value)
     })
     const data = await res.json()
@@ -219,10 +215,8 @@ async function regenerateKey() {
   if (!ok) return
   regenerating.value = true
   try {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch(`/api/servers/${props.server.id}/regenerate-key`, {
+    const res = await apiFetch(`/api/servers/${props.server.id}/regenerate-key`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
     })
     const data = await res.json()
     if (!res.ok) throw new Error(data.detail || 'Failed to regenerate API key')

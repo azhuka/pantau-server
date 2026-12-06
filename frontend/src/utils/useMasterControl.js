@@ -1,4 +1,5 @@
 import { ref, reactive, onMounted } from 'vue'
+import { apiFetch } from './api'
 import { confirmAction } from './useToast'
 
 /**
@@ -21,8 +22,7 @@ export function useMasterControl() {
 
   async function loadMasterControlStatus() {
     try {
-      const token = localStorage.getItem('pantau_token')
-      const res = await fetch('/api/master-control/status', { headers: { Authorization: `Bearer ${token}` } })
+      const res = await apiFetch('/api/master-control/status')
       if (res.ok) mcStatus.value = await res.json()
     } catch (err) {
       console.error('Failed to load Master Control status:', err)
@@ -31,8 +31,7 @@ export function useMasterControl() {
 
   async function loadThresholds() {
     try {
-      const token = localStorage.getItem('pantau_token')
-      const res = await fetch('/api/settings/thresholds', { headers: { Authorization: `Bearer ${token}` } })
+      const res = await apiFetch('/api/settings/thresholds')
       if (res.ok) {
         const data = await res.json()
         if (data.thresholds) Object.assign(thForm, data.thresholds)
@@ -46,10 +45,8 @@ export function useMasterControl() {
     savingThresholds.value = true
     flashMsg.value = ''
     try {
-      const token = localStorage.getItem('pantau_token')
-      const res = await fetch('/api/settings/thresholds', {
+      const res = await apiFetch('/api/settings/thresholds', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(thForm),
       })
       const data = await res.json()
@@ -75,10 +72,8 @@ export function useMasterControl() {
     savingThresholds.value = true
     flashMsg.value = ''
     try {
-      const token = localStorage.getItem('pantau_token')
-      const res = await fetch('/api/settings/thresholds/reset', {
+      const res = await apiFetch('/api/settings/thresholds/reset', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.detail || 'Failed to reset thresholds')
@@ -104,10 +99,8 @@ export function useMasterControl() {
     optimizingDb.value = true
     flashMsg.value = ''
     try {
-      const token = localStorage.getItem('pantau_token')
-      const res = await fetch('/api/master-control/optimize-db', {
+      const res = await apiFetch('/api/master-control/optimize-db', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.detail || 'Failed to optimize database')

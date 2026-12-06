@@ -123,18 +123,19 @@
 </template>
 
 <script setup>
+import { defineAsyncComponent } from 'vue'
 import WorkspaceOverviewTab from './tabs/WorkspaceOverviewTab.vue'
-import WorkspaceProblemsTab from './tabs/WorkspaceProblemsTab.vue'
-import WorkspaceServicesTab from './tabs/WorkspaceServicesTab.vue'
-import WorkspacePortsTab from './tabs/WorkspacePortsTab.vue'
-import WorkspaceProcessesTab from './tabs/WorkspaceProcessesTab.vue'
-import WorkspaceFirewallTab from './tabs/WorkspaceFirewallTab.vue'
-import WorkspaceAccountsTab from './tabs/WorkspaceAccountsTab.vue'
-import WorkspaceCronTab from './tabs/WorkspaceCronTab.vue'
-import WorkspaceFimTab from './tabs/WorkspaceFimTab.vue'
-import WorkspacePackagesTab from './tabs/WorkspacePackagesTab.vue'
-import WorkspaceSslTab from './tabs/WorkspaceSslTab.vue'
-import WorkspaceLogsTab from './tabs/WorkspaceLogsTab.vue'
+const WorkspaceProblemsTab = defineAsyncComponent(() => import('./tabs/WorkspaceProblemsTab.vue'))
+const WorkspaceServicesTab = defineAsyncComponent(() => import('./tabs/WorkspaceServicesTab.vue'))
+const WorkspacePortsTab = defineAsyncComponent(() => import('./tabs/WorkspacePortsTab.vue'))
+const WorkspaceProcessesTab = defineAsyncComponent(() => import('./tabs/WorkspaceProcessesTab.vue'))
+const WorkspaceFirewallTab = defineAsyncComponent(() => import('./tabs/WorkspaceFirewallTab.vue'))
+const WorkspaceAccountsTab = defineAsyncComponent(() => import('./tabs/WorkspaceAccountsTab.vue'))
+const WorkspaceCronTab = defineAsyncComponent(() => import('./tabs/WorkspaceCronTab.vue'))
+const WorkspaceFimTab = defineAsyncComponent(() => import('./tabs/WorkspaceFimTab.vue'))
+const WorkspacePackagesTab = defineAsyncComponent(() => import('./tabs/WorkspacePackagesTab.vue'))
+const WorkspaceSslTab = defineAsyncComponent(() => import('./tabs/WorkspaceSslTab.vue'))
+const WorkspaceLogsTab = defineAsyncComponent(() => import('./tabs/WorkspaceLogsTab.vue'))
 
 defineProps({
   activeSubTab: { type: String, default: 'overview' },

@@ -186,9 +186,8 @@ function onProbeClick(sid) { closeDropdown(); emit('probe-node', sid) }
 async function testHostConnection(s) {
   closeDropdown()
   toast.info(t('toast_testing_conn') || `Testing connection to ${s.hostname}...`)
-  const token = localStorage.getItem('pantau_token')
   try {
-    const res = await fetch(`/api/servers/${s.id}/test-connection`, { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {} })
+    const res = await apiFetch(`/api/servers/${s.id}/test-connection`, { method: 'POST' })
     const data = await res.json()
     if (res.ok && data.ok) toast.success(data.message || data.output || t('toast_conn_success'))
     else toast.error(data.error || data.detail || t('toast_conn_failed'))

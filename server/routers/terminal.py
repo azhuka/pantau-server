@@ -44,9 +44,10 @@ async def api_terminal_lock(sid: int, user: User = Depends(get_current_user), db
 @router.websocket("/ws/servers/{sid}/terminal")
 async def websocket_terminal(websocket: WebSocket, sid: int, token: str = Query(default=""), cwd: str = Query(default="")):
     await websocket.accept()
+    ws_token = websocket.cookies.get("pantau_session") or token
     db = SessionLocal()
     try:
-        meta, err_banner, err_code = authorize_ws_terminal_session(db, token, sid)
+        meta, err_banner, err_code = authorize_ws_terminal_session(db, ws_token, sid)
     finally:
         db.close()
 

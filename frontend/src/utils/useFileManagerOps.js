@@ -1,4 +1,5 @@
 import { ref, computed } from 'vue'
+import { apiFetch } from './api'
 import { confirmAction } from './useToast'
 
 /**
@@ -31,10 +32,8 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
   const editorLineCount = computed(() => (editorContent.value.match(/\n/g) || []).length + 1)
 
   async function postJson(subpath, payload) {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch(`/api/servers/${props.server.id}/files/${subpath}`, {
+    const res = await apiFetch(`/api/servers/${props.server.id}/files/${subpath}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(payload)
     })
     const data = await res.json().catch(() => ({}))
@@ -115,14 +114,12 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
   async function submitUpload() {
     if (!selectedUploadFile.value) return
     uploading.value = true
-    const token = localStorage.getItem('pantau_token')
     const formData = new FormData()
     formData.append('destination', currentPath.value)
     formData.append('file', selectedUploadFile.value)
     try {
-      const res = await fetch(`/api/servers/${props.server.id}/files/upload`, {
+      const res = await apiFetch(`/api/servers/${props.server.id}/files/upload`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
         body: formData
       })
       const data = await res.json()
@@ -292,11 +289,8 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
   }
 
   async function openEditor(item) {
-    const token = localStorage.getItem('pantau_token')
     try {
-      const res = await fetch(`/api/servers/${props.server.id}/files/content?path=${encodeURIComponent(item.path)}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
+      const res = await apiFetch(`/api/servers/${props.server.id}/files/content?path=${encodeURIComponent(item.path)}`)
       const data = await res.json()
       if (data.ok) {
         editingFile.value = item
@@ -326,10 +320,7 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
   const closeEditor = () => { editingFile.value = null }
 
   function downloadFile(item) {
-    const token = localStorage.getItem('pantau_token')
-    fetch(`/api/servers/${props.server.id}/files/download?path=${encodeURIComponent(item.path)}`, {
-      headers: { Authorization: `Bearer ${token}` }
-    })
+    apiFetch(`/api/servers/${props.server.id}/files/download?path=${encodeURIComponent(item.path)}`)
       .then(res => {
         if (!res.ok) throw new Error('File download failed')
         return res.blob()

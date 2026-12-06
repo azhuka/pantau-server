@@ -115,8 +115,7 @@ export function useWorkspaceTerminal(props) {
       ws = null
     }
     const proto = (window.location.protocol === 'https:') ? 'wss:' : 'ws:'
-    const token = localStorage.getItem('pantau_token') || ''
-    const wsUrl = `${proto}//${window.location.host}/ws/servers/${props.server.id}/terminal?token=${encodeURIComponent(token)}`
+    const wsUrl = `${proto}//${window.location.host}/ws/servers/${props.server.id}/terminal`
 
     term.write(`\x1b[90m[${t('term_connecting')}]\x1b[0m\r\n`)
 

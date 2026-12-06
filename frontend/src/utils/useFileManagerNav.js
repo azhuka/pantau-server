@@ -1,4 +1,5 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { apiFetch } from './api'
 
 /**
  * Manages remote file manager navigation, directory listing, selection, and dropdown positioning.
@@ -128,11 +129,8 @@ export function useFileManagerNav({ props, emit, onOpenEditor }) {
     loading.value = true
     closeDropdown()
     selectedPaths.value = []
-    const token = localStorage.getItem('pantau_token')
     try {
-      const res = await fetch(`/api/servers/${props.server.id}/files?path=${encodeURIComponent(path)}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
+      const res = await apiFetch(`/api/servers/${props.server.id}/files?path=${encodeURIComponent(path)}`)
       const data = await res.json()
       if (data.ok) {
         currentPath.value = data.path
@@ -213,11 +211,9 @@ export function useFileManagerNav({ props, emit, onOpenEditor }) {
   }
 
   async function lockFileManager() {
-    const token = localStorage.getItem('pantau_token')
     try {
-      const res = await fetch(`/api/servers/${props.server.id}/files/lock`, {
+      const res = await apiFetch(`/api/servers/${props.server.id}/files/lock`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` }
       })
       if (!res.ok) console.warn('Failed to lock file manager session:', res.status)
     } catch (err) {

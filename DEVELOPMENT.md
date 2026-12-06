@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.258
+
+Migrasi token sesi dari localStorage dan URL WebSocket ke HttpOnly cookie (pantau_session) dengan proteksi CSRF double-submit (pantau_csrf / X-CSRF-Token), perbaikan suite uji RBAC/Proxmox HA untuk validasi sesi jti, serta pemecahan chunk tab ServerWorkspaceModal secara lazy-load.
+
+
 ### Versi v0.1.257
 
 - **Security & Session Hardening:** Pengetatan TTL token akses menjadi 24 jam, kewajiban `jti` sesi aktif di `get_current_user`, pencabutan sesi otomatis saat ubah/reset kata sandi maupun nonaktifkan/hapus akun, serta penambahan header `Content-Security-Policy` pada middleware HTTP.

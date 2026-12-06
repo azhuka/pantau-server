@@ -98,6 +98,7 @@
 </template>
 
 <script setup>
+import { apiFetch } from '../../utils/api'
 import { ref, watch } from 'vue'
 import { useModalEsc } from '../../utils/useModalEsc'
 import { useToast } from '../../utils/useToast'
@@ -134,10 +135,7 @@ async function loadTriage() {
   loading.value = true
   errorMsg.value = ''
   try {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch(`/api/servers/${props.serverId}/files/storage-triage?mount=${encodeURIComponent(props.mountPath || '/')}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
+    const res = await apiFetch(`/api/servers/${props.serverId}/files/storage-triage?mount=${encodeURIComponent(props.mountPath || '/')}`)
     const data = await res.json()
     if (!res.ok) throw new Error(data.detail || 'Storage analysis failed')
     hogs.value = data.hogs || data.large_files || []
@@ -151,10 +149,8 @@ async function loadTriage() {
 
 async function truncateLog(path) {
   try {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch(`/api/servers/${props.serverId}/files/truncate-log`, {
+    const res = await apiFetch(`/api/servers/${props.serverId}/files/truncate-log`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ path }),
     })
     const data = await res.json()
@@ -170,10 +166,8 @@ async function truncateLog(path) {
 async function reclaimTarget(target) {
   reclaiming.value = target
   try {
-    const token = localStorage.getItem('pantau_token')
-    const res = await fetch(`/api/servers/${props.serverId}/files/storage-reclaim`, {
+    const res = await apiFetch(`/api/servers/${props.serverId}/files/storage-reclaim`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ target }),
     })
     const data = await res.json()

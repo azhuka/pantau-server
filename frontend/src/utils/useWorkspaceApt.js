@@ -1,4 +1,5 @@
 import { ref, computed } from 'vue'
+import { apiFetch, getAuthHeaders } from './api'
 import { useToast, confirmAction } from './useToast'
 
 export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOnline, packagesList, loadServerData, emit }) {
@@ -33,13 +34,7 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
   })
 
-  const authHeaders = (json = false) => {
-    const token = localStorage.getItem('pantau_token') || ''
-    return {
-      ...(json ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    }
-  }
+  const authHeaders = (json = false) => getAuthHeaders(json ? { 'Content-Type': 'application/json' } : {})
 
   function stopAptBgPoll() {
     if (aptBgPollTimer) { clearInterval(aptBgPollTimer); aptBgPollTimer = null }
@@ -68,7 +63,7 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
     aptBgPollTimer = setInterval(async () => {
       if (!aptTaskRunning.value || aptRunnerOpen.value || !aptTaskId.value) return
       try {
-        const res = await fetch(`/api/logs/request/${aptTaskId.value}`, { headers: authHeaders() })
+        const res = await apiFetch(`/api/logs/request/${aptTaskId.value}`, { headers: authHeaders() })
         const data = await res.json().catch(() => ({}))
         if (res.ok && (data.status === 'success' || data.status === 'failed')) {
           stopAptBgPoll()
@@ -94,7 +89,7 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
   async function checkActiveAptTask() {
     if (!currentServerId.value || !userPerms.value.can_apt) return
     try {
-      const res = await fetch(`/api/servers/${currentServerId.value}/apt/active`, { headers: authHeaders() })
+      const res = await apiFetch(`/api/servers/${currentServerId.value}/apt/active`, { headers: authHeaders() })
       const data = await res.json().catch(() => ({}))
       if (res.ok && data?.active?.id) {
         aptTaskId.value = data.active.id
@@ -115,7 +110,7 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
   async function startAptTask(unit, detail = '') {
     if (!currentServerId.value || !isServerOnline(server.value)) return
     try {
-      const res = await fetch('/api/logs/request', {
+      const res = await apiFetch('/api/logs/request', {
         method: 'POST',
         headers: authHeaders(true),
         body: JSON.stringify({ server_id: currentServerId.value, unit, detail: detail || undefined }),
@@ -123,7 +118,7 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
         if (res.status === 409) {
-          const activeRes = await fetch(`/api/servers/${currentServerId.value}/apt/active`, { headers: authHeaders() })
+          const activeRes = await apiFetch(`/api/servers/${currentServerId.value}/apt/active`, { headers: authHeaders() })
           const activeData = await activeRes.json().catch(() => ({}))
           if (activeData?.active?.id) {
             aptTaskId.value = activeData.active.id
@@ -170,15 +165,15 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
     if (!currentServerId.value || !isServerOnline(server.value) || refreshingPackages.value) return
     refreshingPackages.value = true
     try {
-      const res = await fetch('/api/logs/request', { method: 'POST', headers: authHeaders(true), body: JSON.stringify({ server_id: currentServerId.value, unit: 'PKG_LIST' }) })
+      const res = await apiFetch('/api/logs/request', { method: 'POST', headers: authHeaders(true), body: JSON.stringify({ server_id: currentServerId.value, unit: 'PKG_LIST' }) })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`)
       for (let i = 0; i < 60; i++) {
         await new Promise(r => setTimeout(r, 600))
-        const poll = await fetch(`/api/logs/request/${data.id}`, { headers: authHeaders() })
+        const poll = await apiFetch(`/api/logs/request/${data.id}`, { headers: authHeaders() })
         const pData = await poll.json().catch(() => ({}))
         if (pData.status === 'success') {
-          const pkgJson = await fetch(`/api/servers/${currentServerId.value}/packages`, { headers: authHeaders() }).then(r => r.json()).catch(() => ({}))
+          const pkgJson = await apiFetch(`/api/servers/${currentServerId.value}/packages`, { headers: authHeaders() }).then(r => r.json()).catch(() => ({}))
           if (pkgJson.packages) packagesList.value = pkgJson.packages
           toast.success(`Package inventory refreshed (${(packagesList.value || []).length} packages)`)
           return
@@ -198,12 +193,12 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
     const ok = await confirmAction({ title: 'Clear Package Cache', message: `Clear cached .deb archive files for '${pkgName}' on ${server.value?.hostname}?`, confirmText: 'Clear Cache', variant: 'warning' })
     if (!ok) return
     try {
-      const res = await fetch('/api/logs/request', { method: 'POST', headers: authHeaders(true), body: JSON.stringify({ server_id: currentServerId.value, unit: 'PKG_CLEAR_CACHE', detail: pkgName }) })
+      const res = await apiFetch('/api/logs/request', { method: 'POST', headers: authHeaders(true), body: JSON.stringify({ server_id: currentServerId.value, unit: 'PKG_CLEAR_CACHE', detail: pkgName }) })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`)
       for (let i = 0; i < 20; i++) {
         await new Promise(r => setTimeout(r, 500))
-        const poll = await fetch(`/api/logs/request/${data.id}`, { headers: authHeaders() })
+        const poll = await apiFetch(`/api/logs/request/${data.id}`, { headers: authHeaders() })
         const pData = await poll.json().catch(() => ({}))
         if (pData.status === 'success') { toast.success(pData.result || `Package cache cleared for ${pkgName}`); return }
         if (pData.status === 'failed') throw new Error(pData.result || 'Failed to clear package cache')

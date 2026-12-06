@@ -118,6 +118,29 @@ class PantauControlPlaneTestSuite(unittest.TestCase):
         res = self.client.get("/api/auth/me", headers={"Authorization": f"Bearer {legacy_token}"})
         self.assertEqual(res.status_code, 401)
 
+    def test_cookie_auth_and_csrf_protection(self) -> None:
+        cookie_client = TestClient(app)
+        cookie_client.cookies.set("pantau_session", self.token)
+        cookie_client.cookies.set("pantau_csrf", "csrf-test-token")
+
+        me_res = cookie_client.get("/api/auth/me")
+        self.assertEqual(me_res.status_code, 200)
+
+        no_csrf = cookie_client.post(f"/api/servers/{self.sample_sid}/terminal/lock")
+        self.assertEqual(no_csrf.status_code, 403)
+
+        bad_csrf = cookie_client.post(
+            f"/api/servers/{self.sample_sid}/terminal/lock",
+            headers={"X-CSRF-Token": "wrong-token"},
+        )
+        self.assertEqual(bad_csrf.status_code, 403)
+
+        ok_csrf = cookie_client.post(
+            f"/api/servers/{self.sample_sid}/terminal/lock",
+            headers={"X-CSRF-Token": "csrf-test-token"},
+        )
+        self.assertNotEqual(ok_csrf.status_code, 403)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
