@@ -2,7 +2,7 @@
 
 import json
 from datetime import datetime
-from core.time_utils import utcnow
+from core.time_utils import utcnow, is_agent_online
 from config import settings
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -289,7 +289,7 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
         target_srv = db.query(Server).filter(Server.id == sid, Server.is_active == 1).first()
         if not target_srv:
             raise HTTPException(status_code=404, detail="Server not found")
-        if not target_srv.last_seen or (now - target_srv.last_seen).total_seconds() > 60:
+        if not is_agent_online(target_srv.last_seen, now):
             raise HTTPException(status_code=409, detail="Asset is offline. Power control commands are disabled.")
 
         if action == "poweroff_host" and getattr(target_srv, "is_proxmox_ha", 0) == 1:

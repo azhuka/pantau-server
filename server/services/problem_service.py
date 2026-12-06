@@ -40,8 +40,9 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
     """
     Evaluate whether a monitored client node is silent/offline (agent_stale).
     - Operator-initiated reboot/poweroff -> warning.
-    - Production (tier=1): >= 60s critical, >= 180s danger.
-    - Non-Production (tier=2): warning (capped, non-escalating).
+    - Production Crucial (tier=1): critical at 60s, danger at 180s.
+    - Production Standard (tier=3): critical at 60s, never danger.
+    - Non-Production (tier=2): warning, never escalates.
     """
     if now is None:
         now = utcnow()
@@ -76,7 +77,7 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
             else:
                 msg = f"Host powered off by operator ({op_by})"
                 tip = f"Host was intentionally powered off by operator ({op_by})."
-        elif tier_val in (1, 3, 2):
+        else:
             should_probe = (
                 existing_stale is None
                 or existing_stale.updated_at is None

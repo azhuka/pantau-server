@@ -15,3 +15,15 @@ def naive_utc(dt: datetime | None) -> datetime | None:
     if dt.tzinfo is not None:
         return dt.astimezone(timezone.utc).replace(tzinfo=None)
     return dt
+
+
+AGENT_ONLINE_SECONDS = 90
+
+
+def is_agent_online(last_seen: datetime | None, now: datetime | None = None) -> bool:
+    """Return True when last_seen is within AGENT_ONLINE_SECONDS of now (naive UTC)."""
+    ls = naive_utc(last_seen)
+    if ls is None:
+        return False
+    ref = naive_utc(now) if now is not None else utcnow()
+    return (ref - ls).total_seconds() <= AGENT_ONLINE_SECONDS

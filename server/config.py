@@ -8,7 +8,7 @@ _SECRET_FILE = os.path.join(os.path.dirname(__file__), ".secret_key")
 
 
 class Settings(BaseSettings):
-    APP_VERSION: str = "0.1.256"
+    APP_VERSION: str = "0.1.257"
     DB_HOST: str = "127.0.0.1"
     DB_PORT: int = 3306
     DB_USER: str = "pantau_db"
@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     SERVER_PORT: int = 8400
     SECRET_KEY: str = ""
     ALLOWED_ORIGINS: str = ""
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
 
     @property
     def effective_secret_key(self) -> str:

@@ -11,7 +11,7 @@ from fastapi import HTTPException
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
-from core.time_utils import utcnow, naive_utc
+from core.time_utils import utcnow, naive_utc, is_agent_online
 from models.command import Command
 from models.misc import AuditLog, SystemSetting
 from models.problem import ServerProblem
@@ -72,10 +72,7 @@ _PORT_CONFLICT_TOKENS = (
 
 
 def _is_server_online(srv: Server, now: datetime) -> bool:
-    last_seen = naive_utc(getattr(srv, "last_seen", None))
-    if not last_seen:
-        return False
-    return (now - last_seen).total_seconds() <= 90
+    return is_agent_online(getattr(srv, "last_seen", None), now)
 
 
 def get_auto_fix_policy(db: Session) -> dict[str, Any]:

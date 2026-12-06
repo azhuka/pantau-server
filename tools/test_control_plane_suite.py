@@ -1,11 +1,14 @@
 """Automated integration & API contract test suite for Pantau Server."""
 
 import unittest
+import uuid
+from datetime import timedelta
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
 from config import settings
 from core.security import create_access_token
+from core.time_utils import utcnow
 from main import app
 
 
@@ -13,17 +16,30 @@ class PantauControlPlaneTestSuite(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.client = TestClient(app)
-        engine = create_engine(settings.database_url)
-        with engine.connect() as conn:
+        cls.engine = create_engine(settings.database_url)
+        cls.sid = uuid.uuid4().hex
+        with cls.engine.begin() as conn:
             row = conn.execute(
-                text("SELECT username, role FROM users WHERE is_active=1 AND role='master_admin' LIMIT 1")
+                text("SELECT id, username, role FROM users WHERE is_active=1 AND role='master_admin' LIMIT 1")
             ).fetchone()
             if not row:
-                row = conn.execute(text("SELECT username, role FROM users WHERE is_active=1 LIMIT 1")).fetchone()
+                row = conn.execute(text("SELECT id, username, role FROM users WHERE is_active=1 LIMIT 1")).fetchone()
             srv = conn.execute(text("SELECT id FROM servers WHERE is_active=1 ORDER BY id LIMIT 1")).fetchone()
-        cls.token = create_access_token({"sub": row[0], "role": row[1]})
+            conn.execute(
+                text(
+                    "INSERT INTO sessions (sid, user_id, ip_address, expires_at, created_at) "
+                    "VALUES (:sid, :uid, '127.0.0.1', :exp, :now)"
+                ),
+                {"sid": cls.sid, "uid": int(row[0]), "exp": utcnow() + timedelta(hours=1), "now": utcnow()},
+            )
+        cls.token = create_access_token({"sub": row[1], "role": row[2], "uid": int(row[0]), "jti": cls.sid})
         cls.headers = {"Authorization": f"Bearer {cls.token}"}
         cls.sample_sid = int(srv[0]) if srv else 1
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        with cls.engine.begin() as conn:
+            conn.execute(text("DELETE FROM sessions WHERE sid = :sid"), {"sid": cls.sid})
 
     def test_unauthenticated_protected_endpoints_return_401(self) -> None:
         for ep in ["/api/auth/me", "/api/servers", f"/api/reports/server/{self.sample_sid}", "/api/master-control/status"]:
@@ -95,6 +111,12 @@ class PantauControlPlaneTestSuite(unittest.TestCase):
             res = self.client.get(route)
             self.assertEqual(res.status_code, 200, f"SPA route {route} failed")
             self.assertIn("text/html", res.headers.get("content-type", ""))
+            self.assertIn("default-src 'self'", res.headers.get("content-security-policy", ""))
+
+    def test_token_without_jti_is_rejected(self) -> None:
+        legacy_token = create_access_token({"sub": "master-admin", "role": "master_admin"})
+        res = self.client.get("/api/auth/me", headers={"Authorization": f"Bearer {legacy_token}"})
+        self.assertEqual(res.status_code, 401)
 
 
 if __name__ == "__main__":

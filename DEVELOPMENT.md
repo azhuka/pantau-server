@@ -630,6 +630,13 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.257
+
+- **Security & Session Hardening:** Pengetatan TTL token akses menjadi 24 jam, kewajiban `jti` sesi aktif di `get_current_user`, pencabutan sesi otomatis saat ubah/reset kata sandi maupun nonaktifkan/hapus akun, serta penambahan header `Content-Security-Policy` pada middleware HTTP.
+- **Centralized Online Threshold:** Penyatuan batas waktu online aset menjadi `AGENT_ONLINE_SECONDS = 90` via `is_agent_online()` dengan normalisasi `naive_utc()` di seluruh layanan backend, serta perapian `check_server_stale`.
+- **CI & Testing:** Penambahan `tools/test_time_utils.py`, pembaruan `tools/test_control_plane_suite.py` untuk sesi `jti` dan CSP, serta alur CI dasar di `tools/run_ci.py`.
+
+
 ### Versi v0.1.256
 
 - Menambahkan sesi server-side yang dapat dicabut: token membawa `jti`, tabel `sessions` dibuat otomatis, dan logout menghapus sesi aktif.

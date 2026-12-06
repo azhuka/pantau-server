@@ -3,7 +3,7 @@
 import json
 import secrets
 from datetime import datetime, timedelta
-from core.time_utils import utcnow
+from core.time_utils import utcnow, is_agent_online
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from core.utils import hash_api_key
@@ -141,7 +141,7 @@ def list_servers_payload(db: Session, user: User) -> dict:
         )
 
     for s in servers:
-        is_online = bool(s.last_seen and (now - s.last_seen).total_seconds() <= 60)
+        is_online = is_agent_online(s.last_seen, now)
         latest_snap = latest_snaps_map.get(s.id)
 
         cpu = latest_snap.cpu if latest_snap else 0.0
@@ -282,7 +282,7 @@ def get_server_detail_payload(db: Session, sid: int) -> dict | None:
         return None
 
     now = utcnow()
-    is_online = bool(server.last_seen and (now - server.last_seen).total_seconds() <= 60)
+    is_online = is_agent_online(server.last_seen, now)
     was_maint = bool(server.is_maintenance)
     if not sync_maintenance_state(server, now) and was_maint:
         db.commit()

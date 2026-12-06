@@ -2,7 +2,7 @@
 
 import json
 from datetime import datetime, timedelta
-from core.time_utils import utcnow, naive_utc
+from core.time_utils import utcnow, is_agent_online
 from typing import Optional
 from sqlalchemy import func, case, text, and_, desc
 from sqlalchemy.orm import Session
@@ -166,15 +166,13 @@ def build_sla_report_payload(
     snap_stats = _collect_snap_stats(db, srv_ids, range_key, start, now)
     inc_summary, inc_by_srv = _collect_incident_stats(db, srv_ids, server_id, start)
 
-    online_cutoff = now - timedelta(seconds=90)
     asset_rows = []
     online_count = 0
     for s in servers:
         ex = extras_map.get(s.id)
         st = snap_stats.get(s.id, {})
         ib = inc_by_srv.get(s.id, {"total": 0, "active": 0, "severe": 0})
-        last_seen = naive_utc(s.last_seen)
-        is_online = bool(last_seen and last_seen >= online_cutoff)
+        is_online = is_agent_online(s.last_seen, now)
         if is_online:
             online_count += 1
         asset_rows.append({
@@ -339,8 +337,7 @@ def build_server_full_report_payload(
     )
     fim_unacked = sum(1 for e in fim_event_rows if not e.acknowledged)
 
-    last_seen = naive_utc(srv.last_seen)
-    is_online = bool(last_seen and last_seen >= now - timedelta(seconds=90))
+    is_online = is_agent_online(srv.last_seen, now)
     cpu_info = hw.get("cpu") if isinstance(hw.get("cpu"), dict) else {}
     plat_info = hw.get("platform") if isinstance(hw.get("platform"), dict) else {}
     hw_disks = hw.get("disks") if isinstance(hw.get("disks"), list) else []

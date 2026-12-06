@@ -70,11 +70,18 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     if not user:
         raise HTTPException(status_code=401, detail="User not found or inactive")
     jti = payload.get("jti")
-    if jti:
-        session = db.query(AppSession).filter(AppSession.sid == jti).first()
-        if not session or session.user_id != user.id or session.expires_at < utcnow():
-            raise HTTPException(status_code=401, detail="Session expired or revoked")
+    if not jti:
+        raise HTTPException(status_code=401, detail="Session required")
+    session = db.query(AppSession).filter(AppSession.sid == jti).first()
+    if not session or session.user_id != user.id or session.expires_at < utcnow():
+        raise HTTPException(status_code=401, detail="Session expired or revoked")
     return user
+
+
+def get_current_session_id(token: str = Depends(oauth2_scheme)) -> Optional[str]:
+    """Return the server-side session id carried by the current token, if any."""
+    payload = decode_access_token(token or "") or {}
+    return payload.get("jti")
 
 
 def _issue_session_token(db: Session, user: User, request: Request, ip: str) -> str:

@@ -10,7 +10,7 @@ import security_auth
 from core.security import get_password_hash, verify_password
 from models.misc import AuditLog
 from models.server import Server
-from models.user import User
+from models.user import User, AppSession
 from security_auth import OPERATOR_PERMISSIONS
 
 
@@ -19,6 +19,14 @@ def enforce_password_strength(password: str) -> None:
     ok, err_msg = security_auth.validate_password_strength(password)
     if not ok:
         raise HTTPException(status_code=400, detail=err_msg)
+
+
+def _revoke_user_sessions(db: Session, user_id: int, keep_sid: str | None = None) -> int:
+    """Delete server-side sessions for a user, optionally preserving the current one."""
+    q = db.query(AppSession).filter(AppSession.user_id == user_id)
+    if keep_sid:
+        q = q.filter(AppSession.sid != keep_sid)
+    return q.delete(synchronize_session=False)
 
 
 def serialize_user(u: User) -> dict:
@@ -99,7 +107,7 @@ def get_user_profile_payload(user: User) -> dict:
     }
 
 
-def change_own_password_entry(db: Session, user: User, current_password: str, new_password: str) -> dict:
+def change_own_password_entry(db: Session, user: User, current_password: str, new_password: str, keep_sid: str | None = None) -> dict:
     """Update password for the current non-viewer user."""
     if user.is_viewer:
         raise HTTPException(
@@ -115,6 +123,7 @@ def change_own_password_entry(db: Session, user: User, current_password: str, ne
     now = utcnow()
     user.password_hash = get_password_hash(new_password)
     user.password_changed_at = now
+    _revoke_user_sessions(db, user.id, keep_sid)
     db.add(AuditLog(
         username=user.username,
         action="user_password_change",
@@ -208,8 +217,10 @@ def create_user_entry(db: Session, actor: User, req) -> dict:
     return serialize_user(new_user)
 
 
-def update_user_entry(db: Session, actor: User, user_id: int, req) -> dict:
+def update_user_entry(db: Session, actor: User, user_id: int, req, keep_sid: str | None = None) -> dict:
     """Update user profile, credentials, role, permissions, and allowed server scope."""
+    pwd_changed = False
+    deactivated = False
     if user_id == actor.id:
         if actor.is_viewer:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Viewers cannot edit account credentials directly.")
@@ -241,6 +252,7 @@ def update_user_entry(db: Session, actor: User, user_id: int, req) -> dict:
         enforce_password_strength(pwd_clean)
         target.password_hash = get_password_hash(pwd_clean)
         target.password_changed_at = utcnow()
+        pwd_changed = True
 
     if user_id != actor.id:
         if target.is_master_admin:
@@ -257,6 +269,7 @@ def update_user_entry(db: Session, actor: User, user_id: int, req) -> dict:
             if target.is_master_admin and req.is_active == 0:
                 raise HTTPException(status_code=400, detail="The master-admin account cannot be deactivated.")
             target.is_active = req.is_active
+            deactivated = req.is_active == 0
 
         if req.permissions is not None:
             if not actor.is_master_admin:
@@ -281,6 +294,11 @@ def update_user_entry(db: Session, actor: User, user_id: int, req) -> dict:
             target.permissions = None
             target.allowed_server_ids = None
 
+    if pwd_changed:
+        _revoke_user_sessions(db, target.id, keep_sid if target.id == actor.id else None)
+    if deactivated:
+        _revoke_user_sessions(db, target.id)
+
     db.add(AuditLog(
         username=actor.username,
         action="user_update",
@@ -303,6 +321,8 @@ def toggle_user_status_entry(db: Session, actor: User, user_id: int, is_active: 
         raise HTTPException(status_code=400, detail="The master-admin account cannot be disabled.")
 
     target.is_active = is_active
+    if not is_active:
+        _revoke_user_sessions(db, target.id)
     status_label = "activated" if is_active else "disabled"
     db.add(AuditLog(
         username=actor.username,
@@ -324,6 +344,7 @@ def reset_user_password_entry(db: Session, actor: User, user_id: int, new_passwo
     now = utcnow()
     target.password_hash = get_password_hash(new_password)
     target.password_changed_at = now
+    _revoke_user_sessions(db, target.id)
     db.add(AuditLog(
         username=actor.username,
         action="user_password_reset",
@@ -344,6 +365,7 @@ def delete_user_entry(db: Session, actor: User, user_id: int) -> dict:
         raise HTTPException(status_code=400, detail="The master-admin account cannot be deleted.")
 
     username_deleted = target.username
+    _revoke_user_sessions(db, target.id)
     db.delete(target)
     db.add(AuditLog(
         username=actor.username,

@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 import security_auth
 from core.database import get_db
 from models.user import User
-from routers.auth import get_current_user
+from routers.auth import get_current_user, get_current_session_id
 from services.user_service import (
     admin_reset_user_2fa_entry,
     change_own_password_entry,
@@ -118,8 +118,8 @@ def get_user_profile(user: User = Depends(get_current_user)):
 
 
 @router.put("/me/password")
-def change_own_password(req: PasswordChangeRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return change_own_password_entry(db, user, req.current_password, req.new_password)
+def change_own_password(req: PasswordChangeRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db), sid: Optional[str] = Depends(get_current_session_id)):
+    return change_own_password_entry(db, user, req.current_password, req.new_password, keep_sid=sid)
 
 
 @router.get("", response_model=List[UserResponse])
@@ -133,8 +133,8 @@ def create_user(req: UserCreateRequest, user: User = Depends(get_current_user), 
 
 
 @router.put("/{user_id}", response_model=UserResponse)
-def update_user(user_id: int, req: UserUpdateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return update_user_entry(db, user, user_id, req)
+def update_user(user_id: int, req: UserUpdateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db), sid: Optional[str] = Depends(get_current_session_id)):
+    return update_user_entry(db, user, user_id, req, keep_sid=sid)
 
 
 @router.put("/{user_id}/status")

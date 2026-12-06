@@ -5,7 +5,7 @@ import os
 import threading
 import time
 from datetime import timedelta
-from core.time_utils import utcnow, naive_utc
+from core.time_utils import utcnow, is_agent_online
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from models.probe import ProbeTarget
@@ -146,7 +146,6 @@ def get_master_control_counts(db: Session) -> tuple[int, int]:
 def build_public_status_summary(db: Session) -> dict:
     """Build public read-only operational status summary without internal identifiers."""
     now = utcnow()
-    cutoff = now - timedelta(seconds=60)
 
     servers = db.query(Server).filter(Server.is_active == 1).order_by(Server.hostname.asc()).all()
     active_probs = db.query(ServerProblem).filter(ServerProblem.resolved_at.is_(None)).all()
@@ -163,8 +162,7 @@ def build_public_status_summary(db: Session) -> dict:
     maint_count = 0
 
     for s in servers:
-        last_seen = naive_utc(s.last_seen)
-        online = bool(last_seen and last_seen >= cutoff)
+        online = is_agent_online(s.last_seen, now)
         if s.is_maintenance:
             st = "maintenance"
             maint_count += 1

@@ -5,7 +5,7 @@ import json
 import os
 import re
 from datetime import datetime, timedelta
-from core.time_utils import utcnow
+from core.time_utils import utcnow, is_agent_online
 from fastapi import HTTPException
 from sqlalchemy import desc, text
 from sqlalchemy.orm import Session
@@ -363,7 +363,7 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
         raise HTTPException(status_code=404, detail="Server not found")
 
     now = utcnow()
-    if not server.last_seen or (now - server.last_seen).total_seconds() > 60:
+    if not is_agent_online(server.last_seen, now):
         raise HTTPException(status_code=409, detail="Asset is offline; on-demand task polling is unavailable")
 
     db.query(LogRequest).filter(
