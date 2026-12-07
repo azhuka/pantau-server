@@ -211,18 +211,47 @@ export function formatIncidentMessage(prob) {
   return rawMsg
 }
 
+export function parseIncidentContext(prob) {
+  const raw = prob?.context
+  if (!raw) return {}
+  if (typeof raw === 'object') return raw
+  try {
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
 export function formatIncidentRootCause(prob) {
   const k = prob?.key || ''
+  const ctx = parseIncidentContext(prob)
+  if (k === 'agent_stale') {
+    if (ctx.probable_cause) return ctx.probable_cause
+    const msg = String(prob?.message || '')
+    if (msg.includes('Host & SSH Reachable') || msg.includes('Host Reachable')) {
+      return 'Server OS and SSH port are online, but pantau-agent stopped reporting telemetry.'
+    }
+    if (msg.includes('Ping OK, SSH Unreachable')) {
+      return 'Host responds to ICMP Ping, but TCP/SSH port is closed or blocked by firewall.'
+    }
+    if (msg.includes('rebooting') || msg.includes('powered off')) {
+      return msg
+    }
+    return 'Host failed Ping and SSH reachability checks for more than 60 seconds.'
+  }
   if (k.startsWith('ssh_active_session:')) return 'Active remote interactive SSH login session detected on host.'
   if (k.startsWith('service_down:')) return `System service unit (${k.split(':')[1] || 'service'}) is inactive or failed.`
   if (k === 'failed_logins') return 'Repeated SSH authentication failures detected from external IP(s).'
   if (k.includes('pkg_updates') || k.includes('apt_updates')) return 'Linux package repository indicates pending OS or security updates.'
-  if (k === 'agent_stale') return 'Host telemetry heartbeat stopped for more than 60 seconds.'
   if (k === 'agent_outdated') return 'Remote pantau-agent version is behind the control-plane version.'
   if (k.startsWith('fim_anomaly:')) return 'File integrity baseline mismatch detected on monitored system path.'
   if (k.startsWith('oom_kill:')) return 'Linux kernel Out-Of-Memory killer terminated a process due to memory exhaustion.'
   if (k.startsWith('disk_io_error')) return 'Kernel reported physical or virtual block device I/O errors.'
+  if (k.startsWith('disk_ro:')) return `Kernel remounted filesystem (${k.slice('disk_ro:'.length) || '/'}) as read-only after I/O errors.`
   if (k.includes('kernel_panic')) return 'Critical kernel panic or fatal hardware/driver fault detected.'
+  if (k.startsWith('ssl_')) return 'TLS/SSL certificate is expired or nearing expiration.'
+  if (k.startsWith('probe_failed:')) return 'Synthetic HTTP/TCP endpoint check failed or timed out from control plane.'
   if (k.includes('cpu')) return 'CPU computing load exceeded designated operational threshold limit.'
   if (k.includes('ram') || k.includes('swap')) return 'Physical RAM or swap memory usage exceeded safe operational threshold.'
   if (k.includes('disk') || k.includes('mount_')) return 'Filesystem storage volume utilization exceeded safe operating quota.'
@@ -233,9 +262,14 @@ export function formatIncidentTip(prob) {
   if (!prob) return ''
   const key = prob.key || ''
   const rawTip = prob.tip || ''
+  const ctx = parseIncidentContext(prob)
+
+  if (key === 'agent_stale') {
+    return ctx.remediation || rawTip || 'Check pantau-agent service status and host network connectivity.'
+  }
 
   if (key === 'apt_updates' || key === 'pkg_updates') {
-    return 'Open Asset Details and run Update OS or Upgrade OS. Manual: sudo apt update && sudo apt upgrade'
+    return 'Open Host Workspace and run Update OS or Upgrade OS. Manual: sudo apt update && sudo apt upgrade'
   }
 
   if (key.startsWith('service_down:')) {
@@ -243,24 +277,20 @@ export function formatIncidentTip(prob) {
     return `Check status: sudo systemctl status ${svc} | Restart: sudo systemctl restart ${svc} | Logs: journalctl -u ${svc} -n 50`
   }
 
-  if (key === 'agent_stale') {
-    return 'Vital services affected. Check pantau-agent daemon or network connectivity.'
-  }
-
   if (key.startsWith('ssh_active_session:')) {
-    return 'Remote SSH session in progress. Verify this activity is authorized.'
+    return 'Verify the source IP and operator. If unauthorized, terminate the SSH session immediately.'
   }
 
   if (key.includes('cpu')) {
-    return 'CPU utilization exceeds designated normal threshold.'
+    return rawTip || 'Inspect top CPU-consuming processes in Host Workspace or run: sudo ps aux --sort=-%cpu | head -10'
   }
 
-  if (key.includes('ram')) {
-    return 'Physical RAM memory usage approached designated operational threshold.'
+  if (key.includes('ram') || key.includes('swap')) {
+    return rawTip || 'Inspect top memory consumers in Host Workspace or run: sudo ps aux --sort=-%mem | head -10'
   }
 
-  if (key === 'disk_ro_root') {
-    return 'System integrity risk! Kernel locked storage to read-only to prevent corruption.'
+  if (key === 'disk_ro_root' || key.startsWith('disk_ro:')) {
+    return rawTip || 'System integrity risk! Kernel locked storage to read-only to prevent corruption. Inspect dmesg and run fsck.'
   }
 
   if (key.startsWith('disk_danger:') || key.startsWith('disk_warning:')) {

@@ -2,15 +2,17 @@
 
 import json
 from datetime import datetime, timedelta
-from core.time_utils import utcnow
+from core.time_utils import is_agent_online, utcnow
 from fastapi import HTTPException
+from sqlalchemy import desc
 from sqlalchemy.orm import Session
 from models.command import Command
 from models.misc import AuditLog
 from models.problem import ServerProblem
 from models.probe import ProbeTarget
-from models.server import Server
+from models.server import Server, ServerExtras, SystemSnapshot
 from models.user import User
+from services.problem_helpers import get_server_thresholds
 from services.problem_service import check_all_servers_stale
 
 
@@ -450,3 +452,149 @@ def terminate_ssh_session_entry(db: Session, user: User, pid: int) -> dict:
     ))
     db.commit()
     return {"ok": True, "message": f"SSH session termination queued for {user_name} ({tty_name})"}
+
+
+def get_potential_risks_payload(db: Session, user: User) -> dict:
+    """Detect early-warning operational risks from measured telemetry, SSL certs, and 24h stability."""
+    now = utcnow()
+    cutoff_24h = now - timedelta(hours=24)
+
+    servers = [
+        s for s in db.query(Server).filter(Server.is_active == 1, Server.is_maintenance == 0).order_by(Server.hostname.asc()).all()
+        if user.can_access_server(s.id)
+    ]
+    if not servers:
+        return {"ok": True, "risks": [], "total": 0}
+
+    sids = [s.id for s in servers]
+    extras_map = {e.server_id: e for e in db.query(ServerExtras).filter(ServerExtras.server_id.in_(sids)).all()}
+
+    active_keys_by_srv: dict[int, set[str]] = {}
+    for p in db.query(ServerProblem).filter(ServerProblem.server_id.in_(sids), ServerProblem.resolved_at.is_(None)).all():
+        active_keys_by_srv.setdefault(p.server_id, set()).add(p.key or "")
+
+    flapping_counts: dict[int, int] = {}
+    for p in db.query(ServerProblem).filter(
+        ServerProblem.server_id.in_(sids),
+        ServerProblem.resolved_at.isnot(None),
+        ServerProblem.resolved_at >= cutoff_24h,
+    ).all():
+        k = p.key or ""
+        if k == "agent_stale" or k.startswith("service_down:"):
+            flapping_counts[p.server_id] = flapping_counts.get(p.server_id, 0) + 1
+
+    risks: list[dict] = []
+    for s in servers:
+        active_keys = active_keys_by_srv.get(s.id, set())
+        if is_agent_online(s.last_seen, now):
+            th = get_server_thresholds(s, db)
+            snap = (
+                db.query(SystemSnapshot)
+                .filter(SystemSnapshot.server_id == s.id)
+                .order_by(desc(SystemSnapshot.timestamp))
+                .first()
+            )
+            if snap:
+                cpu_warn = float(th.get("cpu_warn", 85.0))
+                if snap.cpu is not None and "cpu_usage" not in active_keys:
+                    cpu_val = float(snap.cpu)
+                    if max(0.0, cpu_warn - 10.0) <= cpu_val < cpu_warn:
+                        risks.append({
+                            "risk_type": "resource_headroom",
+                            "severity": "warning",
+                            "server_id": s.id,
+                            "hostname": s.hostname,
+                            "title": f"CPU approaching warning threshold ({cpu_val:.1f}% / {cpu_warn:.0f}%)",
+                            "detail": "Sustained CPU growth may soon trigger a CPU incident.",
+                            "recommendation": "Inspect top CPU consumers in Host Workspace before saturation.",
+                        })
+
+                ram_warn = float(th.get("ram_warn", 85.0))
+                if snap.mem_total and snap.mem_total > 0 and snap.mem_used is not None and "ram_usage" not in active_keys:
+                    ram_val = (float(snap.mem_used) / float(snap.mem_total)) * 100.0
+                    if max(0.0, ram_warn - 10.0) <= ram_val < ram_warn:
+                        risks.append({
+                            "risk_type": "resource_headroom",
+                            "severity": "warning",
+                            "server_id": s.id,
+                            "hostname": s.hostname,
+                            "title": f"Memory approaching warning threshold ({ram_val:.1f}% / {ram_warn:.0f}%)",
+                            "detail": "Low memory headroom increases risk of swap thrashing or OOM kills.",
+                            "recommendation": "Review memory-heavy services in Host Workspace.",
+                        })
+
+                swap_warn = float(th.get("swap_warn", 80.0))
+                if snap.swap_total and snap.swap_total > 0 and snap.swap_used is not None and "swap_usage" not in active_keys:
+                    swap_val = (float(snap.swap_used) / float(snap.swap_total)) * 100.0
+                    if max(0.0, swap_warn - 10.0) <= swap_val < swap_warn:
+                        risks.append({
+                            "risk_type": "resource_headroom",
+                            "severity": "info",
+                            "server_id": s.id,
+                            "hostname": s.hostname,
+                            "title": f"Swap usage rising ({swap_val:.1f}% / {swap_warn:.0f}%)",
+                            "detail": "Host is actively paging memory to swap.",
+                            "recommendation": "Check whether RAM capacity or application leaks need attention.",
+                        })
+
+                disk_warn = float(th.get("disk_warn", 90.0))
+                if snap.disks:
+                    try:
+                        disks = json.loads(snap.disks)
+                        if isinstance(disks, list):
+                            for d in disks:
+                                if not isinstance(d, dict):
+                                    continue
+                                mount = d.get("mount") or d.get("mounted_on") or "/"
+                                pct = float(d.get("pct") or d.get("used_percent") or d.get("percent") or 0.0)
+                                if f"disk_usage:{mount}" not in active_keys and max(0.0, disk_warn - 10.0) <= pct < disk_warn:
+                                    risks.append({
+                                        "risk_type": "resource_headroom",
+                                        "severity": "warning",
+                                        "server_id": s.id,
+                                        "hostname": s.hostname,
+                                        "title": f"Disk {mount} approaching warning threshold ({pct:.1f}% / {disk_warn:.0f}%)",
+                                        "detail": "Continuing log or data growth could fill the partition.",
+                                        "recommendation": "Open Storage Analysis in Host Workspace to reclaim space early.",
+                                    })
+                    except Exception:
+                        pass
+
+        flap_n = flapping_counts.get(s.id, 0)
+        if flap_n >= 2:
+            risks.append({
+                "risk_type": "flapping_instability",
+                "severity": "warning",
+                "server_id": s.id,
+                "hostname": s.hostname,
+                "title": f"Repeated connectivity or service restarts ({flap_n}x in 24h)",
+                "detail": f"Host recovered from {flap_n} disconnect/service-down events in the last 24 hours.",
+                "recommendation": "Inspect system logs and network stability in Host Workspace.",
+            })
+
+        ext = extras_map.get(s.id)
+        if ext and ext.ssl_certs and not any(k.startswith("ssl_") for k in active_keys):
+            try:
+                certs = json.loads(ext.ssl_certs)
+                if isinstance(certs, list):
+                    for c in certs:
+                        if not isinstance(c, dict):
+                            continue
+                        days = c.get("days_remaining") if c.get("days_remaining") is not None else c.get("days_left")
+                        if days is not None and 0 <= float(days) <= 14:
+                            domain = c.get("domain") or c.get("cn") or c.get("path") or "SSL certificate"
+                            risks.append({
+                                "risk_type": "ssl_expiring_soon",
+                                "severity": "warning" if float(days) <= 7 else "info",
+                                "server_id": s.id,
+                                "hostname": s.hostname,
+                                "title": f"SSL certificate expiring soon: {domain} ({int(float(days))}d left)",
+                                "detail": "Certificate expiration will break HTTPS clients if not renewed.",
+                                "recommendation": "Renew certificate (e.g., certbot renew) before expiration.",
+                            })
+            except Exception:
+                pass
+
+    sev_rank = {"warning": 0, "info": 1}
+    risks.sort(key=lambda r: (sev_rank.get(r["severity"], 9), (r["hostname"] or "").lower()))
+    return {"ok": True, "risks": risks, "total": len(risks)}

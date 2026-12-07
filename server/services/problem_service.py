@@ -36,6 +36,44 @@ from services.auto_fix_service import (
 
 logger = logging.getLogger("pantau.problem")
 
+def _collect_pre_offline_signals(db: Session, srv: Server) -> list[str]:
+    """Extract measurable high-pressure telemetry signals recorded right before disconnect."""
+    snap = (
+        db.query(SystemSnapshot)
+        .filter(SystemSnapshot.server_id == srv.id)
+        .order_by(desc(SystemSnapshot.timestamp))
+        .first()
+    )
+    if not snap:
+        return []
+    signals: list[str] = []
+    if snap.mem_total and snap.mem_total > 0 and snap.mem_used is not None:
+        ram_pct = (float(snap.mem_used) / float(snap.mem_total)) * 100.0
+        if ram_pct >= 92.0:
+            signals.append(f"RAM was at {ram_pct:.1f}% before disconnect (possible OOM freeze).")
+    if snap.swap_total and snap.swap_total > 0 and snap.swap_used is not None:
+        swap_pct = (float(snap.swap_used) / float(snap.swap_total)) * 100.0
+        if swap_pct >= 90.0:
+            signals.append(f"Swap was at {swap_pct:.1f}% before disconnect (heavy memory pressure).")
+    if snap.cpu is not None and float(snap.cpu) >= 95.0:
+        signals.append(f"CPU load was at {float(snap.cpu):.1f}% before disconnect.")
+    if snap.disks:
+        try:
+            disks = json.loads(snap.disks)
+            if isinstance(disks, list):
+                for d in disks:
+                    if not isinstance(d, dict):
+                        continue
+                    pct = float(d.get("pct") or d.get("used_percent") or d.get("percent") or 0.0)
+                    mount = d.get("mount") or d.get("mounted_on") or "/"
+                    if pct >= 95.0:
+                        signals.append(f"Disk {mount} was at {pct:.1f}% before disconnect (possible I/O stall).")
+                        break
+        except Exception:
+            pass
+    return signals
+
+
 def check_server_stale(db: Session, srv: Server, now: datetime = None):
     """
     Evaluate whether a monitored client node is silent/offline (agent_stale).
@@ -74,52 +112,111 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
             if power_cmd.action == "reboot_host":
                 msg = f"Host rebooting by operator ({op_by})"
                 tip = f"Host is undergoing a scheduled reboot initiated by operator ({op_by})."
+                reason = "operator_reboot"
+                cause = f"Operator {op_by} initiated a host reboot."
+                impact = "Host services are temporarily unavailable until boot completes."
             else:
                 msg = f"Host powered off by operator ({op_by})"
                 tip = f"Host was intentionally powered off by operator ({op_by})."
+                reason = "operator_poweroff"
+                cause = f"Operator {op_by} powered off this host."
+                impact = "All workloads on this host are stopped until powered back on."
+            diag_ctx = {
+                "offline_reason": reason,
+                "tcp_reachable": False,
+                "ping_reachable": False,
+                "pre_offline_signals": [],
+                "probable_cause": cause,
+                "impact": impact,
+                "remediation": tip,
+            }
         else:
             should_probe = (
                 existing_stale is None
                 or existing_stale.updated_at is None
                 or (now - existing_stale.updated_at).total_seconds() >= 30.0
             )
-            host_reachable = False
+            prev_ctx = {}
+            if existing_stale and existing_stale.context:
+                try:
+                    parsed_ctx = json.loads(existing_stale.context)
+                    if isinstance(parsed_ctx, dict):
+                        prev_ctx = parsed_ctx
+                except Exception:
+                    prev_ctx = {}
+
             if should_probe:
                 tcp_ok, ping_ok = _probe_host_reachability(getattr(srv, "ip_address", None))
-                host_reachable = tcp_ok or ping_ok
-            elif existing_stale and "Host Reachable" in (existing_stale.message or ""):
-                host_reachable = True
-
-            if host_reachable:
-                sev = "critical" if tier_val in (1, 3) else "warning"
-                msg = f"Agent down (> {dur_txt}): Host Reachable"
-                tip = (
-                    "Server is reachable via network/SSH, but pantau-agent stopped reporting. "
-                    "Initial check: sudo systemctl status pantau-agent && sudo journalctl -u pantau-agent -n 30"
+            else:
+                tcp_ok = bool(prev_ctx.get("tcp_reachable")) or (
+                    existing_stale is not None and "Host Reachable" in (existing_stale.message or "")
                 )
+                ping_ok = bool(prev_ctx.get("ping_reachable")) or tcp_ok
+
+            pre_signals = prev_ctx.get("pre_offline_signals") if (prev_ctx and not should_probe) else _collect_pre_offline_signals(db, srv)
+
+            if tcp_ok:
+                sev = "critical" if tier_val in (1, 3) else "warning"
+                msg = f"Agent down (> {dur_txt}): Host & SSH Reachable"
+                tip = (
+                    "OS and SSH port are responding, but pantau-agent stopped reporting. "
+                    "Check daemon: sudo systemctl status pantau-agent && sudo journalctl -u pantau-agent -n 30"
+                )
+                reason = "agent_down"
+                cause = "Server OS and SSH port are online, but the pantau-agent process stopped reporting or its outbound connection to port 8400 is blocked."
+                impact = "Live telemetry, incident detection, and remote actions are paused even though the host OS is still running."
+            elif ping_ok:
+                sev = "critical" if tier_val in (1, 3) else "warning"
+                msg = f"Network up (> {dur_txt}): Ping OK, SSH Unreachable"
+                tip = (
+                    "Host responds to ICMP Ping, but TCP/SSH port did not answer. "
+                    "Check host firewall rules, sshd service, or inspect hypervisor console for OS freeze."
+                )
+                reason = "ssh_unreachable"
+                cause = "Network interface responds to Ping, but SSH/TCP port is closed, filtered by firewall, or OS user-space is unresponsive."
+                impact = "Remote SSH management and agent telemetry are blocked while the host network stack still replies to ICMP."
             elif tier_val == 1:
-                if sec_silent >= 180.0:
-                    sev = "danger"
-                    msg = f"Agent silent (> {dur_txt}): HOST OFFLINE"
-                    tip = "Host is unreachable via Ping and SSH. Check hypervisor console (Proxmox), power supply, firewall, or network link."
-                else:
-                    sev = "critical"
-                    msg = f"Agent silent (> {dur_txt})"
-                    tip = "Telemetry interrupted and host did not respond to Ping/SSH. Verify network link and host power state."
+                sev = "danger" if sec_silent >= 180.0 else "critical"
+                msg = f"Host unreachable (> {dur_txt}): Ping & SSH Failed" if sec_silent >= 180.0 else f"Agent silent (> {dur_txt}): Ping & SSH Failed"
+                tip = "Host is unreachable via Ping and SSH. Check hypervisor console (Proxmox), power supply, firewall, or network link."
+                reason = "network_or_host_down"
+                cause = "Host failed both ICMP Ping and TCP/SSH probes; likely network link loss, VM/hardware power-off, or strict firewall drop."
+                impact = "Production Crucial host is completely unreachable; all hosted services are likely down."
             elif tier_val == 3:
                 sev = "critical"
-                msg = f"Agent silent (> {dur_txt}): HOST OFFLINE" if sec_silent >= 180.0 else f"Agent silent (> {dur_txt})"
+                msg = f"Host unreachable (> {dur_txt}): Ping & SSH Failed" if sec_silent >= 180.0 else f"Agent silent (> {dur_txt}): Ping & SSH Failed"
                 tip = "Production (Standard) host is unreachable via Ping and SSH. Check hypervisor console or network link."
+                reason = "network_or_host_down"
+                cause = "Host failed both ICMP Ping and TCP/SSH probes; likely network outage, VM/server shutdown, or firewall block."
+                impact = "Production Standard host is unreachable from the monitoring server."
             else:
                 sev = "warning"
-                msg = f"Agent silent (> {dur_txt})"
-                tip = "Non-Production host is currently unreachable via Ping/SSH."
+                msg = f"Host unreachable (> {dur_txt}): Ping & SSH Failed"
+                tip = "Non-Production host is currently unreachable via Ping and SSH. Check VM power state or lab network."
+                reason = "network_or_host_down"
+                cause = "Non-production host failed both ICMP Ping and TCP/SSH probes."
+                impact = "Staging/test workloads on this host are unreachable."
 
+            if pre_signals:
+                cause = f"{cause} Pre-disconnect telemetry: {' '.join(pre_signals)}"
+
+            diag_ctx = {
+                "offline_reason": reason,
+                "tcp_reachable": tcp_ok,
+                "ping_reachable": ping_ok,
+                "pre_offline_signals": pre_signals,
+                "probable_cause": cause,
+                "impact": impact,
+                "remediation": tip,
+            }
+
+        ctx_json = json.dumps(diag_ctx, ensure_ascii=False)
         if existing_stale:
             old_sev = existing_stale.severity
             existing_stale.severity = sev
             existing_stale.message = msg
             existing_stale.tip = tip
+            existing_stale.context = ctx_json
             existing_stale.updated_at = now
             existing_stale.last_active_at = now
             if old_sev != sev:
@@ -139,6 +236,7 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
                 severity=sev,
                 message=msg,
                 tip=tip,
+                context=ctx_json,
                 started_at=now,
                 updated_at=now,
                 last_active_at=now,

@@ -11,6 +11,7 @@ export function useIncidentView({ props, emit }) {
 
   const activeProblems = ref([])
   const resolvedProblems = ref([])
+  const potentialRisks = ref([])
   const stats = ref({ active: {}, resolved: {} })
   const thresholds = ref({})
   const resolvedPeriod = ref('24h')
@@ -74,9 +75,17 @@ export function useIncidentView({ props, emit }) {
     } catch (err) { console.error('fetchAutoFixPolicy error:', err) }
   }
 
+  async function fetchPotentialRisks() {
+    try {
+      const res = await apiFetch('/api/problems/risks')
+      const data = await res.json()
+      if (data.ok) potentialRisks.value = data.risks || []
+    } catch (err) { console.error('fetchPotentialRisks error:', err) }
+  }
+
   async function refreshAll() {
     loading.value = true
-    await Promise.allSettled([fetchActiveProblems(), fetchResolvedProblems(), fetchStats(), fetchThresholds(), fetchAutoFixPolicy()])
+    await Promise.allSettled([fetchActiveProblems(), fetchResolvedProblems(), fetchStats(), fetchThresholds(), fetchAutoFixPolicy(), fetchPotentialRisks()])
     loading.value = false
   }
 
@@ -158,7 +167,7 @@ export function useIncidentView({ props, emit }) {
       incTickCount += 1
       fetchActiveProblems()
       fetchStats()
-      if (incTickCount % 3 === 0) fetchResolvedProblems()
+      if (incTickCount % 3 === 0) { fetchResolvedProblems(); fetchPotentialRisks() }
     }, 5000)
   })
 
@@ -167,7 +176,7 @@ export function useIncidentView({ props, emit }) {
   })
 
   return {
-    activeProblems, resolvedProblems, stats, thresholds, autoFixPolicy,
+    activeProblems, resolvedProblems, potentialRisks, stats, thresholds, autoFixPolicy,
     resolvedPeriod, resolvedStartDate, resolvedEndDate, loading,
     showIgnoreModal, selectedProblem, showThresholdModal, showAutoFixModal, historyProbe, canManageThresholds,
     refreshAll, handleAck, handleUnignore, openIgnoreModal, onIgnored, onThresholdsSaved, onAutoFixPolicySaved, handleRunAutoFix, handleOpenWorkspace,

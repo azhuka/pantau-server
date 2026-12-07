@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.260
+
+Menambahkan diagnosa spesifik 4-kondisi saat aset offline (operator_reboot, agent_down, ssh_unreachable, network_or_host_down) beserta korelasi metrik pra-offline, perbaikan tampilan detail dampak & rekomendasi semua jenis insiden di ProblemDetailModal, serta panel Potential Risks (GET /api/problems/risks) di halaman Incidents.
+
+
 ### Versi v0.1.259
 
 Menambahkan isolasi database uji (pantau_schema_check) di tools/run_ci.py, memecah sumber agent ke agent/src/*.py dengan builder deterministik tools/build_agent.py, serta menambahkan fitur Logout All Devices dan opt-in public_label untuk halaman status publik.

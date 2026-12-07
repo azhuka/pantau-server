@@ -63,6 +63,12 @@
       </div>
     </div>
 
+    <!-- Early-Warning Potential Risks -->
+    <PotentialRisksPanel
+      :risks="potentialRisks"
+      @open-workspace="handleOpenWorkspace"
+    />
+
     <!-- Table 1: Insiden Aktif (Active Physical Incidents) -->
     <ActiveIncidentsTable
       :problems="activeProblems"
@@ -121,6 +127,7 @@ import { useIncidentView } from '../../utils/useIncidentView'
 import { exportCsv } from '../../utils/exportReports'
 import { formatIncidentMessage } from '../../utils/formatters'
 import ActiveIncidentsTable from './ActiveIncidentsTable.vue'
+import PotentialRisksPanel from './PotentialRisksPanel.vue'
 import ResolvedIncidentsTable from './ResolvedIncidentsTable.vue'
 import IgnoreIncidentModal from './modals/IgnoreIncidentModal.vue'
 import IncidentThresholdModal from './modals/IncidentThresholdModal.vue'
@@ -137,7 +144,7 @@ const props = defineProps({
 const emit = defineEmits(['open-workspace'])
 
 const {
-  activeProblems, resolvedProblems, stats, thresholds, autoFixPolicy,
+  activeProblems, resolvedProblems, potentialRisks, stats, thresholds, autoFixPolicy,
   resolvedPeriod, resolvedStartDate, resolvedEndDate, loading,
   showIgnoreModal, selectedProblem, showThresholdModal, showAutoFixModal, historyProbe, canManageThresholds,
   refreshAll, handleAck, handleUnignore, openIgnoreModal, onIgnored, onThresholdsSaved, onAutoFixPolicySaved, handleRunAutoFix, handleOpenWorkspace,

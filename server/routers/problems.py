@@ -8,6 +8,7 @@ from routers.auth import get_current_user
 from services.problem_query_service import (
     acknowledge_problem_entry,
     get_incident_stats_payload,
+    get_potential_risks_payload,
     ignore_problem_entry,
     list_problems_payload,
     terminate_ssh_session_entry,
@@ -57,6 +58,11 @@ def list_problems(
 @router.get("/stats")
 def get_incident_stats(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return get_incident_stats_payload(db, user)
+
+
+@router.get("/risks")
+def get_potential_risks(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return get_potential_risks_payload(db, user)
 
 
 @router.get("/thresholds")

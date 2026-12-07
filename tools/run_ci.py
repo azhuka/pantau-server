@@ -52,7 +52,7 @@ def main() -> int:
     _run([PYTHON, "tools/test_auto_fix_engine.py"], {"PYTHONPATH": "server"})
     if args.with_db:
         test_env = _prepare_isolated_test_db()
-        _run([PYTHON, "-m", "unittest", "tools/test_control_plane_suite.py", "tools/test_proxmox_ha_and_guardrails.py", "tools/test_v0146_zero_knowledge_and_rbac.py", "-v"], test_env)
+        _run([PYTHON, "-m", "unittest", "tools/test_control_plane_suite.py", "tools/test_proxmox_ha_and_guardrails.py", "tools/test_v0146_zero_knowledge_and_rbac.py", "tools/test_incident_intelligence.py", "-v"], test_env)
     _run(["npm", "run", "typecheck", "--prefix", "frontend"])
     _run(["npm", "run", "test", "--prefix", "frontend"])
     _run(["npm", "run", "build", "--prefix", "frontend"])
