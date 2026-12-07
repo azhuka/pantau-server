@@ -74,7 +74,7 @@ describe('Control Plane Store & Core Utils', () => {
     }
     expect(formatIncidentRootCause(prob)).toContain('pantau-agent stopped reporting')
     expect(formatIncidentTip(prob)).toBe('Check daemon: sudo systemctl status pantau-agent')
-    expect(formatIncidentMessage(prob)).toBe('Server Online — Agent Down (> 2m): Host & SSH Reachable')
+    expect(formatIncidentMessage(prob)).toBe('Server Online: Agent Down (> 2m, Host & SSH Reachable)')
     expect(formatIncidentMessage({
       key: 'agent_stale',
       message: 'Server Offline (> 14m): Ping & SSH Failed',

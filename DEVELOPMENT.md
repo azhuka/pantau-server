@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.264
+
+Menghapus seluruh karakter em dash dari teks antarmuka di formatters.js, WorkspaceCommandDeck.vue, dan useWorkspaceConsole.js sesuai standar antislop R-02.
+
+
 ### Versi v0.1.263
 
 Perbaikan menyeluruh hasil audit browser live: IgnoreIncidentModal current-user & @terminate-ssh, kontras Light Mode .th-input, endpoint JSON /api/system/version, normalisasi UTC parseUtcDate di seluruh tampilan/ekspor, pagination 'all' EndpointInventoryTab, sinkronisasi input threshold swap_average/swap_danger & validasi urutan, preset RBAC can_apt/can_reports, rasio services Dashboard, serta penanganan 401/403 polling.

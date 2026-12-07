@@ -33,7 +33,7 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
   async function openTerminalModal() {
     if (!server.value || !currentServerId.value) return
     if (!isServerOnline(server.value)) {
-      toast.warning('Host agent is offline or stale — Web Terminal unavailable.')
+      toast.warning('Host agent is offline or stale: Web Terminal unavailable.')
       return
     }
     if (isTerminalOpen.value) { showTerminalCloseModal.value = true; return }
@@ -79,7 +79,7 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
   async function openFileManagerModal() {
     if (!server.value || !currentServerId.value) return
     if (!isServerOnline(server.value)) {
-      toast.warning('Host agent is offline or stale — File Manager unavailable.')
+      toast.warning('Host agent is offline or stale: File Manager unavailable.')
       return
     }
     try {

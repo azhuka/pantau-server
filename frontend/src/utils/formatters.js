@@ -166,10 +166,10 @@ export function formatIncidentMessage(prob) {
       return rawMsg || 'Host reboot/poweroff initiated by operator'
     }
     if (reason === 'agent_down' || rawMsg.includes('Host & SSH Reachable') || rawMsg.includes('Host Reachable')) {
-      return `Server Online — Agent Down (> ${dur}): Host & SSH Reachable`
+      return `Server Online: Agent Down (> ${dur}, Host & SSH Reachable)`
     }
     if (reason === 'ssh_unreachable' || rawMsg.includes('Ping OK, SSH Unreachable')) {
-      return `Server Network Up — SSH Unreachable (> ${dur})`
+      return `Server Network Up: SSH Unreachable (> ${dur})`
     }
     if (reason === 'network_or_host_down' || rawMsg.includes('Ping & SSH Failed') || rawMsg.toLowerCase().includes('offline')) {
       return `Server Offline (> ${dur}): Ping & SSH Failed`
