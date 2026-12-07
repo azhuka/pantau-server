@@ -205,6 +205,31 @@ class IncidentIntelligenceTestCase(unittest.TestCase):
             db.commit()
             db.close()
 
+    def test_retention_prune_reaps_stuck_executing_commands(self) -> None:
+        from models.command import Command
+        from services.problem_service import run_retention_prune
+
+        db = self.SessionLocal()
+        now = utcnow()
+        cmd = Command(
+            server_id=1,
+            action="fim_scan",
+            status="executing",
+            created_at=now - timedelta(minutes=20),
+        )
+        db.add(cmd)
+        db.commit()
+        db.refresh(cmd)
+        try:
+            run_retention_prune(db)
+            db.refresh(cmd)
+            self.assertEqual(cmd.status, "failed")
+            self.assertIn("timed out", cmd.result or "")
+        finally:
+            db.query(Command).filter(Command.id == cmd.id).delete()
+            db.commit()
+            db.close()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

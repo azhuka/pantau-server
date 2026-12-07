@@ -1119,7 +1119,7 @@ def run_retention_prune(db: Session) -> None:
         Command.status == "executing",
         Command.created_at < now - timedelta(minutes=10),
     ).update(
-        {"status": "failed", "output": "Command execution timed out (> 10 minutes)"},
+        {"status": "failed", "result": "Command execution timed out (> 10 minutes)"},
         synchronize_session=False,
     )
     db.query(AppSession).filter(AppSession.expires_at < now).delete(synchronize_session=False)
