@@ -20,11 +20,11 @@
       </div>
       <div class="noc-panel p-3 rounded-lg border-l-2 border-l-purple-400">
         <div class="text-[11px] text-gray-400 uppercase font-bold">Avg Latency</div>
-        <div class="text-xl font-black text-gray-100 mt-0.5">{{ summary.avg_latency_ms !== null && summary.avg_latency_ms !== undefined ? `${summary.avg_latency_ms} ms` : '—' }}</div>
+        <div class="text-xl font-black text-gray-100 mt-0.5">{{ summary.avg_latency_ms !== null && summary.avg_latency_ms !== undefined ? `${summary.avg_latency_ms} ms` : '-' }}</div>
       </div>
       <div class="noc-panel p-3 rounded-lg border-l-2 border-l-sky-400">
         <div class="text-[11px] text-gray-400 uppercase font-bold">24h Uptime</div>
-        <div class="text-xl font-black text-sky-300 mt-0.5">{{ summary.avg_uptime_24h !== null && summary.avg_uptime_24h !== undefined ? `${summary.avg_uptime_24h}%` : '—' }}</div>
+        <div class="text-xl font-black text-sky-300 mt-0.5">{{ summary.avg_uptime_24h !== null && summary.avg_uptime_24h !== undefined ? `${summary.avg_uptime_24h}%` : '-' }}</div>
       </div>
     </div>
 
@@ -90,7 +90,7 @@
                 </div>
               </td>
               <td class="py-2 px-3 text-gray-300 whitespace-nowrap">{{ p.server_hostname || 'Standalone' }}</td>
-              <td class="py-2 px-3 text-right text-gray-200 whitespace-nowrap">{{ p.last_latency_ms !== null ? `${p.last_latency_ms} ms` : '—' }}</td>
+              <td class="py-2 px-3 text-right text-gray-200 whitespace-nowrap">{{ p.last_latency_ms !== null ? `${p.last_latency_ms} ms` : '-' }}</td>
               <td class="py-2 px-3 text-center text-gray-300 whitespace-nowrap">{{ p.uptime_24h }}% / {{ p.uptime_30d }}%</td>
               <td class="py-2 px-3 text-center text-gray-400 whitespace-nowrap">{{ p.interval_seconds }}s</td>
               <td class="py-2 pl-3 pr-4 text-right whitespace-nowrap" @click.stop>

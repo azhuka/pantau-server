@@ -20,7 +20,7 @@
               :disabled="!isOnline || busy"
               @click="$emit('firewall-action', { action: 'firewall_reload', params: {} })"
               class="px-2.5 py-1 rounded bg-cyan-950 text-cyan-300 border border-cyan-700/60 hover:bg-cyan-900 text-xs font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              :title="busy ? 'Applying firewall command...' : (isOnline ? 'Reload firewall rules without dropping active connections' : 'Server offline — action disabled')"
+              :title="busy ? 'Applying firewall command...' : (isOnline ? 'Reload firewall rules without dropping active connections' : 'Server offline: action disabled')"
             >
               {{ busy ? 'Processing...' : 'Reload Rules' }}
             </button>
@@ -29,7 +29,7 @@
               :disabled="!isOnline || busy"
               @click="toggleUfw"
               class="px-2.5 py-1 rounded bg-amber-950 text-amber-300 border border-amber-700/60 hover:bg-amber-900 text-xs font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              :title="busy ? 'Applying firewall command...' : (isOnline ? 'Disable UFW firewall' : 'Server offline — action disabled')"
+              :title="busy ? 'Applying firewall command...' : (isOnline ? 'Disable UFW firewall' : 'Server offline: action disabled')"
             >
               {{ busy ? 'Processing...' : 'Disable Firewall' }}
             </button>
@@ -40,7 +40,7 @@
             :disabled="!isOnline || busy"
             @click="toggleUfw"
             class="px-2.5 py-1 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60 hover:bg-emerald-900 text-xs font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            :title="busy ? 'Applying firewall command...' : (isOnline ? 'Enable UFW firewall (auto-allows SSH & port 8400)' : 'Server offline — action disabled')"
+            :title="busy ? 'Applying firewall command...' : (isOnline ? 'Enable UFW firewall (auto-allows SSH & port 8400)' : 'Server offline: action disabled')"
           >
             {{ busy ? 'Enabling...' : 'Enable Firewall' }}
           </button>
@@ -83,7 +83,7 @@
             type="submit"
             :disabled="!isOnline || busy"
             class="px-3 py-1.5 rounded bg-emerald-950 hover:bg-emerald-900 border border-emerald-800 text-emerald-300 text-xs font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            :title="isOnline ? 'Allow inbound traffic on this port' : 'Server offline — action disabled'"
+            :title="isOnline ? 'Allow inbound traffic on this port' : 'Server offline: action disabled'"
           >
             Allow Port
           </button>
@@ -92,7 +92,7 @@
             :disabled="!isOnline || busy"
             @click="submitPortRule('deny')"
             class="px-3 py-1.5 rounded bg-amber-950 hover:bg-amber-900 border border-amber-800 text-amber-300 text-xs font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            :title="isOnline ? 'Block inbound traffic on this port (ports 22 & 8400 protected)' : 'Server offline — action disabled'"
+            :title="isOnline ? 'Block inbound traffic on this port (ports 22 & 8400 protected)' : 'Server offline: action disabled'"
           >
             Block Port
           </button>
@@ -112,7 +112,7 @@
             <tbody class="divide-y divide-gray-800/40">
               <tr v-for="(r, idx) in paginatedRules" :key="idx" class="hover:bg-cyan-950/20">
                 <td class="py-2 px-3 text-gray-500">{{ (rulesPage - 1) * (rulesPageSize === 'all' ? rawRules.length : Number(rulesPageSize) || 10) + idx + 1 }}</td>
-                <td class="py-2 px-3 text-gray-200">{{ typeof r === 'string' ? r : `${r.to || r.target || '-'} — ${r.action || 'ALLOW'} (${r.from || 'Anywhere'})` }}</td>
+                <td class="py-2 px-3 text-gray-200">{{ typeof r === 'string' ? r : `${r.to || r.target || '-'}: ${r.action || 'ALLOW'} (${r.from || 'Anywhere'})` }}</td>
               </tr>
             </tbody>
           </table>
@@ -137,7 +137,7 @@
           type="submit"
           :disabled="!isOnline"
           class="px-3 py-1.5 rounded bg-rose-950 hover:bg-rose-900 border border-rose-800 text-rose-300 text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
-          :title="isOnline ? 'Block IPv4 address via iptables DROP' : 'Server offline — action disabled'"
+          :title="isOnline ? 'Block IPv4 address via iptables DROP' : 'Server offline: action disabled'"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
           <span>Block IP</span>
@@ -175,7 +175,7 @@
                   :disabled="!isOnline"
                   @click="unblockIp(b.source)"
                   class="px-2 py-0.5 rounded bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-300 text-[11px] font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                  :title="isOnline ? `Remove DROP rule for ${b.source}` : 'Server offline — action disabled'"
+                  :title="isOnline ? `Remove DROP rule for ${b.source}` : 'Server offline: action disabled'"
                 >
                   Unblock
                 </button>

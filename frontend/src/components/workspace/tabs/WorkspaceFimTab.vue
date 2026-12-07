@@ -14,8 +14,8 @@
         </div>
 
         <div v-if="!isViewer" class="flex items-center gap-2 flex-wrap">
-          <button type="button" :disabled="!isOnline" @click="showAddPath = !showAddPath" class="px-2.5 py-1 rounded bg-cyan-950 text-cyan-300 border border-cyan-600/50 hover:bg-cyan-900 transition cursor-pointer text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed" :title="isOnline ? 'Add custom file or directory path to FIM monitoring' : 'Server offline — action disabled'">+ Add Path</button>
-          <button type="button" :disabled="!isOnline" @click="emit('fim-action', { action: 'fim_scan', params: {} })" class="px-2.5 py-1 rounded bg-gray-900 text-gray-200 border border-gray-700 hover:border-cyan-500/50 hover:text-cyan-300 transition cursor-pointer text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed" :title="isOnline ? 'Run on-demand cryptographic verification across monitored files' : 'Server offline — action disabled'">
+          <button type="button" :disabled="!isOnline" @click="showAddPath = !showAddPath" class="px-2.5 py-1 rounded bg-cyan-950 text-cyan-300 border border-cyan-600/50 hover:bg-cyan-900 transition cursor-pointer text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed" :title="isOnline ? 'Add custom file or directory path to FIM monitoring' : 'Server offline: action disabled'">+ Add Path</button>
+          <button type="button" :disabled="!isOnline" @click="emit('fim-action', { action: 'fim_scan', params: {} })" class="px-2.5 py-1 rounded bg-gray-900 text-gray-200 border border-gray-700 hover:border-cyan-500/50 hover:text-cyan-300 transition cursor-pointer text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed" :title="isOnline ? 'Run on-demand cryptographic verification across monitored files' : 'Server offline: action disabled'">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
             <span>Scan On-Demand</span>
           </button>
@@ -24,7 +24,7 @@
 
       <form v-if="showAddPath && !isViewer" @submit.prevent="submitAddPath" class="flex items-center gap-2 flex-wrap p-2.5 rounded-lg bg-noc-void border border-cyan-800/50 text-xs">
         <input v-model="newPathInput" type="text" required placeholder="Absolute path (e.g. /etc/nginx/nginx.conf)" class="flex-1 min-w-[240px] px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
-        <button type="submit" :disabled="!isOnline" :title="isOnline ? 'Add path to FIM monitor' : 'Server offline — action disabled'" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Monitor Path</button>
+        <button type="submit" :disabled="!isOnline" :title="isOnline ? 'Add path to FIM monitor' : 'Server offline: action disabled'" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Monitor Path</button>
         <button type="button" @click="showAddPath = false" class="px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">Cancel</button>
       </form>
 
@@ -91,10 +91,10 @@
     <Teleport to="body">
       <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-noc-card border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
         <div class="py-0.5">
-          <button type="button" :disabled="!isOnline" :title="isOnline ? 'Scan path integrity now' : 'Server offline — action disabled'" @click="execPathAction('fim_scan', menuTarget.path)" class="w-full px-3 py-1.5 text-left text-cyan-300 hover:bg-cyan-950/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Scan Now</button>
+          <button type="button" :disabled="!isOnline" :title="isOnline ? 'Scan path integrity now' : 'Server offline: action disabled'" @click="execPathAction('fim_scan', menuTarget.path)" class="w-full px-3 py-1.5 text-left text-cyan-300 hover:bg-cyan-950/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Scan Now</button>
           <button v-if="menuTarget.sha256_hash && menuTarget.sha256_hash !== '-'" type="button" @click="copyHash(menuTarget.sha256_hash); menuTarget = null" class="w-full px-3 py-1.5 text-left text-gray-200 hover:bg-gray-800/80 cursor-pointer">Copy Checksum</button>
-          <button type="button" :disabled="!isOnline" :title="isOnline ? 'Update baseline hash' : 'Server offline — action disabled'" @click="execPathAction('fim_rebaseline', menuTarget.path)" class="w-full px-3 py-1.5 text-left text-amber-300 hover:bg-amber-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Rebaseline</button>
-          <button v-if="menuTarget.category === 'custom'" type="button" :disabled="!isOnline" :title="isOnline ? 'Remove custom monitored path' : 'Server offline — action disabled'" @click="execPathAction('fim_path_remove', menuTarget.path)" class="w-full px-3 py-1.5 text-left text-rose-400 hover:bg-rose-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Remove Path</button>
+          <button type="button" :disabled="!isOnline" :title="isOnline ? 'Update baseline hash' : 'Server offline: action disabled'" @click="execPathAction('fim_rebaseline', menuTarget.path)" class="w-full px-3 py-1.5 text-left text-amber-300 hover:bg-amber-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Rebaseline</button>
+          <button v-if="menuTarget.category === 'custom'" type="button" :disabled="!isOnline" :title="isOnline ? 'Remove custom monitored path' : 'Server offline: action disabled'" @click="execPathAction('fim_path_remove', menuTarget.path)" class="w-full px-3 py-1.5 text-left text-rose-400 hover:bg-rose-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Remove Path</button>
         </div>
       </div>
     </Teleport>
@@ -105,8 +105,8 @@
         <div class="py-0.5">
           <button v-if="!eventMenuTarget.acknowledged" type="button" @click="emit('fim-ack', eventMenuTarget.id); eventMenuTarget = null" class="w-full px-3 py-1.5 text-left text-emerald-300 hover:bg-emerald-950/60 cursor-pointer">Acknowledge</button>
           <button v-else type="button" @click="emit('fim-unack', eventMenuTarget.id); eventMenuTarget = null" class="w-full px-3 py-1.5 text-left text-gray-300 hover:bg-gray-800/80 cursor-pointer">Unacknowledge</button>
-          <button type="button" :disabled="!isOnline" :title="isOnline ? 'Scan path integrity now' : 'Server offline — action disabled'" @click="execEventAction('fim_scan', eventMenuTarget.path)" class="w-full px-3 py-1.5 text-left text-cyan-300 hover:bg-cyan-950/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Scan Now</button>
-          <button type="button" :disabled="!isOnline" :title="isOnline ? 'Update baseline hash' : 'Server offline — action disabled'" @click="execEventAction('fim_rebaseline', eventMenuTarget.path)" class="w-full px-3 py-1.5 text-left text-amber-300 hover:bg-amber-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Rebaseline</button>
+          <button type="button" :disabled="!isOnline" :title="isOnline ? 'Scan path integrity now' : 'Server offline: action disabled'" @click="execEventAction('fim_scan', eventMenuTarget.path)" class="w-full px-3 py-1.5 text-left text-cyan-300 hover:bg-cyan-950/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Scan Now</button>
+          <button type="button" :disabled="!isOnline" :title="isOnline ? 'Update baseline hash' : 'Server offline: action disabled'" @click="execEventAction('fim_rebaseline', eventMenuTarget.path)" class="w-full px-3 py-1.5 text-left text-amber-300 hover:bg-amber-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Rebaseline</button>
         </div>
       </div>
     </Teleport>

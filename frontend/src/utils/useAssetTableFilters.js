@@ -1,5 +1,6 @@
 import { computed, ref, watch } from 'vue'
 import { buildAssetSearchHaystack, matchesAssetStatus, matchesGroupFilter } from './filterHelpers'
+import { parseUtcDate } from './formatters'
 
 /**
  * Manages AssetTableView filtering, sorting, and pagination state.
@@ -40,8 +41,8 @@ export function useAssetTableFilters(props) {
     const list = [...filteredServers.value]
     if (!sortCol.value || sortCol.value === 'id') return list
     return list.sort((a, b) => {
-      let aVal = sortCol.value === 'uptime' ? (a.uptime_secs || 0) : (sortCol.value === 'last_seen' ? (a.last_seen ? new Date(a.last_seen).getTime() : 0) : a[sortCol.value])
-      let bVal = sortCol.value === 'uptime' ? (b.uptime_secs || 0) : (sortCol.value === 'last_seen' ? (b.last_seen ? new Date(b.last_seen).getTime() : 0) : b[sortCol.value])
+      let aVal = sortCol.value === 'uptime' ? (a.uptime_secs || 0) : (sortCol.value === 'last_seen' ? (a.last_seen ? parseUtcDate(a.last_seen).getTime() : 0) : a[sortCol.value])
+      let bVal = sortCol.value === 'uptime' ? (b.uptime_secs || 0) : (sortCol.value === 'last_seen' ? (b.last_seen ? parseUtcDate(b.last_seen).getTime() : 0) : b[sortCol.value])
       if (sortCol.value === 'hostname' || typeof aVal === 'string') { aVal = (aVal || '').toLowerCase(); bVal = (bVal || '').toLowerCase() }
       if (aVal < bVal) return sortAsc.value ? -1 : 1
       if (aVal > bVal) return sortAsc.value ? 1 : -1

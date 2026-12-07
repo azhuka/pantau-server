@@ -71,7 +71,7 @@
             @change="onDateInput($event.target.value, endDate)"
             title="Start Date"
           />
-          <span class="text-gray-500">—</span>
+          <span class="text-gray-500">-</span>
           <input
             id="res-date-end"
             type="date"

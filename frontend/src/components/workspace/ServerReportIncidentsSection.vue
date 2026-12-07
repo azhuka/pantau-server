@@ -62,6 +62,7 @@
 </template>
 
 <script setup>
+import { parseUtcDate } from '../../utils/formatters'
 import { computed } from 'vue'
 import { useI18n } from '../../i18n'
 
@@ -69,5 +70,5 @@ const { t } = useI18n()
 const props = defineProps({ report: { type: Object, required: true } })
 const summary = computed(() => props.report?.incident_summary || {})
 const sev = computed(() => summary.value?.severity || {})
-const fmtDt = (iso) => (iso ? new Date(iso).toLocaleString() : '-')
+const fmtDt = (iso) => (iso ? parseUtcDate(iso).toLocaleString() : '-')
 </script>

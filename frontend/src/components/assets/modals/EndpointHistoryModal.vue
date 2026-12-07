@@ -27,7 +27,7 @@
             <div class="p-3 rounded-lg bg-noc-surface border border-gray-800">
               <div class="text-[10px] text-gray-400 uppercase font-bold">Avg Latency</div>
               <div class="text-base font-black text-gray-100 mt-0.5">
-                {{ avgLatency !== null ? `${avgLatency} ms` : '—' }}
+                {{ avgLatency !== null ? `${avgLatency} ms` : '-' }}
               </div>
             </div>
             <div class="p-3 rounded-lg bg-noc-surface border border-gray-800">
@@ -114,7 +114,7 @@
                       {{ l.status }}
                     </span>
                   </td>
-                  <td class="py-1.5 px-3 text-right text-gray-200 whitespace-nowrap">{{ l.latency_ms !== null ? `${Math.round(l.latency_ms)} ms` : '—' }}</td>
+                  <td class="py-1.5 px-3 text-right text-gray-200 whitespace-nowrap">{{ l.latency_ms !== null ? `${Math.round(l.latency_ms)} ms` : '-' }}</td>
                   <td class="py-1.5 px-3 text-gray-300">
                     <span v-if="l.status_code" class="text-cyan-300 mr-2">HTTP {{ l.status_code }}</span>
                     <span :class="l.error_message ? 'text-rose-300' : 'text-gray-400'">{{ l.error_message || (l.status === 'up' ? 'OK' : '') }}</span>
@@ -204,7 +204,7 @@ function statusColorClass(st) {
 }
 
 function formatTime(iso) {
-  if (!iso) return '—'
+  if (!iso) return '-'
   const d = parseUtcDate(iso)
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString()
 }

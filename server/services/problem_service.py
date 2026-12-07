@@ -72,7 +72,7 @@ def _collect_pre_offline_signals(db: Session, srv: Server) -> list[str]:
                         signals.append(f"Disk {mount} was at {pct:.1f}% before disconnect (possible I/O stall).")
                         break
         except Exception:
-            pass
+            logger.debug("Failed to parse pre-offline disks JSON for server %s", srv.id, exc_info=True)
     return signals
 
 
@@ -1115,6 +1115,13 @@ def run_retention_prune(db: Session) -> None:
     from models.user import AppSession
 
     now = utcnow()
+    db.query(Command).filter(
+        Command.status == "executing",
+        Command.created_at < now - timedelta(minutes=10),
+    ).update(
+        {"status": "failed", "output": "Command execution timed out (> 10 minutes)"},
+        synchronize_session=False,
+    )
     db.query(AppSession).filter(AppSession.expires_at < now).delete(synchronize_session=False)
     db.query(AuditLog).filter(
         AuditLog.created_at < now - timedelta(days=_RETENTION_LIMITS["audit_logs_days"])

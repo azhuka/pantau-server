@@ -130,7 +130,7 @@ export function printSlaReportHtml(report, scope = 'servers') {
 <body>
   <div class="header">
     <div>
-      <h1 class="title">PANTAU SERVER — ${isEp ? 'ENDPOINT SLA &amp; AVAILABILITY' : 'SERVER SLA &amp; HEALTH'} REPORT</h1>
+      <h1 class="title">PANTAU SERVER: ${isEp ? 'ENDPOINT SLA &amp; AVAILABILITY' : 'SERVER SLA &amp; HEALTH'} REPORT</h1>
       <div class="sub">Period: ${escHtml(fmtDate(report.period_start))} to ${escHtml(fmtDate(report.period_end))} (${escHtml(report.range)})</div>
     </div>
     <div class="meta">
@@ -341,7 +341,7 @@ export function printServerHostReportHtml(report) {
   .badge.up { background: #dcfce7; color: #166534; } .badge.down { background: #fee2e2; color: #991b1b; }
   </style></head><body>
   <div class="header">
-    <div><h1 class="title">HOST IDENTITY &amp; SYSTEM STATE REPORT — ${escHtml(h.hostname)}</h1>
+    <div><h1 class="title">HOST IDENTITY &amp; SYSTEM STATE REPORT: ${escHtml(h.hostname)}</h1>
     <div class="sub">${escHtml(h.ip_address)} · ${escHtml(h.os_label)} · Kernel ${escHtml(h.kernel)} · Agent v${escHtml(h.agent_version)} · Period: ${escHtml(report.range)}</div></div>
     <div class="meta"><div>Generated: ${escHtml(fmtDate(report.generated_at))}</div><div>Prepared by: ${escHtml(report.generated_by)}</div></div>
   </div>
@@ -412,7 +412,7 @@ export function printServerIncidentsReportHtml(report) {
   .badge.up { background: #dcfce7; color: #166534; } .badge.down { background: #fee2e2; color: #991b1b; }
   </style></head><body>
   <div class="header">
-    <div><h1 class="title">SERVER INCIDENT HISTORY REPORT — ${escHtml(h.hostname)}</h1>
+    <div><h1 class="title">SERVER INCIDENT HISTORY REPORT: ${escHtml(h.hostname)}</h1>
     <div class="sub">${escHtml(h.ip_address)} · Group: ${escHtml(h.group_name)} · Period: ${escHtml(report.range)}</div></div>
     <div class="meta"><div>Generated: ${escHtml(fmtDate(report.generated_at))}</div><div>Prepared by: ${escHtml(report.generated_by)}</div></div>
   </div>

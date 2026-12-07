@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.265
+
+Perapian pasca-QA: normalisasi seluruh sisa new Date() ke parseUtcDate, pembersihan 55 karakter em dash (antislop R-02), penggantian 3 except-pass backend dengan logger.debug, timeout otomatis perintah executing > 10 menit, dan penghapusan 7 skrip uji usang di tools/.
+
+
 ### Versi v0.1.264
 
 Menghapus seluruh karakter em dash dari teks antarmuka di formatters.js, WorkspaceCommandDeck.vue, dan useWorkspaceConsole.js sesuai standar antislop R-02.

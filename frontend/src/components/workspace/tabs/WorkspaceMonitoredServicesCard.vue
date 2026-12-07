@@ -34,7 +34,7 @@ const emit = defineEmits([
         :disabled="!isOnline"
         @click="emit('update:showAddForm', !showAddForm)"
         class="px-2.5 py-1 rounded text-[11px] font-bold bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-600/50 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
-        :title="isOnline ? 'Add service or port to monitoring' : 'Server offline — action disabled'"
+        :title="isOnline ? 'Add service or port to monitoring' : 'Server offline: action disabled'"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         <span>Monitor Service</span>

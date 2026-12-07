@@ -221,13 +221,13 @@ const paginatedList = computed(() => {
 })
 
 function formatTime(isoStr) {
-  if (!isoStr) return '—'
+  if (!isoStr) return '-'
   const d = parseUtcDate(isoStr)
   return Number.isNaN(d.getTime()) ? isoStr : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
 function formatFullTime(isoStr) {
-  if (!isoStr) return '—'
+  if (!isoStr) return '-'
   try {
     const d = parseUtcDate(isoStr)
     return Number.isNaN(d.getTime()) ? isoStr : d.toLocaleString()

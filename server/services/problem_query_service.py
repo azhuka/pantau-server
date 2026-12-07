@@ -1,6 +1,7 @@
 """Domain service for querying NOC incidents, MTTR statistics, and incident triage actions."""
 
 import json
+import logging
 from datetime import datetime, timedelta
 from core.time_utils import is_agent_online, utcnow
 from fastapi import HTTPException
@@ -14,6 +15,8 @@ from models.server import Server, ServerExtras, SystemSnapshot
 from models.user import User
 from services.problem_helpers import get_server_thresholds
 from services.problem_service import check_all_servers_stale
+
+logger = logging.getLogger("pantau.problem_query")
 
 
 def _classify_resolution_type(prob: ServerProblem) -> str:
@@ -558,7 +561,7 @@ def get_potential_risks_payload(db: Session, user: User) -> dict:
                                         "recommendation": "Open Storage Analysis in Host Workspace to reclaim space early.",
                                     })
                     except Exception:
-                        pass
+                        logger.debug("Failed to parse disks JSON for potential risks on server %s", s.id, exc_info=True)
 
         flap_n = flapping_counts.get(s.id, 0)
         if flap_n >= 2:
@@ -593,7 +596,7 @@ def get_potential_risks_payload(db: Session, user: User) -> dict:
                                 "recommendation": "Renew certificate (e.g., certbot renew) before expiration.",
                             })
             except Exception:
-                pass
+                logger.debug("Failed to parse ssl_certs JSON for potential risks on server %s", s.id, exc_info=True)
 
     sev_rank = {"warning": 0, "info": 1}
     risks.sort(key=lambda r: (sev_rank.get(r["severity"], 9), (r["hostname"] or "").lower()))

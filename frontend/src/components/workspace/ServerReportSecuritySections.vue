@@ -89,7 +89,7 @@
       <table class="w-full text-left text-[11px]">
         <thead><tr class="border-b border-gray-800 text-[10px] text-gray-400 uppercase"><th class="py-1.5 px-3">{{ t('dash_col_time') || 'Time' }}</th><th class="py-1.5 px-3">{{ t('audit_col_operator') || 'Operator' }}</th><th class="py-1.5 px-3">{{ t('ws_col_action') || 'Action' }}</th><th class="py-1.5 px-3">{{ t('audit_col_target') || 'Target' }}</th><th class="py-1.5 px-3">{{ t('col_status') || 'Status' }}</th></tr></thead>
         <tbody class="divide-y divide-gray-800/50">
-          <tr v-for="act in (report.action_history || [])" :key="act.id"><td class="py-1.5 px-3 text-gray-400 whitespace-nowrap">{{ act.time ? new Date(act.time).toLocaleString() : '-' }}</td><td class="py-1.5 px-3 text-gray-200 font-bold">{{ act.user || 'System' }}</td><td class="py-1.5 px-3 text-cyan-300">{{ act.action_label || act.action }}</td><td class="py-1.5 px-3 text-gray-300 truncate max-w-[180px]">{{ act.target || '-' }}</td><td class="py-1.5 px-3 text-gray-300">{{ (act.status || 'INFO').toUpperCase() }}</td></tr>
+          <tr v-for="act in (report.action_history || [])" :key="act.id"><td class="py-1.5 px-3 text-gray-400 whitespace-nowrap">{{ act.time ? parseUtcDate(act.time).toLocaleString() : '-' }}</td><td class="py-1.5 px-3 text-gray-200 font-bold">{{ act.user || 'System' }}</td><td class="py-1.5 px-3 text-cyan-300">{{ act.action_label || act.action }}</td><td class="py-1.5 px-3 text-gray-300 truncate max-w-[180px]">{{ act.target || '-' }}</td><td class="py-1.5 px-3 text-gray-300">{{ (act.status || 'INFO').toUpperCase() }}</td></tr>
           <tr v-if="!(report.action_history || []).length"><td colspan="5" class="py-2 px-3 text-gray-500">No operator actions recorded.</td></tr>
         </tbody>
       </table>
@@ -98,6 +98,7 @@
 </template>
 
 <script setup>
+import { parseUtcDate } from '../../utils/formatters'
 import { useI18n } from '../../i18n'
 const { t } = useI18n()
 defineProps({ report: { type: Object, required: true } })

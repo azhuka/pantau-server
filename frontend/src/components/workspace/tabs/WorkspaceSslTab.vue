@@ -17,7 +17,7 @@
         :disabled="!isOnline"
         @click="showAddForm = !showAddForm"
         class="px-2.5 py-1 rounded bg-cyan-950 text-cyan-300 border border-cyan-600/50 hover:bg-cyan-900 transition cursor-pointer text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed"
-        :title="isOnline ? 'Add custom SSL certificate directory or file path' : 'Server offline — action disabled'"
+        :title="isOnline ? 'Add custom SSL certificate directory or file path' : 'Server offline: action disabled'"
       >
         + Add Cert Path
       </button>
@@ -25,7 +25,7 @@
 
     <form v-if="showAddForm && !isViewer" @submit.prevent="submitAddSslPath" class="flex items-center gap-2 flex-wrap p-2.5 rounded-lg bg-noc-void border border-cyan-800/50 text-xs">
       <input v-model="newPath" type="text" required placeholder="Certificate path (e.g. /etc/nginx/ssl)" class="flex-1 min-w-[240px] px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
-      <button type="submit" :disabled="!isOnline" :title="isOnline ? 'Save SSL certificate path' : 'Server offline — action disabled'" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Save</button>
+      <button type="submit" :disabled="!isOnline" :title="isOnline ? 'Save SSL certificate path' : 'Server offline: action disabled'" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Save</button>
       <button type="button" @click="showAddForm = false" class="px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">Cancel</button>
     </form>
 

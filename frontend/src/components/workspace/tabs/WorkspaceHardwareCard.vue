@@ -90,8 +90,8 @@
             <td class="py-1.5">
               <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-gray-900 text-gray-300 border border-gray-700">{{ dk.smart?.status_label || dk.smart?.health || '-' }}</span>
             </td>
-            <td class="py-1.5 text-gray-300">{{ dk.smart?.temp_c !== null && dk.smart?.temp_c !== undefined ? `${dk.smart.temp_c}°C` : '—' }}</td>
-            <td class="py-1.5 text-gray-300">{{ (dk.smart?.wearout_remaining ?? dk.smart?.wearout_pct) !== null && (dk.smart?.wearout_remaining ?? dk.smart?.wearout_pct) !== undefined ? `${dk.smart?.wearout_remaining ?? dk.smart?.wearout_pct}%` : '—' }}</td>
+            <td class="py-1.5 text-gray-300">{{ dk.smart?.temp_c !== null && dk.smart?.temp_c !== undefined ? `${dk.smart.temp_c}°C` : '-' }}</td>
+            <td class="py-1.5 text-gray-300">{{ (dk.smart?.wearout_remaining ?? dk.smart?.wearout_pct) !== null && (dk.smart?.wearout_remaining ?? dk.smart?.wearout_pct) !== undefined ? `${dk.smart?.wearout_remaining ?? dk.smart?.wearout_pct}%` : '-' }}</td>
             <td class="py-1.5 text-gray-400">{{ dk.model || '-' }}</td>
           </tr>
         </tbody>

@@ -122,6 +122,7 @@
 </template>
 
 <script setup>
+import { parseUtcDate } from '../../utils/formatters'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../i18n'
 import { formatIncidentTime, formatIncidentMessage, severityBadgeClass } from '../../utils/formatters'
@@ -188,8 +189,8 @@ function formatMttr(prob) {
   const startTime = prob.started_at || prob.created_at
   if (startTime && prob.resolved_at) {
     try {
-      const start = new Date(startTime).getTime()
-      const end = new Date(prob.resolved_at).getTime()
+      const start = parseUtcDate(startTime).getTime()
+      const end = parseUtcDate(prob.resolved_at).getTime()
       const diffSec = Math.max(0, Math.floor((end - start) / 1000))
       const m = Math.floor(diffSec / 60)
       if (m < 60) return `${m}m`

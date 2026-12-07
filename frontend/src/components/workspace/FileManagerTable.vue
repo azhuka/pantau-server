@@ -110,7 +110,7 @@ const emit = defineEmits([
 
           <!-- Size -->
           <td class="py-2 px-3 text-gray-300 font-mono text-[11px]">
-            {{ item.is_dir ? '—' : (item.size_human || item.size) }}
+            {{ item.is_dir ? '-' : (item.size_human || item.size) }}
           </td>
 
           <!-- Permissions -->

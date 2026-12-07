@@ -1,4 +1,5 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { parseUtcDate } from './formatters'
 
 /**
  * Manages File Integrity Monitoring (FIM) path baselines, change events, pagination, and action menus.
@@ -58,7 +59,7 @@ export function useWorkspaceFim({ props, emit }) {
 
   function formatTs(ts) {
     if (!ts) return '-'
-    try { return new Date(ts).toLocaleString() } catch { return ts }
+    try { return parseUtcDate(ts).toLocaleString() } catch { return ts }
   }
 
   const dropdownStyle = computed(() => ({

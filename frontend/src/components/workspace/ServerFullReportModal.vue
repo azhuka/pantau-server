@@ -64,7 +64,7 @@
         <div class="text-[10px] text-gray-500" v-if="report">
           <span v-if="reportMode === 'host'">Host Identity &amp; State · {{ report.services.length }} services, {{ report.listening_ports.length }} ports, {{ report.pending_packages.length }} updates</span>
           <span v-else>Incident History ({{ report.range }}) · {{ report.incidents.length }} incidents recorded</span>
-          · Generated {{ new Date(report.generated_at).toLocaleString() }} by {{ report.generated_by }}
+          · Generated {{ parseUtcDate(report.generated_at).toLocaleString() }} by {{ report.generated_by }}
         </div>
         <div class="flex items-center gap-2 ml-auto">
           <button type="button" :disabled="!report" @click="handleExportCsv" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-bold transition cursor-pointer disabled:opacity-40">Export CSV</button>
@@ -77,6 +77,7 @@
 </template>
 
 <script setup>
+import { parseUtcDate } from '../../utils/formatters'
 import { ref, watch } from 'vue'
 import { apiFetch } from '../../utils/api'
 import { useModalEsc } from '../../utils/useModalEsc'

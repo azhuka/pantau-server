@@ -70,7 +70,7 @@
             :key="idx"
             class="flex-1 h-full rounded-[1px] transition-opacity hover:opacity-80"
             :class="stripColor(pt)"
-            :title="`${formatTs(pt.t)} — Uptime: ${pt.up_ratio !== null ? Math.round(pt.up_ratio * 100) + '%' : 'N/A'} | Conns: ${pt.conns} | RT: ${pt.rt !== null ? pt.rt + 'ms' : '-'}`"
+            :title="`${formatTs(pt.t)}: Uptime: ${pt.up_ratio !== null ? Math.round(pt.up_ratio * 100) + '%' : 'N/A'} | Conns: ${pt.conns} | RT: ${pt.rt !== null ? pt.rt + 'ms' : '-'}`"
           ></div>
         </div>
         <div class="flex items-center justify-between text-[10px] text-gray-500">

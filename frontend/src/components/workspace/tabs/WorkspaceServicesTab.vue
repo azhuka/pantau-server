@@ -56,7 +56,7 @@
           :disabled="!isOnline"
           @click="emit('refresh')"
           class="w-[28px] h-[28px] rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 text-gray-300 hover:text-cyan-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-          :title="isOnline ? 'Refresh systemd units list' : 'Server offline — refresh disabled'"
+          :title="isOnline ? 'Refresh systemd units list' : 'Server offline: refresh disabled'"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
         </button>

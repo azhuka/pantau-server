@@ -18,7 +18,7 @@
           :disabled="!isOnline"
           @click="showAddForm = !showAddForm"
           class="px-2.5 py-1 rounded text-[11px] font-bold bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-600/50 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-          :title="isOnline ? 'Add a new managed cron job' : 'Server offline — action disabled'"
+          :title="isOnline ? 'Add a new managed cron job' : 'Server offline: action disabled'"
         >
           + Add Cron Job
         </button>
@@ -40,7 +40,7 @@
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           <input v-model="addForm.command" type="text" required placeholder="Execution command (e.g. /usr/local/bin/backup.sh)" class="flex-1 min-w-[240px] px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
-          <button type="submit" :disabled="!isOnline" :title="isOnline ? 'Save cron job' : 'Server offline — action disabled'" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Save</button>
+          <button type="submit" :disabled="!isOnline" :title="isOnline ? 'Save cron job' : 'Server offline: action disabled'" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Save</button>
           <button type="button" @click="showAddForm = false" class="px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">Cancel</button>
         </div>
       </form>
@@ -142,12 +142,12 @@
     <Teleport to="body">
       <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-noc-card border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
         <div class="py-0.5">
-          <button type="button" :disabled="!isOnline" :title="isOnline ? 'Run cron job now' : 'Server offline — action disabled'" @click="runCron(menuTarget)" class="w-full px-3 py-1.5 text-left text-cyan-300 hover:bg-cyan-950/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Run Now</button>
+          <button type="button" :disabled="!isOnline" :title="isOnline ? 'Run cron job now' : 'Server offline: action disabled'" @click="runCron(menuTarget)" class="w-full px-3 py-1.5 text-left text-cyan-300 hover:bg-cyan-950/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Run Now</button>
           <template v-if="menuTarget.is_managed && menuTarget.ident">
-            <button type="button" :disabled="!isOnline" :title="isOnline ? (menuTarget.is_enabled !== false ? 'Pause cron job' : 'Enable cron job') : 'Server offline — action disabled'" @click="toggleCron(menuTarget)" class="w-full px-3 py-1.5 text-left text-amber-300 hover:bg-amber-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+            <button type="button" :disabled="!isOnline" :title="isOnline ? (menuTarget.is_enabled !== false ? 'Pause cron job' : 'Enable cron job') : 'Server offline: action disabled'" @click="toggleCron(menuTarget)" class="w-full px-3 py-1.5 text-left text-amber-300 hover:bg-amber-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
               {{ menuTarget.is_enabled !== false ? 'Pause Cron' : 'Enable Cron' }}
             </button>
-            <button type="button" :disabled="!isOnline" :title="isOnline ? 'Delete cron job' : 'Server offline — action disabled'" @click="deleteCron(menuTarget)" class="w-full px-3 py-1.5 text-left text-rose-400 hover:bg-rose-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Delete Cron</button>
+            <button type="button" :disabled="!isOnline" :title="isOnline ? 'Delete cron job' : 'Server offline: action disabled'" @click="deleteCron(menuTarget)" class="w-full px-3 py-1.5 text-left text-rose-400 hover:bg-rose-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Delete Cron</button>
           </template>
           <div v-else class="px-3 py-1.5 text-[11px] text-gray-500">Protected System Cron</div>
         </div>

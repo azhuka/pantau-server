@@ -78,7 +78,7 @@
             @change="onDateChange($event.target.value, endDate)"
             title="Start Date"
           />
-          <span class="text-gray-500">—</span>
+          <span class="text-gray-500">-</span>
           <input
             id="audit-date-end"
             type="date"

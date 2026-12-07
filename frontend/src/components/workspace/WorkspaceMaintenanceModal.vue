@@ -125,6 +125,7 @@
 </template>
 
 <script setup>
+import { parseUtcDate } from '../../utils/formatters'
 import { apiFetch } from '../../utils/api'
 import { ref, watch } from 'vue'
 import { useI18n } from '../../i18n'
@@ -155,7 +156,7 @@ watch(() => props.isOpen, (open) => {
 function formatMaintenanceDate(val) {
   if (!val) return '-'
   try {
-    return new Date(val).toLocaleString()
+    return parseUtcDate(val).toLocaleString()
   } catch {
     return val
   }

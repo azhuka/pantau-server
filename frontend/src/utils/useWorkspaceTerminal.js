@@ -225,9 +225,9 @@ export function useWorkspaceTerminal(props) {
             if (text && ws && ws.readyState === WebSocket.OPEN) {
               ws.send(JSON.stringify({ type: 'input', data: text }))
             }
-          }).catch(() => toast.info('Clipboard read blocked by browser — press Ctrl+V to paste'))
+          }).catch(() => toast.info('Clipboard read blocked by browser: press Ctrl+V to paste'))
         } else {
-          toast.info('Right-click paste requires HTTPS — press Ctrl+V to paste')
+          toast.info('Right-click paste requires HTTPS: press Ctrl+V to paste')
         }
         if (term) term.focus()
       }

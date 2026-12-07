@@ -83,8 +83,8 @@
               </td>
               <!-- 6. Solution -->
               <td class="py-2.5 px-3 text-gray-400">
-                <span class="font-mono text-[11px] whitespace-normal max-w-md block leading-relaxed cursor-help" :title="formatIncidentTip(prob, locale) || '—'">
-                  {{ formatIncidentTip(prob, locale) || '—' }}
+                <span class="font-mono text-[11px] whitespace-normal max-w-md block leading-relaxed cursor-help" :title="formatIncidentTip(prob, locale) || '-'">
+                  {{ formatIncidentTip(prob, locale) || '-' }}
                 </span>
               </td>
               <!-- 7. Actions -->
