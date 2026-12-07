@@ -112,6 +112,10 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
     serversController = new AbortController()
     try {
       const res = await apiFetch('/api/servers', { signal: serversController.signal })
+      if (res.status === 401 || res.status === 403) {
+        currentUser.value = null; servers.value = []; problems.value = []
+        return
+      }
       if (res.ok && gen === fetchGen && currentUser.value) {
         const data = await res.json()
         if (gen === fetchGen && currentUser.value) servers.value = data.servers || []
@@ -128,6 +132,10 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
     problemsController = new AbortController()
     try {
       const res = await apiFetch('/api/problems?active_only=true', { signal: problemsController.signal })
+      if (res.status === 401 || res.status === 403) {
+        currentUser.value = null; servers.value = []; problems.value = []
+        return
+      }
       if (res.ok && gen === fetchGen && currentUser.value) {
         const data = await res.json()
         if (gen === fetchGen && currentUser.value) problems.value = data.problems || []

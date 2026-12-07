@@ -128,7 +128,7 @@
 
 <script setup>
 import { useI18n } from '../../i18n'
-import { formatIncidentMessage, formatIncidentTip, formatIncidentTime, formatIncidentDuration } from '../../utils/formatters'
+import { formatIncidentMessage, formatIncidentTip, formatIncidentTime, formatIncidentDuration, parseUtcDate } from '../../utils/formatters'
 
 defineProps({
   activeProblems: { type: Array, default: () => [] },
@@ -165,7 +165,8 @@ function sevLabelKey(sev) {
 function formatFullTime(isoStr) {
   if (!isoStr) return '-'
   try {
-    return new Date(isoStr).toLocaleString()
+    const d = parseUtcDate(isoStr)
+    return Number.isNaN(d.getTime()) ? isoStr : d.toLocaleString()
   } catch {
     return isoStr
   }

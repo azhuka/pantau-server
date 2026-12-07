@@ -98,6 +98,10 @@
               <input v-model.number="form.swap_warn" type="number" min="1" max="100" class="w-16 bg-gray-900 border border-gray-700 rounded px-1.5 py-0.5 text-right text-xs" />
             </div>
             <div class="flex items-center justify-between">
+              <span class="text-orange-400 text-[11px]">Swap Critical:</span>
+              <input v-model.number="form.swap_average" type="number" min="1" max="100" class="w-16 bg-gray-900 border border-gray-700 rounded px-1.5 py-0.5 text-right text-xs" />
+            </div>
+            <div class="flex items-center justify-between">
               <span class="text-red-400 text-[11px]">Swap Danger:</span>
               <input v-model.number="form.swap_danger" type="number" min="1" max="100" class="w-16 bg-gray-900 border border-gray-700 rounded px-1.5 py-0.5 text-right text-xs" />
             </div>
@@ -172,7 +176,7 @@ const form = ref({
 const saving = ref(false)
 const toast = useToast()
 
-const canEdit = computed(() => !isViewerUser(props.currentUser))
+const canEdit = computed(() => Boolean(props.currentUser?.is_master_admin || props.currentUser?.role === 'master_admin'))
 
 watch(() => props.thresholds, (val) => {
   if (val && Object.keys(val).length > 0) {
@@ -182,6 +186,19 @@ watch(() => props.thresholds, (val) => {
 
 async function saveThresholds() {
   if (!canEdit.value) return
+  for (const prefix of ['cpu', 'ram', 'disk', 'swap']) {
+    const w = Number(form.value[`${prefix}_warn`])
+    const a = Number(form.value[`${prefix}_average`])
+    const d = Number(form.value[`${prefix}_danger`])
+    if (!(w <= a && a <= d)) {
+      toast.error(`${prefix.toUpperCase()} thresholds must satisfy Warn <= Critical <= Danger`)
+      return
+    }
+  }
+  if (Number(form.value.ssh_fail_warn) > Number(form.value.ssh_fail_danger)) {
+    toast.error('SSH thresholds must satisfy Warn <= Danger')
+    return
+  }
   saving.value = true
   try {
     const res = await apiFetch('/api/problems/thresholds', {
@@ -190,6 +207,7 @@ async function saveThresholds() {
     })
     const data = await res.json()
     if (data.ok) {
+      toast.success('Global incident thresholds updated.')
       emit('saved', data.thresholds)
       emit('close')
     } else {

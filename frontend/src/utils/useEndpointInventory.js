@@ -23,8 +23,10 @@ export function useEndpointInventory({ emit }) {
   const menuStyle = ref({})
 
   const paginatedProbes = computed(() => {
-    const start = (currentPage.value - 1) * pageSize.value
-    return probes.value.slice(start, start + pageSize.value)
+    if (pageSize.value === 'all') return probes.value
+    const size = Number(pageSize.value) || 10
+    const start = (currentPage.value - 1) * size
+    return probes.value.slice(start, start + size)
   })
 
   function statusBadgeClass(st) {

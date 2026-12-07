@@ -158,12 +158,14 @@
       @close="detailModalOpen = false"
       @ack-problem="emit('ack-problem', $event); detailModalOpen = false"
       @ignore-problem="openIgnore($event); detailModalOpen = false"
+      @terminate-ssh="emit('terminate-ssh-problem', $event); detailModalOpen = false"
       @open-server="detailModalOpen = false"
     />
 
     <IgnoreIncidentModal
       :is-open="ignoreModalOpen"
       :problem="selectedProb"
+      :current-user="currentUser"
       @close="ignoreModalOpen = false"
       @ignored="onIgnored"
     />

@@ -134,6 +134,7 @@
 </template>
 
 <script setup>
+import { parseUtcDate } from '../../../utils/formatters'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../../i18n'
 import { apiFetch } from '../../../utils/api'
@@ -204,7 +205,7 @@ function statusColorClass(st) {
 
 function formatTime(iso) {
   if (!iso) return '—'
-  const d = new Date(iso.endsWith('Z') ? iso : `${iso}Z`)
+  const d = parseUtcDate(iso)
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString()
 }
 

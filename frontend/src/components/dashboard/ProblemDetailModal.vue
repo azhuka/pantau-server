@@ -246,8 +246,8 @@ const cliCommand = computed(() => {
   }
   if (k.startsWith('ssh_active_session:')) {
     const parts = k.split(':')
-    const tty = (parts[2] || 'pts/0').replace('_', '/')
-    return `sudo pkill -9 -t ${tty.replace('pts/', 'pts/')}`
+    const tty = (parts[2] || 'pts/0').replace(/_/g, '/')
+    return `sudo pkill -9 -t ${tty}`
   }
   if (k.startsWith('service_down:')) {
     const sName = k.split(':')[1] || 'service'

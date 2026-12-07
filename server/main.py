@@ -147,6 +147,11 @@ app.include_router(reports.router)
 def healthcheck():
     return {"status": "ok", "app": "pantau-server", "version": settings.APP_VERSION}
 
+
+@app.get("/api/system/version")
+def system_version():
+    return {"version": settings.APP_VERSION, "app": "pantau-server"}
+
 # Static Files & SPA fallback
 frontend_dist = os.path.join(os.path.dirname(__file__), "..", "frontend", "dist")
 if os.path.exists(frontend_dist):

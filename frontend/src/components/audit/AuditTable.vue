@@ -42,6 +42,7 @@
 
 <script setup>
 import { useI18n } from '../../i18n'
+import { formatIncidentTime } from '../../utils/formatters'
 
 const { t } = useI18n()
 
@@ -58,7 +59,7 @@ function splitActor(name) {
 
 function formatCompactTime(ts) {
   if (!ts || ts === '-') return '-'
-  return ts.length >= 16 ? ts.slice(0, 16) : ts
+  return formatIncidentTime(ts)
 }
 
 function formatResultText(log) {

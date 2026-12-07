@@ -151,7 +151,7 @@
 import { useModalEsc } from '../../utils/useModalEsc'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../i18n'
-import { formatIncidentMessage, formatIncidentDuration, isViewerUser } from '../../utils/formatters'
+import { formatIncidentMessage, formatIncidentDuration, isViewerUser, parseUtcDate } from '../../utils/formatters'
 import NocTablePagination from '../common/NocTablePagination.vue'
 
 const { t, locale } = useI18n()
@@ -222,12 +222,16 @@ const paginatedList = computed(() => {
 
 function formatTime(isoStr) {
   if (!isoStr) return '—'
-  return new Date(isoStr).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  const d = parseUtcDate(isoStr)
+  return Number.isNaN(d.getTime()) ? isoStr : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
 function formatFullTime(isoStr) {
   if (!isoStr) return '—'
-  try { return new Date(isoStr).toLocaleString() } catch { return isoStr }
+  try {
+    const d = parseUtcDate(isoStr)
+    return Number.isNaN(d.getTime()) ? isoStr : d.toLocaleString()
+  } catch { return isoStr }
 }
 
 function calcDuration(startedAt) {

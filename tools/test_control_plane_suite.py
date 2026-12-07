@@ -53,6 +53,11 @@ class PantauControlPlaneTestSuite(unittest.TestCase):
         self.assertTrue(bool(h.headers.get("X-Request-ID")))
         self.assertTrue(bool(h.headers.get("X-Process-Time-Ms")))
 
+        sv = self.client.get("/api/system/version")
+        self.assertEqual(sv.status_code, 200)
+        self.assertIn("application/json", sv.headers.get("content-type", ""))
+        self.assertTrue(bool(sv.json().get("version")))
+
         st = self.client.get("/api/status-page/summary")
         self.assertEqual(st.status_code, 200)
         body = st.json()

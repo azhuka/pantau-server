@@ -22,11 +22,11 @@ function applyPreset(preset) {
     allKeys.forEach(k => { props.permissions[k] = true })
   } else if (preset === 'sysadmin') {
     allKeys.forEach(k => {
-      props.permissions[k] = ['can_services', 'can_packages', 'can_terminal', 'can_cron', 'can_firewall'].includes(k)
+      props.permissions[k] = ['can_services', 'can_apt', 'can_terminal', 'can_cron', 'can_firewall'].includes(k)
     })
   } else if (preset === 'monitoring') {
     allKeys.forEach(k => {
-      props.permissions[k] = ['can_audit', 'can_logs', 'can_export'].includes(k)
+      props.permissions[k] = ['can_audit', 'can_reports'].includes(k)
     })
   }
 }

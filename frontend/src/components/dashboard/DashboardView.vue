@@ -143,7 +143,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeyDown))
 
 const groupMeta = computed(() => extractGroupOptions(props.servers))
 const upCount = computed(() => props.servers.filter(s => s.is_online).length)
-const downCount = computed(() => props.servers.filter(s => !s.is_online && s.last_seen).length)
+const downCount = computed(() => props.servers.filter(s => !s.is_online).length)
 const activeProblems = computed(() => props.problems.filter(p => p.is_active && !p.is_ignored))
 const dangerCount = computed(() => activeProblems.value.filter(p => p.severity === 'danger').length)
 const criticalCount = computed(() => activeProblems.value.filter(p => p.severity === 'critical' || p.severity === 'average').length)

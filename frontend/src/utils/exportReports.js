@@ -2,6 +2,8 @@
  * CSV & Print-to-PDF Report Export Utilities (Zero External Dependencies).
  */
 
+import { parseUtcDate } from './formatters'
+
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/
 
 function escapeCsvCell(val) {
@@ -50,7 +52,7 @@ export function printSlaReportHtml(report, scope = 'servers') {
   if (!report) return
   const s = report.summary || {}
   const sev = s.severity || {}
-  const fmtDate = (iso) => (iso ? new Date(iso).toLocaleString() : '-')
+  const fmtDate = (iso) => (iso ? parseUtcDate(iso).toLocaleString() : '-')
   const fmtPct = (v) => (v == null ? '-' : `${Number(v).toFixed(1)}%`)
   const isEp = scope === 'endpoints'
   const eps = report.endpoints || []
@@ -256,7 +258,7 @@ export function printServerHostReportHtml(report) {
   const p = report.performance || {}
   const sec = report.security || {}
   const inc = report.incident_summary || {}
-  const fmtDate = (iso) => (iso ? new Date(iso).toLocaleString() : '-')
+  const fmtDate = (iso) => (iso ? parseUtcDate(iso).toLocaleString() : '-')
   const fmtPct = (v) => (v == null ? '-' : `${Number(v).toFixed(1)}%`)
 
   const storageHtml = (report.storage || []).map((d) => `
@@ -389,7 +391,7 @@ export function printServerIncidentsReportHtml(report) {
   const h = report.host
   const inc = report.incident_summary || {}
   const sev = inc.severity || {}
-  const fmtDate = (iso) => (iso ? new Date(iso).toLocaleString() : '-')
+  const fmtDate = (iso) => (iso ? parseUtcDate(iso).toLocaleString() : '-')
   const incHtml = (report.incidents || []).map((i) => `
     <tr><td>#${i.id}</td><td><span class="badge ${i.status === 'CLOSED' ? 'up' : 'down'}">${escHtml(i.status)}</span></td><td>${escHtml(i.severity)}</td><td>${escHtml(i.message)}</td><td>${escHtml(fmtDate(i.started_at))}</td><td>${escHtml(i.resolved_at ? fmtDate(i.resolved_at) : '-')}</td><td>${escHtml(i.acknowledged_by || '-')}</td></tr>
   `).join('')

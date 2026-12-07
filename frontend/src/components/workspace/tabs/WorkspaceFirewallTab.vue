@@ -111,7 +111,7 @@
             </thead>
             <tbody class="divide-y divide-gray-800/40">
               <tr v-for="(r, idx) in paginatedRules" :key="idx" class="hover:bg-cyan-950/20">
-                <td class="py-2 px-3 text-gray-500">{{ (rulesPage - 1) * 10 + idx + 1 }}</td>
+                <td class="py-2 px-3 text-gray-500">{{ (rulesPage - 1) * (rulesPageSize === 'all' ? rawRules.length : Number(rulesPageSize) || 10) + idx + 1 }}</td>
                 <td class="py-2 px-3 text-gray-200">{{ typeof r === 'string' ? r : `${r.to || r.target || '-'} — ${r.action || 'ALLOW'} (${r.from || 'Anywhere'})` }}</td>
               </tr>
             </tbody>

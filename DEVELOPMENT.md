@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.263
+
+Perbaikan menyeluruh hasil audit browser live: IgnoreIncidentModal current-user & @terminate-ssh, kontras Light Mode .th-input, endpoint JSON /api/system/version, normalisasi UTC parseUtcDate di seluruh tampilan/ekspor, pagination 'all' EndpointInventoryTab, sinkronisasi input threshold swap_average/swap_danger & validasi urutan, preset RBAC can_apt/can_reports, rasio services Dashboard, serta penanganan 401/403 polling.
+
+
 ### Versi v0.1.262
 
 Menonaktifkan tombol Web Terminal & File Manager saat agen host offline/stale (dengan tooltip alasan spesifik) serta menolak terminal unlock/WebSocket dengan HTTP 409/4409 di backend.

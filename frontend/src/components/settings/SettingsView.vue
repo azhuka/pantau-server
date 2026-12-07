@@ -58,6 +58,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../../i18n'
 import { useSettingsUsers } from '../../utils/useSettingsUsers'
+import { parseUtcDate } from '../../utils/formatters'
 import SettingsProfile2FaGrid from './SettingsProfile2FaGrid.vue'
 import SettingsUsersDirectory from './SettingsUsersDirectory.vue'
 import SettingsUserActionDropdown from './SettingsUserActionDropdown.vue'
@@ -110,7 +111,7 @@ const onPasswordReset = () => { showResetModal.value = false; flashType.value = 
 
 function formatTime(iso) {
   if (!iso) return 'Never'
-  try { const d = new Date(iso); return isNaN(d.getTime()) ? iso : d.toLocaleString('en-US', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) } catch { return iso }
+  try { const d = parseUtcDate(iso); return isNaN(d.getTime()) ? iso : d.toLocaleString('en-US', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) } catch { return iso }
 }
 
 onMounted(() => {

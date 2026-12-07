@@ -120,6 +120,14 @@ const emit = defineEmits(['reset', 'save'])
             <input v-model.number="thForm.swap_warn" type="number" step="0.5" class="th-input" />
           </div>
           <div>
+            <label class="text-[10px] text-orange-400 block font-semibold">Swap Crit (%)</label>
+            <input v-model.number="thForm.swap_average" type="number" step="0.5" class="th-input" />
+          </div>
+          <div>
+            <label class="text-[10px] text-rose-400 block font-semibold">Swap Danger (%)</label>
+            <input v-model.number="thForm.swap_danger" type="number" step="0.5" class="th-input" />
+          </div>
+          <div>
             <label class="text-[10px] text-yellow-400 block font-semibold">SSH Warn (Att)</label>
             <input v-model.number="thForm.ssh_fail_warn" type="number" step="1" class="th-input" />
           </div>
@@ -136,9 +144,9 @@ const emit = defineEmits(['reset', 'save'])
 <style scoped>
 .th-input {
   width: 100%;
-  background-color: #111827;
-  border: 1px solid #1f2937;
-  color: #f3f4f6;
+  background-color: var(--bg-void, #111827);
+  border: 1px solid var(--border-subtle, #1f2937);
+  color: var(--text-primary, #f3f4f6);
   font-size: 11px;
   border-radius: 4px;
   padding: 4px 6px;

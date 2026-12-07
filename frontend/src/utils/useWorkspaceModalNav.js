@@ -40,6 +40,7 @@ export function useWorkspaceModalNav({
 
   function selectHost(sid) {
     showHostDropdown.value = false
+    showFileManagerModal.value = false
     if (isTerminalOpen.value) workspaceTerminalRef.value?.closeSession()
     currentServerId.value = sid
     isTerminalOpen.value = false

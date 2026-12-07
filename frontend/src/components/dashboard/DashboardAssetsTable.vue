@@ -127,7 +127,7 @@
           <td class="px-3 text-center whitespace-nowrap font-mono text-xs font-bold" :class="padClass">
             <span v-if="!s.is_online || !s.services_total" class="text-gray-500">-</span>
             <span v-else>
-              <span class="text-emerald-400">{{ s.services_total }}</span><span class="text-gray-500">/</span><span :class="s.services_up < s.services_total ? 'text-amber-400' : 'text-emerald-400'">{{ s.services_up }}</span>
+              <span :class="s.services_up < s.services_total ? 'text-amber-400' : 'text-emerald-400'">{{ s.services_up }}</span><span class="text-gray-500">/</span><span class="text-emerald-400">{{ s.services_total }}</span>
             </span>
           </td>
 
