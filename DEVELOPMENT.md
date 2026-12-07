@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.262
+
+Menonaktifkan tombol Web Terminal & File Manager saat agen host offline/stale (dengan tooltip alasan spesifik) serta menolak terminal unlock/WebSocket dengan HTTP 409/4409 di backend.
+
+
 ### Versi v0.1.261
 
 Menambahkan lock evaluasi stale dan auto-deduplikasi insiden agent_stale agar tidak pernah muncul ganda, serta memperbaiki formatIncidentMessage agar langsung menampilkan status Server Offline vs Server Online — Agent Down.

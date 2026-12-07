@@ -178,6 +178,33 @@ class IncidentIntelligenceTestCase(unittest.TestCase):
             db.commit()
             db.close()
 
+    def test_terminal_unlock_blocked_when_agent_offline(self) -> None:
+        db = self.SessionLocal()
+        now = utcnow()
+        srv = Server(
+            hostname="offline-term-node",
+            ip_address="192.0.2.57",
+            api_key=f"term-key-{uuid.uuid4().hex[:8]}",
+            is_active=1,
+            tier=1,
+            last_seen=now - timedelta(minutes=5),
+        )
+        db.add(srv)
+        db.commit()
+        db.refresh(srv)
+        try:
+            res = self.client.post(
+                f"/api/servers/{srv.id}/terminal/unlock",
+                headers=self.headers,
+                json={"password": "any", "duration_minutes": 15},
+            )
+            self.assertEqual(res.status_code, 409)
+            self.assertIn("offline", res.json().get("detail", "").lower())
+        finally:
+            db.query(Server).filter(Server.id == srv.id).delete()
+            db.commit()
+            db.close()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { apiFetch } from './api'
+import { isServerOnline } from './formatters'
 import { useToast } from './useToast'
 
 export function useWorkspaceConsole({ currentServerId, server, t }) {
@@ -31,6 +32,10 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
 
   async function openTerminalModal() {
     if (!server.value || !currentServerId.value) return
+    if (!isServerOnline(server.value)) {
+      toast.warning('Host agent is offline or stale — Web Terminal unavailable.')
+      return
+    }
     if (isTerminalOpen.value) { showTerminalCloseModal.value = true; return }
     try {
       const res = await apiFetch(`/api/servers/${currentServerId.value}/terminal/status`)
@@ -73,6 +78,10 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
 
   async function openFileManagerModal() {
     if (!server.value || !currentServerId.value) return
+    if (!isServerOnline(server.value)) {
+      toast.warning('Host agent is offline or stale — File Manager unavailable.')
+      return
+    }
     try {
       const res = await apiFetch(`/api/servers/${currentServerId.value}/files/status`)
       const data = await res.json().catch(() => ({}))

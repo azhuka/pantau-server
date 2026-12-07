@@ -7,7 +7,7 @@ import re
 import secrets
 import time
 from datetime import datetime
-from core.time_utils import utcnow
+from core.time_utils import is_agent_online, utcnow
 from fastapi import HTTPException, WebSocket
 from sqlalchemy.orm import Session
 import jwt
@@ -188,6 +188,8 @@ def get_terminal_status_payload(db: Session, user: User, sid: int) -> dict:
     server = db.query(Server).filter(Server.id == sid, Server.is_active == 1).first()
     if not server:
         raise HTTPException(status_code=404, detail="Server not found")
+    if not is_agent_online(server.last_seen):
+        raise HTTPException(status_code=409, detail="Host agent is offline or stale; Web Terminal requires an online agent.")
     remaining = get_terminal_lease_remaining(user.id, sid)
     return {
         "server_id": sid,
@@ -207,6 +209,8 @@ def unlock_terminal_entry(db: Session, user: User, sid: int, body: dict) -> dict
     server = db.query(Server).filter(Server.id == sid, Server.is_active == 1).first()
     if not server:
         raise HTTPException(status_code=404, detail="Server not found")
+    if not is_agent_online(server.last_seen):
+        raise HTTPException(status_code=409, detail="Host agent is offline or stale; Web Terminal requires an online agent.")
 
     password = str(body.get("password") or "").strip()
     totp_code = str(body.get("totp") or "").strip()
@@ -282,6 +286,8 @@ def authorize_ws_terminal_session(db: Session, token: str, sid: int) -> tuple[di
         return None, "\r\n\x1b[31;1m[HOST NOT FOUND] Invalid host ID or server is inactive.\x1b[0m\r\n", 4404
     if getattr(server, "allow_web_terminal", 1) == 0:
         return None, "\r\n\x1b[31;1m[ACCESS DENIED] Web Terminal is disabled for this server in system configuration.\x1b[0m\r\n", 4403
+    if not is_agent_online(server.last_seen):
+        return None, "\r\n\x1b[31;1m[AGENT OFFLINE] Host agent is offline or stale. Web Terminal cannot connect.\x1b[0m\r\n", 4409
     if not is_terminal_unlocked(user.id, sid):
         return None, "\r\n\x1b[31;1m[TERMINAL LOCKED] Step-up authentication is required to access terminal.\x1b[0m\r\n", 4403
 

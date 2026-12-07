@@ -6,19 +6,22 @@
     <div class="flex items-center bg-noc-void border border-cyan-900/60 rounded p-0.5 gap-0.5 flex-wrap">
       <button
         v-if="permissions.can_terminal"
-        @click="$emit('open-terminal')"
-        class="w-[28px] h-[28px] rounded transition cursor-pointer flex items-center justify-center"
-        :class="isTerminalOpen ? 'bg-cyan-950/90 text-cyan-300 border border-cyan-500/70' : 'text-gray-200 hover:text-cyan-300 hover:bg-cyan-950/60'"
-        :title="t('tooltip_terminal_btn')"
+        :disabled="!isOnline"
+        @click="isOnline && $emit('open-terminal')"
+        class="w-[28px] h-[28px] rounded transition flex items-center justify-center"
+        :class="!isOnline ? 'opacity-[0.38] cursor-not-allowed text-gray-500' : (isTerminalOpen ? 'cursor-pointer bg-cyan-950/90 text-cyan-300 border border-cyan-500/70' : 'cursor-pointer text-gray-200 hover:text-cyan-300 hover:bg-cyan-950/60')"
+        :title="!isOnline ? 'Host agent is offline or stale — Web Terminal unavailable' : t('tooltip_terminal_btn')"
         :aria-label="t('toolbar_terminal')"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
       </button>
       <button
         v-if="permissions.can_file_manager"
-        @click="$emit('open-file-manager')"
-        class="w-[28px] h-[28px] text-gray-200 hover:text-cyan-300 hover:bg-cyan-950/60 rounded transition cursor-pointer flex items-center justify-center"
-        :title="t('tooltip_fm_btn')"
+        :disabled="!isOnline"
+        @click="isOnline && $emit('open-file-manager')"
+        class="w-[28px] h-[28px] rounded transition flex items-center justify-center"
+        :class="!isOnline ? 'opacity-[0.38] cursor-not-allowed text-gray-500' : 'cursor-pointer text-gray-200 hover:text-cyan-300 hover:bg-cyan-950/60'"
+        :title="!isOnline ? 'Host agent is offline or stale — File Manager unavailable' : t('tooltip_fm_btn')"
         :aria-label="t('toolbar_fm')"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
