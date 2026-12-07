@@ -158,10 +158,23 @@ export function formatIncidentMessage(prob) {
   }
 
   if (key === 'agent_stale') {
+    const ctx = parseIncidentContext(prob)
     const durMatch = rawMsg.match(/(\d+)\s*(mnt|min|m)/i)
-    const dur = durMatch ? durMatch[1] : '5'
-    const isOffline = rawMsg.toLowerCase().includes('offline')
-    return `Agent not reporting (> ${dur} mins)${isOffline ? ' — ASSET OFFLINE' : ''}`
+    const dur = durMatch ? `${durMatch[1]}m` : '1m+'
+    const reason = ctx.offline_reason || ''
+    if (reason === 'operator_reboot' || reason === 'operator_poweroff') {
+      return rawMsg || 'Host reboot/poweroff initiated by operator'
+    }
+    if (reason === 'agent_down' || rawMsg.includes('Host & SSH Reachable') || rawMsg.includes('Host Reachable')) {
+      return `Server Online — Agent Down (> ${dur}): Host & SSH Reachable`
+    }
+    if (reason === 'ssh_unreachable' || rawMsg.includes('Ping OK, SSH Unreachable')) {
+      return `Server Network Up — SSH Unreachable (> ${dur})`
+    }
+    if (reason === 'network_or_host_down' || rawMsg.includes('Ping & SSH Failed') || rawMsg.toLowerCase().includes('offline')) {
+      return `Server Offline (> ${dur}): Ping & SSH Failed`
+    }
+    return rawMsg || `Server Offline (> ${dur})`
   }
 
   if (key.startsWith('ssh_active_session:')) {

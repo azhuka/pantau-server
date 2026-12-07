@@ -100,6 +100,25 @@ class IncidentIntelligenceTestCase(unittest.TestCase):
             ctx = json.loads(prob.context)
             self.assertEqual(ctx["offline_reason"], "network_or_host_down")
             self.assertIn("Ping & SSH Failed", prob.message)
+
+            # 4. Duplicate active agent_stale rows are auto-deduplicated
+            db.add(ServerProblem(
+                server_id=srv.id,
+                key="agent_stale",
+                severity="critical",
+                message="Duplicate stale",
+                started_at=now,
+                updated_at=now,
+            ))
+            db.commit()
+            with patch("services.problem_service._probe_host_reachability", return_value=(False, False)):
+                check_server_stale(db, srv, now=now)
+            active_count = db.query(ServerProblem).filter(
+                ServerProblem.server_id == srv.id,
+                ServerProblem.key == "agent_stale",
+                ServerProblem.resolved_at.is_(None),
+            ).count()
+            self.assertEqual(active_count, 1)
         finally:
             db.query(ServerProblem).filter(ServerProblem.server_id == srv.id).delete()
             db.query(SystemSnapshot).filter(SystemSnapshot.server_id == srv.id).delete()

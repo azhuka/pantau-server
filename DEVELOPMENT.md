@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.261
+
+Menambahkan lock evaluasi stale dan auto-deduplikasi insiden agent_stale agar tidak pernah muncul ganda, serta memperbaiki formatIncidentMessage agar langsung menampilkan status Server Offline vs Server Online — Agent Down.
+
+
 ### Versi v0.1.260
 
 Menambahkan diagnosa spesifik 4-kondisi saat aset offline (operator_reboot, agent_down, ssh_unreachable, network_or_host_down) beserta korelasi metrik pra-offline, perbaikan tampilan detail dampak & rekomendasi semua jenis insiden di ProblemDetailModal, serta panel Potential Risks (GET /api/problems/risks) di halaman Incidents.

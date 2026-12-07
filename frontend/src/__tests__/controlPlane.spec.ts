@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { useControlPlaneStore } from '../stores/controlPlane'
 import { extractErrorMessage, getAuthHeaders } from '../utils/api'
 import { useToast } from '../utils/useToast'
-import { formatIncidentRootCause, formatIncidentTip, formatRelativeTime, parseUtcDate } from '../utils/formatters'
+import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTip, formatRelativeTime, parseUtcDate } from '../utils/formatters'
 
 describe('Control Plane Store & Core Utils', () => {
   beforeEach(() => {
@@ -74,5 +74,11 @@ describe('Control Plane Store & Core Utils', () => {
     }
     expect(formatIncidentRootCause(prob)).toContain('pantau-agent stopped reporting')
     expect(formatIncidentTip(prob)).toBe('Check daemon: sudo systemctl status pantau-agent')
+    expect(formatIncidentMessage(prob)).toBe('Server Online — Agent Down (> 2m): Host & SSH Reachable')
+    expect(formatIncidentMessage({
+      key: 'agent_stale',
+      message: 'Server Offline (> 14m): Ping & SSH Failed',
+      context: JSON.stringify({ offline_reason: 'network_or_host_down' }),
+    })).toBe('Server Offline (> 14m): Ping & SSH Failed')
   })
 })

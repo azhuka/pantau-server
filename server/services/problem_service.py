@@ -1,6 +1,7 @@
 import json
 import logging
 import re
+import threading
 from datetime import datetime, timedelta
 from core.time_utils import utcnow, naive_utc
 from typing import Optional
@@ -35,6 +36,7 @@ from services.auto_fix_service import (
 )
 
 logger = logging.getLogger("pantau.problem")
+_stale_eval_lock = threading.Lock()
 
 def _collect_pre_offline_signals(db: Session, srv: Server) -> list[str]:
     """Extract measurable high-pressure telemetry signals recorded right before disconnect."""
@@ -95,11 +97,21 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
     sec_silent = (now - ls).total_seconds() if ls else 999999.0
     tier_val = int(getattr(srv, "tier", 1) or 1)
 
-    existing_stale = db.query(ServerProblem).filter(
-        ServerProblem.server_id == srv.id,
-        ServerProblem.key == "agent_stale",
-        ServerProblem.resolved_at.is_(None),
-    ).first()
+    active_stale_rows = (
+        db.query(ServerProblem)
+        .filter(
+            ServerProblem.server_id == srv.id,
+            ServerProblem.key == "agent_stale",
+            ServerProblem.resolved_at.is_(None),
+        )
+        .order_by(ServerProblem.id.asc())
+        .all()
+    )
+    existing_stale = active_stale_rows[0] if active_stale_rows else None
+    for dup in active_stale_rows[1:]:
+        dup.resolved_at = now
+        dup.updated_at = now
+        dup.resolved_note = "dedup"
 
     if sec_silent >= 60.0:
         dur_mins = max(1, int(sec_silent // 60))
@@ -177,21 +189,21 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
                 impact = "Remote SSH management and agent telemetry are blocked while the host network stack still replies to ICMP."
             elif tier_val == 1:
                 sev = "danger" if sec_silent >= 180.0 else "critical"
-                msg = f"Host unreachable (> {dur_txt}): Ping & SSH Failed" if sec_silent >= 180.0 else f"Agent silent (> {dur_txt}): Ping & SSH Failed"
+                msg = f"Server Offline (> {dur_txt}): Ping & SSH Failed"
                 tip = "Host is unreachable via Ping and SSH. Check hypervisor console (Proxmox), power supply, firewall, or network link."
                 reason = "network_or_host_down"
                 cause = "Host failed both ICMP Ping and TCP/SSH probes; likely network link loss, VM/hardware power-off, or strict firewall drop."
                 impact = "Production Crucial host is completely unreachable; all hosted services are likely down."
             elif tier_val == 3:
                 sev = "critical"
-                msg = f"Host unreachable (> {dur_txt}): Ping & SSH Failed" if sec_silent >= 180.0 else f"Agent silent (> {dur_txt}): Ping & SSH Failed"
+                msg = f"Server Offline (> {dur_txt}): Ping & SSH Failed"
                 tip = "Production (Standard) host is unreachable via Ping and SSH. Check hypervisor console or network link."
                 reason = "network_or_host_down"
                 cause = "Host failed both ICMP Ping and TCP/SSH probes; likely network outage, VM/server shutdown, or firewall block."
                 impact = "Production Standard host is unreachable from the monitoring server."
             else:
                 sev = "warning"
-                msg = f"Host unreachable (> {dur_txt}): Ping & SSH Failed"
+                msg = f"Server Offline (> {dur_txt}): Ping & SSH Failed"
                 tip = "Non-Production host is currently unreachable via Ping and SSH. Check VM power state or lab network."
                 reason = "network_or_host_down"
                 cause = "Non-production host failed both ICMP Ping and TCP/SSH probes."
@@ -272,13 +284,18 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
 
 def check_all_servers_stale(db: Session):
     """Periodically check online/stale status across all active servers."""
-    now = utcnow()
-    servers = db.query(Server).filter(Server.is_active == 1).all()
-    for srv in servers:
-        try:
-            check_server_stale(db, srv, now=now)
-        except Exception:
-            db.rollback()
+    if not _stale_eval_lock.acquire(blocking=False):
+        return
+    try:
+        now = utcnow()
+        servers = db.query(Server).filter(Server.is_active == 1).all()
+        for srv in servers:
+            try:
+                check_server_stale(db, srv, now=now)
+            except Exception:
+                db.rollback()
+    finally:
+        _stale_eval_lock.release()
 
 
 def _resolve_resource_severity(
@@ -375,11 +392,21 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         db.commit()
 
     # Close agent_stale since agent just reported
-    existing_stale = db.query(ServerProblem).filter(
-        ServerProblem.server_id == srv.id,
-        ServerProblem.key == "agent_stale",
-        ServerProblem.resolved_at.is_(None),
-    ).first()
+    active_stale_rows = (
+        db.query(ServerProblem)
+        .filter(
+            ServerProblem.server_id == srv.id,
+            ServerProblem.key == "agent_stale",
+            ServerProblem.resolved_at.is_(None),
+        )
+        .order_by(ServerProblem.id.asc())
+        .all()
+    )
+    existing_stale = active_stale_rows[0] if active_stale_rows else None
+    for dup in active_stale_rows[1:]:
+        dup.resolved_at = now
+        dup.updated_at = now
+        dup.resolved_note = "dedup"
     if existing_stale:
         existing_stale.resolved_at = now
         existing_stale.updated_at = now
