@@ -486,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.268"
+AGENT_VERSION = "0.1.269"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -7078,6 +7078,21 @@ def collect_fim(force: bool = False) -> dict:
                     }
                     baseline[p_key] = dir_data
                     last_state[p_key] = dir_data
+                    needs_save_last_state = True
+                    needs_save_baseline = True
+            elif p_key.startswith(("/etc/pantau", "/etc/sudoers.d", "/etc/profile.d")):
+                info_f = _inspect_fim_target(p_key)
+                if info_f.get("exists"):
+                    f_data = {
+                        "is_dir": False,
+                        "sha256": info_f.get("sha256", ""),
+                        "size": info_f.get("size", 0),
+                        "mtime": info_f.get("mtime", 0),
+                        "permissions": info_f.get("permissions", ""),
+                        "owner_group": info_f.get("owner_group", ""),
+                    }
+                    baseline[p_key] = f_data
+                    last_state[p_key] = f_data
                     needs_save_last_state = True
                     needs_save_baseline = True
 

@@ -1786,6 +1786,21 @@ def collect_fim(force: bool = False) -> dict:
                     last_state[p_key] = dir_data
                     needs_save_last_state = True
                     needs_save_baseline = True
+            elif p_key.startswith(("/etc/pantau", "/etc/sudoers.d", "/etc/profile.d")):
+                info_f = _inspect_fim_target(p_key)
+                if info_f.get("exists"):
+                    f_data = {
+                        "is_dir": False,
+                        "sha256": info_f.get("sha256", ""),
+                        "size": info_f.get("size", 0),
+                        "mtime": info_f.get("mtime", 0),
+                        "permissions": info_f.get("permissions", ""),
+                        "owner_group": info_f.get("owner_group", ""),
+                    }
+                    baseline[p_key] = f_data
+                    last_state[p_key] = f_data
+                    needs_save_last_state = True
+                    needs_save_baseline = True
 
         # Auto-promosi berkas baseline fallback 'meta:' ke SHA-256 asli pasca peningkatan kapabilitas wrapper
         for p_key, b_val in list(baseline.items()):

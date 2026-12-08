@@ -24,6 +24,7 @@ from services.problem_helpers import (
     get_global_thresholds,
     get_server_thresholds,
     sync_maintenance_state,
+    _has_recent_pantau_action,
     _get_recent_host_power_cmd,
     _suppress_dependent_incidents_on_offline,
     _probe_host_reachability,
@@ -114,6 +115,8 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
         dup.resolved_note = "dedup"
 
     if sec_silent >= 60.0:
+        if sec_silent < 180.0 and existing_stale is None and _has_recent_pantau_action(db, srv, now, ("update_agent", "restart_agent"), window_seconds=180):
+            return
         dur_mins = max(1, int(sec_silent // 60))
         dur_txt = f"{dur_mins}m"
         power_cmd = _get_recent_host_power_cmd(db, srv, now)
@@ -663,10 +666,13 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         aliases = _SERVICE_ALIASES.get(name, (name,))
         return any(a in running_set for a in aliases)
 
+    restart_grace = _has_recent_pantau_action(db, srv, now, ("restart_service", "start_service"), window_seconds=60)
     for svc_name, detect_hint in expected_services.items():
         if _is_service_running(svc_name) and svc_name not in failed_excerpts:
             continue
         k = f"service_down:{svc_name}"
+        if restart_grace and k not in existing_map:
+            continue
         u_meta = unit_meta_map.get(svc_name, {})
         active_state = str(u_meta.get("active") or ("failed" if svc_name in failed_excerpts else "inactive")).strip().lower()
         sub_state = str(u_meta.get("sub") or ("failed" if svc_name in failed_excerpts else "dead")).strip().lower()
@@ -904,8 +910,11 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             FIMPath.is_active == 1,
             FIMPath.status.in_(["CHANGED", "MISSING", "ERROR"]),
         ).all()
+        ota_fim_grace = _has_recent_pantau_action(db, srv, now, ("update_agent", "restart_agent"), window_seconds=180)
         for ap in anom_paths:
             if ap.status == "MISSING" and not ap.sha256_hash:
+                continue
+            if ota_fim_grace and ap.path.startswith(("/etc/systemd/system", "/etc/pantau", "/etc/sudoers", "/etc/profile.d")):
                 continue
             _add(
                 f"fim_anomaly:{ap.path}"[:150],

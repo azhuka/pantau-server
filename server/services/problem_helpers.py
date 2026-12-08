@@ -135,6 +135,30 @@ def sync_maintenance_state(srv: Server, now: Optional[datetime] = None) -> bool:
     return True
 
 
+def _has_recent_pantau_action(
+    db: Session,
+    srv: Server,
+    now: datetime,
+    actions: tuple[str, ...],
+    window_seconds: int = 180,
+) -> bool:
+    """Return True if Pantau Server has an active or recent internal/authorized command for this host."""
+    try:
+        cutoff = now - timedelta(seconds=window_seconds)
+        cmd = (
+            db.query(Command.id)
+            .filter(
+                Command.server_id == srv.id,
+                Command.action.in_(list(actions)),
+                (Command.status.in_(["pending", "executing"])) | (Command.created_at >= cutoff),
+            )
+            .first()
+        )
+        return cmd is not None
+    except Exception:
+        return False
+
+
 def _get_recent_host_power_cmd(db: Session, srv: Server, now: datetime) -> Optional[Command]:
     """Check if an operator intentionally rebooted or powered off this host within the last 30 minutes."""
     try:
