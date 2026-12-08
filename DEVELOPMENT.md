@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.268
+
+### Bug Fixes\n- **Agent FIM Scanner:** Restored scanning of symlinks pointing to regular files (`stat.S_ISREG`) in `_scan_dir_tree()` and `_inspect_fim_target()` while continuing to skip FIFOs, sockets, device files, and broken symlinks.
+
+
 ### Versi v0.1.267
 
 ### Security Hardening\n- **Agent & File Manager:** Removed unguarded write allowlist bypasses in `pantau-file`, blocked `/usr/local/sbin` and `/etc/pantau` from remote File Manager RPCs, enforced `check_path_protection` on read/duplicate, added `O_NOFOLLOW`/symlink checks, and pinned OTA downloads to `server_url`.\n- **Auth, RBAC & Step-Up:** Required `current_password` (and active TOTP) on 2FA confirm/recovery regeneration, gated `LogRequest(unit='SHELL')` with `can_terminal` + step-up lease, added `AppSession` `jti` + `Origin` checks on WebSocket terminal, scoped `get_authorized_target_user`, and masked `master_admin` `created_by`.\n- **API Key, Probes & Infra:** Disabled `sha256:`-prefixed fallback in `process_telemetry_report`, invalidated `_AGENT_KEY_CACHE` on key rotation/deletion, added fail-closed DNS + 2 MB stream cap in `probe_service.py`, chunked upload reads, CSV formula escaping in `useUserActivity.js`, and restricted permissions in `backup_db.sh`.

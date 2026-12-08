@@ -486,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.267"
+AGENT_VERSION = "0.1.268"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -6798,7 +6798,11 @@ def _scan_dir_tree(dir_path: str, max_depth: int = 10, max_files: int = 5000) ->
                 is_vol = _is_volatile_fim_file(rel_file, f)
 
                 try:
-                    st = os.lstat(full_path)
+                    st_link = os.lstat(full_path)
+                    if stat.S_ISLNK(st_link.st_mode):
+                        st = os.stat(full_path)
+                    else:
+                        st = st_link
                 except Exception:
                     continue
                 if not stat.S_ISREG(st.st_mode):
@@ -6898,7 +6902,11 @@ def _inspect_fim_target(path: str) -> dict:
         if not os.path.exists(path):
             return empty_result
 
-        st = os.lstat(path)
+        st_link = os.lstat(path)
+        if stat.S_ISLNK(st_link.st_mode):
+            st = os.stat(path)
+        else:
+            st = st_link
         is_dir = stat.S_ISDIR(st.st_mode)
         if not is_dir and not stat.S_ISREG(st.st_mode):
             return empty_result
