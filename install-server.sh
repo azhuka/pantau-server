@@ -210,8 +210,8 @@ if [[ -n "${ADMIN_PASS:-}" ]] || [[ "$ADMIN_COUNT" == "0" ]]; then
         echo
         [[ -n "$ADMIN_PASS" ]] || { echo "[ERROR] Password cannot be empty." >&2; exit 1; }
     fi
-    PYTHONPATH="$APP_DIR" "$APP_DIR/env/bin/python" "$APP_DIR/seed_admin.py" \
-        --username "$ADMIN_USER" --role master_admin --password "$ADMIN_PASS"
+    PANTAU_ADMIN_PASSWORD="$ADMIN_PASS" PYTHONPATH="$APP_DIR" "$APP_DIR/env/bin/python" "$APP_DIR/seed_admin.py" \
+        --username "$ADMIN_USER" --role master_admin
     echo "[OK]   Master admin '$ADMIN_USER' ready"
 else
     echo "[SKIP] Existing master_admin account preserved"

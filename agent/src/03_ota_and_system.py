@@ -12,31 +12,23 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
     """
     params = command.get("params") or {}
     expected_sha256 = str(params.get("sha256") or "").strip().lower()
-    target_url = str(params.get("url") or "").strip()
     target_version = str(params.get("version") or "").strip()
 
     server_url = str(cfg.get("server_url", "")).rstrip("/")
     api_key = str(cfg.get("api_key", ""))
-    urls = []
-    if target_url:
-        urls.append(target_url)
-    if server_url:
-        urls.append(f"{server_url}/api/agent/latest-code")
-
-    # Hilangkan duplikasi URL
-    seen_urls = set()
-    unique_urls = []
-    for u in urls:
-        if u and u not in seen_urls:
-            seen_urls.add(u)
-            unique_urls.append(u)
+    unique_urls = [f"{server_url}/api/agent/latest-code"] if server_url else []
+    parsed_srv = urllib.parse.urlparse(server_url) if server_url else None
 
     code_bytes = None
     fetch_err = []
     for url in unique_urls:
         try:
+            parsed_url = urllib.parse.urlparse(url)
+            if parsed_url.scheme not in ("http", "https"):
+                fetch_err.append(f"{url}: unsupported URL scheme")
+                continue
             ota_headers = {"User-Agent": f"AgentPantau/{AGENT_VERSION}"}
-            if server_url and url.startswith(server_url):
+            if parsed_srv and parsed_url.scheme == parsed_srv.scheme and parsed_url.netloc == parsed_srv.netloc:
                 ota_headers["X-Api-Key"] = api_key
             req = urllib.request.Request(url, headers=ota_headers)
             with urllib.request.urlopen(req, timeout=20) as resp:

@@ -547,6 +547,8 @@ def delete_server_entry(db: Session, sid: int, username: str) -> dict | None:
         created_at=utcnow(),
     ))
     db.commit()
+    from core.security import invalidate_agent_key_cache
+    invalidate_agent_key_cache(sid)
     return {"ok": True, "message": f"Host {server.hostname} removed from inventory"}
 
 
@@ -568,4 +570,6 @@ def regenerate_server_key_entry(db: Session, sid: int, username: str) -> dict | 
         created_at=utcnow(),
     ))
     db.commit()
+    from core.security import invalidate_agent_key_cache
+    invalidate_agent_key_cache(sid)
     return {"ok": True, "api_key": raw_key, "hostname": server.hostname}

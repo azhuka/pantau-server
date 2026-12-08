@@ -60,8 +60,8 @@ def _clear_auth_cookies(response: Response) -> None:
 
 
 def get_request_token(request: Request, bearer_token: Optional[str] = Depends(oauth2_scheme)) -> Optional[str]:
-    """Read session JWT from HttpOnly cookie first, falling back to Authorization Bearer header."""
-    return request.cookies.get(SESSION_COOKIE_NAME) or bearer_token
+    """Read session JWT from Authorization Bearer header first (when sent), else HttpOnly cookie."""
+    return bearer_token or request.cookies.get(SESSION_COOKIE_NAME)
 
 def _client_ip(request: Request) -> str:
     peer = request.client.host if request.client else "127.0.0.1"
@@ -318,6 +318,9 @@ def logout(response: Response, user: User = Depends(get_current_user), db: Sessi
     )
     db.add(audit)
     db.commit()
+    from core.security import revoke_user_terminal_leases, revoke_user_file_manager_leases
+    revoke_user_terminal_leases(user.id)
+    revoke_user_file_manager_leases(user.id)
     _clear_auth_cookies(response)
     return {"ok": True, "message": "Logged out successfully"}
 
@@ -334,6 +337,9 @@ def logout_all_devices(response: Response, user: User = Depends(get_current_user
         created_at=utcnow(),
     ))
     db.commit()
+    from core.security import revoke_user_terminal_leases, revoke_user_file_manager_leases
+    revoke_user_terminal_leases(user.id)
+    revoke_user_file_manager_leases(user.id)
     _clear_auth_cookies(response)
     return {"ok": True, "revoked_sessions": int(revoked or 0), "message": "All active sessions revoked"}
 

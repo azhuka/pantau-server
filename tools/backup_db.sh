@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 BACKUP_DIR="${1:-${ROOT_DIR}/backups}"
 RETENTION_DAYS="${RETENTION_DAYS:-14}"
 mkdir -p "${BACKUP_DIR}"
+chmod 700 "${BACKUP_DIR}"
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT_FILE="${BACKUP_DIR}/pantau_db_${STAMP}.sql.gz"
@@ -35,6 +37,7 @@ if u.password:
 subprocess.run(cmd, env=env, check=True)
 PY
 
+chmod 600 "${TMP_FILE}"
 mv "${TMP_FILE}" "${OUT_FILE}"
 find "${BACKUP_DIR}" -name "pantau_db_*.sql.gz" -type f -mtime "+${RETENTION_DAYS}" -delete
 echo "Backup written: ${OUT_FILE}"

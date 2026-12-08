@@ -282,7 +282,8 @@ def evaluate_auto_fix_plan(
 
     # Global maintenance / offline gate
     maint_dt = naive_utc(getattr(srv, "maintenance_until", None))
-    if maint_dt and maint_dt > now:
+    is_maint_flag = getattr(srv, "is_maintenance", 0) in (1, True)
+    if (is_maint_flag and maint_dt is None) or (maint_dt and maint_dt > now):
         return _plan("skipped", reason="Server is in Maintenance Mode")
 
     host_auto_enabled = bool(getattr(srv, "auto_fix_enabled", 0))
@@ -529,12 +530,14 @@ def execute_manual_auto_fix(db: Session, user: User, pid: int) -> dict[str, Any]
 
     # Granular RBAC check per incident category
     k = prob.key or ""
-    if k.startswith("service_down:") and not user.has_perm("can_control_services"):
-        raise HTTPException(status_code=403, detail="Permission 'can_control_services' is required")
-    if k == "failed_logins" and not user.has_perm("can_manage_firewall"):
-        raise HTTPException(status_code=403, detail="Permission 'can_manage_firewall' is required")
-    if (k.startswith("disk_usage:") or k == "agent_outdated") and not user.has_perm("can_manage_servers"):
+    if k.startswith("service_down:") and not user.has_perm("can_services"):
+        raise HTTPException(status_code=403, detail="Permission 'can_services' is required")
+    if k == "failed_logins" and not user.has_perm("can_firewall"):
+        raise HTTPException(status_code=403, detail="Permission 'can_firewall' is required")
+    if k.startswith("disk_usage:") and not user.has_perm("can_manage_servers"):
         raise HTTPException(status_code=403, detail="Permission 'can_manage_servers' is required")
+    if k == "agent_outdated" and not user.has_perm("can_ota"):
+        raise HTTPException(status_code=403, detail="Permission 'can_ota' is required")
 
     try:
         ctx = json.loads(prob.context) if isinstance(prob.context, str) and prob.context else {}

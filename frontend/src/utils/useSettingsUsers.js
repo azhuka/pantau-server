@@ -56,10 +56,17 @@ export function useSettingsUsers(t) {
   }
 
   async function handleRegenerateRecoveryCodes() {
-    const ok = await confirmAction({ title: 'Regenerate Recovery Codes', message: t('settings_confirm_regenerate') || 'Generating new recovery codes will immediately invalidate all existing backup codes. Continue?', confirmText: 'Regenerate', variant: 'warning' })
-    if (!ok) return
+    const pwd = await confirmAction({
+      title: 'Regenerate Recovery Codes',
+      message: t('settings_confirm_regenerate') || 'Generating new recovery codes will immediately invalidate all existing backup codes. Enter your password to continue:',
+      confirmText: 'Regenerate',
+      variant: 'warning',
+      requirePassword: true,
+      passwordLabel: 'Account Password',
+    })
+    if (!pwd) return
     try {
-      const res = await apiFetch('/api/users/2fa/regenerate-recovery', { method: 'POST' })
+      const res = await apiFetch('/api/users/2fa/regenerate-recovery', { method: 'POST', body: JSON.stringify({ password: pwd }) })
       const data = await res.json()
       if (!res.ok) throw new Error(data.detail || 'Failed to regenerate recovery codes')
       newlyGeneratedRecoveryCodes.value = data.recovery_codes || []

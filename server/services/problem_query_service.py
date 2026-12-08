@@ -277,7 +277,10 @@ def _get_scoped_active_problem(db: Session, user: User, pid: int) -> ServerProbl
     prob = db.query(ServerProblem).filter(ServerProblem.id == pid, ServerProblem.resolved_at.is_(None)).first()
     if not prob:
         raise HTTPException(status_code=404, detail="Active incident not found")
-    if prob.server_id and not user.can_access_server(prob.server_id):
+    if prob.server_id is None:
+        if user.get_allowed_server_ids() is not None:
+            raise HTTPException(status_code=403, detail="Access denied: Standalone probe incidents require global scope")
+    elif not user.can_access_server(prob.server_id):
         raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this server")
     return prob
 

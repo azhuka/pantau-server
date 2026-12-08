@@ -57,6 +57,19 @@
             <form @submit.prevent="handleConfirm" class="space-y-3 pt-2 border-t border-gray-800">
               <div>
                 <label class="block text-[11px] font-semibold text-gray-200 uppercase mb-1">
+                  Current Account Password:
+                </label>
+                <input
+                  v-model="currentPassword"
+                  type="password"
+                  required
+                  placeholder="Enter your current password"
+                  autocomplete="current-password"
+                  class="w-full bg-noc-card border border-gray-700 focus:border-cyan-500 rounded px-3 py-2 text-xs text-gray-100 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-200 uppercase mb-1">
                   Enter 6-digit verification code from app:
                 </label>
                 <input
@@ -77,7 +90,7 @@
 
               <button
                 type="submit"
-                :disabled="confirming || verificationCode.length !== 6"
+                :disabled="confirming || !currentPassword || verificationCode.length !== 6"
                 class="w-full py-2 rounded bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white font-bold transition cursor-pointer text-xs uppercase tracking-wider"
               >
                 {{ confirming ? 'Verifying...' : 'Verify & Enable 2FA' }}
@@ -147,6 +160,7 @@ const emit = defineEmits(['close', 'enabled'])
 
 const loadingInit = ref(true)
 const initData = ref(null)
+const currentPassword = ref('')
 const verificationCode = ref('')
 const confirming = ref(false)
 const errorMsg = ref('')
@@ -192,6 +206,7 @@ async function handleConfirm() {
       body: JSON.stringify({
         secret: initData.value.raw_secret,
         code: verificationCode.value.trim(),
+        current_password: currentPassword.value,
       }),
     })
     let data = {}

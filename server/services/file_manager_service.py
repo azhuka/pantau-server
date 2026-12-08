@@ -44,7 +44,7 @@ class FileManagerDispatcher:
     def __init__(self) -> None:
         self._pending: dict[int, list[dict]] = {}
         self._events: dict[int, asyncio.Event] = {}
-        self._waiters: dict[str, asyncio.Future] = {}
+        self._waiters: dict[str, tuple[int, asyncio.AbstractEventLoop, asyncio.Future]] = {}
         self._lock: asyncio.Lock | None = None
 
     def _get_lock(self) -> asyncio.Lock:
@@ -62,7 +62,7 @@ class FileManagerDispatcher:
         req_id = secrets.token_hex(16)
         loop = asyncio.get_running_loop()
         fut = loop.create_future()
-        self._waiters[req_id] = fut
+        self._waiters[req_id] = (server_id, loop, fut)
         req_item = {"id": req_id, "action": action, "params": params, "created_at": time.time()}
 
         async with self._get_lock():
@@ -94,10 +94,15 @@ class FileManagerDispatcher:
                 self._events[server_id].clear()
             return reqs
 
-    def resolve(self, req_id: str, result: dict) -> bool:
-        fut = self._waiters.get(req_id)
-        if fut and not fut.done():
-            fut.set_result(result)
+    def resolve(self, req_id: str, result: dict, server_id: int | None = None) -> bool:
+        entry = self._waiters.get(req_id)
+        if not entry:
+            return False
+        owner_sid, loop, fut = entry
+        if server_id is not None and owner_sid != server_id:
+            return False
+        if not fut.done():
+            loop.call_soon_threadsafe(lambda: fut.set_result(result) if not fut.done() else None)
             return True
         return False
 
@@ -230,11 +235,15 @@ async def dispatch_checked(
 
 def assert_unprotected_paths(paths: list[str], verb: str) -> None:
     for p in paths:
-        if os.path.normpath(p) in PROTECTED_SYSTEM_PATHS:
+        norm = os.path.normpath(p)
+        if norm in PROTECTED_SYSTEM_PATHS:
             raise HTTPException(status_code=403, detail=f"Protected critical system directory cannot be {verb}: {p}")
+        if norm == "/etc/pantau" or norm.startswith("/etc/pantau/") or norm == "/usr/local/sbin" or norm.startswith("/usr/local/sbin/pantau-"):
+            raise HTTPException(status_code=403, detail=f"Protected Pantau agent path cannot be {verb}: {p}")
 
 
 async def download_remote_file_response(db: Session, user: User, sid: int, path: str) -> Response:
+    assert_unprotected_paths([path], "downloaded")
     res = await dispatch_checked(db, user, sid, "read_binary", {"path": path}, "Failed to read remote file", timeout=35.0)
     try:
         raw_bytes = base64.b64decode(res.get("data_b64", ""))

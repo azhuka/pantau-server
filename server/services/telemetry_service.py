@@ -22,10 +22,9 @@ def get_active_server_by_key(db: Session, raw_key: str) -> Server | None:
 
 def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> dict:
     hashed_key = hash_api_key(api_key)
-    srv = db.query(Server).filter(
-        Server.is_active == 1,
-        (Server.api_key == hashed_key) | (Server.api_key == api_key),
-    ).first()
+    is_legacy_raw = bool(api_key) and not api_key.startswith("sha256:")
+    cond = (Server.api_key == hashed_key) | ((Server.api_key == api_key) if is_legacy_raw else False)
+    srv = db.query(Server).filter(Server.is_active == 1, cond).first()
     if not srv:
         return {"ok": False, "error": "Invalid API Key"}
 

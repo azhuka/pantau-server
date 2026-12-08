@@ -22,15 +22,21 @@ def enforce_password_strength(password: str) -> None:
 
 
 def _revoke_user_sessions(db: Session, user_id: int, keep_sid: str | None = None) -> int:
-    """Delete server-side sessions for a user, optionally preserving the current one."""
+    """Delete server-side sessions and step-up leases for a user."""
+    from core.security import revoke_user_terminal_leases, revoke_user_file_manager_leases
+    revoke_user_terminal_leases(user_id)
+    revoke_user_file_manager_leases(user_id)
     q = db.query(AppSession).filter(AppSession.user_id == user_id)
     if keep_sid:
         q = q.filter(AppSession.sid != keep_sid)
     return q.delete(synchronize_session=False)
 
 
-def serialize_user(u: User) -> dict:
+def serialize_user(u: User, mask_usernames: set[str] | None = None) -> dict:
     """Serialize User ORM object to UserResponse dictionary."""
+    created_by = u.created_by
+    if mask_usernames and created_by and created_by.strip().lower() in mask_usernames:
+        created_by = "System"
     return {
         "id": u.id,
         "username": u.username,
@@ -41,7 +47,7 @@ def serialize_user(u: User) -> dict:
         "last_login_at": u.last_login_at,
         "last_login_ip": getattr(u, "last_login_ip", None),
         "password_changed_at": getattr(u, "password_changed_at", None),
-        "created_by": u.created_by,
+        "created_by": created_by,
         "permissions": u.get_permissions(),
         "allowed_server_ids": u.get_allowed_server_ids(),
     }
@@ -64,6 +70,16 @@ def get_authorized_target_user(db: Session, actor: User, user_id: int) -> User:
         raise HTTPException(status_code=404, detail="User not found.")
     if not can_manage_users and target.role != "viewer":
         raise HTTPException(status_code=404, detail="User not found.")
+    actor_scope = actor.get_allowed_server_ids()
+    if actor_scope is not None:
+        if target.role in ("operator_utama", "operator-utama"):
+            raise HTTPException(status_code=404, detail="User not found.")
+        target_scope = target.get_allowed_server_ids()
+        if target_scope is None or not set(target_scope).issubset(set(actor_scope)):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Scoped operators can only manage users within their own asset scope.",
+            )
     return target
 
 
@@ -155,7 +171,11 @@ def list_users_payload(db: Session, actor: User) -> list[dict]:
             detail="Access denied: You do not have user management permissions.",
         )
 
-    return [serialize_user(u) for u in query.order_by(User.id.asc()).all()]
+    mask_names: set[str] | None = None
+    if not actor.is_master_admin:
+        masters = db.query(User.username).filter(User.role.in_(["master_admin", "master-admin"])).all()
+        mask_names = {m[0].strip().lower() for m in masters if m[0]}
+    return [serialize_user(u, mask_usernames=mask_names) for u in query.order_by(User.id.asc()).all()]
 
 
 def create_user_entry(db: Session, actor: User, req) -> dict:
@@ -378,10 +398,15 @@ def delete_user_entry(db: Session, actor: User, user_id: int) -> dict:
     return {"ok": True, "message": f"User '{username_deleted}' has been deleted."}
 
 
-def confirm_user_2fa_entry(db: Session, user: User, secret: str, code: str) -> dict:
-    """Confirm TOTP code and enable 2FA with generated recovery codes."""
+def confirm_user_2fa_entry(db: Session, user: User, secret: str, code: str, current_password: str, current_totp_code: str | None = None) -> dict:
+    """Confirm TOTP code and enable 2FA after verifying current password (and active 2FA if replacing)."""
     if user.is_viewer:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Viewers cannot configure 2FA. Managed by administrator.")
+    if not current_password or not verify_password(current_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Incorrect account password.")
+    if user.totp_enabled and user.totp_secret:
+        if not current_totp_code or not security_auth.verify_totp(user.totp_secret, current_totp_code):
+            raise HTTPException(status_code=400, detail="Valid current 2FA code is required to replace 2FA.")
     if not security_auth.verify_totp(secret, code):
         raise HTTPException(status_code=400, detail="Invalid or expired 2FA authentication code.")
 
@@ -407,12 +432,14 @@ def disable_user_2fa_entry(db: Session, user: User, password: str) -> dict:
     return {"ok": True, "message": "2FA has been disabled successfully."}
 
 
-def regenerate_user_recovery_entry(db: Session, user: User) -> dict:
-    """Regenerate 2FA recovery codes for an enabled user."""
+def regenerate_user_recovery_entry(db: Session, user: User, password: str) -> dict:
+    """Regenerate 2FA recovery codes after verifying current password."""
     if user.is_viewer:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Viewers cannot configure 2FA. Managed by administrator.")
     if not user.totp_enabled:
         raise HTTPException(status_code=400, detail="2FA is not active for this account.")
+    if not password or not verify_password(password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Incorrect account password.")
     plain_codes, hashed_codes = security_auth.generate_recovery_codes(8)
     user.recovery_codes = json.dumps(hashed_codes)
     db.commit()

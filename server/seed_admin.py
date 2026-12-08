@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import os
 import sys
 import argparse
 from datetime import datetime
@@ -10,14 +11,20 @@ from models.user import User
 def main():
     parser = argparse.ArgumentParser(description="Manage Pantau Server user accounts")
     parser.add_argument("--username", required=True, help="Target username")
-    parser.add_argument("--password", required=True, help="New password")
+    parser.add_argument("--password", required=False, default="", help="New password (or set PANTAU_ADMIN_PASSWORD / stdin)")
     parser.add_argument("--role", default="master_admin", choices=["master_admin", "operator", "viewer"])
     args = parser.parse_args()
+
+    password = args.password or os.environ.get("PANTAU_ADMIN_PASSWORD", "")
+    if not password and not sys.stdin.isatty():
+        password = sys.stdin.read().rstrip("\r\n")
+    if not password:
+        parser.error("Password is required via --password, PANTAU_ADMIN_PASSWORD, or stdin")
 
     db = SessionLocal()
     try:
         user = db.query(User).filter(User.username == args.username).first()
-        hashed = get_password_hash(args.password)
+        hashed = get_password_hash(password)
         now = utcnow()
         if user:
             user.password_hash = hashed

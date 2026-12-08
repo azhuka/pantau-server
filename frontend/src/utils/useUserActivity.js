@@ -104,7 +104,11 @@ export function useUserActivity(props) {
   }
 
   function exportCsv() {
-    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
+    const esc = (v) => {
+      let s = String(v ?? '')
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
+      return `"${s.replace(/"/g, '""')}"`
+    }
     const lines = ['Time,Type,TTY,Source IP,PWD,Command']
     for (const r of filteredRows.value) {
       lines.push([r.ts || r.time || r.timestamp, formatTypeLabel(r.type), r.tty || r.terminal, r.from || r.ip || r.source, r.pwd, r.command || r.cmd || r.method || r.detail].map(esc).join(','))

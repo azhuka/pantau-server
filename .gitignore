@@ -32,6 +32,8 @@ frontend/.vite/
 *.sqlite3
 *.log
 /tmp/
+backups/
+*.sql.gz
 
 # OS & Editor Files
 .DS_Store

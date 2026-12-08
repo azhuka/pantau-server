@@ -54,6 +54,7 @@ async def list_server_files(sid: int, path: str = "/", user: User = Depends(get_
 @router.get("/content")
 async def read_file_content(sid: int, path: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_access_and_online_server(user, sid, db)
+    assert_unprotected_paths([path], "read")
     res = await file_dispatcher.dispatch(sid, "cat", {"path": path})
     if not res.get("ok"):
         raise HTTPException(status_code=400, detail=res.get("error", "Failed to read remote file"), headers={"X-Is-Binary": "1" if res.get("is_binary") else "0"})
@@ -66,6 +67,7 @@ async def save_file_content(sid: int, body: dict = Body(...), user: User = Depen
     content = str(body.get("content") or "")
     if not path:
         raise HTTPException(status_code=400, detail="File path is required")
+    assert_unprotected_paths([path], "modified")
     res = await dispatch_checked(db, user, sid, "write", {"path": path, "content": content, "make_backup": bool(body.get("make_backup", True))}, "Failed to save remote file")
     record_file_audit(db, sid, user.username, "file_save", path, f"Saved {len(content)} bytes via Remote File Manager")
     return {"ok": True, "path": path, "size": len(content), "backup_created": res.get("backup_created")}
@@ -212,12 +214,22 @@ async def duplicate_server_file(sid: int, body: dict = Body(...), user: User = D
 @router.post("/upload")
 async def upload_server_file(sid: int, destination: str = Form(...), file: UploadFile = File(...), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_access_and_online_server(user, sid, db)
-    raw = await file.read()
-    if len(raw) > 50 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File too large (max 50 MB)")
+    max_bytes = 50 * 1024 * 1024
+    chunks = []
+    total = 0
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(status_code=400, detail="File too large (max 50 MB)")
+        chunks.append(chunk)
+    raw = b"".join(chunks)
     filename = os.path.basename(file.filename or "uploaded_file")
     dest_clean = destination.rstrip("/") or "/"
     target_path = f"{dest_clean}/{filename}" if dest_clean != "/" else f"/{filename}"
+    assert_unprotected_paths([target_path], "uploaded")
     await dispatch_checked(db, user, sid, "write_binary", {"path": target_path, "data_b64": base64.b64encode(raw).decode("ascii")}, "Failed to upload file to remote host", timeout=35.0)
     record_file_audit(db, sid, user.username, "file_upload", f"{target_path} ({len(raw)} bytes)", "Uploaded via Remote File Manager")
     return {"ok": True, "path": target_path, "size": len(raw)}

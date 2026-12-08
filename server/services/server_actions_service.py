@@ -255,7 +255,7 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
         if not target_uname or target_uname in protected_users or target_uname.startswith("systemd-"):
             raise HTTPException(status_code=400, detail=f"Critical system account '{target_uname}' is protected and cannot be modified.")
 
-    if db_action == "update_agent" and not params.get("sha256"):
+    if db_action == "update_agent":
         from services.agent_dispatch_service import get_latest_agent_meta
         latest_ver, sha256, _ = get_latest_agent_meta()
         if not sha256:
@@ -273,10 +273,14 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
             raise HTTPException(status_code=400, detail=f"Critical process '{pname or 'PID ' + str(pid)}' is protected by system guardrails!")
 
     if action in ("stop_service", "disable_service"):
-        sname = str(params.get("name", "")).strip().lower()
+        service_candidates = [
+            str(params.get(k) or "").strip().lower()
+            for k in ("name", "unit", "service_name", "process_name")
+        ]
         critical_services = ("agent_pantau", "agent-pantau", "pantau-server", "sshd", "ssh", "systemd")
-        if any(cs in sname for cs in critical_services):
-            raise HTTPException(status_code=400, detail=f"Critical service '{params.get('name')}' is protected and cannot be stopped!")
+        for sname in service_candidates:
+            if sname and any(cs in sname for cs in critical_services):
+                raise HTTPException(status_code=400, detail=f"Critical service '{sname}' is protected and cannot be stopped!")
 
     if action == "firewall_port_rule":
         port_spec = str(params.get("port") or "").strip()

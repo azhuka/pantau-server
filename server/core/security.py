@@ -83,6 +83,11 @@ class _LeaseStore:
         with self._lock:
             self._leases.pop((user_id, server_id), None)
 
+    def revoke_all(self, user_id: int) -> None:
+        with self._lock:
+            for k in [k for k in self._leases if k[0] == user_id]:
+                self._leases.pop(k, None)
+
 
 _terminal_leases = _LeaseStore()
 _file_manager_leases = _LeaseStore()
@@ -91,16 +96,28 @@ is_terminal_unlocked = _terminal_leases.is_unlocked
 get_terminal_lease_remaining = _terminal_leases.remaining
 set_terminal_unlock = _terminal_leases.set
 revoke_terminal_unlock = _terminal_leases.revoke
+revoke_user_terminal_leases = _terminal_leases.revoke_all
 
 is_file_manager_unlocked = _file_manager_leases.is_unlocked
 get_file_manager_lease_remaining = _file_manager_leases.remaining
 set_file_manager_unlock = _file_manager_leases.set
 revoke_file_manager_unlock = _file_manager_leases.revoke
+revoke_user_file_manager_leases = _file_manager_leases.revoke_all
 
 
 # In-memory agent key validation cache (zero DB hammering)
 _AGENT_KEY_CACHE: dict[str, tuple[int, float]] = {}
 _AGENT_KEY_CACHE_LOCK = threading.Lock()
+
+
+def invalidate_agent_key_cache(server_id: Optional[int] = None) -> None:
+    """Evict cached agent API keys globally or for a specific server_id."""
+    with _AGENT_KEY_CACHE_LOCK:
+        if server_id is None:
+            _AGENT_KEY_CACHE.clear()
+        else:
+            for hk in [k for k, v in _AGENT_KEY_CACHE.items() if v[0] == server_id]:
+                _AGENT_KEY_CACHE.pop(hk, None)
 
 
 def _get_cached_server_id(raw_key: str) -> Optional[int]:

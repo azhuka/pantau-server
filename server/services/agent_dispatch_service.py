@@ -189,8 +189,15 @@ def send_log_input_entry(db: Session, user: User, req_id: int, body: dict) -> di
         raise HTTPException(status_code=404, detail="Log request not found")
     if not user.can_access_server(req.server_id):
         raise HTTPException(status_code=403, detail="Access denied for this server")
-    if req.unit == _SHELL_UNIT and not (user.is_master_admin or user.has_perm("can_terminal")):
-        raise HTTPException(status_code=403, detail="Access denied: terminal permission required")
+    if req.unit == _SHELL_UNIT:
+        if not (user.is_master_admin or user.has_perm("can_terminal")):
+            raise HTTPException(status_code=403, detail="Access denied: terminal permission required")
+        srv = db.query(Server).filter(Server.id == req.server_id, Server.is_active == 1).first()
+        if not srv or getattr(srv, "allow_web_terminal", 1) == 0:
+            raise HTTPException(status_code=403, detail="Web Terminal is disabled for this server")
+        from core.security import is_terminal_unlocked
+        if not is_terminal_unlocked(user.id, req.server_id):
+            raise HTTPException(status_code=423, detail="Web Terminal is locked. Unlock with your password to continue.")
     if req.unit in _APT_UNITS and not (user.is_master_admin or user.has_perm("can_apt")):
         raise HTTPException(status_code=403, detail="Access denied: APT permission required")
     if req.status != "executing" or req.unit not in _INTERACTIVE_UNITS:
@@ -349,7 +356,11 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
         raise HTTPException(status_code=403, detail="Access denied for this asset")
 
     is_apt = unit in _APT_UNITS
-    if is_apt or unit == "PKG_CLEAR_CACHE":
+    is_shell = unit.upper() == _SHELL_UNIT
+    if is_shell:
+        if not (user.is_master_admin or user.has_perm("can_terminal")):
+            raise HTTPException(status_code=403, detail="Permission can_terminal is required for interactive shell")
+    elif is_apt or unit == "PKG_CLEAR_CACHE":
         if not (user.is_master_admin or user.has_perm("can_apt")):
             raise HTTPException(status_code=403, detail="Permission can_apt is required for OS package operations")
     elif unit in ("PKG_LIST", "PKG_LOGS"):
@@ -361,6 +372,12 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
     server = db.query(Server).filter(Server.id == sid, Server.is_active == 1).first()
     if not server:
         raise HTTPException(status_code=404, detail="Server not found")
+    if is_shell:
+        if getattr(server, "allow_web_terminal", 1) == 0:
+            raise HTTPException(status_code=403, detail="Web Terminal is disabled for this server")
+        from core.security import is_terminal_unlocked
+        if not is_terminal_unlocked(user.id, sid):
+            raise HTTPException(status_code=423, detail="Web Terminal is locked. Unlock with your password to continue.")
 
     now = utcnow()
     if not is_agent_online(server.last_seen, now):
@@ -388,7 +405,15 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
     logreq = LogRequest(server_id=sid, unit=unit, lines=lines, detail=detail, status="pending")
     db.add(logreq)
 
-    if is_apt or unit == "PKG_CLEAR_CACHE":
+    if is_shell:
+        db.add(AuditLog(
+            server_id=sid,
+            username=user.username,
+            action="terminal_shell_request",
+            target=server.hostname,
+            details="Interactive shell request queued",
+        ))
+    elif is_apt or unit == "PKG_CLEAR_CACHE":
         action_map = {
             "APT_UPDATE": "apt_update",
             "APT_UPGRADE": "apt_upgrade",
@@ -457,12 +482,15 @@ def poll_log_request_payload(db: Session, user: User, rid: int) -> dict:
         raise HTTPException(status_code=404, detail="Log request not found")
     if not user.can_access_server(logreq.server_id):
         raise HTTPException(status_code=403, detail="Access denied for this asset")
-    has_perm = (
-        user.is_master_admin
-        or (logreq.unit in _APT_UNITS and user.has_perm("can_apt"))
-        or user.has_perm("can_audit")
-        or user.has_perm("can_services")
-    )
+    if logreq.unit == _SHELL_UNIT:
+        has_perm = user.is_master_admin or user.has_perm("can_terminal")
+    else:
+        has_perm = (
+            user.is_master_admin
+            or (logreq.unit in _APT_UNITS and user.has_perm("can_apt"))
+            or user.has_perm("can_audit")
+            or user.has_perm("can_services")
+        )
     if not has_perm:
         raise HTTPException(status_code=403, detail="Permission required")
     return {

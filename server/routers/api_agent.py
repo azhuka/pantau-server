@@ -124,7 +124,7 @@ async def api_agent_file_requests(x_api_key: str = Header(alias="X-Api-Key")):
 
 @router.post("/api/agent/file-requests/{req_id}/result")
 def api_agent_file_result(req_id: str, body: dict = Body(...), server: Server = Depends(get_server_by_agent_key)):
-    return {"ok": file_dispatcher.resolve(req_id, body)}
+    return {"ok": file_dispatcher.resolve(req_id, body, server_id=server.id)}
 
 
 @router.post("/api/logs/request")

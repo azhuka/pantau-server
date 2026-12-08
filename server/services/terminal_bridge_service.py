@@ -175,9 +175,19 @@ def get_user_from_token(token: str, db: Session) -> User | None:
     try:
         payload = jwt.decode(token, settings.effective_secret_key, algorithms=["HS256"])
         username = payload.get("sub")
-        if not username:
+        jti = payload.get("jti")
+        if not username or not jti:
             return None
-        return db.query(User).filter(User.username == username, User.is_active == 1).first()
+        user = db.query(User).filter(User.username == username, User.is_active == 1).first()
+        if not user:
+            return None
+        from models.misc import AppSession
+        session = db.query(AppSession).filter(
+            AppSession.sid == jti,
+            AppSession.user_id == user.id,
+            AppSession.expires_at >= utcnow(),
+        ).first()
+        return user if session else None
     except Exception:
         return None
 

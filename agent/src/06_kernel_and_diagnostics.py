@@ -645,11 +645,11 @@ def check_path_protection(path: str, for_write: bool = False) -> None:
     abs_p = os.path.abspath(path)
     real_p = os.path.realpath(abs_p)
 
-    # Izinkan pembaruan wrapper pantau dan konfigurasi /etc/pantau
-    if for_write:
-        if abs_p.startswith("/etc/pantau") or real_p.startswith("/etc/pantau"):
+    # Allow agent-internal pantau wrapper/config writes only when path is not a symlink
+    if for_write and not os.path.islink(abs_p) and real_p == abs_p:
+        if abs_p == "/etc/pantau" or abs_p.startswith("/etc/pantau/"):
             return
-        if abs_p.startswith("/usr/local/sbin/pantau-") or real_p.startswith("/usr/local/sbin/pantau-"):
+        if abs_p.startswith("/usr/local/sbin/pantau-"):
             return
 
     for p in (abs_p, real_p):
@@ -902,6 +902,7 @@ def is_binary_string(data: bytes) -> bool:
 
 def action_cat(path: str, max_bytes: int = MAX_TEXT_SIZE) -> None:
     path = os.path.abspath(path)
+    check_path_protection(path, for_write=False)
     if not os.path.exists(path):
         err_exit(f"File not found: {path}")
     if os.path.isdir(path):
@@ -1063,16 +1064,15 @@ def action_mkdir(path: str, mode: str = "0755") -> None:
 def action_touch(path: str) -> None:
     path = os.path.abspath(path)
     check_path_protection(path, for_write=True)
-    if os.path.exists(path):
+    if os.path.islink(path) or os.path.exists(path):
         err_exit(f"File already exists: {path}")
 
     try:
-        with open(path, "w") as f:
-            pass
-        os.chmod(path, 0o644)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+        os.close(fd)
         p_uid, p_gid = get_parent_ownership(path)
         try:
-            os.chown(path, p_uid, p_gid)
+            os.chown(path, p_uid, p_gid, follow_symlinks=False)
         except OSError:
             pass
     except PermissionError:
@@ -1148,6 +1148,8 @@ def action_chmod(path: str, mode: str) -> None:
     if not os.path.exists(path):
         err_exit(f"Path not found: {path}")
 
+    if os.path.islink(path):
+        err_exit(f"Action denied: '{path}' is a symbolic link.")
     try:
         oct_mode = int(mode, 8)
     except ValueError:
@@ -1166,6 +1168,8 @@ def action_chmod(path: str, mode: str) -> None:
 def action_chown(path: str, owner: str, group: str | None = None) -> None:
     path = os.path.abspath(path)
     check_path_protection(path, for_write=False)
+    if os.path.islink(path):
+        err_exit(f"Action denied: '{path}' is a symbolic link.")
     if not os.path.exists(path):
         err_exit(f"Path not found: {path}")
 
@@ -1181,6 +1185,7 @@ def action_chown(path: str, owner: str, group: str | None = None) -> None:
 
 def action_read_binary(path: str, max_bytes: int = MAX_DOWNLOAD_SIZE) -> None:
     path = os.path.abspath(path)
+    check_path_protection(path, for_write=False)
     if not os.path.exists(path):
         err_exit(f"File not found: {path}")
     if os.path.isdir(path):
@@ -1688,6 +1693,8 @@ def action_truncate_log(path: str) -> None:
 
     # Validasi keamanan sistem
     check_path_protection(abs_p, for_write=True)
+    if os.path.islink(abs_p):
+        err_exit(f"Action denied: '{path}' is a symbolic link.")
     if not os.path.exists(abs_p):
         err_exit(f"File '{path}' not found")
     if not os.path.isfile(abs_p):
@@ -1711,9 +1718,12 @@ def action_truncate_log(path: str) -> None:
             err_exit(f"Action denied: File '{path}' resides inside a database storage directory")
 
     try:
-        prev_size = os.stat(abs_p).st_size
-        with open(abs_p, "r+", encoding="utf-8", errors="ignore") as f:
-            f.truncate(0)
+        fd = os.open(abs_p, os.O_RDWR | os.O_NOFOLLOW)
+        try:
+            prev_size = os.fstat(fd).st_size
+            os.ftruncate(fd, 0)
+        finally:
+            os.close(fd)
         ok_exit({
             "path": abs_p,
             "truncated": True,
@@ -1772,7 +1782,9 @@ def action_duplicate(source_path: str, target_name: str = "") -> None:
     """Safe local file or directory clone (ADR-0028)."""
     if not source_path or not os.path.exists(source_path):
         err_exit(f"Source file/directory not found: '{source_path}'")
-    parent_dir = os.path.dirname(os.path.abspath(source_path))
+    source_abs = os.path.abspath(source_path)
+    check_path_protection(source_abs, for_write=False)
+    parent_dir = os.path.dirname(source_abs)
     if not target_name:
         now_str = datetime.now().strftime("%Y%m%d%H%M%S")
         base = os.path.basename(source_path)

@@ -63,6 +63,8 @@ class UserStatusUpdateRequest(BaseModel):
 class TotpConfirmRequest(BaseModel):
     secret: str
     code: str
+    current_password: str
+    current_totp_code: Optional[str] = None
 
 
 class TotpDisableRequest(BaseModel):
@@ -169,7 +171,7 @@ def api_user_2fa_init(user: User = Depends(get_current_user)):
 
 @router.post("/2fa/confirm")
 def api_user_2fa_confirm(req: TotpConfirmRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return confirm_user_2fa_entry(db, user, req.secret, req.code)
+    return confirm_user_2fa_entry(db, user, req.secret, req.code, req.current_password, req.current_totp_code)
 
 
 @router.post("/2fa/disable")
@@ -178,8 +180,8 @@ def api_user_2fa_disable(req: TotpDisableRequest, user: User = Depends(get_curre
 
 
 @router.post("/2fa/regenerate-recovery")
-def api_user_2fa_regenerate_recovery(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return regenerate_user_recovery_entry(db, user)
+def api_user_2fa_regenerate_recovery(req: TotpDisableRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return regenerate_user_recovery_entry(db, user, req.password)
 
 
 @router.post("/{user_id}/reset-2fa")

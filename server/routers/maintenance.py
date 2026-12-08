@@ -61,7 +61,7 @@ def _assert_window_access(user: User, win: MaintenanceWindow) -> None:
         )
 
 
-def _win_to_dict(w: MaintenanceWindow, servers_map: dict[int, str]) -> dict:
+def _win_to_dict(w: MaintenanceWindow, servers_map: dict[int, str], mask_usernames: set[str] | None = None) -> dict:
     sids: list[int] = []
     if w.server_ids:
         try:
@@ -97,7 +97,7 @@ def _win_to_dict(w: MaintenanceWindow, servers_map: dict[int, str]) -> dict:
         "repeat_time_end": w.repeat_time_end,
         "status": w.status,
         "is_active": bool(w.is_active),
-        "created_by": w.created_by,
+        "created_by": "System" if (mask_usernames and w.created_by and w.created_by.strip().lower() in mask_usernames) else w.created_by,
         "created_at": w.created_at.isoformat() if w.created_at else None,
     }
 
@@ -111,8 +111,13 @@ def list_maintenance_windows(
     evaluate_maintenance_windows(db)
     windows = [w for w in list_active_windows(db, status_filter) if _user_can_access_window(user, w)]
     servers_map = get_active_servers_map(db)
+    mask_names: set[str] | None = None
+    if not user.is_master_admin:
+        from models.user import User as UserModel
+        masters = db.query(UserModel.username).filter(UserModel.role.in_(["master_admin", "master-admin"])).all()
+        mask_names = {m[0].strip().lower() for m in masters if m[0]}
     return {
-        "windows": [_win_to_dict(w, servers_map) for w in windows],
+        "windows": [_win_to_dict(w, servers_map, mask_usernames=mask_names) for w in windows],
         "summary": {
             "active": sum(1 for w in windows if w.status == "active"),
             "scheduled": sum(1 for w in windows if w.status == "scheduled"),

@@ -94,7 +94,7 @@ def _validate_probe_host(host: str) -> Optional[str]:
     try:
         infos = socket.getaddrinfo(clean, None)
     except socket.gaierror:
-        return None
+        return f"Failed to resolve probe target host: {clean}"
     for info in infos:
         addr_str = info[4][0].split("%")[0]
         try:
@@ -102,7 +102,8 @@ def _validate_probe_host(host: str) -> Optional[str]:
         except ValueError:
             continue
         if (
-            ip.is_link_local
+            ip.is_loopback
+            or ip.is_link_local
             or ip.is_multicast
             or ip.is_unspecified
             or ip.is_reserved
@@ -135,22 +136,34 @@ async def execute_probe(probe_data: dict[str, Any]) -> ProbeResult:
         keyword = (probe_data.get("keyword_match") or "").strip()
 
         t0 = time.perf_counter()
+        max_resp_bytes = 2 * 1024 * 1024
         try:
             async with httpx.AsyncClient(verify=ssl_verify, timeout=timeout_s, follow_redirects=False) as client:
-                resp = await client.request(method, url)
+                async with client.stream(method, url) as resp:
+                    status_code = resp.status_code
+                    body_chunks = []
+                    total_bytes = 0
+                    if keyword:
+                        async for chunk in resp.aiter_bytes():
+                            total_bytes += len(chunk)
+                            if total_bytes > max_resp_bytes:
+                                body_chunks.append(chunk[: max(0, max_resp_bytes - (total_bytes - len(chunk)))])
+                                break
+                            body_chunks.append(chunk)
+                    body_text = b"".join(body_chunks).decode("utf-8", errors="replace") if keyword else ""
             latency_ms = (time.perf_counter() - t0) * 1000.0
-            if not _status_matches(resp.status_code, expected_ranges):
+            if not _status_matches(status_code, expected_ranges):
                 return ProbeResult(
                     status="down",
                     latency_ms=latency_ms,
-                    status_code=resp.status_code,
-                    error_message=f"Unexpected HTTP status {resp.status_code}",
+                    status_code=status_code,
+                    error_message=f"Unexpected HTTP status {status_code}",
                 )
-            if keyword and keyword not in resp.text:
+            if keyword and keyword not in body_text:
                 return ProbeResult(
                     status="down",
                     latency_ms=latency_ms,
-                    status_code=resp.status_code,
+                    status_code=status_code,
                     error_message=f"Keyword '{keyword}' not found in response",
                 )
             ssl_exp, ssl_days = (None, None)

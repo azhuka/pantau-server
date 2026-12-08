@@ -465,7 +465,7 @@ def collect_user_logins(max_events: int = 100, target_user: str | None = None) -
     if target_user:
         # 6a. Prioritas Utama: Audit Real-Time Perintah Shell via Journalctl (pantau-shell)
         try:
-            cmd_sh = ["journalctl", "-q", "-o", "short-iso", "-t", "pantau-shell", "-n", "300", "--no-pager"]
+            cmd_sh = ["journalctl", "-q", "-o", "short-iso", "-t", "pantau-shell", "_UID=0", "-n", "300", "--no-pager"]
             res_sh = _run_cmd(cmd_sh, timeout=6)
             if res_sh and res_sh.stdout:
                 p_sh = re.compile(
@@ -1504,8 +1504,10 @@ def _scan_dir_tree(dir_path: str, max_depth: int = 10, max_files: int = 5000) ->
                 is_vol = _is_volatile_fim_file(rel_file, f)
 
                 try:
-                    st = os.stat(full_path)
+                    st = os.lstat(full_path)
                 except Exception:
+                    continue
+                if not stat.S_ISREG(st.st_mode):
                     continue
 
                 try:
@@ -1602,8 +1604,10 @@ def _inspect_fim_target(path: str) -> dict:
         if not os.path.exists(path):
             return empty_result
 
-        st = os.stat(path)
+        st = os.lstat(path)
         is_dir = stat.S_ISDIR(st.st_mode)
+        if not is_dir and not stat.S_ISREG(st.st_mode):
+            return empty_result
         oct_mode = oct(st.st_mode & 0o777)[2:].zfill(4)
         try:
             owner = pwd.getpwuid(st.st_uid).pw_name

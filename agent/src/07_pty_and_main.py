@@ -185,6 +185,19 @@ def run_file_op(action: str, params: dict) -> dict:
     return {"ok": False, "error": "pantau-file is not executable"}
 
 
+def _is_remote_fm_blocked_path(p: str) -> bool:
+    if not p:
+        return False
+    abs_p = os.path.abspath(p)
+    real_p = os.path.realpath(abs_p)
+    for cand in (abs_p, real_p):
+        if cand == "/usr/local/sbin" or cand.startswith("/usr/local/sbin/pantau-"):
+            return True
+        if cand == "/etc/pantau" or cand.startswith("/etc/pantau/"):
+            return True
+    return False
+
+
 def _file_worker_loop(cfg: dict) -> None:
     """Worker background untuk merespons permintaan file manager secara instan (long-poll)."""
     while True:
@@ -197,7 +210,17 @@ def _file_worker_loop(cfg: dict) -> None:
                     params = req.get("params", {})
                     if not req_id or not action:
                         continue
-                    res = run_file_op(action, params)
+                    paths_to_check = []
+                    if isinstance(params, dict):
+                        for k in ("path", "old_path", "new_path", "source_path", "destination"):
+                            if params.get(k):
+                                paths_to_check.append(str(params[k]))
+                        if isinstance(params.get("sources"), list):
+                            paths_to_check.extend(str(x) for x in params["sources"] if x)
+                    if any(_is_remote_fm_blocked_path(p) for p in paths_to_check):
+                        res = {"ok": False, "error": "Action denied: protected Pantau agent path."}
+                    else:
+                        res = run_file_op(action, params)
                     http_json_request(
                         cfg,
                         f"/api/agent/file-requests/{req_id}/result",

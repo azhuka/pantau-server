@@ -295,6 +295,8 @@ def update_server_note(sid: int, body: dict = Body(...), user: User = Depends(ge
 @router.post("/{sid}/test-connection")
 def test_server_connection(sid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
+    if user.is_viewer or not (user.is_master_admin or user.has_perm("can_manage_servers") or user.has_perm("can_server_control")):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Asset management or host control permission is required")
     res = test_server_connection_payload(db, sid)
     if not res:
         raise HTTPException(status_code=404, detail="Server not found")
@@ -306,8 +308,12 @@ def inject_server_key(sid: int, body: dict = Body(...), user: User = Depends(get
     check_server_access(user, sid)
     if not (user.is_master_admin or user.has_perm("can_server_control")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Host Control permission (can_server_control) is required")
-    if not (body.get("password") or ""):
+    pwd = str(body.get("password") or "")
+    if not pwd:
         raise HTTPException(status_code=400, detail="Password is required for key injection")
+    from core.security import verify_password
+    if not verify_password(pwd, user.password_hash):
+        raise HTTPException(status_code=403, detail="Incorrect account password")
     res = inject_server_key_entry(db, sid, user.username)
     if not res:
         raise HTTPException(status_code=404, detail="Server not found")

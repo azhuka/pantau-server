@@ -61,6 +61,14 @@ def _collect_snap_stats(db: Session, srv_ids: list[int], range_key: str, start: 
 
 
 def _collect_incident_stats(db: Session, srv_ids: list[int], server_id: Optional[int], start: datetime) -> tuple[dict, dict[int, dict]]:
+    if not srv_ids:
+        return {
+            "total_incidents": 0,
+            "active_incidents": 0,
+            "resolved_incidents": 0,
+            "mttr_minutes": None,
+            "severity": {"danger": 0, "critical": 0, "warning": 0, "info": 0},
+        }, {}
     is_active_expr = case((and_(ServerProblem.is_active == 1, ServerProblem.resolved_at.is_(None)), 1), else_=0)
     is_resolved_expr = case((ServerProblem.resolved_at.is_not(None), 1), else_=0)
     mttr_sec_expr = case(
@@ -194,7 +202,10 @@ def build_sla_report_payload(
             "incidents_severe": ib["severe"],
         })
 
-    probes = db.query(ProbeTarget).filter(ProbeTarget.is_active == 1).order_by(ProbeTarget.name.asc()).all()
+    probe_q = db.query(ProbeTarget).filter(ProbeTarget.is_active == 1)
+    if allowed_server_ids is not None:
+        probe_q = probe_q.filter(ProbeTarget.server_id.in_(allowed_server_ids)) if allowed_server_ids else probe_q.filter(ProbeTarget.id == -1)
+    probes = probe_q.order_by(ProbeTarget.name.asc()).all()
     probe_rows = [
         {
             "id": pr.id,

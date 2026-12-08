@@ -486,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.266"
+AGENT_VERSION = "0.1.267"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -1681,31 +1681,23 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
     """
     params = command.get("params") or {}
     expected_sha256 = str(params.get("sha256") or "").strip().lower()
-    target_url = str(params.get("url") or "").strip()
     target_version = str(params.get("version") or "").strip()
 
     server_url = str(cfg.get("server_url", "")).rstrip("/")
     api_key = str(cfg.get("api_key", ""))
-    urls = []
-    if target_url:
-        urls.append(target_url)
-    if server_url:
-        urls.append(f"{server_url}/api/agent/latest-code")
-
-    # Hilangkan duplikasi URL
-    seen_urls = set()
-    unique_urls = []
-    for u in urls:
-        if u and u not in seen_urls:
-            seen_urls.add(u)
-            unique_urls.append(u)
+    unique_urls = [f"{server_url}/api/agent/latest-code"] if server_url else []
+    parsed_srv = urllib.parse.urlparse(server_url) if server_url else None
 
     code_bytes = None
     fetch_err = []
     for url in unique_urls:
         try:
+            parsed_url = urllib.parse.urlparse(url)
+            if parsed_url.scheme not in ("http", "https"):
+                fetch_err.append(f"{url}: unsupported URL scheme")
+                continue
             ota_headers = {"User-Agent": f"AgentPantau/{AGENT_VERSION}"}
-            if server_url and url.startswith(server_url):
+            if parsed_srv and parsed_url.scheme == parsed_srv.scheme and parsed_url.netloc == parsed_srv.netloc:
                 ota_headers["X-Api-Key"] = api_key
             req = urllib.request.Request(url, headers=ota_headers)
             with urllib.request.urlopen(req, timeout=20) as resp:
@@ -5767,7 +5759,7 @@ def collect_user_logins(max_events: int = 100, target_user: str | None = None) -
     if target_user:
         # 6a. Prioritas Utama: Audit Real-Time Perintah Shell via Journalctl (pantau-shell)
         try:
-            cmd_sh = ["journalctl", "-q", "-o", "short-iso", "-t", "pantau-shell", "-n", "300", "--no-pager"]
+            cmd_sh = ["journalctl", "-q", "-o", "short-iso", "-t", "pantau-shell", "_UID=0", "-n", "300", "--no-pager"]
             res_sh = _run_cmd(cmd_sh, timeout=6)
             if res_sh and res_sh.stdout:
                 p_sh = re.compile(
@@ -6806,8 +6798,10 @@ def _scan_dir_tree(dir_path: str, max_depth: int = 10, max_files: int = 5000) ->
                 is_vol = _is_volatile_fim_file(rel_file, f)
 
                 try:
-                    st = os.stat(full_path)
+                    st = os.lstat(full_path)
                 except Exception:
+                    continue
+                if not stat.S_ISREG(st.st_mode):
                     continue
 
                 try:
@@ -6904,8 +6898,10 @@ def _inspect_fim_target(path: str) -> dict:
         if not os.path.exists(path):
             return empty_result
 
-        st = os.stat(path)
+        st = os.lstat(path)
         is_dir = stat.S_ISDIR(st.st_mode)
+        if not is_dir and not stat.S_ISREG(st.st_mode):
+            return empty_result
         oct_mode = oct(st.st_mode & 0o777)[2:].zfill(4)
         try:
             owner = pwd.getpwuid(st.st_uid).pw_name
@@ -8211,11 +8207,11 @@ def check_path_protection(path: str, for_write: bool = False) -> None:
     abs_p = os.path.abspath(path)
     real_p = os.path.realpath(abs_p)
 
-    # Izinkan pembaruan wrapper pantau dan konfigurasi /etc/pantau
-    if for_write:
-        if abs_p.startswith("/etc/pantau") or real_p.startswith("/etc/pantau"):
+    # Allow agent-internal pantau wrapper/config writes only when path is not a symlink
+    if for_write and not os.path.islink(abs_p) and real_p == abs_p:
+        if abs_p == "/etc/pantau" or abs_p.startswith("/etc/pantau/"):
             return
-        if abs_p.startswith("/usr/local/sbin/pantau-") or real_p.startswith("/usr/local/sbin/pantau-"):
+        if abs_p.startswith("/usr/local/sbin/pantau-"):
             return
 
     for p in (abs_p, real_p):
@@ -8468,6 +8464,7 @@ def is_binary_string(data: bytes) -> bool:
 
 def action_cat(path: str, max_bytes: int = MAX_TEXT_SIZE) -> None:
     path = os.path.abspath(path)
+    check_path_protection(path, for_write=False)
     if not os.path.exists(path):
         err_exit(f"File not found: {path}")
     if os.path.isdir(path):
@@ -8629,16 +8626,15 @@ def action_mkdir(path: str, mode: str = "0755") -> None:
 def action_touch(path: str) -> None:
     path = os.path.abspath(path)
     check_path_protection(path, for_write=True)
-    if os.path.exists(path):
+    if os.path.islink(path) or os.path.exists(path):
         err_exit(f"File already exists: {path}")
 
     try:
-        with open(path, "w") as f:
-            pass
-        os.chmod(path, 0o644)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+        os.close(fd)
         p_uid, p_gid = get_parent_ownership(path)
         try:
-            os.chown(path, p_uid, p_gid)
+            os.chown(path, p_uid, p_gid, follow_symlinks=False)
         except OSError:
             pass
     except PermissionError:
@@ -8714,6 +8710,8 @@ def action_chmod(path: str, mode: str) -> None:
     if not os.path.exists(path):
         err_exit(f"Path not found: {path}")
 
+    if os.path.islink(path):
+        err_exit(f"Action denied: '{path}' is a symbolic link.")
     try:
         oct_mode = int(mode, 8)
     except ValueError:
@@ -8732,6 +8730,8 @@ def action_chmod(path: str, mode: str) -> None:
 def action_chown(path: str, owner: str, group: str | None = None) -> None:
     path = os.path.abspath(path)
     check_path_protection(path, for_write=False)
+    if os.path.islink(path):
+        err_exit(f"Action denied: '{path}' is a symbolic link.")
     if not os.path.exists(path):
         err_exit(f"Path not found: {path}")
 
@@ -8747,6 +8747,7 @@ def action_chown(path: str, owner: str, group: str | None = None) -> None:
 
 def action_read_binary(path: str, max_bytes: int = MAX_DOWNLOAD_SIZE) -> None:
     path = os.path.abspath(path)
+    check_path_protection(path, for_write=False)
     if not os.path.exists(path):
         err_exit(f"File not found: {path}")
     if os.path.isdir(path):
@@ -9254,6 +9255,8 @@ def action_truncate_log(path: str) -> None:
 
     # Validasi keamanan sistem
     check_path_protection(abs_p, for_write=True)
+    if os.path.islink(abs_p):
+        err_exit(f"Action denied: '{path}' is a symbolic link.")
     if not os.path.exists(abs_p):
         err_exit(f"File '{path}' not found")
     if not os.path.isfile(abs_p):
@@ -9277,9 +9280,12 @@ def action_truncate_log(path: str) -> None:
             err_exit(f"Action denied: File '{path}' resides inside a database storage directory")
 
     try:
-        prev_size = os.stat(abs_p).st_size
-        with open(abs_p, "r+", encoding="utf-8", errors="ignore") as f:
-            f.truncate(0)
+        fd = os.open(abs_p, os.O_RDWR | os.O_NOFOLLOW)
+        try:
+            prev_size = os.fstat(fd).st_size
+            os.ftruncate(fd, 0)
+        finally:
+            os.close(fd)
         ok_exit({
             "path": abs_p,
             "truncated": True,
@@ -9338,7 +9344,9 @@ def action_duplicate(source_path: str, target_name: str = "") -> None:
     """Safe local file or directory clone (ADR-0028)."""
     if not source_path or not os.path.exists(source_path):
         err_exit(f"Source file/directory not found: '{source_path}'")
-    parent_dir = os.path.dirname(os.path.abspath(source_path))
+    source_abs = os.path.abspath(source_path)
+    check_path_protection(source_abs, for_write=False)
+    parent_dir = os.path.dirname(source_abs)
     if not target_name:
         now_str = datetime.now().strftime("%Y%m%d%H%M%S")
         base = os.path.basename(source_path)
@@ -9875,6 +9883,19 @@ def run_file_op(action: str, params: dict) -> dict:
     return {"ok": False, "error": "pantau-file is not executable"}
 
 
+def _is_remote_fm_blocked_path(p: str) -> bool:
+    if not p:
+        return False
+    abs_p = os.path.abspath(p)
+    real_p = os.path.realpath(abs_p)
+    for cand in (abs_p, real_p):
+        if cand == "/usr/local/sbin" or cand.startswith("/usr/local/sbin/pantau-"):
+            return True
+        if cand == "/etc/pantau" or cand.startswith("/etc/pantau/"):
+            return True
+    return False
+
+
 def _file_worker_loop(cfg: dict) -> None:
     """Worker background untuk merespons permintaan file manager secara instan (long-poll)."""
     while True:
@@ -9887,7 +9908,17 @@ def _file_worker_loop(cfg: dict) -> None:
                     params = req.get("params", {})
                     if not req_id or not action:
                         continue
-                    res = run_file_op(action, params)
+                    paths_to_check = []
+                    if isinstance(params, dict):
+                        for k in ("path", "old_path", "new_path", "source_path", "destination"):
+                            if params.get(k):
+                                paths_to_check.append(str(params[k]))
+                        if isinstance(params.get("sources"), list):
+                            paths_to_check.extend(str(x) for x in params["sources"] if x)
+                    if any(_is_remote_fm_blocked_path(p) for p in paths_to_check):
+                        res = {"ok": False, "error": "Action denied: protected Pantau agent path."}
+                    else:
+                        res = run_file_op(action, params)
                     http_json_request(
                         cfg,
                         f"/api/agent/file-requests/{req_id}/result",

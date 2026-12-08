@@ -41,8 +41,27 @@ async def api_terminal_lock(sid: int, user: User = Depends(get_current_user), db
     return await lock_terminal_entry(db, user, sid)
 
 
+def _is_ws_origin_allowed(websocket: WebSocket) -> bool:
+    origin = (websocket.headers.get("origin") or "").strip()
+    if not origin:
+        return True
+    from urllib.parse import urlparse
+    parsed = urlparse(origin)
+    origin_netloc = (parsed.netloc or "").lower()
+    if not origin_netloc:
+        return False
+    from config import settings
+    if settings.allowed_origins_list and origin.rstrip("/") in [o.rstrip("/") for o in settings.allowed_origins_list]:
+        return True
+    req_host = (websocket.headers.get("x-forwarded-host") or websocket.headers.get("host") or "").split(",")[0].strip().lower()
+    return bool(req_host and origin_netloc == req_host)
+
+
 @router.websocket("/ws/servers/{sid}/terminal")
 async def websocket_terminal(websocket: WebSocket, sid: int, token: str = Query(default=""), cwd: str = Query(default="")):
+    if not _is_ws_origin_allowed(websocket):
+        await websocket.close(code=4403)
+        return
     await websocket.accept()
     ws_token = websocket.cookies.get("pantau_session") or token
     db = SessionLocal()
