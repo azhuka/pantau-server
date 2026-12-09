@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.285
+
+Menambahkan destructuring fileManagerLeaseSeconds pada ServerWorkspaceModal.vue agar badge hitung mundur durasi otorisasi (MM:SS) pada header File Manager tampil aktif.
+
+
 ### Versi v0.1.284
 
 Menghapus tombol duplikat Fullscreen dan tombol Pop-out Window yang rusak pada File Manager, menyisakan satu tombol Maximize/Restore jendela, menambahkan badge hitung mundur durasi otorisasi (MM:SS), serta menyelaraskan ikon Lock dan Close agar seragam dan ringkas seperti Web Terminal.

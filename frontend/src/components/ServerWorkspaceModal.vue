@@ -214,7 +214,7 @@ const {
 
 const {
   isTerminalOpen, showTerminalUnlockModal, showTerminalCloseModal, showTerminalLockModal,
-  workspaceTerminalRef, userHasTotp, terminalLeaseSeconds, showFileManagerModal, showFileManagerUnlockModal,
+  workspaceTerminalRef, userHasTotp, terminalLeaseSeconds, showFileManagerModal, showFileManagerUnlockModal, fileManagerLeaseSeconds,
   stopLeaseCountdown, openTerminalModal, onTerminalUnlocked, handleTerminalLeaseExpired,
   confirmCloseTerminal, confirmLockTerminal, openFileManagerModal, onFileManagerUnlocked,
   handleFileManagerLeaseExpired, onFileManagerClosed, stopFileManagerLeaseCountdown
