@@ -151,6 +151,7 @@
       :guardrail-action="guardrailAction"
       v-model:show-file-manager-modal="showFileManagerModal"
       :file-manager-initial-path="fileManagerInitialPath"
+      :file-manager-lease-seconds="fileManagerLeaseSeconds"
       v-model:show-maintenance-modal="showMaintenanceModal"
       v-model:show-terminal-unlock-modal="showTerminalUnlockModal"
       v-model:show-file-manager-unlock-modal="showFileManagerUnlockModal"

@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.284
+
+Menghapus tombol duplikat Fullscreen dan tombol Pop-out Window yang rusak pada File Manager, menyisakan satu tombol Maximize/Restore jendela, menambahkan badge hitung mundur durasi otorisasi (MM:SS), serta menyelaraskan ikon Lock dan Close agar seragam dan ringkas seperti Web Terminal.
+
+
 ### Versi v0.1.283
 
 Mengembalikan tampilan Storage Analyzer ke format Top Directories + Largest Files (>= 10 MB) tanpa Disk Explorer bertingkat, dengan tetap mempertahankan mesin scan 1-pass bergaya ncdu dan resolusi mount point otomatis.

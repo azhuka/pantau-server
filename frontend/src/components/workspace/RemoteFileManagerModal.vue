@@ -2,13 +2,13 @@
   <div
     v-if="open"
     class="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 p-4 transition-all"
-    :class="{ '!p-0': isFullscreen || isFullWindow }"
+    :class="{ '!p-0': isFullWindow }"
     @keydown.esc="handleEsc"
   >
     <div
       class="bg-noc-surface border border-cyan-500/50 shadow-[0_25px_60px_rgba(0,0,0,0.95)] flex flex-col transition-all overflow-hidden font-mono relative"
       :class="[
-        isFullscreen || isFullWindow
+        isFullWindow
           ? 'w-full h-full rounded-none border-none'
           : 'w-[95vw] max-w-[1260px] h-[84vh] min-h-[560px] rounded-xl'
       ]"
@@ -16,12 +16,10 @@
       <FileManagerHeaderBar
         :server="server"
         :is-full-window="isFullWindow"
-        :is-fullscreen="isFullscreen"
+        :lease-seconds="leaseSeconds"
         @copy-ip="copyIp"
         @lock="lockFileManager"
         @toggle-full-window="isFullWindow = !isFullWindow"
-        @toggle-fullscreen="isFullscreen = !isFullscreen"
-        @popout="popoutWindow"
         @close="emit('close')"
       />
 
@@ -172,13 +170,13 @@ import FileManagerTable from './FileManagerTable.vue'
 const props = defineProps({
   open: { type: Boolean, default: false },
   server: { type: Object, default: () => ({}) },
-  initialPath: { type: String, default: '' }
+  initialPath: { type: String, default: '' },
+  leaseSeconds: { type: Number, default: 0 }
 })
 
 const emit = defineEmits(['close', 'open-terminal', 'lease-expired'])
 
 const isFullWindow = ref(false)
-const isFullscreen = ref(false)
 const showStorageTriage = ref(false)
 
 let openEditorRef = () => {}
@@ -201,7 +199,7 @@ const {
   copyIp, isSelected, toggleSelect, toggleSelectAll, clearSelection,
   closeDropdown, toggleDropdown, loadDirectory, goBack, goForward, navigateUp,
   refreshCurrent, toggleManualPathInput, submitManualPath,
-  emitTerminalAtPath, openTerminalAtFolder, popoutWindow, handleItemClick, lockFileManager,
+  emitTerminalAtPath, openTerminalAtFolder, handleItemClick, lockFileManager,
 } = nav
 
 const {

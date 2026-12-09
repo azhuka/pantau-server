@@ -13,6 +13,7 @@
       :open="showFileManagerModal"
       :server="server || { id: serverId, hostname: server?.hostname || 'Server', ip_address: server?.ip_address }"
       :initial-path="fileManagerInitialPath"
+      :lease-seconds="fileManagerLeaseSeconds"
       @close="$emit('file-manager-closed')"
       @lease-expired="$emit('file-manager-lease-expired')"
       @open-terminal="$emit('open-terminal-from-fm')"
@@ -117,6 +118,7 @@ defineProps({
   guardrailAction: { type: String, default: 'reboot' },
   showFileManagerModal: { type: Boolean, default: false },
   fileManagerInitialPath: { type: String, default: '' },
+  fileManagerLeaseSeconds: { type: Number, default: 0 },
   showMaintenanceModal: { type: Boolean, default: false },
   showTerminalUnlockModal: { type: Boolean, default: false },
   showFileManagerUnlockModal: { type: Boolean, default: false },

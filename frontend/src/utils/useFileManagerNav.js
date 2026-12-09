@@ -201,14 +201,6 @@ export function useFileManagerNav({ props, emit, onOpenEditor }) {
     emit('open-terminal', { ...props.server, workingDirectory: item.path })
   }
 
-  function popoutWindow() {
-    window.open(
-      `/?standalone=files&sid=${props.server.id}`,
-      `pantau_fm_${props.server.id}`,
-      'popup=yes,width=1220,height=820,menubar=no,toolbar=no,status=no'
-    )
-  }
-
   function handleItemClick(item) {
     if (item.is_dir) loadDirectory(item.path)
     else onOpenEditor(item)
@@ -234,6 +226,6 @@ export function useFileManagerNav({ props, emit, onOpenEditor }) {
     notify, copyIp, isSelected, toggleSelect, toggleSelectAll, clearSelection,
     closeDropdown, toggleDropdown, loadDirectory, goBack, goForward, navigateUp,
     refreshCurrent, toggleManualPathInput, submitManualPath,
-    emitTerminalAtPath, openTerminalAtFolder, popoutWindow, handleItemClick, lockFileManager,
+    emitTerminalAtPath, openTerminalAtFolder, handleItemClick, lockFileManager,
   }
 }
