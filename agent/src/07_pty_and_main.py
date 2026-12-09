@@ -144,10 +144,20 @@ def _log_worker_loop(cfg: dict) -> None:
 
 # File Manager operations (Berkas)
 # ---------------------------------------------------------------------------
-def run_file_op(action: str, params: dict) -> dict:
-    """Jalankan operasi file melalui wrapper /usr/local/sbin/pantau-file (sudo root)."""
+FM_OPERATOR_ACTIONS = {
+    "ls", "cat", "write", "touch", "mkdir", "rm", "rename",
+    "chmod", "chown", "batch_rm", "batch_chmod", "copy", "move",
+    "duplicate", "read_binary", "write_binary",
+}
+
+
+def run_file_op(action: str, params: dict, as_operator: bool = False) -> dict:
+    """Jalankan operasi file melalui wrapper /usr/local/sbin/pantau-file."""
     ensure_pantau_file_updated()
-    payload = json.dumps({"action": action, "params": params}).encode("utf-8")
+    payload_obj = {"action": action, "params": params}
+    if as_operator:
+        payload_obj["as_operator"] = True
+    payload = json.dumps(payload_obj).encode("utf-8")
     if os.path.exists(PANTAU_FILE_CMD):
         try:
             cmd = [PANTAU_FILE_CMD] if IS_ROOT else ["/usr/bin/sudo", "-n", PANTAU_FILE_CMD]
@@ -220,7 +230,10 @@ def _file_worker_loop(cfg: dict) -> None:
                     if any(_is_remote_fm_blocked_path(p) for p in paths_to_check):
                         res = {"ok": False, "error": "Action denied: protected Pantau agent path."}
                     else:
-                        res = run_file_op(action, params)
+                        as_op = action in FM_OPERATOR_ACTIONS
+                        if as_op:
+                            ensure_pantau_operator_account()
+                        res = run_file_op(action, params, as_operator=as_op)
                     http_json_request(
                         cfg,
                         f"/api/agent/file-requests/{req_id}/result",

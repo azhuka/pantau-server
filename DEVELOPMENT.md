@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.277
+
+Menutup jendela Web Terminal & File Manager serta memunculkan kembali modal otorisasi saat masa hak akses habis, menyeragamkan label menjadi Authorize Web Terminal / Authorize File Manager (menghapus label Root Terminal), serta menjalankan File Manager sebagai user operator (/home/operator).
+
+
 ### Versi v0.1.276
 
 ### v0.1.276 - Pengecualian Flapping Massal & Ikon Lucide Early Warnings

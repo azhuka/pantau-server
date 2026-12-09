@@ -5,7 +5,7 @@ import { confirmAction } from './useToast'
 /**
  * Manages remote file manager CRUD, clipboard, permissions, upload, download, and text editor actions.
  */
-export function useFileManagerOps({ props, currentPath, selectedPaths, notify, loadDirectory }) {
+export function useFileManagerOps({ props, currentPath, selectedPaths, notify, loadDirectory, onLeaseExpired }) {
   const showNewFileDialog = ref(false)
   const newFileName = ref('')
   const showNewDirDialog = ref(false)
@@ -16,7 +16,7 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
   const isBatchChmod = ref(false)
   const chmodOctalMode = ref('0644')
   const itemToChown = ref(null)
-  const chownOwner = ref('root')
+  const chownOwner = ref('operator')
   const chownGroup = ref('')
   const itemToDelete = ref(null)
   const editingFile = ref(null)
@@ -36,6 +36,7 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
       method: 'POST',
       body: JSON.stringify(payload)
     })
+    if (res.status === 423 && onLeaseExpired) onLeaseExpired()
     const data = await res.json().catch(() => ({}))
     return { ok: res.ok && data.ok, data }
   }
@@ -122,6 +123,7 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
         method: 'POST',
         body: formData
       })
+      if (res.status === 423 && onLeaseExpired) { onLeaseExpired(); return }
       const data = await res.json()
       if (data.ok) {
         notify(`Uploaded ${selectedUploadFile.value.name} successfully`)
@@ -230,7 +232,7 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
 
   function openChownModal(item) {
     itemToChown.value = item
-    chownOwner.value = item.owner || 'root'
+    chownOwner.value = item.owner || 'operator'
     chownGroup.value = item.group || ''
   }
 
@@ -291,6 +293,7 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
   async function openEditor(item) {
     try {
       const res = await apiFetch(`/api/servers/${props.server.id}/files/content?path=${encodeURIComponent(item.path)}`)
+      if (res.status === 423 && onLeaseExpired) { onLeaseExpired(); return }
       const data = await res.json()
       if (data.ok) {
         editingFile.value = item
@@ -322,6 +325,7 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
   function downloadFile(item) {
     apiFetch(`/api/servers/${props.server.id}/files/download?path=${encodeURIComponent(item.path)}`)
       .then(res => {
+        if (res.status === 423 && onLeaseExpired) onLeaseExpired()
         if (!res.ok) throw new Error('File download failed')
         return res.blob()
       })

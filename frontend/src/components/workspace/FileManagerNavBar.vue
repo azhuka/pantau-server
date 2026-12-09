@@ -75,7 +75,7 @@ watch(() => props.isManualPathInput, (val) => {
       <button
         type="button"
         class="w-7 h-7 rounded border border-gray-700 bg-gray-900/80 hover:bg-gray-800 text-gray-300 flex items-center justify-center cursor-pointer transition"
-        @click="emit('load-directory', '/root')"
+        @click="emit('load-directory', '/home/operator')"
         title="Home (~)"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

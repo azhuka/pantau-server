@@ -23,7 +23,7 @@ function copyTextToClipboard(text) {
 /**
  * Manages an xterm.js terminal instance, WebSocket PTY bridge, clipboard handling, and resize/fullscreen state.
  */
-export function useWorkspaceTerminal(props) {
+export function useWorkspaceTerminal(props, emit = null) {
   const { t } = useI18n()
   const toast = useToast()
 
@@ -149,9 +149,10 @@ export function useWorkspaceTerminal(props) {
       }
     }
 
-    ws.onclose = () => {
+    ws.onclose = (event) => {
       isConnected.value = false
       if (term) term.write(`\r\n\x1b[90m[${t('term_session_closed')}]\x1b[0m\r\n`)
+      if (event?.code === 4403 && emit) emit('lease-expired')
     }
   }
 

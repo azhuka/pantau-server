@@ -6,7 +6,7 @@ import { isServerOnline } from './formatters'
  */
 export function useWorkspaceModalNav({
   props, emit, currentServerId, showHostDropdown, allAssets,
-  isTerminalOpen, workspaceTerminalRef, stopLeaseCountdown, stopAptBgPoll,
+  isTerminalOpen, workspaceTerminalRef, stopLeaseCountdown, stopFileManagerLeaseCountdown, stopAptBgPoll,
   refreshData, server, guardrailAction, showGuardrailModal,
   modalRefs, showFileManagerModal, subTabs, activeSubTab,
   openTerminalModal, openFileManagerModal, showMaintenanceModal,
@@ -45,6 +45,7 @@ export function useWorkspaceModalNav({
     currentServerId.value = sid
     isTerminalOpen.value = false
     stopLeaseCountdown()
+    stopFileManagerLeaseCountdown?.()
     emit('switch-server', sid)
   }
 
@@ -95,6 +96,7 @@ export function useWorkspaceModalNav({
   onUnmounted(() => {
     window.removeEventListener('keydown', handleKeyDown)
     stopLeaseCountdown()
+    stopFileManagerLeaseCountdown?.()
     stopAptBgPoll()
   })
 

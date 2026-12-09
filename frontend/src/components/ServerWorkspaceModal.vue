@@ -42,7 +42,7 @@
       />
 
       <div v-if="isTerminalOpen && server" class="px-4 bg-noc-surface border-b border-slate-800">
-        <ServerWorkspaceTerminal ref="workspaceTerminalRef" :server="server" :lease-seconds="terminalLeaseSeconds" @request-close="showTerminalCloseModal = true" @request-lock="showTerminalLockModal = true" />
+        <ServerWorkspaceTerminal ref="workspaceTerminalRef" :server="server" :lease-seconds="terminalLeaseSeconds" @request-close="showTerminalCloseModal = true" @request-lock="showTerminalLockModal = true" @lease-expired="handleTerminalLeaseExpired" />
       </div>
       <AptTaskRunnerModal
         :is-open="aptRunnerOpen"
@@ -161,7 +161,9 @@
       @open-terminal-from-fm="openTerminalModal"
       @maintenance-updated="onMaintenanceUpdated"
       @terminal-unlocked="onTerminalUnlocked"
-      @file-manager-unlocked="showFileManagerModal = true"
+      @file-manager-unlocked="onFileManagerUnlocked"
+      @file-manager-lease-expired="handleFileManagerLeaseExpired"
+      @file-manager-closed="onFileManagerClosed"
       @confirm-close-terminal="confirmCloseTerminal"
       @confirm-lock-terminal="confirmLockTerminal"
       @server-updated="refreshData(); emit('server-updated')"
@@ -212,8 +214,9 @@ const {
 const {
   isTerminalOpen, showTerminalUnlockModal, showTerminalCloseModal, showTerminalLockModal,
   workspaceTerminalRef, userHasTotp, terminalLeaseSeconds, showFileManagerModal, showFileManagerUnlockModal,
-  stopLeaseCountdown, openTerminalModal, onTerminalUnlocked,
-  confirmCloseTerminal, confirmLockTerminal, openFileManagerModal
+  stopLeaseCountdown, openTerminalModal, onTerminalUnlocked, handleTerminalLeaseExpired,
+  confirmCloseTerminal, confirmLockTerminal, openFileManagerModal, onFileManagerUnlocked,
+  handleFileManagerLeaseExpired, onFileManagerClosed, stopFileManagerLeaseCountdown
 } = useWorkspaceConsole({ currentServerId, server, t })
 const fileManagerInitialPath = ref('')
 function openFileManagerAtPath(targetPath) {
@@ -235,7 +238,7 @@ const {
 // Handles 'Escape' & host switching via useWorkspaceModalNav
 const { handleClose, selectHost, navigateHost, openGuardrailConfirm, onMaintenanceUpdated } = useWorkspaceModalNav({
   props, emit, currentServerId, showHostDropdown, allAssets,
-  isTerminalOpen, workspaceTerminalRef, stopLeaseCountdown, stopAptBgPoll,
+  isTerminalOpen, workspaceTerminalRef, stopLeaseCountdown, stopFileManagerLeaseCountdown, stopAptBgPoll,
   refreshData, server, guardrailAction, showGuardrailModal,
   modalRefs: { showTerminalLockModal, showTerminalCloseModal, showFileManagerUnlockModal, showTerminalUnlockModal, showGuardrailModal, showMaintenanceModal },
   showFileManagerModal, subTabs, activeSubTab, openTerminalModal, openFileManagerModal, showMaintenanceModal,

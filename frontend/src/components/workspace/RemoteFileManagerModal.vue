@@ -175,7 +175,7 @@ const props = defineProps({
   initialPath: { type: String, default: '' }
 })
 
-const emit = defineEmits(['close', 'open-terminal'])
+const emit = defineEmits(['close', 'open-terminal', 'lease-expired'])
 
 const isFullWindow = ref(false)
 const isFullscreen = ref(false)
@@ -189,6 +189,7 @@ const ops = useFileManagerOps({
   selectedPaths: nav.selectedPaths,
   notify: nav.notify,
   loadDirectory: nav.loadDirectory,
+  onLeaseExpired: () => emit('lease-expired'),
 })
 openEditorRef = ops.openEditor
 

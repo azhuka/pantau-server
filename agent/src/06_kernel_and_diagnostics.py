@@ -1842,6 +1842,19 @@ def main():
     if payload and isinstance(payload, dict):
         action = payload.get("action", "")
         params = payload.get("params", {})
+        if payload.get("as_operator") and os.geteuid() == 0:
+            try:
+                op = pwd.getpwnam("operator")
+                os.initgroups(op.pw_name, op.pw_gid)
+                os.setgid(op.pw_gid)
+                os.setuid(op.pw_uid)
+                os.environ["HOME"] = op.pw_dir or "/home/operator"
+                os.environ["USER"] = op.pw_name
+                os.environ["LOGNAME"] = op.pw_name
+            except KeyError:
+                err_exit("Operator account not found on host.")
+            except OSError as e:
+                err_exit(f"Failed to switch to operator user: {e}")
     else:
         if len(sys.argv) < 2:
             err_exit("Usage: pantau-file <action> [args...] or send JSON to stdin")
@@ -2050,7 +2063,7 @@ def ensure_pantau_file_updated(force: bool = False) -> bool:
                     cur_content = f.read()
             except Exception:
                 pass
-            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content:
+            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content and "as_operator" in cur_content:
                 return True
 
         content_to_write = PANTAU_FILE_SCRIPT_BODY.strip() + "\n"

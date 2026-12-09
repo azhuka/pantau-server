@@ -13,7 +13,8 @@
       :open="showFileManagerModal"
       :server="server || { id: serverId, hostname: server?.hostname || 'Server', ip_address: server?.ip_address }"
       :initial-path="fileManagerInitialPath"
-      @close="$emit('update:showFileManagerModal', false)"
+      @close="$emit('file-manager-closed')"
+      @lease-expired="$emit('file-manager-lease-expired')"
       @open-terminal="$emit('open-terminal-from-fm')"
     />
 
@@ -37,7 +38,7 @@
       :server="server"
       :user-has-totp="userHasTotp"
       @close="$emit('update:showFileManagerUnlockModal', false)"
-      @unlocked="$emit('file-manager-unlocked')"
+      @unlocked="$emit('file-manager-unlocked', $event)"
     />
 
     <TerminalCloseConfirmModal
@@ -129,6 +130,6 @@ defineEmits([
   'update:showTerminalUnlockModal', 'update:showFileManagerUnlockModal',
   'update:showTerminalCloseModal', 'update:showTerminalLockModal', 'update:pkgLogTarget',
   'reload', 'open-terminal-from-fm', 'maintenance-updated', 'server-updated', 'server-deleted',
-  'terminal-unlocked', 'file-manager-unlocked', 'confirm-close-terminal', 'confirm-lock-terminal'
+  'terminal-unlocked', 'file-manager-unlocked', 'file-manager-lease-expired', 'file-manager-closed', 'confirm-close-terminal', 'confirm-lock-terminal'
 ])
 </script>

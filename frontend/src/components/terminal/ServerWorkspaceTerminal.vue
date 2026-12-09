@@ -51,7 +51,7 @@ const props = defineProps({
   leaseSeconds: { type: Number, default: 0 }
 })
 
-const emit = defineEmits(['request-close', 'request-lock'])
+const emit = defineEmits(['request-close', 'request-lock', 'lease-expired'])
 const { t } = useI18n()
 
 const {
@@ -65,7 +65,7 @@ const {
   toggleFullscreen,
   startResize,
   closeSession,
-} = useWorkspaceTerminal(props)
+} = useWorkspaceTerminal(props, emit)
 
 defineExpose({ closeSession })
 </script>

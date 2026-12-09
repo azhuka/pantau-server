@@ -5,7 +5,7 @@ import { apiFetch } from './api'
  * Manages remote file manager navigation, directory listing, selection, and dropdown positioning.
  */
 export function useFileManagerNav({ props, emit, onOpenEditor }) {
-  const currentPath = ref('/root')
+  const currentPath = ref('/home/operator')
   const loading = ref(false)
   const items = ref([])
   const searchFilter = ref('')
@@ -131,6 +131,10 @@ export function useFileManagerNav({ props, emit, onOpenEditor }) {
     selectedPaths.value = []
     try {
       const res = await apiFetch(`/api/servers/${props.server.id}/files?path=${encodeURIComponent(path)}`)
+      if (res.status === 423) {
+        emit('lease-expired')
+        return
+      }
       const data = await res.json()
       if (data.ok) {
         currentPath.value = data.path

@@ -15,10 +15,22 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
   const terminalLeaseSeconds = ref(0)
   const showFileManagerModal = ref(false)
   const showFileManagerUnlockModal = ref(false)
+  const fileManagerLeaseSeconds = ref(0)
   let terminalLeaseTimer = null
+  let fileManagerLeaseTimer = null
 
   function stopLeaseCountdown() {
     if (terminalLeaseTimer) { clearInterval(terminalLeaseTimer); terminalLeaseTimer = null }
+  }
+
+  function handleTerminalLeaseExpired() {
+    stopLeaseCountdown()
+    terminalLeaseSeconds.value = 0
+    isTerminalOpen.value = false
+    showTerminalCloseModal.value = false
+    showTerminalLockModal.value = false
+    showTerminalUnlockModal.value = true
+    toast.warning('Web Terminal authorization expired. Please re-authorize.')
   }
 
   function startLeaseCountdown(seconds) {
@@ -26,7 +38,28 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
     terminalLeaseSeconds.value = seconds
     terminalLeaseTimer = setInterval(() => {
       if (terminalLeaseSeconds.value > 0) terminalLeaseSeconds.value -= 1
-      else { stopLeaseCountdown(); isTerminalOpen.value = false }
+      else handleTerminalLeaseExpired()
+    }, 1000)
+  }
+
+  function stopFileManagerLeaseCountdown() {
+    if (fileManagerLeaseTimer) { clearInterval(fileManagerLeaseTimer); fileManagerLeaseTimer = null }
+  }
+
+  function handleFileManagerLeaseExpired() {
+    stopFileManagerLeaseCountdown()
+    fileManagerLeaseSeconds.value = 0
+    showFileManagerModal.value = false
+    showFileManagerUnlockModal.value = true
+    toast.warning('File Manager authorization expired. Please re-authorize.')
+  }
+
+  function startFileManagerLeaseCountdown(seconds) {
+    stopFileManagerLeaseCountdown()
+    fileManagerLeaseSeconds.value = seconds
+    fileManagerLeaseTimer = setInterval(() => {
+      if (fileManagerLeaseSeconds.value > 0) fileManagerLeaseSeconds.value -= 1
+      else handleFileManagerLeaseExpired()
     }, 1000)
   }
 
@@ -43,10 +76,11 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
       if (!res.ok) { toast.error(data.detail || 'Failed to check terminal status'); return }
       if (!data.allow_web_terminal) { toast.warning(t('term_disabled_msg') || 'Web Terminal is disabled for this asset.'); return }
       if (!data.can_terminal) { toast.error(t('term_no_permission_msg') || 'Access denied: Web Terminal permission is required.'); return }
+      userHasTotp.value = Boolean(data.user_has_totp)
       if (data.is_unlocked && data.remaining_seconds > 0) {
         isTerminalOpen.value = true; startLeaseCountdown(data.remaining_seconds)
       } else {
-        userHasTotp.value = Boolean(data.user_has_totp); showTerminalUnlockModal.value = true
+        showTerminalUnlockModal.value = true
       }
     } catch (err) {
       toast.error('Failed to initialize terminal session: ' + (err.message || 'Error'))
@@ -87,17 +121,34 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
       const data = await res.json().catch(() => ({}))
       if (!res.ok) { toast.error(data.detail || 'Failed to check File Manager status'); return }
       if (!data.can_file_manager) { toast.error('Access denied: File Manager permission (can_file_manager) is required.'); return }
-      if (data.is_unlocked && data.remaining_seconds > 0) showFileManagerModal.value = true
-      else { userHasTotp.value = Boolean(data.user_has_totp); showFileManagerUnlockModal.value = true }
+      userHasTotp.value = Boolean(data.user_has_totp)
+      if (data.is_unlocked && data.remaining_seconds > 0) {
+        showFileManagerModal.value = true
+        startFileManagerLeaseCountdown(data.remaining_seconds)
+      } else {
+        showFileManagerUnlockModal.value = true
+      }
     } catch (err) {
       toast.error('Failed to initialize File Manager: ' + (err.message || 'Error'))
     }
   }
 
+  function onFileManagerUnlocked(payload) {
+    showFileManagerModal.value = true
+    startFileManagerLeaseCountdown(payload?.remaining_seconds || 900)
+  }
+
+  function onFileManagerClosed() {
+    showFileManagerModal.value = false
+    stopFileManagerLeaseCountdown()
+  }
+
   return {
     isTerminalOpen, showTerminalUnlockModal, showTerminalCloseModal, showTerminalLockModal,
     workspaceTerminalRef, userHasTotp, terminalLeaseSeconds, showFileManagerModal, showFileManagerUnlockModal,
-    startLeaseCountdown, stopLeaseCountdown, openTerminalModal, onTerminalUnlocked,
-    confirmCloseTerminal, confirmLockTerminal, openFileManagerModal
+    fileManagerLeaseSeconds,
+    startLeaseCountdown, stopLeaseCountdown, openTerminalModal, onTerminalUnlocked, handleTerminalLeaseExpired,
+    confirmCloseTerminal, confirmLockTerminal, openFileManagerModal, onFileManagerUnlocked,
+    handleFileManagerLeaseExpired, onFileManagerClosed, stopFileManagerLeaseCountdown
   }
 }

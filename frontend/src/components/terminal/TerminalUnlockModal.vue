@@ -11,7 +11,7 @@
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
           </svg>
-          <span class="font-bold text-gray-200 uppercase tracking-wider text-sm">{{ mode === 'file_manager' ? 'Unlock File Manager' : t('modal_terminal_unlock_title') }}</span>
+          <span class="font-bold text-gray-200 uppercase tracking-wider text-sm">{{ mode === 'file_manager' ? 'Authorize File Manager' : t('modal_terminal_unlock_title') }}</span>
         </div>
         <button
           @click="handleClose"
@@ -30,7 +30,7 @@
       <form @submit.prevent="submitUnlock" class="p-5 space-y-4 text-left">
         <div v-if="server" class="p-3 rounded bg-cyan-950/40 border border-cyan-800/50 text-cyan-300 leading-relaxed">
           <div class="font-bold text-gray-200 mb-1">{{ server.hostname }} ({{ server.ip_address || '-' }})</div>
-          <div class="text-[11px] text-gray-400">{{ mode === 'file_manager' ? 'Confirm your password to open Remote File Manager.' : t('terminal_unlock_desc') }}</div>
+          <div class="text-[11px] text-gray-400">{{ mode === 'file_manager' ? 'Confirm your password to authorize Remote File Manager.' : t('terminal_unlock_desc') }}</div>
         </div>
 
         <div v-if="errorMsg" class="p-2.5 rounded bg-rose-950/60 border border-rose-500/50 text-rose-300 text-[11px] leading-relaxed flex items-center gap-2">
@@ -111,7 +111,7 @@
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
               <path d="M7 11V7a5 5 0 0 1 9.9-1"/>
             </svg>
-            <span>{{ mode === 'file_manager' ? 'Unlock File Manager' : t('btn_unlock_terminal') }}</span>
+            <span>{{ mode === 'file_manager' ? 'Authorize File Manager' : t('btn_unlock_terminal') }}</span>
           </button>
         </div>
       </form>
