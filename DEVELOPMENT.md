@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.272
+
+- **Fix (Error 524 / QueuePool Exhaustion):** Updated `/api/activity/stream` in `server/routers/audit.py` to authenticate and resolve `mask_names` inside a short-lived `SessionLocal()` context manager before returning `StreamingResponse`, preventing SSE clients from holding DB connections open indefinitely.
+
+
 ### Versi v0.1.271
 
 - **Security & Guardrails:** Fixed `AppSession` import in `terminal_bridge_service.py` (restoring `/ws/servers/{sid}/terminal`), masked `master-admin` in `user_service.py` and `activity_stream.py`, extended Proxmox HA/2FA guardrails to `shutdown_host`, enforced `assert_unprotected_paths` across all File Manager mutating routes, and aligned `auto_fix_service` self-action suppression.\n- **Backend Hygiene:** Removed premature intermediate commits in `problem_service.py`, `server_inventory_service.py`, and `agent_dispatch_service.py`, and added logging to previously silent `except` blocks.\n- **Agent:** Checked `_exec_restart_agent()` return status in `03_ota_and_system.py` and standardized agent log/error strings to English.\n- **Frontend & Modals:** Reduced oversized modals below 250 lines, wired `RemoteFileManagerModal` Esc handling to `handleEsc`, unified `SevDetailModal` actions and `zIndex: 9999` floating dropdowns, removed `uppercase` from table headers, enforced global `button:disabled` `opacity: 0.38`, replaced non-SVG symbols with SVG icons, and added `aria-label` on modal/toolbar icon buttons.

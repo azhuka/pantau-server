@@ -6,9 +6,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
-from core.database import get_db
+from core.database import SessionLocal, get_db
 from models.user import User
-from routers.auth import get_current_user
+from routers.auth import get_current_user, get_request_token
 from services.activity_stream import get_recent_activities, subscribe_activities
 from services.audit_service import get_audit_metadata, query_audit_entries_with_meta
 
@@ -86,13 +86,15 @@ def api_activity_recent(
 
 @router.get("/api/activity/stream")
 async def api_activity_stream(
-    user_actor: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    token: Optional[str] = Depends(get_request_token),
 ):
     """Stream live runtime activity events via Server-Sent Events (SSE)."""
-    if not (user_actor.is_master_admin or user_actor.has_perm("can_audit")):
-        raise HTTPException(status_code=403, detail="Access denied: can_audit permission required.")
-    mask_names = _master_usernames_for_actor(db, user_actor)
+    # Release DB session before StreamingResponse starts so long-lived SSE clients never exhaust QueuePool.
+    with SessionLocal() as db:
+        user_actor = get_current_user(token=token, db=db)
+        if not (user_actor.is_master_admin or user_actor.has_perm("can_audit")):
+            raise HTTPException(status_code=403, detail="Access denied: can_audit permission required.")
+        mask_names = _master_usernames_for_actor(db, user_actor)
     return StreamingResponse(
         subscribe_activities(mask_usernames=mask_names),
         media_type="text/event-stream",
