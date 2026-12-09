@@ -622,7 +622,7 @@ SYSTEM_PROTECTED_FILES = {
 }
 
 SYSTEM_PROTECTED_PREFIXES = (
-    "/root", "/etc/sudoers.d", "/etc/pam.d", "/etc/security",
+    "/etc/sudoers.d", "/etc/pam.d", "/etc/security",
     "/boot", "/bin", "/sbin", "/usr/bin", "/usr/sbin", "/lib", "/lib32", "/lib64",
     "/proc", "/sys", "/dev"
 )
@@ -661,6 +661,8 @@ def check_path_protection(path: str, for_write: bool = False) -> None:
             if p == pref or p.startswith(pref + "/"):
                 err_exit(f"Action denied: '{path}' resides in a protected system directory ({pref}).")
         if for_write:
+            if p == "/root" or p.startswith("/root/"):
+                err_exit(f"Action denied: '{path}' is a protected root directory.")
             if p.endswith("/.ssh") or "/.ssh/" in p:
                 err_exit(f"Action denied: '{path}' is a protected SSH authentication directory/file.")
 
@@ -800,23 +802,8 @@ def action_hash(path: str) -> None:
         err_exit(f"Failed to process file/directory: {e}")
 
 
-def check_operator_read_guard(path: str) -> None:
-    if not path or os.geteuid() == 0:
-        return
-    abs_p = os.path.abspath(path)
-    real_p = os.path.realpath(abs_p)
-    restricted_prefixes = ("/root", "/etc/sudoers.d", "/etc/pam.d", "/etc/security", "/etc/pantau", "/usr/local/sbin/pantau-")
-    for p in (abs_p, real_p):
-        if p in SYSTEM_PROTECTED_FILES:
-            err_exit(f"Access denied: '{path}' is a protected system file.")
-        for pref in restricted_prefixes:
-            if p == pref or p.startswith(pref + "/"):
-                err_exit(f"Access denied: '{path}' is a restricted system/root directory.")
-
-
 def action_ls(path: str) -> None:
     path = os.path.abspath(path)
-    check_operator_read_guard(path)
     if not os.path.exists(path):
         err_exit(f"Path not found: {path}")
     if not os.path.isdir(path):
@@ -917,7 +904,6 @@ def is_binary_string(data: bytes) -> bool:
 
 def action_cat(path: str, max_bytes: int = MAX_TEXT_SIZE) -> None:
     path = os.path.abspath(path)
-    check_operator_read_guard(path)
     check_path_protection(path, for_write=False)
     if not os.path.exists(path):
         err_exit(f"File not found: {path}")
@@ -1201,7 +1187,6 @@ def action_chown(path: str, owner: str, group: str | None = None) -> None:
 
 def action_read_binary(path: str, max_bytes: int = MAX_DOWNLOAD_SIZE) -> None:
     path = os.path.abspath(path)
-    check_operator_read_guard(path)
     check_path_protection(path, for_write=False)
     if not os.path.exists(path):
         err_exit(f"File not found: {path}")
@@ -1859,19 +1844,6 @@ def main():
     if payload and isinstance(payload, dict):
         action = payload.get("action", "")
         params = payload.get("params", {})
-        if payload.get("as_operator") and os.geteuid() == 0:
-            try:
-                op = pwd.getpwnam("operator")
-                os.initgroups(op.pw_name, op.pw_gid)
-                os.setgid(op.pw_gid)
-                os.setuid(op.pw_uid)
-                os.environ["HOME"] = op.pw_dir or "/home/operator"
-                os.environ["USER"] = op.pw_name
-                os.environ["LOGNAME"] = op.pw_name
-            except KeyError:
-                err_exit("Operator account not found on host.")
-            except OSError as e:
-                err_exit(f"Failed to switch to operator user: {e}")
     else:
         if len(sys.argv) < 2:
             err_exit("Usage: pantau-file <action> [args...] or send JSON to stdin")
@@ -2080,7 +2052,7 @@ def ensure_pantau_file_updated(force: bool = False) -> bool:
                     cur_content = f.read()
             except Exception:
                 pass
-            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content and "check_operator_read_guard" in cur_content:
+            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content and "is a protected root directory." in cur_content:
                 return True
 
         content_to_write = PANTAU_FILE_SCRIPT_BODY.strip() + "\n"
