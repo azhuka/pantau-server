@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.280
+
+Menambahkan pemindaian 15 file terbesar (>= 10 MB) beserta path direktori lengkapnya pada Storage Analyzer tanpa bergantung pada waktu modifikasi 60 menit.
+
+
 ### Versi v0.1.279
 
 Mengembalikan eksekusi File Manager ke wrapper audit berhak sistem dengan guardrail ketat (dapat memantau/mengaudit seluruh direktori klien seperti /home/* dan /var/www, tetap mulai di /home/operator, dan tetap memblokir modifikasi/penghapusan /root serta berkas sistem kritis).

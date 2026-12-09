@@ -1536,6 +1536,35 @@ def action_storage_triage(mount_path: str = "/") -> None:
     runaway_files.sort(key=lambda x: x["size_bytes"], reverse=True)
     runaway_files = runaway_files[:10]
 
+    # 3b. Top Largest Files (>= 10 MB) on mount regardless of mtime
+    largest_files = []
+    lf_cmd = [
+        "find", abs_mount, "-xdev",
+        "(",
+        "-path", "/proc", "-o", "-path", "/sys", "-o", "-path", "/dev", "-o", "-path", "/run",
+        ")", "-prune", "-o",
+        "-type", "f", "-size", "+10M",
+        "-printf", "%s\t%p\n",
+    ]
+    try:
+        lf_proc = subprocess.run(lf_cmd, capture_output=True, text=True, timeout=18)
+        if lf_proc.stdout:
+            for ln in lf_proc.stdout.strip().splitlines():
+                pts = ln.split("\t", 1)
+                if len(pts) == 2 and pts[0].isdigit():
+                    sb = int(pts[0])
+                    fp = pts[1].strip()
+                    largest_files.append({
+                        "path": fp,
+                        "dir": os.path.dirname(fp),
+                        "size_bytes": sb,
+                        "human_size": _fmt_bytes(sb),
+                    })
+    except Exception:
+        pass
+    largest_files.sort(key=lambda x: x["size_bytes"], reverse=True)
+    largest_files = largest_files[:15]
+
     # 4. Ghost Files (Unlinked open file descriptors)
     ghost_files = []
     try:
@@ -1680,6 +1709,7 @@ def action_storage_triage(mount_path: str = "/") -> None:
             "free_human": _fmt_bytes(free_b),
         },
         "space_hogs": space_hogs,
+        "largest_files": largest_files,
         "runaway_files": runaway_files,
         "ghost_files": ghost_files,
         "reclaimables": reclaimables,
@@ -2052,7 +2082,7 @@ def ensure_pantau_file_updated(force: bool = False) -> bool:
                     cur_content = f.read()
             except Exception:
                 pass
-            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content and "is a protected root directory." in cur_content:
+            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content and "largest_files" in cur_content:
                 return True
 
         content_to_write = PANTAU_FILE_SCRIPT_BODY.strip() + "\n"

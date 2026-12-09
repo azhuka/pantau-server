@@ -79,9 +79,27 @@
             </div>
 
             <div class="space-y-1.5">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Runaway Files (Modified &lt; 60m, &ge; 15 MB)</div>
-              <div v-if="runawayFiles.length === 0" class="py-4 text-center text-gray-500 border border-dashed border-gray-800 rounded">No runaway log or temporary files detected.</div>
-              <div v-for="(item, idx) in runawayFiles" :key="'rf-' + idx" class="p-2.5 rounded bg-gray-900/60 border border-gray-800 flex items-center justify-between gap-3">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Largest Files (&ge; 10 MB)</div>
+              <div v-if="largestFiles.length === 0" class="py-4 text-center text-gray-500 border border-dashed border-gray-800 rounded">No files &ge; 10 MB found on this mount.</div>
+              <div v-for="(item, idx) in largestFiles" :key="'lf-' + idx" class="p-2.5 rounded bg-gray-900/60 border border-gray-800 flex items-center justify-between gap-3">
+                <span class="text-gray-200 font-mono truncate" :title="item.path">{{ item.path }}</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-amber-300 font-bold">{{ item.human_size || item.size_human || item.size }}</span>
+                  <button
+                    v-if="String(item.path || '').startsWith('/var/log/')"
+                    type="button"
+                    @click="truncateLog(item.path)"
+                    class="px-2 py-0.5 rounded bg-rose-950/80 border border-rose-700 text-rose-200 hover:bg-rose-800 cursor-pointer"
+                  >
+                    Truncate
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div v-if="runawayFiles.length > 0" class="space-y-1.5">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Fast-Growing Logs (Modified &lt; 60m, &ge; 15 MB)</div>
+              <div v-for="(item, idx) in runawayFiles" :key="'rf-' + idx" class="p-2.5 rounded bg-gray-900/60 border border-amber-800/50 flex items-center justify-between gap-3">
                 <span class="text-gray-200 font-mono truncate">{{ item.path }}</span>
                 <div class="flex items-center gap-2 shrink-0">
                   <span class="text-amber-300 font-bold">{{ item.human_size || item.size_human || item.size }}</span>
@@ -151,7 +169,7 @@ const emit = defineEmits(['close', 'updated'])
 const toast = useToast()
 
 const TABS = [
-  { id: 'hogs', label: 'Directories & Runaway Files' },
+  { id: 'hogs', label: 'Directories & Large Files' },
   { id: 'ghosts', label: 'Deleted Open Files' },
   { id: 'reclaim', label: 'Reclaim Space' },
 ]
@@ -162,6 +180,7 @@ const reclaiming = ref('')
 const errorMsg = ref('')
 const partition = ref(null)
 const spaceHogs = ref([])
+const largestFiles = ref([])
 const runawayFiles = ref([])
 const ghosts = ref([])
 const reclaimables = ref([])
@@ -176,7 +195,8 @@ async function loadTriage() {
     const data = await res.json()
     if (!res.ok) throw new Error(data.detail || 'Storage analysis failed')
     partition.value = data.partition || null
-    spaceHogs.value = data.space_hogs || data.hogs || data.large_files || []
+    spaceHogs.value = data.space_hogs || data.hogs || []
+    largestFiles.value = data.largest_files || data.large_files || []
     runawayFiles.value = data.runaway_files || []
     ghosts.value = data.ghost_files || data.ghosts || data.deleted_open || []
     reclaimables.value = data.reclaimables || []
