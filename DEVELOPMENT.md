@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.291
+
+- **Universal SNMP Network Device Monitoring:** Menambahkan model `NetworkDevice`, `NetworkInterface`, `NetworkMetric`, enkripsi kredensial SNMP (`core/crypto.py`), poller asinkron `pysnmp` (`services/snmp_service.py`), API `/api/network-devices`, integrasi insiden terpadu, serta UI tab `Network Devices` + modal inspeksi bandwidth ISP.
+
+
 ### Versi v0.1.290
 
 Fix ReferenceError (k is not defined) in formatIncidentTip when rendering service/disk/other incidents in UI.

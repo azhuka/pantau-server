@@ -11,6 +11,7 @@ from models.command import Command
 from models.misc import AuditLog
 from models.problem import EarlyWarningDismissal, ServerProblem
 from models.probe import ProbeTarget
+from models.network_device import NetworkDevice
 from models.server import Server, ServerExtras, SystemSnapshot
 from models.user import User
 from services.problem_helpers import _was_pantau_self_action_window, get_server_thresholds
@@ -73,9 +74,10 @@ def list_problems_payload(
     """Query active or resolved incidents with RBAC scoping and master-admin actor masking."""
     check_all_servers_stale(db)
     query = (
-        db.query(ServerProblem, Server.hostname, Server.group_name, ProbeTarget.name)
+        db.query(ServerProblem, Server.hostname, Server.group_name, ProbeTarget.name, NetworkDevice.name)
         .outerjoin(Server, Server.id == ServerProblem.server_id)
         .outerjoin(ProbeTarget, ProbeTarget.id == ServerProblem.probe_id)
+        .outerjoin(NetworkDevice, NetworkDevice.id == ServerProblem.network_device_id)
     )
 
     now = utcnow()
@@ -128,12 +130,15 @@ def list_problems_payload(
         return name
 
     result = []
-    for prob, hostname, s_group_name, probe_name in problems:
+    for prob, hostname, s_group_name, probe_name, nd_name in problems:
         if not user.can_access_server(prob.server_id):
             continue
         if not hostname and probe_name:
             hostname = f"[Endpoint] {probe_name}"
             s_group_name = s_group_name or "Endpoint"
+        elif not hostname and nd_name:
+            hostname = f"[Network] {nd_name}"
+            s_group_name = s_group_name or "Network"
         elif not hostname:
             hostname = "Standalone Asset"
 
@@ -182,6 +187,7 @@ def list_problems_payload(
             "id": prob.id,
             "server_id": prob.server_id,
             "probe_id": prob.probe_id,
+            "network_device_id": prob.network_device_id,
             "probe_name": probe_name,
             "hostname": hostname,
             "group_name": s_group_name or "",

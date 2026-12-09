@@ -7,6 +7,7 @@ class ServerProblem(Base):
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     server_id = Column(Integer, index=True, nullable=True)
     probe_id = Column(Integer, index=True, nullable=True)
+    network_device_id = Column(Integer, index=True, nullable=True)
     key = Column(String(160), nullable=False, index=True)
     severity = Column(String(10), nullable=False)  # danger, warning, info
     message = Column(String(255), nullable=False)

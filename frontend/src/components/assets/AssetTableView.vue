@@ -5,10 +5,11 @@
         <h2 class="text-sm font-bold text-noc-text uppercase tracking-wider flex items-center gap-2">
           <span>Asset Inventory</span>
           <span v-if="assetCategory === 'servers'" class="text-xs text-noc-accent font-bold">({{ filteredServers.length }} {{ t('nodes_monitored') }})</span>
-          <span v-else class="text-xs text-noc-accent font-bold">({{ endpointCount }} endpoints)</span>
+          <span v-else-if="assetCategory === 'endpoints'" class="text-xs text-noc-accent font-bold">({{ endpointCount }} endpoints)</span>
+          <span v-else class="text-xs text-noc-accent font-bold">({{ networkDeviceCount }} devices)</span>
         </h2>
         <p class="text-xs text-noc-muted mt-0.5">
-          {{ assetCategory === 'servers' ? t('assets_subtitle') : 'HTTP/HTTPS, ICMP ping, and TCP port checks.' }}
+          {{ assetCategory === 'servers' ? t('assets_subtitle') : (assetCategory === 'endpoints' ? 'HTTP/HTTPS, ICMP ping, and TCP port checks.' : 'Universal SNMP router, switch, and ISP bandwidth monitoring.') }}
         </p>
       </div>
       <div class="flex items-center gap-2 shrink-0 flex-wrap">
@@ -18,6 +19,7 @@
         </button>
         <button v-if="assetCategory === 'servers' && !isViewer && (userPerms.can_manage_servers || userPerms.can_server_control)" @click="showAddModal = true" class="px-3 py-1.5 rounded-md border noc-accent-active hover:brightness-110 text-xs font-semibold transition cursor-pointer shrink-0">+ Add Server</button>
         <button v-if="assetCategory === 'endpoints' && !isViewer && userPerms.can_probing !== false" @click="openAddEndpoint" class="px-3 py-1.5 rounded-md border noc-accent-active hover:brightness-110 text-xs font-semibold transition cursor-pointer shrink-0">+ Add Endpoint</button>
+        <button v-if="assetCategory === 'network' && !isViewer && (userPerms.can_probing !== false || userPerms.can_manage_servers)" @click="openAddNetworkDevice" class="px-3 py-1.5 rounded-md border noc-accent-active hover:brightness-110 text-xs font-semibold transition cursor-pointer shrink-0">+ Add Device</button>
       </div>
     </div>
 
@@ -29,6 +31,10 @@
       <button type="button" @click="assetCategory = 'endpoints'" class="px-3.5 py-1.5 rounded-md border transition cursor-pointer flex items-center gap-2" :class="assetCategory === 'endpoints' ? 'noc-accent-active font-semibold' : 'bg-noc-surface border-noc-border text-noc-muted hover:text-noc-text hover:border-noc-border-strong'">
         <span>Endpoints &amp; Network</span>
         <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-noc-elevated text-noc-sub border border-noc-border">{{ endpointCount }}</span>
+      </button>
+      <button type="button" @click="assetCategory = 'network'" class="px-3.5 py-1.5 rounded-md border transition cursor-pointer flex items-center gap-2" :class="assetCategory === 'network' ? 'noc-accent-active font-semibold' : 'bg-noc-surface border-noc-border text-noc-muted hover:text-noc-text hover:border-noc-border-strong'">
+        <span>Network Devices</span>
+        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-noc-elevated text-noc-sub border border-noc-border">{{ networkDeviceCount }}</span>
       </button>
     </div>
 
@@ -92,10 +98,14 @@
       </Teleport>
     </template>
 
-    <EndpointInventoryTab v-else ref="endpointTabRef" :can-manage="!isViewer && userPerms.can_probing !== false" @edit-probe="openEditEndpoint" @count-updated="endpointCount = $event" />
+    <EndpointInventoryTab v-else-if="assetCategory === 'endpoints'" ref="endpointTabRef" :can-manage="!isViewer && userPerms.can_probing !== false" @edit-probe="openEditEndpoint" @count-updated="endpointCount = $event" />
+
+    <NetworkDevicesTab v-else ref="networkTabRef" :can-manage="!isViewer && (userPerms.can_probing !== false || userPerms.can_manage_servers)" @inspect="openInspectNetworkDevice" @edit="openEditNetworkDevice" @count-updated="networkDeviceCount = $event" />
 
     <Teleport to="body">
       <EndpointFormModal :is-open="showEndpointModal" :probe="editingProbe" :servers="servers" :is-scoped-operator="isScopedOperator" @close="showEndpointModal = false; editingProbe = null" @saved="onEndpointSaved" />
+      <NetworkDeviceFormModal :is-open="showNetworkFormModal" :device="editingNetworkDevice" @close="showNetworkFormModal = false; editingNetworkDevice = null" @saved="onNetworkSaved" />
+      <NetworkDeviceDetailModal :is-open="showNetworkDetailModal" :device-id="inspectingNetworkDeviceId" :can-manage="!isViewer && (userPerms.can_probing !== false || userPerms.can_manage_servers)" @close="showNetworkDetailModal = false" @updated="onNetworkSaved" />
     </Teleport>
     <ReportPreviewModal :is-open="showReportModal" :scope="assetCategory" :group-name="groupFilter" @close="showReportModal = false" />
   </div>
@@ -113,6 +123,9 @@ import EditHostModal from './modals/EditHostModal.vue'
 import AddHostModal from './modals/AddHostModal.vue'
 import EndpointFormModal from './modals/EndpointFormModal.vue'
 import EndpointInventoryTab from './EndpointInventoryTab.vue'
+import NetworkDevicesTab from './NetworkDevicesTab.vue'
+import NetworkDeviceFormModal from './modals/NetworkDeviceFormModal.vue'
+import NetworkDeviceDetailModal from './modals/NetworkDeviceDetailModal.vue'
 import EditNoteModal from './modals/EditNoteModal.vue'
 import InjectKeyModal from './modals/InjectKeyModal.vue'
 import DeleteHostModal from './modals/DeleteHostModal.vue'
@@ -138,14 +151,24 @@ watch(assetCategory, (val) => { try { sessionStorage.setItem('pantau_assets_subt
 
 const isScopedOperator = computed(() => Boolean(props.currentUser && !props.currentUser.is_master_admin && props.currentUser.allowed_server_ids !== null && props.currentUser.allowed_server_ids !== undefined))
 const endpointCount = ref(0)
+const networkDeviceCount = ref(0)
 const endpointTabRef = ref(null)
+const networkTabRef = ref(null)
 const showAddModal = ref(false)
 const showEndpointModal = ref(false)
+const showNetworkFormModal = ref(false)
+const showNetworkDetailModal = ref(false)
 const editingProbe = ref(null)
+const editingNetworkDevice = ref(null)
+const inspectingNetworkDeviceId = ref(null)
 
 function openAddEndpoint() { editingProbe.value = null; showEndpointModal.value = true }
 function openEditEndpoint(prob) { editingProbe.value = prob; showEndpointModal.value = true }
 function onEndpointSaved() { if (endpointTabRef.value?.fetchProbes) endpointTabRef.value.fetchProbes() }
+function openAddNetworkDevice() { editingNetworkDevice.value = null; showNetworkFormModal.value = true }
+function openEditNetworkDevice(dev) { editingNetworkDevice.value = dev; showNetworkFormModal.value = true }
+function openInspectNetworkDevice(dev) { inspectingNetworkDeviceId.value = dev.id; showNetworkDetailModal.value = true }
+function onNetworkSaved() { if (networkTabRef.value?.fetchDevices) networkTabRef.value.fetchDevices() }
 
 const userPerms = computed(() => {
   if (!props.currentUser) return {}
@@ -211,6 +234,10 @@ onMounted(async () => {
   try {
     const res = await apiFetch('/api/probes')
     if (res.ok) { const data = await res.json(); endpointCount.value = data.summary?.total || 0 }
+  } catch {}
+  try {
+    const res = await apiFetch('/api/network-devices')
+    if (res.ok) { const data = await res.json(); networkDeviceCount.value = data.summary?.total || 0 }
   } catch {}
 })
 

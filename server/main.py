@@ -12,10 +12,11 @@ from fastapi.responses import FileResponse, JSONResponse
 from config import settings
 from core.database import SessionLocal
 from core.schema_sync import ensure_schema_columns
-from routers import api_agent, auth, servers, problems, terminal, files, users, audit, probes, maintenance, status_page, reports
+from routers import api_agent, auth, servers, problems, terminal, files, users, audit, probes, maintenance, status_page, reports, network_devices
 from routers import settings as settings_router
 from services.problem_service import check_all_servers_stale, run_retention_prune
 from services.probe_service import run_due_probes
+from services.snmp_service import run_due_network_devices
 from services.maintenance_service import evaluate_maintenance_windows
 
 
@@ -53,6 +54,10 @@ async def _stale_monitor_loop():
             await run_due_probes(SessionLocal)
         except Exception:
             logging.getLogger("pantau").exception("Error in _stale_monitor_loop run_due_probes")
+        try:
+            await run_due_network_devices(SessionLocal)
+        except Exception:
+            logging.getLogger("pantau").exception("Error in _stale_monitor_loop run_due_network_devices")
 
 
 async def _retention_loop():
@@ -142,6 +147,7 @@ app.include_router(probes.router)
 app.include_router(maintenance.router)
 app.include_router(status_page.router)
 app.include_router(reports.router)
+app.include_router(network_devices.router)
 
 @app.get("/api/health")
 def healthcheck():

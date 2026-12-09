@@ -5,6 +5,7 @@ from models.problem import ServerProblem
 from models.command import Command, LogRequest
 from models.fim import FIMPath, FIMEvent
 from models.probe import ProbeTarget, ProbeLog
+from models.network_device import NetworkDevice, NetworkInterface, NetworkMetric
 from models.misc import AuditLog, MaintenanceWindow, SystemSetting
 
 __all__ = [
@@ -25,6 +26,9 @@ __all__ = [
     "FIMEvent",
     "ProbeTarget",
     "ProbeLog",
+    "NetworkDevice",
+    "NetworkInterface",
+    "NetworkMetric",
     "AuditLog",
     "MaintenanceWindow",
     "SystemSetting",
