@@ -3,7 +3,7 @@ import logging
 import re
 import threading
 from datetime import datetime, timedelta
-from core.time_utils import utcnow, naive_utc
+from core.time_utils import utcnow, naive_utc, is_within_server_startup_grace
 from typing import Optional
 from sqlalchemy import desc, text
 from sqlalchemy.orm import Session
@@ -25,6 +25,7 @@ from services.problem_helpers import (
     get_server_thresholds,
     sync_maintenance_state,
     _has_recent_pantau_action,
+    _was_pantau_self_action_window,
     _get_recent_host_power_cmd,
     _suppress_dependent_incidents_on_offline,
     _probe_host_reachability,
@@ -113,7 +114,9 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
         dup.resolved_note = "dedup"
 
     if sec_silent >= 60.0:
-        if sec_silent < 180.0 and existing_stale is None and _has_recent_pantau_action(db, srv, now, ("update_agent", "restart_agent"), window_seconds=180):
+        if existing_stale is None and is_within_server_startup_grace(now, 90):
+            return
+        if sec_silent < 240.0 and existing_stale is None and _has_recent_pantau_action(db, srv, now, ("update_agent", "restart_agent"), window_seconds=240):
             return
         dur_mins = max(1, int(sec_silent // 60))
         dur_txt = f"{dur_mins}m"
@@ -270,7 +273,14 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
     elif existing_stale:
         existing_stale.resolved_at = now
         existing_stale.updated_at = now
-        existing_stale.resolved_note = "server_online"
+        existing_stale.resolved_note = (
+            "suppressed_self_action"
+            if _was_pantau_self_action_window(
+                db, srv.id, existing_stale.started_at, now,
+                ("update_agent", "restart_agent", "reboot_host", "poweroff_host"),
+            )
+            else "server_online"
+        )
         db.add(AuditLog(
             server_id=srv.id,
             username="System",
@@ -410,7 +420,14 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
     if existing_stale:
         existing_stale.resolved_at = now
         existing_stale.updated_at = now
-        existing_stale.resolved_note = "server_online"
+        existing_stale.resolved_note = (
+            "suppressed_self_action"
+            if _was_pantau_self_action_window(
+                db, srv.id, existing_stale.started_at, now,
+                ("update_agent", "restart_agent", "reboot_host", "poweroff_host"),
+            )
+            else "server_online"
+        )
         db.add(AuditLog(
             server_id=srv.id,
             username="System",
@@ -1092,7 +1109,14 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                         created_at=now,
                     ))
                 elif k.startswith("service_down:"):
-                    prob.resolved_note = "service_up"
+                    prob.resolved_note = (
+                        "suppressed_self_action"
+                        if _was_pantau_self_action_window(
+                            db, srv.id, prob.started_at, now,
+                            ("restart_service", "start_service", "reload_service", "update_agent", "restart_agent", "reboot_host"),
+                        )
+                        else "service_up"
+                    )
                 elif k.startswith("disk_usage:"):
                     prob.resolved_note = "auto"
                 else:

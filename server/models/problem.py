@@ -30,3 +30,15 @@ class ServerProblem(Base):
     @property
     def is_active(self) -> bool:
         return self.resolved_at is None
+
+
+class EarlyWarningDismissal(Base):
+    __tablename__ = "early_warning_dismissals"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    server_id = Column(Integer, index=True, nullable=False)
+    risk_key = Column(String(160), nullable=False, index=True)
+    dismissed_by = Column(String(100), nullable=False)
+    reason = Column(String(255), nullable=True)
+    dismissed_at = Column(DateTime, nullable=False, default=func.now())
+    expires_at = Column(DateTime, nullable=False, index=True)

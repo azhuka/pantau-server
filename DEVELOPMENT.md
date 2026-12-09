@@ -630,6 +630,14 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.275
+
+### v0.1.275 - Penekanan Aksi Internal & Pengelolaan Early Warnings
+- Backend (problem_service.py, problem_helpers.py, time_utils.py): Menambahkan startup grace window 90 detik saat pantau-server mulai/restart agar tidak memicu agent_stale palsu, serta menandai resolved_note = suppressed_self_action bila agent_stale atau service_down:* beririsan dengan perintah internal Pantau.
+- Early Warnings (problem_query_service.py, models/problem.py, routers/problems.py, core/schema_sync.py): Mengecualikan insiden akibat aksi internal/maintenance/ignored dari kalkulasi flapping_instability, menampilkan rincian penyebab berulang (mis. disconnect (2x), nginx (2x)), menambahkan tabel early_warning_dismissals, dan endpoint POST /api/problems/risks/dismiss untuk snooze 24 jam.
+- Frontend (PotentialRisksPanel.vue, IncidentView.vue, useIncidentView.js): Menambahkan tombol aksi Snooze 24h khusus Operator/Admin serta navigasi langsung ke tab Host Workspace yang relevan.
+
+
 ### Versi v0.1.274
 
 - **Full-App Copywriting Overhaul:** Cleaned 89 i18n keys in `frontend/src/i18n/en.js`, hardcoded copy across 40+ Vue components/modals/tabs, `frontend/src/utils/formatters.js`, and backend messages in `problem_service.py`, `auto_fix_service.py`, `server_actions_service.py`, `server_inventory_service.py`, and `agent_dispatch_service.py` into concise, professional NOC English.

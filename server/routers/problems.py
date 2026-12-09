@@ -7,6 +7,7 @@ from models.user import User
 from routers.auth import get_current_user
 from services.problem_query_service import (
     acknowledge_problem_entry,
+    dismiss_early_warning_entry,
     get_incident_stats_payload,
     get_potential_risks_payload,
     ignore_problem_entry,
@@ -63,6 +64,28 @@ def get_incident_stats(user: User = Depends(get_current_user), db: Session = Dep
 @router.get("/risks")
 def get_potential_risks(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return get_potential_risks_payload(db, user)
+
+
+@router.post("/risks/dismiss")
+def dismiss_potential_risk(
+    body: dict = Body(...),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if user.is_viewer:
+        raise HTTPException(status_code=403, detail="Access denied: Viewer accounts cannot dismiss early warnings")
+    try:
+        server_id = int(body.get("server_id"))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Valid server_id is required")
+    return dismiss_early_warning_entry(
+        db=db,
+        user=user,
+        server_id=server_id,
+        risk_key=str(body.get("risk_key") or ""),
+        hours=int(body.get("hours") or 24),
+        reason=body.get("reason"),
+    )
 
 
 @router.get("/thresholds")

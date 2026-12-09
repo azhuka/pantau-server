@@ -27,3 +27,12 @@ def is_agent_online(last_seen: datetime | None, now: datetime | None = None) -> 
         return False
     ref = naive_utc(now) if now is not None else utcnow()
     return (ref - ls).total_seconds() <= AGENT_ONLINE_SECONDS
+
+
+SERVER_STARTED_AT: datetime = utcnow()
+
+
+def is_within_server_startup_grace(now: datetime | None = None, grace_seconds: int = 90) -> bool:
+    """Return True during the initial grace window after pantau-server starts or restarts."""
+    ref = naive_utc(now) if now is not None else utcnow()
+    return (ref - SERVER_STARTED_AT).total_seconds() < grace_seconds

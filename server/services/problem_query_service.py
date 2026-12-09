@@ -9,11 +9,11 @@ from sqlalchemy import desc
 from sqlalchemy.orm import Session
 from models.command import Command
 from models.misc import AuditLog
-from models.problem import ServerProblem
+from models.problem import EarlyWarningDismissal, ServerProblem
 from models.probe import ProbeTarget
 from models.server import Server, ServerExtras, SystemSnapshot
 from models.user import User
-from services.problem_helpers import get_server_thresholds
+from services.problem_helpers import _was_pantau_self_action_window, get_server_thresholds
 from services.problem_service import check_all_servers_stale
 
 logger = logging.getLogger("pantau.problem_query")
@@ -475,21 +475,55 @@ def get_potential_risks_payload(db: Session, user: User) -> dict:
     sids = [s.id for s in servers]
     extras_map = {e.server_id: e for e in db.query(ServerExtras).filter(ServerExtras.server_id.in_(sids)).all()}
 
+    dismissed_keys: set[tuple[int, str]] = {
+        (d.server_id, d.risk_key)
+        for d in db.query(EarlyWarningDismissal)
+        .filter(
+            EarlyWarningDismissal.server_id.in_(sids),
+            EarlyWarningDismissal.expires_at > now,
+        )
+        .all()
+    }
+
     active_keys_by_srv: dict[int, set[str]] = {}
     for p in db.query(ServerProblem).filter(ServerProblem.server_id.in_(sids), ServerProblem.resolved_at.is_(None)).all():
         active_keys_by_srv.setdefault(p.server_id, set()).add(p.key or "")
 
+    _excluded_flap_notes = {
+        "suppressed_self_action",
+        "dedup",
+        "maintenance",
+        "operator_reboot",
+        "operator_poweroff",
+        "auto_fixed",
+    }
     flapping_counts: dict[int, int] = {}
+    flapping_breakdown: dict[int, dict[str, int]] = {}
     for p in db.query(ServerProblem).filter(
         ServerProblem.server_id.in_(sids),
         ServerProblem.resolved_at.isnot(None),
         ServerProblem.resolved_at >= cutoff_24h,
     ).all():
         k = p.key or ""
-        if k == "agent_stale" or k.startswith("service_down:"):
-            flapping_counts[p.server_id] = flapping_counts.get(p.server_id, 0) + 1
+        if k != "agent_stale" and not k.startswith("service_down:"):
+            continue
+        if p.is_ignored == 1:
+            continue
+        if (p.resolved_note or "").strip().lower() in _excluded_flap_notes:
+            continue
+        if _was_pantau_self_action_window(db, p.server_id, p.started_at, p.resolved_at):
+            continue
+        flapping_counts[p.server_id] = flapping_counts.get(p.server_id, 0) + 1
+        label = "disconnect" if k == "agent_stale" else k.split(":", 1)[1]
+        srv_bd = flapping_breakdown.setdefault(p.server_id, {})
+        srv_bd[label] = srv_bd.get(label, 0) + 1
 
     risks: list[dict] = []
+
+    def _append_risk(item: dict) -> None:
+        if (item["server_id"], item["risk_key"]) not in dismissed_keys:
+            risks.append(item)
+
     for s in servers:
         active_keys = active_keys_by_srv.get(s.id, set())
         if is_agent_online(s.last_seen, now):
@@ -505,8 +539,10 @@ def get_potential_risks_payload(db: Session, user: User) -> dict:
                 if snap.cpu is not None and "cpu_usage" not in active_keys:
                     cpu_val = float(snap.cpu)
                     if max(0.0, cpu_warn - 10.0) <= cpu_val < cpu_warn:
-                        risks.append({
+                        _append_risk({
+                            "risk_key": "resource_headroom:cpu",
                             "risk_type": "resource_headroom",
+                            "workspace_tab": "processes",
                             "severity": "warning",
                             "server_id": s.id,
                             "hostname": s.hostname,
@@ -519,8 +555,10 @@ def get_potential_risks_payload(db: Session, user: User) -> dict:
                 if snap.mem_total and snap.mem_total > 0 and snap.mem_used is not None and "ram_usage" not in active_keys:
                     ram_val = (float(snap.mem_used) / float(snap.mem_total)) * 100.0
                     if max(0.0, ram_warn - 10.0) <= ram_val < ram_warn:
-                        risks.append({
+                        _append_risk({
+                            "risk_key": "resource_headroom:ram",
                             "risk_type": "resource_headroom",
+                            "workspace_tab": "processes",
                             "severity": "warning",
                             "server_id": s.id,
                             "hostname": s.hostname,
@@ -533,8 +571,10 @@ def get_potential_risks_payload(db: Session, user: User) -> dict:
                 if snap.swap_total and snap.swap_total > 0 and snap.swap_used is not None and "swap_usage" not in active_keys:
                     swap_val = (float(snap.swap_used) / float(snap.swap_total)) * 100.0
                     if max(0.0, swap_warn - 10.0) <= swap_val < swap_warn:
-                        risks.append({
+                        _append_risk({
+                            "risk_key": "resource_headroom:swap",
                             "risk_type": "resource_headroom",
+                            "workspace_tab": "processes",
                             "severity": "info",
                             "server_id": s.id,
                             "hostname": s.hostname,
@@ -554,8 +594,10 @@ def get_potential_risks_payload(db: Session, user: User) -> dict:
                                 mount = d.get("mount") or d.get("mounted_on") or "/"
                                 pct = float(d.get("pct") or d.get("used_percent") or d.get("percent") or 0.0)
                                 if f"disk_usage:{mount}" not in active_keys and max(0.0, disk_warn - 10.0) <= pct < disk_warn:
-                                    risks.append({
+                                    _append_risk({
+                                        "risk_key": f"resource_headroom:disk:{mount}"[:160],
                                         "risk_type": "resource_headroom",
+                                        "workspace_tab": "overview",
                                         "severity": "warning",
                                         "server_id": s.id,
                                         "hostname": s.hostname,
@@ -568,14 +610,20 @@ def get_potential_risks_payload(db: Session, user: User) -> dict:
 
         flap_n = flapping_counts.get(s.id, 0)
         if flap_n >= 2:
-            risks.append({
+            bd = flapping_breakdown.get(s.id, {})
+            bd_parts = [f"{lbl} ({cnt}x)" for lbl, cnt in sorted(bd.items(), key=lambda x: (-x[1], x[0]))]
+            bd_text = ", ".join(bd_parts)
+            has_svc = any(lbl != "disconnect" for lbl in bd)
+            _append_risk({
+                "risk_key": "flapping_instability",
                 "risk_type": "flapping_instability",
+                "workspace_tab": "services" if has_svc else "logs",
                 "severity": "warning",
                 "server_id": s.id,
                 "hostname": s.hostname,
-                "title": f"Repeated connectivity or service restarts ({flap_n}x in 24h)",
-                "detail": f"Host recovered from {flap_n} disconnect/service-down events in the last 24 hours.",
-                "recommendation": "Inspect system logs and network stability in Host Workspace.",
+                "title": f"Repeated instability ({flap_n}x in 24h): {bd_text}",
+                "detail": f"Host recovered from {flap_n} unexpected disconnect/service-down events in the last 24h (excluding Pantau-initiated actions).",
+                "recommendation": "Inspect services or system logs in Host Workspace.",
             })
 
         ext = extras_map.get(s.id)
@@ -589,8 +637,10 @@ def get_potential_risks_payload(db: Session, user: User) -> dict:
                         days = c.get("days_remaining") if c.get("days_remaining") is not None else c.get("days_left")
                         if days is not None and 0 <= float(days) <= 14:
                             domain = c.get("domain") or c.get("cn") or c.get("path") or "SSL certificate"
-                            risks.append({
+                            _append_risk({
+                                "risk_key": f"ssl_expiring_soon:{domain}"[:160],
                                 "risk_type": "ssl_expiring_soon",
+                                "workspace_tab": "ssl",
                                 "severity": "warning" if float(days) <= 7 else "info",
                                 "server_id": s.id,
                                 "hostname": s.hostname,
@@ -604,3 +654,67 @@ def get_potential_risks_payload(db: Session, user: User) -> dict:
     sev_rank = {"warning": 0, "info": 1}
     risks.sort(key=lambda r: (sev_rank.get(r["severity"], 9), (r["hostname"] or "").lower()))
     return {"ok": True, "risks": risks, "total": len(risks)}
+
+
+def dismiss_early_warning_entry(
+    db: Session,
+    user: User,
+    server_id: int,
+    risk_key: str,
+    hours: int = 24,
+    reason: str | None = None,
+) -> dict:
+    """Snooze/dismiss an early warning for a specific server and risk key."""
+    if not user.can_access_server(server_id):
+        raise HTTPException(status_code=403, detail="Access denied for this server")
+    srv = db.query(Server).filter(Server.id == server_id, Server.is_active == 1).first()
+    if not srv:
+        raise HTTPException(status_code=404, detail="Server not found")
+
+    clean_key = (risk_key or "").strip()[:160]
+    if not clean_key:
+        raise HTTPException(status_code=400, detail="risk_key is required")
+
+    ttl_hours = max(1, min(int(hours or 24), 168))
+    now = utcnow()
+    expires_at = now + timedelta(hours=ttl_hours)
+    clean_reason = (reason or "").strip()[:255] or None
+
+    existing = (
+        db.query(EarlyWarningDismissal)
+        .filter(
+            EarlyWarningDismissal.server_id == server_id,
+            EarlyWarningDismissal.risk_key == clean_key,
+        )
+        .first()
+    )
+    if existing:
+        existing.dismissed_by = user.username
+        existing.reason = clean_reason
+        existing.dismissed_at = now
+        existing.expires_at = expires_at
+    else:
+        db.add(EarlyWarningDismissal(
+            server_id=server_id,
+            risk_key=clean_key,
+            dismissed_by=user.username,
+            reason=clean_reason,
+            dismissed_at=now,
+            expires_at=expires_at,
+        ))
+
+    db.add(AuditLog(
+        server_id=server_id,
+        username=user.username,
+        action="dismiss_early_warning",
+        target=clean_key,
+        result="success",
+        meta=f"{srv.hostname}: early warning '{clean_key}' snoozed for {ttl_hours}h by {user.username}",
+        created_at=now,
+    ))
+    db.commit()
+    return {
+        "ok": True,
+        "message": f"Early warning snoozed for {ttl_hours}h",
+        "expires_at": expires_at.isoformat() + "Z",
+    }

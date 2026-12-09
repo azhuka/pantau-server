@@ -31,9 +31,9 @@
     <div v-if="expanded" class="divide-y divide-gray-800/70">
       <div
         v-for="(r, idx) in risks"
-        :key="`${r.server_id}-${r.risk_type}-${idx}`"
+        :key="`${r.server_id}-${r.risk_key || r.risk_type}-${idx}`"
         class="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-noc-void/60 transition cursor-pointer"
-        @click="$emit('open-workspace', { server_id: r.server_id })"
+        @click="$emit('open-workspace', { server_id: r.server_id, tab: r.workspace_tab || 'overview' })"
       >
         <div class="space-y-0.5 min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
@@ -48,8 +48,21 @@
           </div>
           <div class="text-[11px] text-gray-400">{{ r.detail }}</div>
         </div>
-        <div class="text-[11px] text-emerald-300/90 sm:text-right shrink-0 max-w-md">
-          {{ r.recommendation }}
+        <div class="flex items-center gap-2.5 shrink-0">
+          <div class="text-[11px] text-emerald-300/90 sm:text-right max-w-md">
+            {{ r.recommendation }}
+          </div>
+          <button
+            v-if="canManage && r.risk_key"
+            type="button"
+            class="w-[26px] h-[26px] rounded-[4px] bg-noc-void border border-noc-border hover:border-amber-600/70 text-noc-sub hover:text-amber-300 flex items-center justify-center transition cursor-pointer shrink-0"
+            title="Snooze warning for 24 hours"
+            @click.stop="$emit('dismiss-risk', r)"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18.36 6.64A9 9 0 1 1 5.64 19.36"/><polyline points="12 7 12 12 15 15"/><line x1="2" y1="2" x2="22" y2="22"/>
+            </svg>
+          </button>
         </div>
       </div>
     </div>
@@ -61,9 +74,10 @@ import { ref } from 'vue'
 
 defineProps({
   risks: { type: Array, default: () => [] },
+  canManage: { type: Boolean, default: false },
 })
 
-defineEmits(['open-workspace'])
+defineEmits(['open-workspace', 'dismiss-risk'])
 
 const expanded = ref(true)
 </script>

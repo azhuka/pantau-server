@@ -159,6 +159,43 @@ def _has_recent_pantau_action(
         return False
 
 
+def _was_pantau_self_action_window(
+    db: Session,
+    server_id: int,
+    started_at: datetime | None,
+    ended_at: datetime | None,
+    actions: tuple[str, ...] = (
+        "update_agent",
+        "restart_agent",
+        "restart_service",
+        "start_service",
+        "reload_service",
+        "reboot_host",
+        "poweroff_host",
+        "auto_fix",
+    ),
+) -> bool:
+    """Return True if a Pantau-initiated command overlapped the incident's active window."""
+    if not server_id or not started_at:
+        return False
+    try:
+        win_start = naive_utc(started_at) - timedelta(seconds=180)
+        win_end = (naive_utc(ended_at) if ended_at else naive_utc(started_at)) + timedelta(seconds=60)
+        cmd = (
+            db.query(Command.id)
+            .filter(
+                Command.server_id == server_id,
+                Command.action.in_(list(actions)),
+                (Command.status.in_(["pending", "executing"]))
+                | ((Command.created_at >= win_start) & (Command.created_at <= win_end)),
+            )
+            .first()
+        )
+        return cmd is not None
+    except Exception:
+        return False
+
+
 def _get_recent_host_power_cmd(db: Session, srv: Server, now: datetime) -> Optional[Command]:
     """Check if an operator intentionally rebooted or powered off this host within the last 30 minutes."""
     try:

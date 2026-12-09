@@ -141,6 +141,28 @@ export function useIncidentView({ props, emit }) {
     }
   }
 
+  async function handleDismissRisk(risk) {
+    if (!risk?.server_id || !risk?.risk_key) return
+    try {
+      const res = await apiFetch('/api/problems/risks/dismiss', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ server_id: risk.server_id, risk_key: risk.risk_key, hours: 24 }),
+      })
+      const data = await res.json()
+      if (res.ok && data.ok) {
+        potentialRisks.value = potentialRisks.value.filter(
+          (item) => !(item.server_id === risk.server_id && item.risk_key === risk.risk_key)
+        )
+        toast.success(data.message || 'Early warning snoozed for 24h')
+      } else {
+        toast.error(data.detail || 'Failed to dismiss early warning')
+      }
+    } catch (err) {
+      toast.error(`Error: ${err.message}`)
+    }
+  }
+
   function handleOpenWorkspace(payload) {
     if (payload?.problem?.probe_id && !payload?.forceServer) {
       historyProbe.value = {
@@ -179,6 +201,6 @@ export function useIncidentView({ props, emit }) {
     activeProblems, resolvedProblems, potentialRisks, stats, thresholds, autoFixPolicy,
     resolvedPeriod, resolvedStartDate, resolvedEndDate, loading,
     showIgnoreModal, selectedProblem, showThresholdModal, showAutoFixModal, historyProbe, canManageThresholds,
-    refreshAll, handleAck, handleUnignore, openIgnoreModal, onIgnored, onThresholdsSaved, onAutoFixPolicySaved, handleRunAutoFix, handleOpenWorkspace,
+    refreshAll, handleAck, handleUnignore, openIgnoreModal, onIgnored, onThresholdsSaved, onAutoFixPolicySaved, handleRunAutoFix, handleDismissRisk, handleOpenWorkspace,
   }
 }

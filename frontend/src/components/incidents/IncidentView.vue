@@ -64,7 +64,9 @@
     <!-- Early-Warning Potential Risks -->
     <PotentialRisksPanel
       :risks="potentialRisks"
+      :can-manage="canManageThresholds"
       @open-workspace="handleOpenWorkspace"
+      @dismiss-risk="handleDismissRisk"
     />
 
     <!-- Table 1: Insiden Aktif (Active Physical Incidents) -->

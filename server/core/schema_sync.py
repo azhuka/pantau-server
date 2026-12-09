@@ -49,6 +49,20 @@ def ensure_schema_columns() -> None:
             " KEY ix_sessions_expires_at (expires_at)"
             ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
         ))
+        db.execute(text(
+            "CREATE TABLE IF NOT EXISTS early_warning_dismissals ("
+            " id INT NOT NULL AUTO_INCREMENT,"
+            " server_id INT NOT NULL,"
+            " risk_key VARCHAR(160) NOT NULL,"
+            " dismissed_by VARCHAR(100) NOT NULL,"
+            " reason VARCHAR(255) NULL,"
+            " dismissed_at DATETIME NOT NULL,"
+            " expires_at DATETIME NOT NULL,"
+            " PRIMARY KEY (id),"
+            " UNIQUE KEY uq_ew_dismiss_srv_key (server_id, risk_key),"
+            " KEY ix_ew_dismiss_expires_at (expires_at)"
+            ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+        ))
         db.commit()
     except Exception:
         db.rollback()
