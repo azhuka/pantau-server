@@ -486,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.282"
+AGENT_VERSION = "0.1.283"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -9032,7 +9032,7 @@ def _fmt_bytes(b: int) -> str:
     return f"{b} B"
 
 
-def _ncdu_scan_tree(abs_mount: str, max_depth: int = 5, time_budget_s: float = 14.0) -> tuple[dict, list[dict], list[dict]]:
+def _ncdu_scan_mount(abs_mount: str, time_budget_s: float = 14.0) -> tuple[list[dict], list[dict]]:
     """1-pass ncdu-style filesystem scanner (os.scandir + st_blocks * 512, -xdev, hardlink dedup)."""
     import heapq
     t_start = time.monotonic()
@@ -9045,16 +9045,14 @@ def _ncdu_scan_tree(abs_mount: str, max_depth: int = 5, time_budget_s: float = 1
     skip_dirs = {"/proc", "/sys", "/dev", "/run"}
     timed_out = False
 
-    def scan(dir_path: str, depth: int) -> tuple[int, int, list[dict]]:
+    def scan_size(dir_path: str) -> int:
         nonlocal timed_out
-        total_b = 0
-        total_items = 0
-        children: list[dict] = []
         if timed_out:
-            return 0, 0, []
+            return 0
         if time.monotonic() - t_start > time_budget_s:
             timed_out = True
-            return 0, 0, []
+            return 0
+        total_b = 0
         try:
             with os.scandir(dir_path) as it:
                 for entry in it:
@@ -9067,19 +9065,7 @@ def _ncdu_scan_tree(abs_mount: str, max_depth: int = 5, time_budget_s: float = 1
                     if entry.is_dir(follow_symlinks=False):
                         if entry.path in skip_dirs:
                             continue
-                        sub_b, sub_items, sub_children = scan(entry.path, depth + 1)
-                        total_b += sub_b
-                        total_items += 1 + sub_items
-                        if depth < max_depth and sub_b >= 524288:
-                            children.append({
-                                "n": entry.name,
-                                "p": entry.path,
-                                "d": 1,
-                                "s": sub_b,
-                                "h": _fmt_bytes(sub_b),
-                                "i": 1 + sub_items,
-                                "c": sub_children,
-                            })
+                        total_b += scan_size(entry.path)
                     else:
                         if st.st_nlink > 1:
                             ino = (st.st_dev, st.st_ino)
@@ -9088,45 +9074,56 @@ def _ncdu_scan_tree(abs_mount: str, max_depth: int = 5, time_budget_s: float = 1
                             seen_inodes.add(ino)
                         sz = (st.st_blocks * 512) if getattr(st, "st_blocks", 0) else st.st_size
                         total_b += sz
-                        total_items += 1
                         if sz >= 10 * 1024 * 1024:
-                            if len(top_files_heap) < 20:
+                            if len(top_files_heap) < 15:
                                 heapq.heappush(top_files_heap, (sz, entry.path))
                             elif sz > top_files_heap[0][0]:
                                 heapq.heapreplace(top_files_heap, (sz, entry.path))
-                        if depth < max_depth and sz >= 524288:
-                            children.append({
-                                "n": entry.name,
-                                "p": entry.path,
-                                "d": 0,
-                                "s": sz,
-                                "h": _fmt_bytes(sz),
-                            })
         except OSError:
             pass
-        children.sort(key=lambda x: x["s"], reverse=True)
-        return total_b, total_items, children[:30]
+        return total_b
 
-    total_sz, total_items, root_children = scan(abs_mount, 0)
-    tree = {
-        "n": abs_mount,
-        "p": abs_mount,
-        "d": 1,
-        "s": total_sz,
-        "h": _fmt_bytes(total_sz),
-        "i": total_items,
-        "c": root_children,
-        "truncated": timed_out,
-    }
-    space_hogs = [
-        {"path": ch["p"], "size_bytes": ch["s"], "human_size": ch["h"], "items": ch.get("i", 0)}
-        for ch in root_children if ch.get("d") == 1
-    ][:15]
+    space_hogs: list[dict] = []
+    try:
+        with os.scandir(abs_mount) as it:
+            for entry in it:
+                try:
+                    st = entry.stat(follow_symlinks=False)
+                except OSError:
+                    continue
+                if root_dev is not None and st.st_dev != root_dev:
+                    continue
+                if entry.is_dir(follow_symlinks=False):
+                    if entry.path in skip_dirs:
+                        continue
+                    sub_b = scan_size(entry.path)
+                    if sub_b > 0:
+                        space_hogs.append({
+                            "path": entry.path,
+                            "size_bytes": sub_b,
+                            "human_size": _fmt_bytes(sub_b),
+                        })
+                else:
+                    if st.st_nlink > 1:
+                        ino = (st.st_dev, st.st_ino)
+                        if ino in seen_inodes:
+                            continue
+                        seen_inodes.add(ino)
+                    sz = (st.st_blocks * 512) if getattr(st, "st_blocks", 0) else st.st_size
+                    if sz >= 10 * 1024 * 1024:
+                        if len(top_files_heap) < 15:
+                            heapq.heappush(top_files_heap, (sz, entry.path))
+                        elif sz > top_files_heap[0][0]:
+                            heapq.heapreplace(top_files_heap, (sz, entry.path))
+    except OSError:
+        pass
+
+    space_hogs.sort(key=lambda x: x["size_bytes"], reverse=True)
     largest_files = [
         {"path": fp, "dir": os.path.dirname(fp), "size_bytes": sb, "human_size": _fmt_bytes(sb)}
         for sb, fp in sorted(top_files_heap, key=lambda x: x[0], reverse=True)
     ]
-    return tree, space_hogs, largest_files
+    return space_hogs[:12], largest_files
 
 
 def action_storage_triage(mount_path: str = "/") -> None:
@@ -9148,8 +9145,8 @@ def action_storage_triage(mount_path: str = "/") -> None:
     except Exception:
         total_b, used_b, free_b, used_pct = 0, 0, 0, 0.0
 
-    # 2. 1-Pass ncdu-style Directory Tree + Space Hogs + Largest Files
-    tree, space_hogs, largest_files = _ncdu_scan_tree(abs_mount)
+    # 2. 1-Pass ncdu-style Space Hogs + Largest Files
+    space_hogs, largest_files = _ncdu_scan_mount(abs_mount)
 
     # 3. Top Runaway Files (dimodifikasi dalam 60 menit terakhir, >= 15MB, non-database)
     runaway_files = []
@@ -9338,7 +9335,6 @@ def action_storage_triage(mount_path: str = "/") -> None:
             "used_human": _fmt_bytes(used_b),
             "free_human": _fmt_bytes(free_b),
         },
-        "tree": tree,
         "space_hogs": space_hogs,
         "largest_files": largest_files,
         "runaway_files": runaway_files,
@@ -9713,7 +9709,7 @@ def ensure_pantau_file_updated(force: bool = False) -> bool:
                     cur_content = f.read()
             except Exception:
                 pass
-            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content and "_ncdu_scan_tree" in cur_content:
+            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content and "_ncdu_scan_mount" in cur_content:
                 return True
 
         content_to_write = PANTAU_FILE_SCRIPT_BODY.strip() + "\n"

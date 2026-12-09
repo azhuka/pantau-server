@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.283
+
+Mengembalikan tampilan Storage Analyzer ke format Top Directories + Largest Files (>= 10 MB) tanpa Disk Explorer bertingkat, dengan tetap mempertahankan mesin scan 1-pass bergaya ncdu dan resolusi mount point otomatis.
+
+
 ### Versi v0.1.282
 
 Mengadaptasikan mekanisme kerja ncdu (1-pass os.scandir + st_blocks*512 + deduplikasi hardlink + -xdev, nol dependensi eksternal) ke Storage Analyzer, lengkap dengan Disk Explorer interaktif (drill-down folder, breadcrumb, persentase bar) dan tab Largest & Deleted Files.
