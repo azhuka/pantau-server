@@ -73,7 +73,7 @@ const swapPct = computed(() => {
     <div class="flex items-center justify-between border-b border-cyan-500/15 pb-1.5">
       <div class="flex items-center gap-1.5">
         <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-        <h3 class="text-[11px] font-bold text-cyan-400 uppercase tracking-wider">Real-Time Metrics: Resource &amp; Load</h3>
+        <h3 class="text-[11px] font-bold text-cyan-400 uppercase tracking-wider">Resource &amp; Load</h3>
       </div>
       <span class="inline-flex items-center gap-1.5 text-[10px] text-emerald-400 font-semibold">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>LIVE

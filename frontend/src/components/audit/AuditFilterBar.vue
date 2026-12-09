@@ -177,10 +177,10 @@ const hasActiveFilters = computed(() => Boolean(
 
 const summaryLabel = computed(() => {
   const countText = props.truncated && props.totalCount > props.totalRows
-    ? `Showing ${props.totalRows} of ${props.totalCount}+ activities`
+    ? `Showing ${props.totalRows} of ${props.totalCount}+ entries`
     : props.truncated
-      ? `Showing ${props.totalRows}+ activities (capped)`
-      : `${props.totalRows} audit activities`
+      ? `Showing ${props.totalRows}+ entries (limit reached)`
+      : `${props.totalRows} entries`
   if (props.startDate || props.endDate) return `${countText} (${props.startDate || '...'} to ${props.endDate || 'now'})`
   return countText
 })

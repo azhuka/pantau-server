@@ -41,7 +41,7 @@
         </div>
 
         <div class="flex-1 overflow-auto p-4 bg-noc-void text-[11px] leading-relaxed text-gray-300 whitespace-pre-wrap select-text">
-          <div v-if="loading && !logText" class="text-cyan-400">Querying dpkg / apt history for {{ pkgName }}...</div>
+          <div v-if="loading && !logText" class="text-cyan-400">Loading dpkg/apt logs for {{ pkgName }}...</div>
           <div v-else-if="errorMsg" class="text-rose-400">{{ errorMsg }}</div>
           <template v-else>{{ logText }}</template>
         </div>
@@ -70,7 +70,7 @@ const copied = ref(false)
 async function fetchLogs() {
   if (!props.pkgName || !props.serverId) return
   if (!props.isOnline) {
-    errorMsg.value = 'Asset is offline; unable to query live package logs.'
+    errorMsg.value = 'Host is offline.'
     return
   }
   loading.value = true
@@ -96,7 +96,7 @@ async function fetchLogs() {
         throw new Error(pData.result || 'Failed to read package logs')
       }
     }
-    throw new Error('Timed out waiting for agent response')
+    throw new Error('Agent request timed out')
   } catch (err) {
     errorMsg.value = err.message || 'Failed to load package logs'
   } finally {

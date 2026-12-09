@@ -29,13 +29,13 @@
       <div class="p-3 rounded-lg bg-noc-card border border-gray-800 text-center">
         <div class="text-[10px] text-gray-400 uppercase font-semibold">{{ t('mc_host_cpu') }}</div>
         <div class="text-lg font-extrabold text-amber-300 mt-0.5">{{ mcStatus?.cpu?.cpu_percent != null ? mcStatus.cpu.cpu_percent + '%' : 'N/A' }}</div>
-        <div class="text-[10px] text-gray-400 mt-1">{{ mcStatus?.cpu?.cores || 1 }} Cores Online</div>
+        <div class="text-[10px] text-gray-400 mt-1">{{ mcStatus?.cpu?.cores || 1 }} Cores</div>
       </div>
 
       <div class="p-3 rounded-lg bg-noc-card border border-gray-800 text-center">
         <div class="text-[10px] text-gray-400 uppercase font-semibold">{{ t('mc_host_uptime') }}</div>
         <div class="text-lg font-extrabold text-purple-300 mt-0.5">{{ formatUptime(mcStatus?.uptime) }}</div>
-        <div class="text-[10px] text-gray-400 mt-1">Kernel-grade telemetry</div>
+        <div class="text-[10px] text-gray-400 mt-1">Host uptime</div>
       </div>
     </div>
 
@@ -60,7 +60,7 @@
         <button
           @click="handleOptimizeDb"
           :disabled="optimizingDb"
-          title="Defragment and reclaim MySQL table storage space"
+          title="Optimize MySQL tables to reclaim space"
           class="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white text-xs font-mono font-bold transition cursor-pointer flex items-center gap-1.5 shadow-sm"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>

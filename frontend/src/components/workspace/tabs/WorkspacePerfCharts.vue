@@ -7,8 +7,8 @@
           <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
         </svg>
         <div>
-          <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Performance Metric History</h3>
-          <p class="text-[10px] text-gray-400">Historical telemetry trends with interactive series &amp; min/avg/max analytics</p>
+          <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Performance History</h3>
+          <p class="text-[10px] text-gray-400">CPU, memory, disk, load, and network trends</p>
         </div>
         <span v-if="loading" class="inline-flex items-center gap-1.5 text-[11px] text-cyan-300 ml-1">
           <svg class="w-3 h-3 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -37,7 +37,7 @@
       Loading telemetry history...
     </div>
     <div v-else-if="points.length < 2" class="text-xs text-gray-500 py-10 text-center">
-      Not enough telemetry snapshots collected for this time range yet.
+      Not enough data for this time range.
     </div>
     <div v-else class="space-y-3" :class="loading ? 'opacity-65 transition-opacity' : ''">
       <!-- 2x2 Symmetrical Grid: CPU, Memory, Disk, Load Average -->

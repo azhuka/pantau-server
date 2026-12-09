@@ -28,7 +28,7 @@
 
       <!-- Body -->
       <div class="p-4 overflow-y-auto space-y-4 text-xs flex-1">
-        <div v-if="loading" class="py-10 text-center text-gray-400">Compiling server report...</div>
+        <div v-if="loading" class="py-10 text-center text-gray-400">Loading report...</div>
         <div v-else-if="errorMsg" class="py-10 text-center text-rose-400">{{ errorMsg }}</div>
         <template v-else-if="report && reportMode === 'host'">
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">

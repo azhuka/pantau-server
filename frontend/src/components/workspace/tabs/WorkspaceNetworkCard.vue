@@ -3,8 +3,8 @@
 
     <div class="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/20 pb-2">
       <div>
-        <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Network Configuration &amp; Interface Traffic</h3>
-        <p class="text-[11px] text-gray-400">Gateway, DNS resolver, and real-time interface traffic statistics</p>
+        <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Network Interfaces</h3>
+        <p class="text-[11px] text-gray-400">Gateway, DNS, and interface throughput</p>
       </div>
       <div class="flex items-center flex-wrap gap-1.5 text-[10.5px]">
         <span class="px-2 py-0.5 rounded bg-noc-void border border-gray-700 text-gray-300">GW: <strong class="text-cyan-300">{{ netHw.gateway || '-' }}</strong></span>
@@ -13,7 +13,7 @@
       </div>
     </div>
 
-    <div v-if="ifaces.length === 0" class="text-xs text-gray-500 py-4 text-center">No network interface telemetry recorded.</div>
+    <div v-if="ifaces.length === 0" class="text-xs text-gray-500 py-4 text-center">No network interfaces reported.</div>
     <div v-else class="overflow-x-auto">
       <table class="w-full text-left text-xs border-collapse">
         <thead>

@@ -457,7 +457,7 @@ def create_server_entry(db: Session, body: dict, username: str) -> dict:
         "server_id": srv.id,
         "hostname": srv.hostname,
         "api_key": raw_key,
-        "message": f"Asset '{srv.hostname}' registered successfully",
+        "message": f"Added host '{srv.hostname}'",
     }
 
 
@@ -499,7 +499,7 @@ def update_server_entry(db: Session, sid: int, body: dict, username: str) -> dic
     ))
     db.commit()
     db.refresh(server)
-    return {"ok": True, "message": f"Host {server.hostname} configuration updated successfully", "server_id": sid}
+    return {"ok": True, "message": f"Updated settings for {server.hostname}", "server_id": sid}
 
 
 def get_server_note_entry(db: Session, sid: int) -> dict | None:
@@ -526,7 +526,7 @@ def update_server_note_entry(db: Session, sid: int, notes: str | None, username:
         created_at=utcnow(),
     ))
     db.commit()
-    return {"ok": True, "notes": server.notes or "", "message": "Host notes saved successfully"}
+    return {"ok": True, "notes": server.notes or "", "message": "Notes saved"}
 
 
 def delete_server_entry(db: Session, sid: int, username: str) -> dict | None:

@@ -17,7 +17,7 @@
           type="button"
           @click="downloadIncidentsCsv"
           class="px-2.5 py-1.5 rounded-md bg-noc-void border border-noc-border hover:border-noc-border-strong text-noc-sub hover:text-noc-text font-semibold text-xs transition cursor-pointer flex items-center gap-1.5"
-          title="Export Active & Resolved Incidents to CSV"
+          title="Export incidents (CSV)"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Export CSV</span>

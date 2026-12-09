@@ -113,7 +113,7 @@
         :style="dropdownStyle"
         class="rounded-lg bg-noc-card border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none"
       >
-        <div v-if="isProtected(activeProc)" class="px-3 py-2 text-[11px] text-gray-400 flex items-center gap-1.5" title="Critical system process is protected by Pantau Server guardrails.">
+        <div v-if="isProtected(activeProc)" class="px-3 py-2 text-[11px] text-gray-400 flex items-center gap-1.5" title="Protected system process.">
           <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           <span>Protected System Process</span>
         </div>

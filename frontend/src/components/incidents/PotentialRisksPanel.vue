@@ -11,7 +11,7 @@
           <line x1="12" y1="9" x2="12" y2="13"/>
           <line x1="12" y1="17" x2="12.01" y2="17"/>
         </svg>
-        <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Potential Risks (Early Warnings)</span>
+        <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Early Warnings</span>
         <span class="px-1.5 py-0.5 rounded bg-amber-950 border border-amber-700/60 text-amber-200 text-[10px] font-bold">
           {{ risks.length }}
         </span>

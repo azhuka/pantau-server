@@ -3,7 +3,7 @@
     <div class="flex items-center justify-between flex-wrap gap-2">
       <div>
         <h3 class="text-xs font-bold text-gray-100 uppercase tracking-wider">Listening Ports &amp; Sockets</h3>
-        <p class="text-[11px] text-gray-400">Active TCP/UDP listening sockets reported by kernel ss -tulpn</p>
+        <p class="text-[11px] text-gray-400">TCP/UDP listening sockets (ss -tulpn)</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <button
@@ -84,7 +84,7 @@
               <span
                 class="px-2 py-0.5 rounded text-[10px] font-bold"
                 :class="isPublicPort(pt) ? 'bg-rose-950 text-rose-300 border border-rose-800' : 'bg-emerald-950 text-emerald-300 border border-emerald-800'"
-                :title="isPublicPort(pt) ? 'Exposed to external network interfaces' : 'Bound to loopback interface only'"
+                :title="isPublicPort(pt) ? 'Listening on external interface' : 'Loopback only'"
               >
                 {{ isPublicPort(pt) ? 'PUBLIC' : 'LOCAL' }}
               </span>
@@ -127,7 +127,7 @@
     <!-- Floating Port Actions Dropdown -->
     <Teleport to="body">
       <div v-if="menuTarget" @click.stop :style="dropdownStyle" class="rounded-lg bg-noc-card border border-cyan-800/80 shadow-2xl z-[100005] py-1 font-mono text-xs divide-y divide-gray-800 select-none">
-        <div v-if="isMgmtPort(menuTarget)" class="px-3 py-2 text-[11px] text-gray-400 flex items-center gap-1.5" :title="`Management port ${menuTarget.port} is protected by Pantau Server guardrails.`">
+        <div v-if="isMgmtPort(menuTarget)" class="px-3 py-2 text-[11px] text-gray-400 flex items-center gap-1.5" :title="`Port ${menuTarget.port} is protected.`">
           <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           <span>Protected Management Port</span>
         </div>
@@ -149,7 +149,7 @@
               :disabled="!isOnline || isCriticalProc(menuTarget)"
               @click="terminatePid(menuTarget)"
               class="w-full px-3 py-1.5 text-left text-rose-400 hover:bg-rose-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              :title="isCriticalProc(menuTarget) ? 'Critical system process is protected by guardrails' : `Terminate PID ${menuTarget.pid}`"
+              :title="isCriticalProc(menuTarget) ? 'Protected system process' : `Terminate PID ${menuTarget.pid}`"
             >
               Terminate PID ({{ menuTarget.pid }})
             </button>

@@ -126,7 +126,7 @@ const emit = defineEmits([
           :title="t('dash_acked_by', { user: activeActProb.acknowledged_by })"
         >
           <svg class="w-3.5 h-3.5 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-          <span>Cancel Acknowledge</span>
+          <span>Unacknowledge</span>
         </button>
         <button
           v-else
@@ -144,7 +144,7 @@ const emit = defineEmits([
           class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-gray-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60"
         >
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-          <span>Cancel Ignore</span>
+          <span>Unignore</span>
         </button>
         <button
           v-else

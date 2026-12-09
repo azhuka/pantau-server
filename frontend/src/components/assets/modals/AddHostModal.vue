@@ -3,7 +3,7 @@
     <div class="noc-panel rounded-lg max-w-2xl w-full max-h-[90vh] flex flex-col shadow-lg border border-slate-700/80 bg-noc-surface text-gray-200 overflow-hidden">
       <div class="flex items-center justify-between border-b border-gray-800 px-5 py-3.5 shrink-0">
         <h3 class="text-sm font-bold text-cyan-300 uppercase tracking-wider">
-          {{ revealedKey ? `API Key: ${revealedHostname}` : 'Register New Server Asset' }}
+          {{ revealedKey ? `API Key: ${revealedHostname}` : 'Add Server' }}
         </h3>
         <button type="button" @click="closeModal" class="text-gray-400 hover:text-white cursor-pointer p-1" title="Close">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -55,7 +55,7 @@
 
           <!-- Operational Policies -->
           <div class="p-3 rounded-lg border border-gray-800 bg-noc-surface/60 space-y-3">
-            <div class="text-[11px] font-bold uppercase text-cyan-300 tracking-wider">Operational Policies</div>
+            <div class="text-[11px] font-bold uppercase text-cyan-300 tracking-wider">Server Policies</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-gray-400 font-bold mb-1">Environment &amp; Criticality</label>
@@ -83,15 +83,15 @@
               </label>
               <label class="flex items-center gap-2 text-gray-300 cursor-pointer">
                 <input type="checkbox" v-model="form.is_isolated_net" class="accent-cyan-500" />
-                <span>Isolated Network (Local / Air-Gapped without internet)</span>
+                <span>Isolated Network (No internet access)</span>
               </label>
               <label class="flex items-center gap-2 text-gray-300 cursor-pointer">
                 <input type="checkbox" v-model="form.allow_web_terminal" class="accent-cyan-500" />
-                <span>Allow Web Terminal Access (Interactive Shell)</span>
+                <span>Allow Web Terminal</span>
               </label>
               <label class="flex items-center gap-2 text-gray-300 cursor-pointer">
                 <input type="checkbox" v-model="form.auto_fix_enabled" class="accent-cyan-500" />
-                <span>Auto-Fix Enabled (smart recovery with safety guardrails &amp; circuit breaker)</span>
+                <span>Enable Auto-Fix (automatic recovery with safety limits)</span>
               </label>
             </div>
           </div>
@@ -99,8 +99,8 @@
 
         <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-gray-800 bg-noc-surface/80 shrink-0 text-xs">
           <button type="button" @click="closeModal" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">Cancel</button>
-          <button type="submit" :disabled="saving" :title="saving ? 'Registration in progress...' : 'Register & Generate API Key'" class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer">
-            {{ saving ? 'Registering...' : 'Register & Generate API Key' }}
+          <button type="submit" :disabled="saving" :title="saving ? 'Adding server...' : 'Add Server'" class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer">
+            {{ saving ? 'Adding...' : 'Add Server' }}
           </button>
         </div>
       </form>

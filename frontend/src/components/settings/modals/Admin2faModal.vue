@@ -9,7 +9,7 @@
               Manage Operator 2FA
             </h3>
             <p class="text-[11px] text-gray-400 font-mono mt-0.5">
-              Emergency Two-Factor Authentication Reset
+              Reset user 2FA
             </p>
           </div>
         </div>
@@ -49,7 +49,7 @@
           Resetting 2FA will immediately revoke the current TOTP secret key and all backup recovery codes for operator <strong>{{ user.username }}</strong>.
         </div>
         <div v-else class="p-3 rounded-lg bg-gray-900/60 border border-gray-800 text-gray-400 text-[11px]">
-          This operator has not enabled 2FA yet. The operator can configure it independently upon signing in.
+          2FA is not enabled for this account.
         </div>
 
         <div v-if="errorMsg" class="p-2 rounded bg-rose-950/80 border border-rose-800 text-rose-300 text-[11px]">

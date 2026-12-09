@@ -101,7 +101,7 @@
 
         <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer pt-1">
           <input type="checkbox" v-model="form.auto_fix_enabled" class="accent-cyan-500" />
-          <span>Auto-Fix Enabled (smart recovery with safety guardrails &amp; circuit breaker)</span>
+          <span>Enable Auto-Fix (automatic recovery with safety limits)</span>
         </label>
 
         <!-- Master Admin: Regenerate Agent API Key -->
@@ -223,7 +223,7 @@ async function regenerateKey() {
   if (!props.server?.id) return
   const ok = await confirmAction({
     title: 'Regenerate Agent API Key',
-    message: `Rotate the API key for ${props.server.hostname}? The current agent key will stop working until updated.`,
+    message: `Rotate API key for ${props.server.hostname}? The existing key will stop working immediately.`,
     variant: 'danger',
   })
   if (!ok) return
@@ -235,7 +235,7 @@ async function regenerateKey() {
     const data = await res.json()
     if (!res.ok) throw new Error(data.detail || 'Failed to regenerate API key')
     newApiKey.value = data.api_key
-    toast.success('New API key generated. Copy it now: it is shown only once.')
+    toast.success('API key rotated. Copy it now. It is shown only once.')
   } catch (err) {
     toast.error(err.message)
   } finally {

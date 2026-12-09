@@ -43,7 +43,7 @@
 
       <div class="p-5 overflow-y-auto flex-1 space-y-3">
         <div v-if="errorMsg" class="p-3 rounded bg-rose-950/60 border border-rose-700/60 text-rose-200">{{ errorMsg }}</div>
-        <div v-else-if="loading" class="py-12 text-center text-gray-400">Analyzing remote storage on host...</div>
+        <div v-else-if="loading" class="py-12 text-center text-gray-400">Scanning disk usage...</div>
 
         <template v-else>
           <div v-if="activeTab === 'hogs'" class="space-y-1.5">

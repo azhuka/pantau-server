@@ -106,7 +106,7 @@ const categoryList = [
   { key: 'service_down', label: 'Service Recovery', hint: 'Non-DB crashed systemd units' },
   { key: 'failed_logins', label: 'SSH Brute-Force', hint: 'Block offending IPs via firewall' },
   { key: 'disk_usage', label: 'Safe Disk Cleanup', hint: 'Journal vacuum, pkg cache, /tmp' },
-  { key: 'agent_outdated', label: 'Agent Auto-Update', hint: 'OTA update to control plane ver' },
+  { key: 'agent_outdated', label: 'Agent Auto-Update', hint: 'Auto-update agent to server version' },
 ]
 
 watch(() => props.isOpen, (open) => {

@@ -234,7 +234,7 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
 
     req_perm = ACTION_PERMISSION_MAP.get(action)
     if not req_perm:
-        raise HTTPException(status_code=400, detail=f"Unsupported or unknown action: '{action}'")
+        raise HTTPException(status_code=400, detail=f"Unknown action: '{action}'")
     if not (user.is_master_admin or user.has_perm(req_perm)):
         raise HTTPException(status_code=403, detail=f"Access denied: Permission '{req_perm}' is required")
 
@@ -257,7 +257,7 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
         target_uname = str(params.get("username") or "").strip().lower()
         protected_users = {"root", "pantau", "pantau-agent", "daemon", "bin", "sys", "sync", "nobody", "www-data", "sshd", "messagebus"}
         if not target_uname or target_uname in protected_users or target_uname.startswith("systemd-"):
-            raise HTTPException(status_code=400, detail=f"Critical system account '{target_uname}' is protected and cannot be modified.")
+            raise HTTPException(status_code=400, detail=f"System account '{target_uname}' is protected and cannot be modified.")
 
     if db_action == "update_agent":
         from services.agent_dispatch_service import get_latest_agent_meta
@@ -274,7 +274,7 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
         pname = str(params.get("pname", "")).strip()
         critical_procs = ("sshd", "ssh", "agent_pantau", "agent-pantau", "pantau-server", "systemd", "init")
         if pid <= 1 or any(cp in pname.lower() for cp in critical_procs):
-            raise HTTPException(status_code=400, detail=f"Critical process '{pname or 'PID ' + str(pid)}' is protected by system guardrails!")
+            raise HTTPException(status_code=400, detail=f"Protected system process '{pname or 'PID ' + str(pid)}' cannot be killed or suspended.")
 
     if action in ("stop_service", "disable_service"):
         service_candidates = [
@@ -284,21 +284,21 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
         critical_services = ("agent_pantau", "agent-pantau", "pantau-server", "sshd", "ssh", "systemd")
         for sname in service_candidates:
             if sname and any(cs in sname for cs in critical_services):
-                raise HTTPException(status_code=400, detail=f"Critical service '{sname}' is protected and cannot be stopped!")
+                raise HTTPException(status_code=400, detail=f"Protected service '{sname}' cannot be stopped or disabled.")
 
     if action == "firewall_port_rule":
         port_spec = str(params.get("port") or "").strip()
         rule_type = str(params.get("rule") or "deny").strip().lower()
         port_num_str = port_spec.split("/")[0].strip()
         if rule_type in ("deny", "block", "deny-port") and port_num_str in ("22", str(settings.SERVER_PORT)):
-            raise HTTPException(status_code=400, detail=f"Management port {port_num_str} is protected by system guardrails and cannot be blocked.")
+            raise HTTPException(status_code=400, detail=f"Management port {port_num_str} cannot be blocked.")
 
     if action in ("poweroff_host", "shutdown_host", "reboot_host"):
         target_srv = db.query(Server).filter(Server.id == sid, Server.is_active == 1).first()
         if not target_srv:
             raise HTTPException(status_code=404, detail="Server not found")
         if not is_agent_online(target_srv.last_seen, now):
-            raise HTTPException(status_code=409, detail="Asset is offline. Power control commands are disabled.")
+            raise HTTPException(status_code=409, detail="Host is offline; power commands are unavailable.")
 
         if action in ("poweroff_host", "shutdown_host") and getattr(target_srv, "is_proxmox_ha", 0) == 1:
             db.add(AuditLog(
@@ -309,13 +309,13 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
             db.commit()
             raise HTTPException(
                 status_code=400,
-                detail="Host is protected by Proxmox HA. Perform power off via Proxmox VE Web UI / Cluster Manager.",
+                detail="Host is Proxmox HA-protected. Power it off from the Proxmox VE UI.",
             )
 
         op_password = str(params.get("password") or "").strip()
         op_totp = str(params.get("totp") or "").strip()
         if not op_password:
-            raise HTTPException(status_code=400, detail="Operator account password is required for power control.")
+            raise HTTPException(status_code=400, detail="Password required for power control.")
         if not verify_password(op_password, user.password_hash):
             db.add(AuditLog(
                 server_id=sid, username=user.username, action=db_action,
@@ -323,7 +323,7 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
                 result="failed", meta="Invalid operator password during power control guardrail", created_at=now,
             ))
             db.commit()
-            raise HTTPException(status_code=401, detail="Invalid account password. Power command rejected.")
+            raise HTTPException(status_code=401, detail="Incorrect password; power command rejected.")
         if user.totp_enabled and user.totp_secret:
             if not op_totp or not security_auth.verify_totp(user.totp_secret, op_totp):
                 db.add(AuditLog(

@@ -119,7 +119,7 @@ async function submitIgnore() {
     return
   }
   if (!reason.value.trim()) {
-    toast.warning('Please provide a mandatory operational reason.')
+    toast.warning('Enter a reason.')
     return
   }
 

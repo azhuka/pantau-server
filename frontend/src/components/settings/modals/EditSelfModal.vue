@@ -44,7 +44,7 @@
             v-model="form.current_password"
             type="password"
             required
-            placeholder="Enter current password to authorize changes"
+            placeholder="Current password"
             class="w-full bg-noc-card-hover border border-gray-800 text-gray-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500"
           />
           <p class="text-[10px] text-gray-400 mt-1">
@@ -83,7 +83,7 @@
 
         <!-- Session Security Notice -->
         <div class="p-2.5 rounded bg-amber-950/30 border border-amber-900/50 text-amber-200 text-[10.5px] leading-relaxed">
-          <strong>Security Notice:</strong> Changing your password will automatically invalidate all your other active sessions across devices.
+          Changing your password signs out all other active sessions.
         </div>
 
         <!-- Error Message -->

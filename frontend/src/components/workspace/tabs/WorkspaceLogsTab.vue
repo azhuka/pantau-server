@@ -3,7 +3,7 @@
 
     <div class="flex items-center justify-between border-b border-cyan-500/20 pb-2 flex-wrap gap-2">
       <div class="flex items-center gap-2">
-        <h3 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">SYSTEM JOURNAL &amp; LOG STREAM</h3>
+        <h3 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">System Logs</h3>
         <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-noc-void border border-gray-800 text-cyan-300">{{ selectedSource }}</span>
         <span v-if="pollStatus" class="text-[11px] text-amber-300">{{ pollStatus }}</span>
       </div>
@@ -70,7 +70,7 @@
     <!-- Precision Row-by-Row Log Viewport (Zero-Fake Data) -->
     <div class="bg-noc-void border border-cyan-900/60 rounded-lg max-h-[430px] overflow-y-auto">
       <div v-if="filteredLines.length === 0" class="py-10 px-4 text-center text-xs text-gray-400">
-        {{ fetching ? 'Polling real-time logs from Pantau Agent...' : (rawLines.length === 0 ? 'Select a log source or click Refresh to stream logs from host.' : 'No log lines match the active level/keyword filter.') }}
+        {{ fetching ? 'Loading logs...' : (rawLines.length === 0 ? 'Select a log source or click Refresh.' : 'No log lines match the active level/keyword filter.') }}
       </div>
       <div v-for="entry in filteredLines" :key="entry.num" class="noc-log-row">
         <div class="noc-log-num">{{ entry.num }}</div>

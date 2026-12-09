@@ -45,7 +45,7 @@ const emit = defineEmits(['reset', 'save'])
       <!-- CPU Card -->
       <div class="p-3 rounded-lg bg-noc-card border border-gray-800 space-y-2">
         <div class="font-bold text-gray-200 flex items-center justify-between">
-          <span>CPU Processor Load</span>
+          <span>CPU Load</span>
           <span class="text-[10px] text-cyan-400">Warning ≤ Critical ≤ Danger</span>
         </div>
         <div class="grid grid-cols-3 gap-2">
@@ -67,7 +67,7 @@ const emit = defineEmits(['reset', 'save'])
       <!-- RAM Card -->
       <div class="p-3 rounded-lg bg-noc-card border border-gray-800 space-y-2">
         <div class="font-bold text-gray-200 flex items-center justify-between">
-          <span>Memory RAM Usage</span>
+          <span>Memory Usage</span>
           <span class="text-[10px] text-emerald-400">Warning ≤ Critical ≤ Danger</span>
         </div>
         <div class="grid grid-cols-3 gap-2">
@@ -89,7 +89,7 @@ const emit = defineEmits(['reset', 'save'])
       <!-- Disk Card -->
       <div class="p-3 rounded-lg bg-noc-card border border-gray-800 space-y-2">
         <div class="font-bold text-gray-200 flex items-center justify-between">
-          <span>Storage Disk Capacity</span>
+          <span>Disk Usage</span>
           <span class="text-[10px] text-purple-400">Warning ≤ Critical ≤ Danger</span>
         </div>
         <div class="grid grid-cols-3 gap-2">
@@ -128,7 +128,7 @@ const emit = defineEmits(['reset', 'save'])
             <input v-model.number="thForm.swap_danger" type="number" step="0.5" class="th-input" />
           </div>
           <div>
-            <label class="text-[10px] text-yellow-400 block font-semibold">SSH Warn (Att)</label>
+            <label class="text-[10px] text-yellow-400 block font-semibold">SSH Warn (Attempts)</label>
             <input v-model.number="thForm.ssh_fail_warn" type="number" step="1" class="th-input" />
           </div>
           <div>

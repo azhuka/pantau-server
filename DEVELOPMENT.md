@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.274
+
+- **Full-App Copywriting Overhaul:** Cleaned 89 i18n keys in `frontend/src/i18n/en.js`, hardcoded copy across 40+ Vue components/modals/tabs, `frontend/src/utils/formatters.js`, and backend messages in `problem_service.py`, `auto_fix_service.py`, `server_actions_service.py`, `server_inventory_service.py`, and `agent_dispatch_service.py` into concise, professional NOC English.
+
+
 ### Versi v0.1.273
 
 - **UI Copywriting Polish:** Simplified stiff AI-sounding phrasing in `WorkspaceFimTab.vue`, `WorkspaceFimEventsCard.vue`, `WorkspaceOverviewTab.vue`, and `frontend/src/i18n/en.js` (e.g., `Path`, `SHA-256`, `Last Checked`, `Scan Now`, `Update Baseline`, `Clean`, `Change History`, `Impact`, `Host Notes`).

@@ -14,7 +14,7 @@
       </div>
 
       <div class="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
-        <div v-if="loading" class="text-center py-10 text-cyan-400">Loading probe execution history...</div>
+        <div v-if="loading" class="text-center py-10 text-cyan-400">Loading check history...</div>
         <template v-else>
           <!-- 4 Mini KPI Cards -->
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -47,7 +47,7 @@
           <!-- SVG Latency Line & Area Chart -->
           <div class="p-3.5 rounded-lg bg-noc-surface border border-gray-800">
             <div class="flex items-center justify-between text-[11px] text-gray-400 mb-2">
-              <span>Response Latency Trend (Last {{ chartPoints.length }} checks)</span>
+              <span>Latency (Last {{ chartPoints.length }} checks)</span>
               <span class="text-gray-500">Hover points for details</span>
             </div>
             <div v-if="chartPoints.length" class="w-full">

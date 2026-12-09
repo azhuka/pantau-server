@@ -124,13 +124,13 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
             sev = "warning"
             if power_cmd.action == "reboot_host":
                 msg = f"Host rebooting by operator ({op_by})"
-                tip = f"Host is undergoing a scheduled reboot initiated by operator ({op_by})."
+                tip = f"Host is rebooting (initiated by {op_by})."
                 reason = "operator_reboot"
                 cause = f"Operator {op_by} initiated a host reboot."
                 impact = "Host services are temporarily unavailable until boot completes."
             else:
                 msg = f"Host powered off by operator ({op_by})"
-                tip = f"Host was intentionally powered off by operator ({op_by})."
+                tip = f"Host was powered off by {op_by}."
                 reason = "operator_poweroff"
                 cause = f"Operator {op_by} powered off this host."
                 impact = "All workloads on this host are stopped until powered back on."
@@ -172,17 +172,17 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
                 sev = "critical" if tier_val in (1, 3) else "warning"
                 msg = f"Agent Down (> {dur_txt})"
                 tip = (
-                    "OS and SSH port are responding, but pantau-agent stopped reporting. "
+                    "Host and SSH are reachable, but pantau-agent stopped reporting. "
                     "Check daemon: sudo systemctl status pantau-agent && sudo journalctl -u pantau-agent -n 30"
                 )
                 reason = "agent_down"
-                cause = "Server OS and SSH port are online, but the pantau-agent process stopped reporting or its outbound connection to port 8400 is blocked."
+                cause = "Host OS and SSH are up, but pantau-agent stopped reporting or outbound traffic to port 8400 is blocked."
                 impact = "Live telemetry, incident detection, and remote actions are paused even though the host OS is still running."
             elif ping_ok:
                 sev = "critical" if tier_val in (1, 3) else "warning"
                 msg = f"SSH Unreachable (> {dur_txt})"
                 tip = (
-                    "Host responds to ICMP Ping, but TCP/SSH port did not answer. "
+                    "Host replies to ping, but SSH is unreachable. "
                     "Check host firewall rules, sshd service, or inspect hypervisor console for OS freeze."
                 )
                 reason = "ssh_unreachable"
@@ -191,23 +191,23 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
             elif tier_val == 1:
                 sev = "danger" if sec_silent >= 180.0 else "critical"
                 msg = f"Server Offline (> {dur_txt})"
-                tip = "Host is unreachable via Ping and SSH. Check hypervisor console (Proxmox), power supply, firewall, or network link."
+                tip = "Host is unreachable via ping and SSH. Check the hypervisor console (Proxmox), power, firewall, or network."
                 reason = "network_or_host_down"
-                cause = "Host failed both ICMP Ping and TCP/SSH probes; likely network link loss, VM/hardware power-off, or strict firewall drop."
+                cause = "Host failed ping and SSH checks; likely network loss, power-off, or firewall block."
                 impact = "Production Crucial host is completely unreachable; all hosted services are likely down."
             elif tier_val == 3:
                 sev = "critical"
                 msg = f"Server Offline (> {dur_txt})"
-                tip = "Production (Standard) host is unreachable via Ping and SSH. Check hypervisor console or network link."
+                tip = "Production Standard host is unreachable via ping and SSH. Check the hypervisor console or network."
                 reason = "network_or_host_down"
-                cause = "Host failed both ICMP Ping and TCP/SSH probes; likely network outage, VM/server shutdown, or firewall block."
+                cause = "Host failed ping and SSH checks; likely network outage, shutdown, or firewall block."
                 impact = "Production Standard host is unreachable from the monitoring server."
             else:
                 sev = "warning"
                 msg = f"Server Offline (> {dur_txt})"
-                tip = "Non-Production host is currently unreachable via Ping and SSH. Check VM power state or lab network."
+                tip = "Non-production host is unreachable via ping and SSH. Check VM power state or network."
                 reason = "network_or_host_down"
-                cause = "Non-production host failed both ICMP Ping and TCP/SSH probes."
+                cause = "Non-production host failed ping and SSH checks."
                 impact = "Staging/test workloads on this host are unreachable."
 
             if pre_signals:
@@ -463,7 +463,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             "pkg_updates",
             "info",
             f"{apt_up} OS package updates available",
-            "Security or package updates are pending. Run package upgrade during a scheduled maintenance window.",
+            "OS package updates are pending. Upgrade during a maintenance window.",
             {"upgradable_count": apt_up},
         )
 
@@ -499,7 +499,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                         sess_key,
                         sev,
                         f"Active remote SSH session: user '{u_name}' from {raw_from}{tty_disp}",
-                        f"User '{u_name}' is connected via remote SSH from {raw_from}{tty_disp}{time_disp}. Terminate session if unauthorized.",
+                        f"Remote SSH session for '{u_name}' from {raw_from}{tty_disp}{time_disp}. Terminate if unauthorized.",
                         {
                             "diagnosa_en": "Active Remote SSH Session in Progress",
                             "penyebab_en": f"User '{u_name}' connected via remote SSH from {raw_from}{tty_disp}.",
@@ -536,7 +536,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 "failed_logins",
                 "warning",
                 f"{failed} failed SSH login attempts from {nips} IP(s) (threshold >= {ssh_warn_th})",
-                "Monitor authentication logs for brute-force patterns and consider blocking repeat offender IPs.",
+                "Check auth logs and block repeat offender IPs in Firewall.",
                 {"failed": failed, "invalid_users": invalid, "source_ips": src_ips, "threshold": ssh_warn_th},
             )
         elif failed >= 1:
@@ -579,7 +579,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                     f"oom_kill:{clean_proc}",
                     "danger" if is_prod else "warning",
                     f"Process '{p_name}' terminated by Kernel OOM Killer",
-                    "Host exhausted physical memory and swap. Inspect memory leaks or increase RAM allocation.",
+                    "Host ran out of RAM and swap. Check for memory leaks or add RAM.",
                     oom_info,
                 )
             elif ev_type == "disk_io_error":
@@ -588,7 +588,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                     f"disk_io_error:{dev_name}",
                     "danger" if is_prod else "warning",
                     f"Storage I/O error detected on {dev_name}",
-                    f"Kernel logged physical read/write I/O errors on {dev_name}. Back up critical data and inspect drive health.",
+                    f"Kernel logged I/O errors on {dev_name}. Back up data and check drive health.",
                     {"device": dev_name, "time": ev.get("time"), "raw": ev.get("message")},
                 )
             elif ev_type == "kernel_panic":
@@ -605,7 +605,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                     f"segfault:{p_name.lower()}",
                     "critical" if is_prod else "warning",
                     f"Process '{p_name}' crashed with segmentation fault (SIGSEGV)",
-                    f"Application '{p_name}' encountered an invalid memory access. Inspect application logs and binary integrity.",
+                    f"Process '{p_name}' crashed with SIGSEGV. Check app logs and binary integrity.",
                     {"process": p_name, "time": ev.get("time"), "raw": ev.get("message")},
                 )
 
@@ -698,7 +698,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             if root_line:
                 tip = f"Journal: {root_line}. Check 'journalctl -u {svc_name} -n 30' and restart service."
             else:
-                tip = f"Crucial service '{svc_name}' is not running. Restart the service or inspect systemd journal logs."
+                tip = f"Service '{svc_name}' is down. Restart it or check journalctl logs."
         _add(
             k,
             sev,
@@ -740,7 +740,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         _add(
             "cpu_usage",
             cpu_sev,
-            f"CPU utilization {cpu_sev}: {cur_cpu:.1f}%",
+            f"High CPU usage ({cpu_sev}): {cur_cpu:.1f}%",
             "Inspect top CPU-consuming processes in the asset workspace.",
             {"cpu_pct": round(cur_cpu, 1)},
         )
@@ -767,8 +767,8 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             _add(
                 "ram_usage",
                 ram_sev,
-                f"Memory utilization {ram_sev}: {cur_ram:.1f}%",
-                "High physical memory pressure increases OOM killer risk. Inspect memory-intensive processes.",
+                f"High memory usage ({ram_sev}): {cur_ram:.1f}%",
+                "High RAM usage risks OOM kills. Check top memory processes in Host Workspace.",
                 {"ram_pct": round(cur_ram, 1), "used": mem_used, "total": mem_total},
             )
 
@@ -795,8 +795,8 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             _add(
                 "swap_usage",
                 swap_sev,
-                f"Swap utilization {swap_sev}: {cur_swap:.1f}%",
-                "Sustained swap usage indicates memory pressure and degraded disk I/O performance.",
+                f"High swap usage ({swap_sev}): {cur_swap:.1f}%",
+                "Heavy swap usage indicates low RAM and will slow down disk I/O.",
                 {"swap_pct": round(cur_swap, 1), "used": swap_used, "total": swap_total},
             )
 
@@ -824,7 +824,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 _add(
                     f"disk_usage:{mount}",
                     "danger" if is_prod else "warning",
-                    f"Critical disk capacity on {mount}: {pct:.1f}%",
+                    f"Disk nearly full on {mount}: {pct:.1f}%",
                     f"Partition {mount} exceeded danger threshold ({disk_danger:.0f}%). Free disk space immediately.",
                     {"mount": mount, "pct": round(pct, 1)},
                 )
@@ -832,7 +832,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 _add(
                     f"disk_usage:{mount}",
                     "critical",
-                    f"Very high disk capacity on {mount}: {pct:.1f}%",
+                    f"High disk usage on {mount}: {pct:.1f}%",
                     f"Partition {mount} exceeded critical threshold ({disk_crit:.0f}%). Clean logs or expand volume.",
                     {"mount": mount, "pct": round(pct, 1)},
                 )
@@ -840,7 +840,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 _add(
                     f"disk_usage:{mount}",
                     "warning",
-                    f"High disk capacity on {mount}: {pct:.1f}%",
+                    f"Disk usage warning on {mount}: {pct:.1f}%",
                     f"Partition {mount} exceeded warning threshold ({disk_warn:.0f}%).",
                     {"mount": mount, "pct": round(pct, 1)},
                 )
@@ -871,7 +871,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                     f"disk_smart_failing:{dname}",
                     "danger" if is_prod else "warning",
                     f"Drive {dname} S.M.A.R.T. health CRITICAL",
-                    f"Hardware failure predicted on {dname}. Back up data and schedule immediate drive replacement.",
+                    f"S.M.A.R.T. predicts drive failure on {dname}. Back up data and replace the drive ASAP.",
                     smart,
                 )
             elif temp_c and temp_c >= 65:
@@ -888,7 +888,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                     f"disk_smart_wear:{dname}",
                     "danger" if (is_prod and rem_val <= 3) else "warning",
                     f"SSD/NVMe {dname} endurance low: {rem_val}% remaining",
-                    f"Flash endurance on {dname} is nearing TBW limit. Plan drive replacement.",
+                    f"SSD/NVMe {dname} is nearing its write endurance limit. Schedule replacement.",
                     smart,
                 )
             elif realloc > 50:
@@ -917,7 +917,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 f"fim_anomaly:{ap.path}"[:150],
                 "warning" if ap.category == "system" else "info",
                 f"File integrity changed on {ap.path} ({ap.status})",
-                f"Review FIM changes for {ap.path} and update baseline if the modification was authorized.",
+                f"Review changes to {ap.path} in FIM and update the baseline if expected.",
                 {"path": ap.path, "status": ap.status, "category": ap.category},
             )
     except Exception:

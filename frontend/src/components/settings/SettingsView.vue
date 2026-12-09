@@ -104,10 +104,10 @@ function toggleActionDropdown(user, event) {
 }
 
 const onSelf2faEnabled = () => { loadProfile(); loadUsers(); flashType.value = 'success'; flashMsg.value = 'Two-factor authentication (2FA) has been enabled for your account.' }
-const onUserCreated = (u) => { flashType.value = 'success'; flashMsg.value = `User '${u.username}' created successfully.`; loadUsers() }
-const onProfileUpdated = async () => { flashType.value = 'success'; flashMsg.value = 'Account credentials updated successfully.'; await loadProfile(); await loadUsers() }
-const onUserUpdated = async (u) => { flashType.value = 'success'; flashMsg.value = 'User permissions and configuration updated successfully.'; await loadUsers(); if (profile.value && u?.id === profile.value.id) await loadProfile() }
-const onPasswordReset = () => { showResetModal.value = false; flashType.value = 'success'; flashMsg.value = 'User password reset successfully.' }
+const onUserCreated = (u) => { flashType.value = 'success'; flashMsg.value = `User '${u.username}' created.`; loadUsers() }
+const onProfileUpdated = async () => { flashType.value = 'success'; flashMsg.value = 'Credentials updated.'; await loadProfile(); await loadUsers() }
+const onUserUpdated = async (u) => { flashType.value = 'success'; flashMsg.value = 'User settings updated.'; await loadUsers(); if (profile.value && u?.id === profile.value.id) await loadProfile() }
+const onPasswordReset = () => { showResetModal.value = false; flashType.value = 'success'; flashMsg.value = 'Password reset.' }
 
 function formatTime(iso) {
   if (!iso) return 'Never'

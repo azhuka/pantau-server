@@ -53,7 +53,7 @@
 
     <div class="flex items-center gap-2 shrink-0 ml-auto" @click.stop>
       <div class="flex items-center bg-noc-void border border-slate-800 rounded-md p-0.5">
-        <button @click="$emit('navigate-host', -1)" class="px-2 py-1 text-xs text-gray-400 hover:text-white hover:bg-gray-800 rounded transition cursor-pointer flex items-center justify-center" title="Previous Server (Hotkeys [ )">
+        <button @click="$emit('navigate-host', -1)" class="px-2 py-1 text-xs text-gray-400 hover:text-white hover:bg-gray-800 rounded transition cursor-pointer flex items-center justify-center" title="Previous server ([)">
           <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
 
@@ -89,7 +89,7 @@
           </div>
         </div>
 
-        <button @click="$emit('navigate-host', 1)" class="px-2 py-1 text-xs text-gray-400 hover:text-white hover:bg-gray-800 rounded transition cursor-pointer flex items-center justify-center" title="Next Server (Hotkeys ] )">
+        <button @click="$emit('navigate-host', 1)" class="px-2 py-1 text-xs text-gray-400 hover:text-white hover:bg-gray-800 rounded transition cursor-pointer flex items-center justify-center" title="Next server (])">
           <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
       </div>

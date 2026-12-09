@@ -7,7 +7,7 @@
         <div class="text-xl font-black text-gray-100 mt-0.5">{{ summary.total || 0 }}</div>
       </div>
       <div class="noc-panel p-3 rounded-lg border-l-2 border-l-emerald-400">
-        <div class="text-[11px] text-gray-400 uppercase font-bold">Healthy (UP)</div>
+        <div class="text-[11px] text-gray-400 uppercase font-bold">Up</div>
         <div class="text-xl font-black text-emerald-400 mt-0.5">{{ summary.up || 0 }}</div>
       </div>
       <div class="noc-panel p-3 rounded-lg border-l-2 border-l-rose-500">

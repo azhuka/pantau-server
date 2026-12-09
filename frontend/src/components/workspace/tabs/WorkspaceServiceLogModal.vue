@@ -130,7 +130,7 @@
         <!-- 4. Log Viewport -->
         <div ref="viewportRef" @scroll="handleScroll" class="flex-1 overflow-y-auto bg-noc-void p-2 min-h-[280px]">
           <div v-if="filteredLines.length === 0" class="py-12 text-center text-xs text-gray-400">
-            {{ fetching ? 'Streaming contextual logs from Pantau Agent...' : (rawLines.length === 0 ? 'No log entries returned for this source.' : 'No log lines match the active filter.') }}
+            {{ fetching ? 'Loading logs...' : (rawLines.length === 0 ? 'No log entries returned for this source.' : 'No log lines match the active filter.') }}
           </div>
           <div v-for="entry in filteredLines" :key="entry.num" class="noc-log-row">
             <div class="noc-log-num">{{ entry.num }}</div>

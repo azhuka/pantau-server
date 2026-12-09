@@ -30,7 +30,7 @@
       <form @submit.prevent="submitUnlock" class="p-5 space-y-4 text-left">
         <div v-if="server" class="p-3 rounded bg-cyan-950/40 border border-cyan-800/50 text-cyan-300 leading-relaxed">
           <div class="font-bold text-gray-200 mb-1">{{ server.hostname }} ({{ server.ip_address || '-' }})</div>
-          <div class="text-[11px] text-gray-400">{{ mode === 'file_manager' ? 'Step-up authentication is required to access Remote File Manager.' : t('terminal_unlock_desc') }}</div>
+          <div class="text-[11px] text-gray-400">{{ mode === 'file_manager' ? 'Confirm your password to open Remote File Manager.' : t('terminal_unlock_desc') }}</div>
         </div>
 
         <div v-if="errorMsg" class="p-2.5 rounded bg-rose-950/60 border border-rose-500/50 text-rose-300 text-[11px] leading-relaxed flex items-center gap-2">

@@ -7,8 +7,8 @@
         type="button"
         @click="mobileMenuOpen = !mobileMenuOpen"
         class="md:hidden p-1.5 rounded border border-noc-border bg-noc-card text-noc-sub hover:text-noc-text cursor-pointer"
-        title="Open Navigation Menu"
-        aria-label="Open Navigation Menu"
+        title="Navigation menu"
+        aria-label="Navigation menu"
       >
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
@@ -32,7 +32,7 @@
             </span>
           </div>
           <div class="text-[10px] text-noc-muted tracking-wide uppercase whitespace-nowrap">
-            Asset Telemetry &amp; NOC Control
+            Server Monitoring &amp; Control
           </div>
         </div>
       </div>
@@ -123,8 +123,8 @@
         @click="toggleFullscreen"
         class="w-[28px] h-[28px] rounded border border-noc-border bg-noc-void text-noc-sub hover:text-noc-text hover:border-noc-border-strong transition cursor-pointer inline-flex items-center justify-center shrink-0"
         :class="{ 'noc-accent-active': isFullscreen }"
-        :title="isFullscreen ? 'Exit Fullscreen (NOC Wallboard)' : 'NOC Wallboard (Fullscreen)'"
-        :aria-label="isFullscreen ? 'Exit Fullscreen' : 'NOC Wallboard (Fullscreen)'"
+        :title="isFullscreen ? 'Exit fullscreen' : 'Fullscreen'"
+        :aria-label="isFullscreen ? 'Exit fullscreen' : 'Fullscreen'"
       >
         <svg v-if="!isFullscreen" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>

@@ -48,7 +48,7 @@
 defineProps({
   hasActiveFilters: { type: Boolean, default: false },
   summaryText: { type: String, default: '' },
-  resetTitle: { type: String, default: 'Reset all filters to default' },
+  resetTitle: { type: String, default: 'Reset filters' },
   compact: { type: Boolean, default: false },
 })
 

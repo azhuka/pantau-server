@@ -46,7 +46,7 @@
 
     <div v-if="loading" class="py-6 text-center text-xs text-gray-400">Loading service history...</div>
     <div v-else-if="points.length === 0" class="py-6 text-center text-xs text-gray-500 italic">
-      No metric samples recorded for this time range yet.
+      No data for this time range.
     </div>
     <template v-else>
       <div class="flex items-center justify-between text-[11px] text-gray-400 flex-wrap gap-2">

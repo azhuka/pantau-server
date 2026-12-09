@@ -300,13 +300,12 @@ def evaluate_auto_fix_plan(
         if root_cause == "operator_stopped":
             return _plan("skipped", "service_down", root_cause, "Service was intentionally stopped by operator")
         if svc_name in _NON_FIXABLE_DB_SERVICES:
-            return _plan("blocked", "service_down", "stateful_database", f"Database service '{svc_name}' is excluded from Auto-Fix restart for data safety")
+            return _plan("blocked", "service_down", "stateful_database", f"Database '{svc_name}' is excluded from Auto-Fix restarts to protect data integrity")
         if svc_name in _NON_FIXABLE_CORE_SERVICES or svc_name.startswith("systemd-"):
             return _plan("blocked", "service_down", "core_os_unit", f"Core OS unit '{svc_name}' is excluded from Auto-Fix restart")
         if root_cause == "config_error":
-            return _plan("blocked", "service_down", root_cause, f"Configuration/permission error detected in '{svc_name}' journal; fix configuration before restarting")
-        if root_cause == "port_conflict":
-            return _plan("blocked", "service_down", root_cause, f"Port binding conflict detected for '{svc_name}'; inspect Listening Ports before restarting")
+            return _plan("blocked", "service_down", root_cause, f"Config or permission error in '{svc_name}' logs; fix config before restarting")
+            return _plan("blocked", "service_down", "port_conflict", f"Port conflict for '{svc_name}'; check Listening Ports before restarting")
 
         win_mins = int(policy.get("service_window_minutes", 15))
         max_att = int(policy.get("service_max_attempts", 2))
@@ -335,7 +334,7 @@ def evaluate_auto_fix_plan(
             if c_at and c_at >= now - timedelta(seconds=cd_secs) and root_cause != "oom_killed":
                 return _plan(
                     "suggested", "service_down", root_cause,
-                    f"Adaptive backoff cooldown active ({cd_secs}s between automatic attempts)",
+                    f"Cooldown active ({cd_secs}s between restart attempts)",
                     [{"action": "restart", "params": {"service_name": svc_name}}],
                     f"Restart service {svc_name}",
                     len(matching), max_att,
@@ -344,7 +343,7 @@ def evaluate_auto_fix_plan(
         if len(matching) >= max_att:
             return _plan(
                 "tripped", "service_down", root_cause,
-                f"Circuit breaker tripped ({len(matching)}/{max_att} restart attempts failed in {win_mins}m)",
+                f"Auto-Fix paused: {len(matching)}/{max_att} restarts failed in {win_mins}m",
                 [{"action": "restart", "params": {"service_name": svc_name}}],
                 f"Force restart service {svc_name}",
                 len(matching), max_att,
@@ -355,13 +354,13 @@ def evaluate_auto_fix_plan(
         if root_cause == "oom_killed":
             return _plan(
                 "suggested", "service_down", root_cause,
-                f"Service '{svc_name}' was terminated by Kernel OOM Killer; operator approval recommended",
+                f"'{svc_name}' was killed by OOM; manual restart recommended",
                 action_list, summary, len(matching), max_att,
             )
 
         if mode == "auto" and host_auto_enabled and host_online:
             return _plan("auto_ready", "service_down", root_cause, f"Auto-Fix ready to restart '{svc_name}'", action_list, summary, len(matching), max_att)
-        return _plan("suggested", "service_down", root_cause, f"Ready to restart '{svc_name}' via 1-click Auto-Fix", action_list, summary, len(matching), max_att)
+        return _plan("suggested", "service_down", root_cause, f"Ready to restart '{svc_name}'", action_list, summary, len(matching), max_att)
 
     # 2. Failed Logins (SSH Brute-Force) Playbook
     if key == "failed_logins":
@@ -429,14 +428,14 @@ def evaluate_auto_fix_plan(
         mount = key.split(":", 1)[1]
         pct = float(ctx.get("pct") or 0.0)
         if pct < 85.0:
-            return _plan("skipped", "disk_usage", "below_cleanup_threshold", "Disk usage below safe cleanup trigger (<85%)")
+            return _plan("skipped", "disk_usage", "below_cleanup_threshold", "Disk usage is below cleanup threshold (<85%)")
 
         cd_hours = int(policy.get("disk_cooldown_hours", 6))
         recent_clean = _recent_autofix_commands(db, srv.id, "cleanup_disk_safe", now - timedelta(hours=cd_hours))
         for c in recent_clean:
             if c.status in ("pending", "executing"):
                 return _plan("executing" if c.status == "executing" else "queued", "disk_usage", "disk_full", f"Safe disk cleanup on {mount} is {c.status}", [{"action": "cleanup_disk_safe", "params": {"mount": mount}}], f"Run safe disk cleanup ({mount})")
-            return _plan("tripped", "disk_usage", "disk_full_after_cleanup", f"Safe disk cleanup already ran within {cd_hours}h; manual storage expansion or log/data archival required", [{"action": "cleanup_disk_safe", "params": {"mount": mount}}], f"Re-run safe disk cleanup ({mount})", len(recent_clean), 1)
+            return _plan("tripped", "disk_usage", "disk_full_after_cleanup", f"Disk cleanup already ran within {cd_hours}h; free space manually or expand disk", [{"action": "cleanup_disk_safe", "params": {"mount": mount}}], f"Re-run safe disk cleanup ({mount})", len(recent_clean), 1)
 
         actions = [{"action": "cleanup_disk_safe", "params": {"mount": mount}}]
         summary = f"Safe disk cleanup on {mount} (journal vacuum, package cache, stale /tmp)"
@@ -558,9 +557,9 @@ def execute_manual_auto_fix(db: Session, user: User, pid: int) -> dict[str, Any]
     )
 
     if plan["status"] == "blocked":
-        raise HTTPException(status_code=409, detail=plan["reason"] or "Auto-Fix blocked by safety guardrail")
+        raise HTTPException(status_code=409, detail=plan["reason"] or "Auto-Fix blocked by safety rule")
     if not plan.get("actions"):
-        raise HTTPException(status_code=400, detail=plan.get("reason") or "No Auto-Fix playbook is available for this incident")
+        raise HTTPException(status_code=400, detail=plan.get("reason") or "No Auto-Fix action available for this incident")
     if plan["status"] in ("queued", "executing"):
         return {"ok": True, "status": plan["status"], "message": plan["reason"], "command_ids": []}
 

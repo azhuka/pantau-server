@@ -129,13 +129,13 @@
 
       <div class="bg-noc-surface border-t border-cyan-500/20 px-4 py-2 flex items-center justify-between text-xs text-gray-400 font-mono shrink-0 select-none">
         <div>
-          <span>HOST_ID: #{{ server?.id }}</span>
+          <span>Host #{{ server?.id }}</span>
           <span class="mx-2 text-gray-600">·</span>
           <span>HOTKEYS: <kbd class="px-1.5 py-0.2 bg-gray-900 border border-gray-700 rounded text-cyan-300 font-bold">[</kbd> PREV / <kbd class="px-1.5 py-0.2 bg-gray-900 border border-gray-700 rounded text-cyan-300 font-bold">]</kbd> NEXT / <kbd class="px-1.5 py-0.2 bg-gray-900 border border-gray-700 rounded text-cyan-300 font-bold">ESC</kbd> {{ t('shelf_close') }}</span>
         </div>
         <div class="flex items-center gap-2">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span class="text-emerald-400 font-bold">SECURE CONNECTION ACTIVE</span>
+          <span class="text-emerald-400 font-bold">Connected</span>
         </div>
       </div>
     </div>

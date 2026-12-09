@@ -54,7 +54,7 @@ const emit = defineEmits([
       <button
         @click="emit('toggle-full-window')"
         class="w-7 h-7 flex items-center justify-center rounded text-gray-400 hover:text-cyan-300 hover:bg-gray-800/80 transition cursor-pointer"
-        :title="isFullWindow ? 'Restore window' : 'Full Window'"
+        :title="isFullWindow ? 'Restore' : 'Maximize'"
       >
         <svg v-if="!isFullWindow" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect width="18" height="18" x="3" y="3" rx="2"/>

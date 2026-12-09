@@ -10,7 +10,7 @@
         @click="isOnline && $emit('open-terminal')"
         class="w-[28px] h-[28px] rounded transition flex items-center justify-center"
         :class="!isOnline ? 'opacity-[0.38] cursor-not-allowed text-gray-500' : (isTerminalOpen ? 'cursor-pointer bg-cyan-950/90 text-cyan-300 border border-cyan-500/70' : 'cursor-pointer text-gray-200 hover:text-cyan-300 hover:bg-cyan-950/60')"
-        :title="!isOnline ? 'Host agent is offline or stale: Web Terminal unavailable' : t('tooltip_terminal_btn')"
+        :title="!isOnline ? 'Host offline: terminal unavailable' : t('tooltip_terminal_btn')"
         :aria-label="t('toolbar_terminal')"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
@@ -21,7 +21,7 @@
         @click="isOnline && $emit('open-file-manager')"
         class="w-[28px] h-[28px] rounded transition flex items-center justify-center"
         :class="!isOnline ? 'opacity-[0.38] cursor-not-allowed text-gray-500' : 'cursor-pointer text-gray-200 hover:text-cyan-300 hover:bg-cyan-950/60'"
-        :title="!isOnline ? 'Host agent is offline or stale: File Manager unavailable' : t('tooltip_fm_btn')"
+        :title="!isOnline ? 'Host offline: file manager unavailable' : t('tooltip_fm_btn')"
         :aria-label="t('toolbar_fm')"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
@@ -50,7 +50,7 @@
         :disabled="!isOnline || aptTaskRunning"
         class="w-[28px] h-[28px] rounded transition flex items-center justify-center"
         :class="(!isOnline || aptTaskRunning) ? 'text-gray-500 opacity-40 cursor-not-allowed' : 'text-emerald-400 hover:bg-emerald-950/60 cursor-pointer'"
-        :title="!isOnline ? 'Asset is offline' : (aptTaskRunning ? 'An OS package operation is currently running' : t('tooltip_update_btn'))"
+        :title="!isOnline ? 'Host is offline' : (aptTaskRunning ? 'Package task already running' : t('tooltip_update_btn'))"
         :aria-label="t('toolbar_update_os')"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
@@ -61,7 +61,7 @@
         :disabled="!isOnline || aptTaskRunning || (server?.apt_upgradable || 0) <= 0"
         class="w-[28px] h-[28px] rounded transition flex items-center justify-center"
         :class="(!isOnline || aptTaskRunning || (server?.apt_upgradable || 0) <= 0) ? 'text-gray-500 opacity-40 cursor-not-allowed' : 'text-amber-300 bg-amber-950/70 border border-amber-700/60 hover:bg-amber-900/70 cursor-pointer'"
-        :title="!isOnline ? 'Asset is offline' : (aptTaskRunning ? 'An OS package operation is currently running' : ((server?.apt_upgradable || 0) <= 0 ? 'All OS packages are up-to-date' : `${t('tooltip_upgrade_btn')} (${server?.apt_upgradable})`))"
+        :title="!isOnline ? 'Host is offline' : (aptTaskRunning ? 'Package task already running' : ((server?.apt_upgradable || 0) <= 0 ? 'No package updates available' : `${t('tooltip_upgrade_btn')} (${server?.apt_upgradable})`))"
         :aria-label="t('toolbar_upgrade_os')"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>

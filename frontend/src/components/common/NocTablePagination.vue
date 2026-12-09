@@ -13,7 +13,7 @@
       <button
         type="button"
         :disabled="page <= 1"
-        :title="page <= 1 ? 'Already on the first page' : 'Previous page'"
+        :title="page <= 1 ? 'First page' : 'Previous page'"
         @click="setPage(page - 1)"
         class="btn-pg px-2.5 py-1 rounded bg-gray-800/80 hover:bg-cyan-950 text-gray-300 hover:text-cyan-300 border border-gray-700 disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer text-[11.5px] font-medium"
       >
@@ -25,7 +25,7 @@
       <button
         type="button"
         :disabled="page >= totalPages"
-        :title="page >= totalPages ? 'Already on the last page' : 'Next page'"
+        :title="page >= totalPages ? 'Last page' : 'Next page'"
         @click="setPage(page + 1)"
         class="btn-pg px-2.5 py-1 rounded bg-gray-800/80 hover:bg-cyan-950 text-gray-300 hover:text-cyan-300 border border-gray-700 disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer text-[11.5px] font-medium"
       >

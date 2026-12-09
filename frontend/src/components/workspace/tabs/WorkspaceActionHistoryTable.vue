@@ -5,7 +5,7 @@
         <h4 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">
           Action History
         </h4>
-        <p class="text-[11px] text-gray-500">Audit trail of operator actions and commands executed from Pantau Server</p>
+        <p class="text-[11px] text-gray-500">Operator actions run on this host</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <span class="text-xs text-gray-400">{{ filteredActions.length }}<span v-if="hasActiveFilter"> / {{ actions.length }}</span> actions</span>

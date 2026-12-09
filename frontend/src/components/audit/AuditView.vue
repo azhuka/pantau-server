@@ -5,7 +5,7 @@
 
       <div>
         <h2 class="text-sm font-bold text-noc-text uppercase tracking-wider flex items-center gap-2">
-          <span>SYSTEM AUDIT TRAIL</span>
+          <span>Audit Log</span>
           <span v-if="lastSyncTime" class="text-[11px] font-normal normal-case tracking-normal" style="color: var(--status-ok-text);">
             live · {{ lastSyncTime }}
           </span>
@@ -73,7 +73,7 @@
         v-model:page="currentPage"
         v-model:pageSize="pageSize"
         :total="auditLogs.length"
-        unitLabel="activities"
+        unitLabel="entries"
         :pageSizeOptions="[10, 25, 50, 100, 'all']"
       />
     </div>

@@ -33,7 +33,7 @@
               type="button"
               @click="$emit('logout-all')"
               class="px-3 py-1.5 rounded bg-rose-950/70 hover:bg-rose-900 border border-rose-800/80 text-xs text-rose-200 transition cursor-pointer flex items-center gap-1.5 font-bold shadow-sm"
-              title="Revoke all active sessions on every device"
+              title="Sign out of all active sessions"
             >
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
               <span>Logout All Devices</span>

@@ -58,7 +58,7 @@
           <button
             type="submit"
             :disabled="submitting || !password"
-            :title="!password ? 'Enter your account password first' : (submitting ? 'Injecting SSH key...' : t('act_inject_key'))"
+            :title="!password ? 'Enter your password' : (submitting ? 'Installing SSH key...' : t('act_inject_key'))"
             class="px-5 py-2 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold transition cursor-pointer flex items-center gap-2"
           >
             <svg v-if="submitting" class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

@@ -15,7 +15,7 @@
 
     <!-- Empty State -->
     <div v-if="!points || points.length === 0" class="flex-1 min-h-[140px] flex items-center justify-center text-[11px] text-gray-500">
-      Not enough telemetry snapshots collected yet.
+      No data yet.
     </div>
 
     <!-- SVG Chart + Floating Tooltip -->
@@ -110,7 +110,7 @@
         :class="hiddenIds[st.id]
           ? 'bg-gray-900/40 border-gray-800 text-gray-500 opacity-50'
           : 'bg-noc-surface border-gray-800/90 text-gray-300 hover:border-cyan-500/50'"
-        title="Click to toggle series visibility"
+        title="Toggle series"
       >
         <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: st.color }"></span>
         <span class="text-gray-300">{{ st.name }}</span>

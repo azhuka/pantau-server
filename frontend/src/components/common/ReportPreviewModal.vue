@@ -10,7 +10,7 @@
             <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
           </svg>
           <h2 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">
-            {{ scope === 'endpoints' ? 'Endpoint SLA & Availability Report' : 'Server SLA & Health Report' }}
+            {{ scope === 'endpoints' ? 'Endpoint Availability Report' : 'Server Health Report' }}
           </h2>
         </div>
 
@@ -35,7 +35,7 @@
 
       <!-- Body -->
       <div class="p-4 overflow-y-auto space-y-4 text-xs flex-1">
-        <div v-if="loading" class="py-10 text-center text-gray-400">Generating report...</div>
+        <div v-if="loading" class="py-10 text-center text-gray-400">Loading report...</div>
         <div v-else-if="errorMsg" class="py-10 text-center text-rose-400">{{ errorMsg }}</div>
         <template v-else-if="report">
           <!-- Server KPI Strip -->
@@ -153,8 +153,8 @@
       <div class="p-4 border-t border-gray-800 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-noc-surface">
         <div class="text-[10px] text-gray-500" v-if="report">Generated {{ parseUtcDate(report.generated_at).toLocaleString() }} by {{ report.generated_by }}</div>
         <div class="flex items-center gap-2 ml-auto">
-          <button type="button" :disabled="!report" @click="downloadCsv" :title="report ? 'Export CSV' : 'Report not loaded yet'" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-bold transition cursor-pointer">Export CSV</button>
-          <button type="button" :disabled="!report" @click="printSlaReportHtml(report, scope)" :title="report ? 'Open SLA Report (PDF)' : 'Report not loaded yet'" class="px-3 py-1.5 rounded bg-emerald-900/70 border border-emerald-500/50 hover:bg-emerald-800 text-emerald-200 text-xs font-bold transition cursor-pointer">SLA Report (PDF)</button>
+          <button type="button" :disabled="!report" @click="downloadCsv" :title="report ? 'Export CSV' : 'Report still loading'" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-bold transition cursor-pointer">Export CSV</button>
+          <button type="button" :disabled="!report" @click="printSlaReportHtml(report, scope)" :title="report ? 'Open SLA Report (PDF)' : 'Report still loading'" class="px-3 py-1.5 rounded bg-emerald-900/70 border border-emerald-500/50 hover:bg-emerald-800 text-emerald-200 text-xs font-bold transition cursor-pointer">SLA Report (PDF)</button>
           <button type="button" @click="$emit('close')" class="px-4 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-bold transition cursor-pointer">Close</button>
         </div>
       </div>

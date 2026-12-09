@@ -5,7 +5,7 @@
       <div class="flex items-center justify-between pb-3 border-b border-gray-800">
         <div>
           <h3 class="text-sm font-bold text-gray-100 flex items-center gap-2">
-            <span>{{ t('settings_modal_add_title') || 'Register New System User' }}</span>
+            <span>{{ t('settings_modal_add_title') || 'Add User' }}</span>
           </h3>
           <p class="text-[11px] text-gray-400 mt-0.5">
             {{ t('settings_add_user_card_desc') || 'Register daily operator account or viewer.' }}

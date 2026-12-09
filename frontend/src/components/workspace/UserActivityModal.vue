@@ -127,7 +127,7 @@
         <!-- Table -->
         <div class="flex-1 overflow-y-auto">
           <div v-if="errorMsg" class="m-4 p-3 rounded bg-rose-950/60 border border-rose-700/60 text-rose-200">{{ errorMsg }}</div>
-          <div v-else-if="loading" class="py-12 text-center text-gray-400">Querying user activity from remote agent...</div>
+          <div v-else-if="loading" class="py-12 text-center text-gray-400">Loading user activity...</div>
           <table v-else class="w-full text-left border-collapse">
             <thead class="sticky top-0 bg-noc-card text-[10px] text-gray-400 border-b border-gray-800">
               <tr>

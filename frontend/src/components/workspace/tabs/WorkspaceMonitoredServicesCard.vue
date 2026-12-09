@@ -26,7 +26,7 @@ const emit = defineEmits([
     <div class="flex items-center justify-between flex-wrap gap-2">
       <div>
         <h3 class="text-xs font-bold text-gray-100 uppercase tracking-wider">Monitored Services</h3>
-        <p class="text-[11px] text-gray-400">Critical application daemons and ports tracked for uptime, connections, and latency</p>
+        <p class="text-[11px] text-gray-400">Tracked services and ports</p>
       </div>
       <button
         v-if="canManage && !isViewer"
@@ -53,7 +53,7 @@ const emit = defineEmits([
     </form>
 
     <div v-if="(monitoredServices || []).length === 0" class="py-5 text-center text-xs text-gray-500 italic">
-      No monitored services registered yet. Add one above or from the Ports tab.
+      No monitored services. Add one above or from the Ports tab.
     </div>
     <div v-else class="overflow-x-auto">
       <table class="w-full text-left text-xs border-collapse">

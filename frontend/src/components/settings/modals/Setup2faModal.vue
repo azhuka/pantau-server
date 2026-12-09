@@ -9,7 +9,7 @@
               Two-Factor Authentication Setup (2FA)
             </h3>
             <p class="text-[11px] text-gray-400 font-mono mt-0.5">
-              RFC 6238 TOTP Standard (Google Authenticator / Aegis / Authy / 2FAS)
+              Authenticator app (TOTP)
             </p>
           </div>
         </div>
@@ -27,11 +27,11 @@
         <div v-if="!confirmedCodes" class="space-y-4">
           <div v-if="loadingInit" class="text-center py-8 text-gray-400 flex flex-col items-center gap-2">
             <span class="w-4 h-4 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></span>
-            <span>Initializing cryptographic 2FA keys...</span>
+            <span>Generating 2FA secret...</span>
           </div>
           <div v-else-if="initData" class="space-y-4">
             <p class="text-gray-300 text-[11px] leading-relaxed">
-              Scan the QR code below using your mobile authenticator app (Google Authenticator, Aegis, 2FAS, or Authy):
+              Scan this QR code with your authenticator app:
             </p>
 
             <div class="flex flex-col sm:flex-row items-center gap-4 p-3 rounded-lg bg-noc-card border border-gray-800">
@@ -70,7 +70,7 @@
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-gray-200 uppercase mb-1">
-                  Enter 6-digit verification code from app:
+                  Verification code (6 digits):
                 </label>
                 <input
                   v-model="verificationCode"
@@ -104,7 +104,7 @@
           <div class="p-3 rounded-lg bg-amber-950/40 border border-amber-800/60 text-amber-200">
             <h4 class="font-bold text-sm flex items-center gap-1.5 mb-1 text-amber-300">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>2FA Enabled Successfully! Backup Recovery Codes:</span>
+              <span>2FA Enabled. Save Recovery Codes:</span>
             </h4>
             <p class="text-[11px] leading-relaxed">
               Save these recovery codes in a secure location. Each code can only be used once if you lose access to your device.
@@ -173,7 +173,7 @@ onMounted(async () => {
     const res = await apiFetch('/api/users/2fa/init', {
       method: 'POST',
     })
-    const data = await res.json().catch(() => { throw new Error('Server returned an unexpected response. Please verify service health.') })
+    const data = await res.json().catch(() => { throw new Error('Unexpected server response.') })
     if (!res.ok) throw new Error(data.detail || 'Failed to initialize 2FA')
     initData.value = data
   } catch (err) {
@@ -208,7 +208,7 @@ async function handleConfirm() {
     try {
       data = await res.json()
     } catch {
-      throw new Error('Server returned an unexpected response. Please try again.')
+      throw new Error('Unexpected server response.')
     }
     if (!res.ok) throw new Error(data.detail || 'Authentication code is invalid or expired')
     confirmedCodes.value = data.recovery_codes || []

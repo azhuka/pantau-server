@@ -112,7 +112,7 @@ const props = defineProps({ isOpen: Boolean })
 const emit = defineEmits(['close'])
 
 const THEMES = [
-  { id: 'dark', label: 'Midnight NOC', desc: 'Balanced dark slate' },
+  { id: 'dark', label: 'Dark', desc: 'Slate' },
   { id: 'obsidian', label: 'Obsidian OLED', desc: 'Pure high-contrast black' },
   { id: 'navy', label: 'Deep Space', desc: 'Cool deep blue' },
   { id: 'light', label: 'Light Mode', desc: 'Bright daytime contrast' },
@@ -127,7 +127,7 @@ const ACCENTS = [
 ]
 
 const DENSITIES = [
-  { id: 'compact', label: 'Compact', desc: 'High NOC row density' },
+  { id: 'compact', label: 'Compact', desc: 'Dense rows' },
   { id: 'comfortable', label: 'Comfortable', desc: 'Spacious padding' },
 ]
 

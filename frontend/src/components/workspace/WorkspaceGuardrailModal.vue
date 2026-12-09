@@ -25,8 +25,8 @@
           </div>
           <div class="text-gray-300 leading-relaxed pt-1">
             {{ action === 'reboot'
-              ? 'Restart host operating system. All running services and active network connections will be interrupted temporarily until reboot completes.'
-              : 'Power off server (Shutdown). Host cannot be powered back on remotely via this dashboard (requires IPMI or hypervisor console access).'
+              ? 'Reboot the server. Active services and connections will drop until it comes back online.'
+              : 'Shut down the server. It cannot be powered back on from here (requires IPMI or hypervisor console).'
             }}
           </div>
         </div>
@@ -42,7 +42,7 @@
             type="password"
             required
             autocomplete="current-password"
-            placeholder="Enter your password to authorize"
+            placeholder="Enter your password"
             class="w-full px-3 py-2 bg-noc-void border border-slate-700 rounded-md text-xs text-gray-100 focus:outline-none focus:border-cyan-500"
           />
         </div>

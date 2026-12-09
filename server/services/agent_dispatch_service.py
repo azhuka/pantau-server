@@ -353,9 +353,9 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
         lines = 200
 
     if not VALID_UNIT_RE.match(unit):
-        raise HTTPException(status_code=400, detail="Invalid log unit identifier")
+        raise HTTPException(status_code=400, detail="Invalid unit name")
     if detail and not VALID_UNIT_RE.match(detail):
-        raise HTTPException(status_code=400, detail="Invalid task detail identifier")
+        raise HTTPException(status_code=400, detail="Invalid detail parameter")
     if not user.can_access_server(sid):
         raise HTTPException(status_code=403, detail="Access denied for this asset")
 
@@ -385,7 +385,7 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
 
     now = utcnow()
     if not is_agent_online(server.last_seen, now):
-        raise HTTPException(status_code=409, detail="Asset is offline; on-demand task polling is unavailable")
+        raise HTTPException(status_code=409, detail="Host is offline; cannot run task")
 
     db.query(LogRequest).filter(
         LogRequest.server_id == sid, LogRequest.status == "pending", LogRequest.created_at < now - timedelta(minutes=2),
@@ -404,7 +404,7 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
             .first()
         )
         if busy:
-            raise HTTPException(status_code=409, detail="Another OS package operation is already running on this asset")
+            raise HTTPException(status_code=409, detail="Another package operation is already running on this host")
 
     logreq = LogRequest(server_id=sid, unit=unit, lines=lines, detail=detail, status="pending")
     db.add(logreq)

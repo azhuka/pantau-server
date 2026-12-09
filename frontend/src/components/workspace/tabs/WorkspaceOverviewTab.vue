@@ -13,7 +13,7 @@
               HOST DESCRIPTION &amp; NOTES
             </h3>
             <div class="flex items-center gap-2">
-              <span class="text-[10px] text-gray-500">OPERATOR MEMO</span>
+              <span class="text-[10px] text-gray-500">Notes</span>
               <button
                 v-if="canEditNotes"
                 type="button"

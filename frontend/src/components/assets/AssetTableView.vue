@@ -3,12 +3,12 @@
     <div class="noc-panel p-3.5 px-4 rounded-lg flex items-center justify-between gap-3">
       <div>
         <h2 class="text-sm font-bold text-noc-text uppercase tracking-wider flex items-center gap-2">
-          <span>ASSET INVENTORY MATRIX</span>
+          <span>Asset Inventory</span>
           <span v-if="assetCategory === 'servers'" class="text-xs text-noc-accent font-bold">({{ filteredServers.length }} {{ t('nodes_monitored') }})</span>
           <span v-else class="text-xs text-noc-accent font-bold">({{ endpointCount }} endpoints)</span>
         </h2>
         <p class="text-xs text-noc-muted mt-0.5">
-          {{ assetCategory === 'servers' ? t('assets_subtitle') : 'Synthetic HTTP/HTTPS, ICMP network ping, and TCP port availability monitoring.' }}
+          {{ assetCategory === 'servers' ? t('assets_subtitle') : 'HTTP/HTTPS, ICMP ping, and TCP port checks.' }}
         </p>
       </div>
       <div class="flex items-center gap-2 shrink-0 flex-wrap">

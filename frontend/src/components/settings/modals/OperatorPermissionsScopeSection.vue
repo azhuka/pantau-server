@@ -48,7 +48,7 @@ function toggleServer(id, checked) {
   <div class="p-3 rounded-lg bg-noc-card border border-cyan-900/40 space-y-3">
     <div class="flex items-center justify-between flex-wrap gap-2">
       <span class="text-[11px] font-bold text-cyan-400 uppercase tracking-wider">
-        {{ t('settings_section_perms') || 'Operator Permissions Matrix' }}
+        {{ t('settings_section_perms') || 'Operator Permissions' }}
       </span>
       <div class="flex items-center gap-1.5 flex-wrap">
         <button type="button" @click="applyPreset('full')" class="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-800 transition cursor-pointer">{{ t('settings_preset_full') || 'Full Sudo' }}</button>
@@ -77,7 +77,7 @@ function toggleServer(id, checked) {
   <div class="p-3 rounded-lg bg-noc-card border border-gray-800 space-y-3">
     <div class="flex items-center justify-between">
       <span class="text-[11px] font-bold text-cyan-400 uppercase tracking-wider">
-        {{ t('settings_section_scope') || 'Monitored Assets Scope' }}
+        {{ t('settings_section_scope') || 'Allowed Hosts' }}
       </span>
     </div>
 

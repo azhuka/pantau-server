@@ -211,7 +211,7 @@ const emit = defineEmits([
           type="button"
           @click="emit('submit-upload')"
           :disabled="!selectedUploadFile || uploading"
-          :title="!selectedUploadFile ? 'Select a file to upload first' : (uploading ? 'Uploading file...' : 'Upload file to server')"
+          :title="!selectedUploadFile ? 'Select a file first' : (uploading ? 'Uploading...' : 'Upload file')"
           class="px-3 py-1 rounded bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs cursor-pointer flex items-center gap-1"
         >
           <span>{{ uploading ? 'Uploading...' : (t('fm_upload') || 'Upload') }}</span>

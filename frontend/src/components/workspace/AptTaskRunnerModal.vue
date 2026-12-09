@@ -34,7 +34,7 @@
               type="button"
               @click="minimized ? $emit('maximize') : $emit('minimize')"
               class="w-7 h-7 flex items-center justify-center rounded text-gray-300 hover:text-cyan-300 hover:bg-gray-800 cursor-pointer transition"
-              :title="minimized ? 'Detach & maximize to modal' : 'Minimize & attach to Asset Details'"
+              :title="minimized ? 'Expand to modal' : 'Minimize to panel'"
               :aria-label="minimized ? 'Maximize' : 'Minimize'"
             >
               <svg v-if="minimized" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -51,7 +51,7 @@
               @click="!isRunning && $emit('close')"
               class="w-7 h-7 flex items-center justify-center rounded transition"
               :class="isRunning ? 'opacity-38 cursor-not-allowed text-gray-500' : 'text-gray-400 hover:text-white hover:bg-gray-800 cursor-pointer'"
-              :title="isRunning ? 'Cannot close while operation is running: minimize to Asset Details instead' : 'Close'"
+              :title="isRunning ? 'Task still running. Minimize instead.' : 'Close'"
               aria-label="Close"
             >
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -95,7 +95,7 @@
               @click="!isRunning && $emit('close')"
               class="px-3 py-1.5 rounded font-bold text-xs transition"
               :class="isRunning ? 'bg-gray-800 text-gray-500 opacity-38 cursor-not-allowed' : 'bg-gray-800 hover:bg-gray-700 text-gray-200 cursor-pointer'"
-              :title="isRunning ? 'Cannot close while operation is running: minimize to Asset Details instead' : 'Close'"
+              :title="isRunning ? 'Task still running. Minimize instead.' : 'Close'"
             >
               Close
             </button>

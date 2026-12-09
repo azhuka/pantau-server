@@ -19,7 +19,7 @@
             </span>
           </div>
           <div class="text-[10px] text-noc-muted tracking-wide uppercase">
-            Asset Telemetry &amp; NOC Control
+            Server Monitoring & Control
           </div>
         </div>
       </div>
@@ -137,7 +137,7 @@
         Pantau Server
       </div>
       <div>
-        Server Telemetry &amp; Infrastructure Monitor
+        Server Monitoring &amp; Control
       </div>
     </footer>
   </div>

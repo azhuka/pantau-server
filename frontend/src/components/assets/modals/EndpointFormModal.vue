@@ -3,7 +3,7 @@
     <div class="noc-panel rounded-lg max-w-2xl w-full max-h-[90vh] flex flex-col shadow-lg border border-slate-700/80 bg-noc-surface text-gray-200 overflow-hidden">
       <div class="flex items-center justify-between border-b border-gray-800 px-5 py-3.5 shrink-0">
         <h3 class="text-sm font-bold text-cyan-300 uppercase tracking-wider">
-          {{ isEdit ? 'Edit Endpoint Probe' : 'Add Endpoint Probe' }}
+          {{ isEdit ? 'Edit Endpoint' : 'Add Endpoint' }}
         </h3>
         <button type="button" @click="closeModal" class="text-gray-400 hover:text-white cursor-pointer p-1" title="Close" aria-label="Close">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -148,7 +148,7 @@
             type="button"
             @click="runAdhocTest"
             :disabled="testing || !form.target.trim()"
-            :title="!form.target.trim() ? 'Enter a target host or URL first' : undefined"
+            :title="!form.target.trim() ? 'Enter a target host or URL' : undefined"
             class="px-3 py-1.5 rounded bg-gray-800 hover:bg-cyan-950 text-cyan-300 border border-cyan-700/50 font-bold cursor-pointer disabled:opacity-40"
           >
             {{ testing ? 'Testing...' : 'Test Connection' }}

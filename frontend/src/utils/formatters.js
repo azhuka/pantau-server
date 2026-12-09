@@ -163,7 +163,7 @@ export function formatIncidentMessage(prob) {
     const dur = durMatch ? `${durMatch[1]}m` : '1m+'
     const reason = ctx.offline_reason || ''
     if (reason === 'operator_reboot' || reason === 'operator_poweroff') {
-      return rawMsg || 'Host reboot/poweroff initiated by operator'
+      return rawMsg || 'Host reboot or shutdown initiated by operator'
     }
     if (reason === 'agent_down' || rawMsg.includes('Host & SSH Reachable') || rawMsg.includes('Host Reachable')) {
       return `Agent Down (> ${dur})`
@@ -185,18 +185,18 @@ export function formatIncidentMessage(prob) {
   if (key.includes('cpu')) {
     const pctMatch = rawMsg.match(/([\d.]+)%/)
     const pct = pctMatch ? `${pctMatch[1]}%` : ''
-    return `High CPU utilization: ${pct}`
+    return `High CPU usage: ${pct}`
   }
 
   if (key.includes('ram')) {
     const pctMatch = rawMsg.match(/([\d.]+)%/)
     const pct = pctMatch ? `${pctMatch[1]}%` : ''
     const isDanger = key === 'ram_danger' || rawMsg.toLowerCase().includes('kritis')
-    return isDanger ? `Critical RAM allocation: ${pct}` : `High RAM allocation: ${pct}`
+    return isDanger ? `Critical memory usage: ${pct}` : `High memory usage: ${pct}`
   }
 
   if (key === 'disk_ro_root') {
-    return 'Root filesystem (/) switched to Read-Only mode'
+    return 'Root filesystem (/) mounted read-only'
   }
 
   if (key.startsWith('disk_danger:') || key.startsWith('disk_warning:')) {
@@ -204,12 +204,12 @@ export function formatIncidentMessage(prob) {
     const pctMatch = rawMsg.match(/([\d.]+)%/)
     const pct = pctMatch ? `${pctMatch[1]}%` : ''
     const isDanger = key.startsWith('disk_danger:')
-    return isDanger ? `Storage almost exhausted on ${mount}: ${pct}` : `High storage capacity on ${mount}: ${pct}`
+    return isDanger ? `Disk nearly full on ${mount}: ${pct}` : `High disk usage on ${mount}: ${pct}`
   }
 
   if (key.startsWith('fim_anomaly:')) {
     const path = key.slice('fim_anomaly:'.length) || '/'
-    return `File Integrity Changed: ${path}`
+    return `File integrity change: ${path}`
   }
 
   if (key.startsWith('probe_failed:')) {
@@ -243,32 +243,32 @@ export function formatIncidentRootCause(prob) {
     if (ctx.probable_cause) return ctx.probable_cause
     const msg = String(prob?.message || '')
     if (msg.includes('Host & SSH Reachable') || msg.includes('Host Reachable')) {
-      return 'Server OS and SSH port are online, but pantau-agent stopped reporting telemetry.'
+      return 'Host OS and SSH are reachable, but pantau-agent stopped reporting.'
     }
     if (msg.includes('Ping OK, SSH Unreachable')) {
-      return 'Host responds to ICMP Ping, but TCP/SSH port is closed or blocked by firewall.'
+      return 'Host replies to ping, but SSH is closed or blocked by firewall.'
     }
     if (msg.includes('rebooting') || msg.includes('powered off')) {
       return msg
     }
-    return 'Host failed Ping and SSH reachability checks for more than 60 seconds.'
+    return 'Host unreachable via ping and SSH for over 60s.'
   }
-  if (k.startsWith('ssh_active_session:')) return 'Active remote interactive SSH login session detected on host.'
-  if (k.startsWith('service_down:')) return `System service unit (${k.split(':')[1] || 'service'}) is inactive or failed.`
-  if (k === 'failed_logins') return 'Repeated SSH authentication failures detected from external IP(s).'
-  if (k.includes('pkg_updates') || k.includes('apt_updates')) return 'Linux package repository indicates pending OS or security updates.'
-  if (k === 'agent_outdated') return 'Remote pantau-agent version is behind the control-plane version.'
-  if (k.startsWith('fim_anomaly:')) return 'File integrity baseline mismatch detected on monitored system path.'
-  if (k.startsWith('oom_kill:')) return 'Linux kernel Out-Of-Memory killer terminated a process due to memory exhaustion.'
-  if (k.startsWith('disk_io_error')) return 'Kernel reported physical or virtual block device I/O errors.'
-  if (k.startsWith('disk_ro:')) return `Kernel remounted filesystem (${k.slice('disk_ro:'.length) || '/'}) as read-only after I/O errors.`
-  if (k.includes('kernel_panic')) return 'Critical kernel panic or fatal hardware/driver fault detected.'
+  if (k.startsWith('ssh_active_session:')) return 'Active remote SSH session on host.'
+  if (k.startsWith('service_down:')) return `Service ${k.split(':')[1] || 'unit'} is stopped or failed.`
+  if (k === 'failed_logins') return 'Repeated failed SSH logins from external IP(s).'
+  if (k.includes('pkg_updates') || k.includes('apt_updates')) return 'Pending OS or security package updates available.'
+  if (k === 'agent_outdated') return 'pantau-agent is running an older version than Pantau Server.'
+  if (k.startsWith('fim_anomaly:')) return 'Monitored file differs from its integrity baseline.'
+  if (k.startsWith('oom_kill:')) return 'Kernel OOM killer terminated a process due to memory exhaustion.'
+  if (k.startsWith('disk_io_error')) return 'Kernel reported block device I/O errors.'
+  if (k.startsWith('disk_ro:')) return `Filesystem (${k.slice('disk_ro:'.length) || '/'}) remounted read-only after I/O errors.`
+  if (k.includes('kernel_panic')) return 'Kernel panic or fatal hardware/driver error.'
   if (k.startsWith('ssl_')) return 'TLS/SSL certificate is expired or nearing expiration.'
-  if (k.startsWith('probe_failed:')) return 'Synthetic HTTP/TCP endpoint check failed or timed out from control plane.'
-  if (k.includes('cpu')) return 'CPU computing load exceeded designated operational threshold limit.'
-  if (k.includes('ram') || k.includes('swap')) return 'Physical RAM or swap memory usage exceeded safe operational threshold.'
-  if (k.includes('disk') || k.includes('mount_')) return 'Filesystem storage volume utilization exceeded safe operating quota.'
-  return 'Telemetry anomaly detected by Pantau Server evaluation engine.'
+  if (k.startsWith('probe_failed:')) return 'HTTP/TCP endpoint check failed or timed out.'
+  if (k.includes('cpu')) return 'CPU usage exceeded the alert threshold.'
+  if (k.includes('ram') || k.includes('swap')) return 'RAM or swap usage exceeded the alert threshold.'
+  if (k.includes('disk') || k.includes('mount_')) return 'Disk usage exceeded the alert threshold.'
+  return 'Host metric exceeded the alert threshold.'
 }
 
 export function formatIncidentTip(prob) {
@@ -291,7 +291,7 @@ export function formatIncidentTip(prob) {
   }
 
   if (key.startsWith('ssh_active_session:')) {
-    return 'Verify the source IP and operator. If unauthorized, terminate the SSH session immediately.'
+    return 'Verify the source IP and user. Terminate the session if unauthorized.'
   }
 
   if (key.includes('cpu')) {
@@ -303,21 +303,21 @@ export function formatIncidentTip(prob) {
   }
 
   if (key === 'disk_ro_root' || key.startsWith('disk_ro:')) {
-    return rawTip || 'System integrity risk! Kernel locked storage to read-only to prevent corruption. Inspect dmesg and run fsck.'
+    return rawTip || 'Kernel mounted the filesystem read-only to prevent corruption. Check dmesg and run fsck.'
   }
 
   if (key.startsWith('disk_danger:') || key.startsWith('disk_warning:')) {
     const mount = key.split(':')[1] || '/'
-    return `Partition ${mount} storage capacity threshold reached. Perform log cleanup or disk expansion.`
+    return `${mount} is running low on space. Clean up old logs or expand the disk.`
   }
 
   if (key.startsWith('fim_anomaly:')) {
     const path = key.slice('fim_anomaly:'.length) || '/'
-    return `File or directory ${path} recorded a file integrity change. Open the Integrity (FIM) tab to review history or update baseline if authorized.`
+    return `${path} was modified. Review the change in the Integrity (FIM) tab and update the baseline if expected.`
   }
 
   if (key.startsWith('probe_failed:')) {
-    return 'Verify target endpoint availability, network reachability, and service health.'
+    return 'Check endpoint availability, network routing, and target service status.'
   }
 
   return rawTip
@@ -343,32 +343,32 @@ export function formatIncidentImpact(prob) {
   const ctx = parseIncidentContext(prob)
   if (ctx.impact) return ctx.impact
   const k = prob?.key || ''
-  if (k === 'agent_stale') return 'Host telemetry and remote controls are unavailable until connectivity or pantau-agent recovers.'
-  if (k.startsWith('ssh_active_session:')) return 'Risk of unauthorized access if origin IP is unrecognized.'
-  if (k === 'failed_logins') return 'Brute-force login attempts may compromise host access if weak credentials exist.'
-  if (k.startsWith('service_down:')) return 'Associated services or socket ports are unavailable to clients.'
-  if (k.startsWith('oom_kill:')) return 'Critical application processes may have been killed abruptly, causing service interruption.'
-  if (k.startsWith('disk_ro:') || k.startsWith('disk_io_error')) return 'Storage write operations fail and applications or databases may corrupt or crash.'
-  if (k.includes('disk')) return 'Full storage volumes lead to write failures, database stalls, and crash events.'
-  if (k.includes('ram') || k.includes('swap')) return 'Memory exhaustion risks heavy swap thrashing, severe latency, or kernel OOM kills.'
-  if (k.includes('cpu')) return 'Sustained CPU saturation slows down request handling and background jobs.'
-  if (k.startsWith('fim_anomaly:')) return 'Unexpected file changes in system paths may indicate unauthorized tampering or unreviewed edits.'
-  if (k.startsWith('ssl_')) return 'Expired TLS/SSL certificates cause browser and API client connection failures.'
-  if (k.startsWith('probe_failed:')) return 'External users or dependent systems cannot reach the monitored endpoint.'
-  if (k === 'apt_updates' || k === 'pkg_updates') return 'Unpatched OS packages leave known security vulnerabilities exposed.'
-  if (k === 'agent_outdated') return 'Outdated agent may lack latest telemetry collectors or security fixes.'
-  return 'May cause performance degradation and infrastructure instability if unmitigated.'
+  if (k === 'agent_stale') return 'Monitoring and remote actions are unavailable until the host or pantau-agent recovers.'
+  if (k.startsWith('ssh_active_session:')) return 'Potential unauthorized access if the source IP is unknown.'
+  if (k === 'failed_logins') return 'Ongoing brute-force attempts risk unauthorized SSH access.'
+  if (k.startsWith('service_down:')) return 'Dependent services or ports may be unavailable.'
+  if (k.startsWith('oom_kill:')) return 'Processes were killed abruptly, likely causing service disruption.'
+  if (k.startsWith('disk_ro:') || k.startsWith('disk_io_error')) return 'Disk writes will fail; apps and databases may crash or lose data.'
+  if (k.includes('disk')) return 'A full disk will cause write failures, database stalls, and app crashes.'
+  if (k.includes('ram') || k.includes('swap')) return 'Low memory can cause heavy swapping, high latency, or OOM kills.'
+  if (k.includes('cpu')) return 'High CPU slows down request handling and background jobs.'
+  if (k.startsWith('fim_anomaly:')) return 'Unexpected file changes may indicate tampering or unapproved edits.'
+  if (k.startsWith('ssl_')) return 'Expired TLS/SSL certificates will break HTTPS and API connections.'
+  if (k.startsWith('probe_failed:')) return 'Users or dependent services cannot reach this endpoint.'
+  if (k === 'apt_updates' || k === 'pkg_updates') return 'Unpatched packages leave known vulnerabilities open.'
+  if (k === 'agent_outdated') return 'Older agent versions may miss new metrics or bug fixes.'
+  return 'May degrade performance or stability if left unresolved.'
 }
 
 export function formatIncidentRecommendation(prob) {
   const ctx = parseIncidentContext(prob)
   if (ctx.remediation) return ctx.remediation
   const k = prob?.key || ''
-  if (k.startsWith('ssh_active_session:')) return 'Verify origin IP and user. If unapproved, terminate active session immediately.'
+  if (k.startsWith('ssh_active_session:')) return 'Verify the source IP and user; terminate the session if unauthorized.'
   if (k.startsWith('service_down:')) return `Restart unit via: sudo systemctl restart ${k.split(':')[1] || 'service'}`
-  if (k === 'failed_logins') return 'Review attacking IPs and block persistent offenders via Host Firewall.'
-  if (k.startsWith('oom_kill:')) return 'Inspect memory usage trends and increase RAM or limit memory-hungry services.'
-  return 'Inspect Host Workspace tabs to locate and resolve the underlying cause.'
+  if (k === 'failed_logins') return 'Review source IPs and block repeat offenders in the Firewall tab.'
+  if (k.startsWith('oom_kill:')) return 'Check memory usage trends and add RAM or cap memory-heavy services.'
+  return 'Check the Host Workspace tabs to diagnose and fix the issue.'
 }
 
 export function formatIncidentCli(prob) {
