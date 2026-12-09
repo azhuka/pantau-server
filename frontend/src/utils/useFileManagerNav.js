@@ -4,7 +4,7 @@ import { apiFetch } from './api'
 /**
  * Manages remote file manager navigation, directory listing, selection, and dropdown positioning.
  */
-export function useFileManagerNav({ props, emit, onOpenEditor }) {
+export function useFileManagerNav({ props, emit, onOpenEditor, onMinimize }) {
   const currentPath = ref('/home/operator')
   const loading = ref(false)
   const items = ref([])
@@ -193,11 +193,13 @@ export function useFileManagerNav({ props, emit, onOpenEditor }) {
 
   function emitTerminalAtPath() {
     notify(`Launching Web Terminal at ${currentPath.value}...`, 'success')
+    onMinimize?.()
     emit('open-terminal', { ...props.server, workingDirectory: currentPath.value })
   }
 
   function openTerminalAtFolder(item) {
     notify(`Launching Web Terminal at ${item.path}...`, 'success')
+    onMinimize?.()
     emit('open-terminal', { ...props.server, workingDirectory: item.path })
   }
 

@@ -87,6 +87,11 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
     }
   }
 
+  function openTerminalFromFileManager() {
+    if (isTerminalOpen.value) return
+    openTerminalModal()
+  }
+
   function onTerminalUnlocked(payload) {
     isTerminalOpen.value = true
     startLeaseCountdown(payload?.remaining_seconds || 900)
@@ -147,7 +152,7 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
     isTerminalOpen, showTerminalUnlockModal, showTerminalCloseModal, showTerminalLockModal,
     workspaceTerminalRef, userHasTotp, terminalLeaseSeconds, showFileManagerModal, showFileManagerUnlockModal,
     fileManagerLeaseSeconds,
-    startLeaseCountdown, stopLeaseCountdown, openTerminalModal, onTerminalUnlocked, handleTerminalLeaseExpired,
+    startLeaseCountdown, stopLeaseCountdown, openTerminalModal, openTerminalFromFileManager, onTerminalUnlocked, handleTerminalLeaseExpired,
     confirmCloseTerminal, confirmLockTerminal, openFileManagerModal, onFileManagerUnlocked,
     handleFileManagerLeaseExpired, onFileManagerClosed, stopFileManagerLeaseCountdown
   }

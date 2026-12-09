@@ -159,7 +159,7 @@
       v-model:show-terminal-lock-modal="showTerminalLockModal"
       v-model:pkg-log-target="pkgLogTarget"
       @reload="refreshData"
-      @open-terminal-from-fm="openTerminalModal"
+      @open-terminal-from-fm="openTerminalFromFileManager"
       @maintenance-updated="onMaintenanceUpdated"
       @terminal-unlocked="onTerminalUnlocked"
       @file-manager-unlocked="onFileManagerUnlocked"
@@ -215,7 +215,7 @@ const {
 const {
   isTerminalOpen, showTerminalUnlockModal, showTerminalCloseModal, showTerminalLockModal,
   workspaceTerminalRef, userHasTotp, terminalLeaseSeconds, showFileManagerModal, showFileManagerUnlockModal, fileManagerLeaseSeconds,
-  stopLeaseCountdown, openTerminalModal, onTerminalUnlocked, handleTerminalLeaseExpired,
+  stopLeaseCountdown, openTerminalModal, openTerminalFromFileManager, onTerminalUnlocked, handleTerminalLeaseExpired,
   confirmCloseTerminal, confirmLockTerminal, openFileManagerModal, onFileManagerUnlocked,
   handleFileManagerLeaseExpired, onFileManagerClosed, stopFileManagerLeaseCountdown
 } = useWorkspaceConsole({ currentServerId, server, t })

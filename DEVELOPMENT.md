@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.288
+
+Otomatis menciutkan jendela File Manager ke dock chip saat tombol Terminal atau Open Terminal Here diklik di dalam File Manager, dan langsung menampilkan Web Terminal yang sedang aktif tanpa memicu dialog konfirmasi tutup terminal.
+
+
 ### Versi v0.1.287
 
 Menambahkan tombol Minimize pada header Remote File Manager untuk menciutkan jendela menjadi dock chip di pojok kanan bawah tanpa memutus sesi atau posisi direktori, sehingga operator bisa kembali ke Host Workspace (Asset Details) dan memulihkan File Manager kapan saja.

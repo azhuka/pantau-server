@@ -54,7 +54,7 @@
         @new-dir="showNewDirDialog = true"
         @open-upload="openUploadModal"
         @open-storage-triage="showStorageTriage = true"
-        @open-terminal="emit('open-terminal', $event)"
+        @open-terminal="handleOpenTerminalFromFm"
         @paste-clipboard="pasteClipboard"
         @clear-clipboard="clearClipboard"
         @clear-selection="clearSelection"
@@ -223,7 +223,7 @@ const isMinimized = ref(false)
 const showStorageTriage = ref(false)
 
 let openEditorRef = () => {}
-const nav = useFileManagerNav({ props, emit, onOpenEditor: (item) => openEditorRef(item) })
+const nav = useFileManagerNav({ props, emit, onOpenEditor: (item) => openEditorRef(item), onMinimize: () => { isMinimized.value = true } })
 const ops = useFileManagerOps({
   props,
   currentPath: nav.currentPath,
@@ -259,6 +259,11 @@ const {
   confirmDeleteItem, executeDeleteItem, confirmBulkDelete,
   openEditor, saveEditor, closeEditor, downloadFile,
 } = ops
+
+function handleOpenTerminalFromFm(payload) {
+  isMinimized.value = true
+  emit('open-terminal', payload)
+}
 
 function handleEsc() {
   if (editingFile.value) closeEditor()
