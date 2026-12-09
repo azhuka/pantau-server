@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.286
+
+Menyamakan label tooltip dan aria-label tombol header File Manager menjadi Full Screen / Exit Full Screen dan Close seperti pada Web Terminal.
+
+
 ### Versi v0.1.285
 
 Menambahkan destructuring fileManagerLeaseSeconds pada ServerWorkspaceModal.vue agar badge hitung mundur durasi otorisasi (MM:SS) pada header File Manager tampil aktif.

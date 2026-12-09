@@ -68,13 +68,13 @@ function formatLeaseTime(secs) {
         </svg>
       </button>
 
-      <!-- Maximize / Restore Window -->
+      <!-- Full Screen / Exit Full Screen -->
       <button
         type="button"
         @click="emit('toggle-full-window')"
         class="w-7 h-7 flex items-center justify-center rounded text-gray-400 hover:text-cyan-300 hover:bg-gray-800/80 transition cursor-pointer"
-        :title="isFullWindow ? 'Restore Window' : 'Maximize Window'"
-        :aria-label="isFullWindow ? 'Restore' : 'Maximize'"
+        :title="isFullWindow ? 'Exit Full Screen' : 'Full Screen'"
+        :aria-label="isFullWindow ? 'Exit Full Screen' : 'Full Screen'"
       >
         <svg v-if="!isFullWindow" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
@@ -89,7 +89,7 @@ function formatLeaseTime(secs) {
         type="button"
         @click="emit('close')"
         class="w-7 h-7 flex items-center justify-center rounded text-gray-400 hover:text-rose-400 hover:bg-rose-950/60 transition cursor-pointer"
-        title="Close (Esc)"
+        title="Close"
         aria-label="Close"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
