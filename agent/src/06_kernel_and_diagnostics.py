@@ -1441,6 +1441,8 @@ def action_storage_triage(mount_path: str = "/") -> None:
     abs_mount = os.path.abspath(mount_path)
     if not os.path.exists(abs_mount):
         err_exit(f"Mount path '{mount_path}' not found")
+    while abs_mount != "/" and not os.path.ismount(abs_mount):
+        abs_mount = os.path.dirname(abs_mount)
 
     # 1. Informasi Partisi
     try:
@@ -2082,7 +2084,7 @@ def ensure_pantau_file_updated(force: bool = False) -> bool:
                     cur_content = f.read()
             except Exception:
                 pass
-            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content and "largest_files" in cur_content:
+            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content and "os.path.ismount(abs_mount)" in cur_content:
                 return True
 
         content_to_write = PANTAU_FILE_SCRIPT_BODY.strip() + "\n"

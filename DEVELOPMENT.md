@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.281
+
+Memperbaiki Storage Analyzer agar saat dibuka dari subdirektori File Manager (mis. /home/operator), agen otomatis meresolusi path ke mount point partisi induknya (/ atau mount terkait) sehingga Top Directories dan Largest Files selalu tampil lengkap.
+
+
 ### Versi v0.1.280
 
 Menambahkan pemindaian 15 file terbesar (>= 10 MB) beserta path direktori lengkapnya pada Storage Analyzer tanpa bergantung pada waktu modifikasi 60 menit.
