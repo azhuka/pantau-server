@@ -567,7 +567,7 @@ export default {
   fm_duplicate: 'Duplikat',
   fm_paste: 'Tempel',
   fm_upload_file: 'Unggah Berkas',
-  fm_storage_triage: 'Storage Analysis',
+  fm_storage_triage: 'Analyze Storage',
   fm_rename: 'Ganti Nama',
   fm_permissions: 'Ubah Hak Akses',
   fm_delete: 'Hapus',

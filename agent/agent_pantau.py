@@ -486,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.277"
+AGENT_VERSION = "0.1.278"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -8219,7 +8219,7 @@ SYSTEM_PROTECTED_FILES = {
 }
 
 SYSTEM_PROTECTED_PREFIXES = (
-    "/etc/sudoers.d", "/etc/pam.d", "/etc/security",
+    "/root", "/etc/sudoers.d", "/etc/pam.d", "/etc/security",
     "/boot", "/bin", "/sbin", "/usr/bin", "/usr/sbin", "/lib", "/lib32", "/lib64",
     "/proc", "/sys", "/dev"
 )
@@ -8397,8 +8397,23 @@ def action_hash(path: str) -> None:
         err_exit(f"Failed to process file/directory: {e}")
 
 
+def check_operator_read_guard(path: str) -> None:
+    if not path or os.geteuid() == 0:
+        return
+    abs_p = os.path.abspath(path)
+    real_p = os.path.realpath(abs_p)
+    restricted_prefixes = ("/root", "/etc/sudoers.d", "/etc/pam.d", "/etc/security", "/etc/pantau", "/usr/local/sbin/pantau-")
+    for p in (abs_p, real_p):
+        if p in SYSTEM_PROTECTED_FILES:
+            err_exit(f"Access denied: '{path}' is a protected system file.")
+        for pref in restricted_prefixes:
+            if p == pref or p.startswith(pref + "/"):
+                err_exit(f"Access denied: '{path}' is a restricted system/root directory.")
+
+
 def action_ls(path: str) -> None:
     path = os.path.abspath(path)
+    check_operator_read_guard(path)
     if not os.path.exists(path):
         err_exit(f"Path not found: {path}")
     if not os.path.isdir(path):
@@ -8499,6 +8514,7 @@ def is_binary_string(data: bytes) -> bool:
 
 def action_cat(path: str, max_bytes: int = MAX_TEXT_SIZE) -> None:
     path = os.path.abspath(path)
+    check_operator_read_guard(path)
     check_path_protection(path, for_write=False)
     if not os.path.exists(path):
         err_exit(f"File not found: {path}")
@@ -8782,6 +8798,7 @@ def action_chown(path: str, owner: str, group: str | None = None) -> None:
 
 def action_read_binary(path: str, max_bytes: int = MAX_DOWNLOAD_SIZE) -> None:
     path = os.path.abspath(path)
+    check_operator_read_guard(path)
     check_path_protection(path, for_write=False)
     if not os.path.exists(path):
         err_exit(f"File not found: {path}")
@@ -9660,7 +9677,7 @@ def ensure_pantau_file_updated(force: bool = False) -> bool:
                     cur_content = f.read()
             except Exception:
                 pass
-            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content and "as_operator" in cur_content:
+            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content and "check_operator_read_guard" in cur_content:
                 return True
 
         content_to_write = PANTAU_FILE_SCRIPT_BODY.strip() + "\n"

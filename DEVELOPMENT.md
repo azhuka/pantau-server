@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.278
+
+Memperbaiki pemetaan data Storage Analyzer (partition, space_hogs, runaway_files, ghost_files, reclaimables), menyeragamkan label tombol menjadi Analyze Storage dan judul modal Storage Analyzer, serta memastikan user operator dapat mengakses direktori non-sistem selain /root dan direktori sistem terlindungi.
+
+
 ### Versi v0.1.277
 
 Menutup jendela Web Terminal & File Manager serta memunculkan kembali modal otorisasi saat masa hak akses habis, menyeragamkan label menjadi Authorize Web Terminal / Authorize File Manager (menghapus label Root Terminal), serta menjalankan File Manager sebagai user operator (/home/operator).

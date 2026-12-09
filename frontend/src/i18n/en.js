@@ -570,7 +570,7 @@ export default {
   fm_duplicate: 'Duplicate',
   fm_paste: 'Paste',
   fm_upload_file: 'Upload File',
-  fm_storage_triage: 'Storage Analysis',
+  fm_storage_triage: 'Analyze Storage',
   fm_rename: 'Rename',
   fm_permissions: 'Permissions',
   fm_delete: 'Delete',

@@ -69,17 +69,17 @@ const emit = defineEmits([
         </svg>
         <span>{{ t('fm_upload_file') || 'Upload File' }}</span>
       </button>
-      <!-- Storage Analysis -->
+      <!-- Analyze Storage -->
       <button
         type="button"
         @click="emit('open-storage-triage')"
         class="px-2.5 py-1 rounded bg-gray-900 hover:bg-cyan-950 text-amber-300 border border-amber-800/70 hover:border-amber-500 transition flex items-center gap-1 cursor-pointer font-bold"
-        title="Storage Analysis &amp; Space Reclaim"
+        title="Analyze Storage &amp; Reclaim Space"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>
         </svg>
-        <span>Storage Analysis</span>
+        <span>Analyze Storage</span>
       </button>
       <!-- Open Terminal Here -->
       <button
