@@ -1,6 +1,7 @@
 <template>
   <div
     v-if="open"
+    v-show="!isMinimized"
     class="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 p-4 transition-all"
     :class="{ '!p-0': isFullWindow }"
     @keydown.esc="handleEsc"
@@ -19,6 +20,7 @@
         :lease-seconds="leaseSeconds"
         @copy-ip="copyIp"
         @lock="lockFileManager"
+        @minimize="isMinimized = true"
         @toggle-full-window="isFullWindow = !isFullWindow"
         @close="emit('close')"
       />
@@ -151,6 +153,46 @@
       @updated="refreshCurrent"
     />
   </div>
+  <!-- Minimized File Manager Dock Chip -->
+  <div
+    v-if="open && isMinimized"
+    class="fixed bottom-4 right-4 z-[10000] flex items-center gap-2.5 px-3 py-2 rounded-lg bg-noc-card border border-cyan-500/60 shadow-[0_10px_30px_rgba(0,0,0,0.85)] font-mono text-xs select-none"
+  >
+    <button
+      type="button"
+      @click="isMinimized = false"
+      class="flex items-center gap-2 text-cyan-300 hover:text-white cursor-pointer transition"
+      title="Restore File Manager"
+    >
+      <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
+      </svg>
+      <span class="font-bold uppercase tracking-wider">{{ server?.hostname || 'Host' }}</span>
+      <span class="text-[11px] text-gray-400 max-w-[160px] truncate">{{ currentPath }}</span>
+    </button>
+    <button
+      type="button"
+      @click="isMinimized = false"
+      class="p-1 rounded text-gray-400 hover:text-cyan-300 hover:bg-gray-800 cursor-pointer transition"
+      title="Restore"
+      aria-label="Restore"
+    >
+      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="15 3 21 3 21 9"/><line x1="21" y1="3" x2="14" y2="10"/>
+      </svg>
+    </button>
+    <button
+      type="button"
+      @click="emit('close')"
+      class="p-1 rounded text-gray-400 hover:text-rose-400 hover:bg-rose-950/60 cursor-pointer transition"
+      title="Close"
+      aria-label="Close"
+    >
+      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+  </div>
 </template>
 
 <script setup>
@@ -177,6 +219,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'open-terminal', 'lease-expired'])
 
 const isFullWindow = ref(false)
+const isMinimized = ref(false)
 const showStorageTriage = ref(false)
 
 let openEditorRef = () => {}
@@ -233,7 +276,10 @@ function handleEsc() {
 }
 
 watch(() => props.open, (newVal) => {
-  if (newVal) loadDirectory(props.initialPath || currentPath.value)
+  if (newVal) {
+    isMinimized.value = false
+    loadDirectory(props.initialPath || currentPath.value)
+  }
 })
-useModalEsc(() => props.open, handleEsc)
+useModalEsc(() => props.open && !isMinimized.value, handleEsc)
 </script>

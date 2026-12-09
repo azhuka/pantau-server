@@ -8,6 +8,7 @@ defineProps({
 const emit = defineEmits([
   'copy-ip',
   'lock',
+  'minimize',
   'toggle-full-window',
   'close',
 ])
@@ -65,6 +66,19 @@ function formatLeaseTime(secs) {
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
           <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </button>
+
+      <!-- Minimize -->
+      <button
+        type="button"
+        @click="emit('minimize')"
+        class="w-7 h-7 flex items-center justify-center rounded text-gray-400 hover:text-cyan-300 hover:bg-gray-800/80 transition cursor-pointer"
+        title="Minimize"
+        aria-label="Minimize"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"/>
         </svg>
       </button>
 

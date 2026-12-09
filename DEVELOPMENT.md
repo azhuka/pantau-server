@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.287
+
+Menambahkan tombol Minimize pada header Remote File Manager untuk menciutkan jendela menjadi dock chip di pojok kanan bawah tanpa memutus sesi atau posisi direktori, sehingga operator bisa kembali ke Host Workspace (Asset Details) dan memulihkan File Manager kapan saja.
+
+
 ### Versi v0.1.286
 
 Menyamakan label tooltip dan aria-label tombol header File Manager menjadi Full Screen / Exit Full Screen dan Close seperti pada Web Terminal.
