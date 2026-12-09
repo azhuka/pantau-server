@@ -129,7 +129,7 @@
           <div v-if="errorMsg" class="m-4 p-3 rounded bg-rose-950/60 border border-rose-700/60 text-rose-200">{{ errorMsg }}</div>
           <div v-else-if="loading" class="py-12 text-center text-gray-400">Querying user activity from remote agent...</div>
           <table v-else class="w-full text-left border-collapse">
-            <thead class="sticky top-0 bg-noc-card text-[10px] uppercase text-gray-400 border-b border-gray-800">
+            <thead class="sticky top-0 bg-noc-card text-[10px] text-gray-400 border-b border-gray-800">
               <tr>
                 <th class="px-3 py-2">{{ t('th_time') }}</th>
                 <th class="px-3 py-2">{{ t('th_type') }}</th>

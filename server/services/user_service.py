@@ -32,6 +32,14 @@ def _revoke_user_sessions(db: Session, user_id: int, keep_sid: str | None = None
     return q.delete(synchronize_session=False)
 
 
+def _master_admin_usernames(db: Session, actor: User) -> set[str] | None:
+    """Return lowercased master-admin usernames to mask when actor is not master-admin."""
+    if actor.is_master_admin:
+        return None
+    masters = db.query(User.username).filter(User.role.in_(["master_admin", "master-admin"])).all()
+    return {m[0].strip().lower() for m in masters if m[0]}
+
+
 def serialize_user(u: User, mask_usernames: set[str] | None = None) -> dict:
     """Serialize User ORM object to UserResponse dictionary."""
     created_by = u.created_by
@@ -172,9 +180,7 @@ def list_users_payload(db: Session, actor: User) -> list[dict]:
         )
 
     mask_names: set[str] | None = None
-    if not actor.is_master_admin:
-        masters = db.query(User.username).filter(User.role.in_(["master_admin", "master-admin"])).all()
-        mask_names = {m[0].strip().lower() for m in masters if m[0]}
+    mask_names = _master_admin_usernames(db, actor)
     return [serialize_user(u, mask_usernames=mask_names) for u in query.order_by(User.id.asc()).all()]
 
 
@@ -188,13 +194,17 @@ def create_user_entry(db: Session, actor: User, req) -> dict:
     if not can_manage_viewers:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: You do not have permission to create users.")
 
+    if not actor.is_master_admin and req.role in ("master_admin", "master-admin"):
+        raise HTTPException(status_code=400, detail="Cannot create master-admin account.")
+
     clean_username = req.username.strip()
-    if db.query(User).filter(User.username == clean_username).first():
+    existing_user = db.query(User).filter(User.username == clean_username).first()
+    if existing_user:
+        if existing_user.is_master_admin and not actor.is_master_admin:
+            raise HTTPException(status_code=400, detail="Username is reserved or unavailable.")
         raise HTTPException(status_code=400, detail=f"Username '{clean_username}' already exists.")
 
     enforce_password_strength(req.password)
-    if not actor.is_master_admin and req.role in ("master_admin", "master-admin"):
-        raise HTTPException(status_code=400, detail="Cannot create master-admin account.")
 
     assigned_role = "viewer" if not can_manage_users else (req.role if req.role in ("operator", "viewer") else "viewer")
     perms_json = None
@@ -329,7 +339,7 @@ def update_user_entry(db: Session, actor: User, user_id: int, req, keep_sid: str
     ))
     db.commit()
     db.refresh(target)
-    return serialize_user(target)
+    return serialize_user(target, mask_usernames=_master_admin_usernames(db, actor))
 
 
 def toggle_user_status_entry(db: Session, actor: User, user_id: int, is_active: int) -> dict:

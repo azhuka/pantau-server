@@ -154,7 +154,7 @@
     <div class="w-64 bg-noc-surface border-r border-noc-border h-full p-4 flex flex-col gap-2 text-xs shadow-lg">
       <div class="flex items-center justify-between pb-3 border-b border-noc-border mb-1">
         <span class="font-bold text-noc-text">{{ t('app_name') }}</span>
-        <button type="button" @click="mobileMenuOpen = false" class="p-1 text-noc-muted hover:text-noc-text cursor-pointer" title="Close">
+        <button type="button" @click="mobileMenuOpen = false" class="p-1 text-noc-muted hover:text-noc-text cursor-pointer" title="Close" aria-label="Close">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
           </svg>

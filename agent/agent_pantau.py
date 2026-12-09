@@ -139,7 +139,7 @@ def run_ss(args: list[str]):
     global _sudo_ss_warned
     if res is not None and res.returncode != 0 and not _sudo_ss_warned:
         _sudo_ss_warned = True
-        print(f"[WARN] sudo ss gagal (rc={res.returncode}), fallback ke ss tanpa hak root: "
+        print(f"[WARN] sudo ss failed (rc={res.returncode}), falling back to unprivileged ss: "
               f"{(res.stderr or '').strip()[:120]}")
     return _run_cmd([SS_BIN] + args)
 
@@ -486,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.270"
+AGENT_VERSION = "0.1.271"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -625,7 +625,7 @@ def send_report(cfg: dict, services: list, system: dict,
         if code == 200:
             return True
         if attempt == 3:
-            print(f"[ERROR] Gagal kirim laporan (HTTP {code})")
+            print(f"[ERROR] Failed to send report (HTTP {code})")
             break
         time.sleep(2 * attempt + random.uniform(0, 1.5))
     return False
@@ -651,7 +651,7 @@ def execute_command(cfg: dict, command: dict) -> dict:
     """
     action = command.get("action", "restart")
     cmd_id = command.get("id")
-    print(f"[CMD] Menjalankan '{action}' (id={cmd_id})")
+    print(f"[CMD] Executing '{action}' (id={cmd_id})")
 
     # Tandai executing
     http_json_request(cfg, f"/api/commands/{cmd_id}/status", "POST", {"status": "executing"})
@@ -904,7 +904,7 @@ def ensure_pantau_firewall_updated(force: bool = False) -> bool:
             with open(PANTAU_FIREWALL, "w", encoding="utf-8") as f:
                 f.write(content_to_write)
             os.chmod(PANTAU_FIREWALL, 0o755)
-            print("[FIREWALL] Wrapper /usr/local/sbin/pantau-firewall berhasil diperbarui (root)")
+            print("[FIREWALL] Wrapper /usr/local/sbin/pantau-firewall updated successfully (root)")
             return True
 
         # Jika user 'pantau', gunakan sudo pantau-file jika tersedia
@@ -921,10 +921,10 @@ def ensure_pantau_firewall_updated(force: bool = False) -> bool:
                     "params": {"path": PANTAU_FIREWALL, "mode": "0755"}
                 })
                 subprocess.run(["/usr/bin/sudo", "-n", pantau_file], input=payload_chmod, text=True, capture_output=True, timeout=10)
-                print("[FIREWALL] Wrapper /usr/local/sbin/pantau-firewall berhasil diperbarui via pantau-file")
+                print("[FIREWALL] Wrapper /usr/local/sbin/pantau-firewall updated successfully via pantau-file")
                 return True
     except Exception as e:
-        print(f"[FIREWALL] Peringatan saat memastikan pantau-firewall: {e}")
+        print(f"[FIREWALL] Warning ensuring pantau-firewall: {e}")
     return False
 
 
@@ -1277,7 +1277,7 @@ def ensure_pantau_user_updated(force: bool = False) -> bool:
             with open(PANTAU_USER_CMD, "w", encoding="utf-8") as f:
                 f.write(content_to_write)
             os.chmod(PANTAU_USER_CMD, 0o750)
-            print("[USER] Wrapper /usr/local/sbin/pantau-user berhasil diperbarui (root)")
+            print("[USER] Wrapper /usr/local/sbin/pantau-user updated successfully (root)")
             return True
 
         # Jika user 'pantau', gunakan sudo pantau-file jika tersedia
@@ -1298,10 +1298,10 @@ def ensure_pantau_user_updated(force: bool = False) -> bool:
                     "params": {"path": PANTAU_USER_CMD, "mode": "0750"}
                 })
                 subprocess.run(["/usr/bin/sudo", "-n", pantau_file], input=payload_chmod, text=True, capture_output=True, timeout=10)
-                print("[USER] Wrapper /usr/local/sbin/pantau-user berhasil diperbarui via pantau-file")
+                print("[USER] Wrapper /usr/local/sbin/pantau-user updated successfully via pantau-file")
                 return True
     except Exception as e:
-        print(f"[USER WARN] Gagal memperbarui {PANTAU_USER_CMD}: {e}")
+        print(f"[USER WARN] Failed to update {PANTAU_USER_CMD}: {e}")
     return False
 
 
@@ -1322,7 +1322,7 @@ def _exec_user_action(action: str, command: dict) -> dict:
             label = f"sudo -n {label}"
         res = _run_native(cmd, label)
         # Jika wrapper lama di disk menolak aksi karena belum terbarui, paksa pembaruan mandiri lalu coba lagi sekali
-        if not res.get("ok") and ("Unknown action" in res.get("output", "") or "Aksi tidak dikenal" in res.get("output", "")):
+        if not res.get("ok") and ("Unknown action" in res.get("output", "")):
             print("[USER] Outdated pantau-user wrapper detected, forcing self-update and retrying...")
             if ensure_pantau_user_updated(force=True):
                 res = _run_native(cmd, label)
@@ -1705,10 +1705,10 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
                     data = resp.read()
                     if len(data) > 10000 and b"AGENT_VERSION" in data:
                         code_bytes = data
-                        print(f"[OTA] Berhasil mengunduh berkas agen dari {url} ({len(data)} bytes)")
+                        print(f"[OTA] Downloaded agent binary from {url} ({len(data)} bytes)")
                         break
                     else:
-                        fetch_err.append(f"{url}: ukuran/isi tidak valid ({len(data)} bytes)")
+                        fetch_err.append(f"{url}: invalid size or payload ({len(data)} bytes)")
                 else:
                     fetch_err.append(f"{url}: HTTP {resp.status}")
         except Exception as e:
@@ -1736,7 +1736,7 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
         )
         print(f"[SECURITY ALERT] {msg}")
         return {"ok": False, "output": msg}
-    print(f"[OTA] Integritas SHA-256 terverifikasi: {actual_sha256}")
+    print(f"[OTA] SHA-256 integrity verified: {actual_sha256}")
 
     import tempfile
     tmp_fd, tmp_path = tempfile.mkstemp(prefix="pantau_ota_", suffix=".py")
@@ -1792,10 +1792,10 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
         try:
             code_str = code_bytes.decode("utf-8", errors="replace")
             ver_match = re.search(r'AGENT_VERSION\s*=\s*["\']([^"\']+)["\']', code_str)
-            new_version = ver_match.group(1) if ver_match else (target_version or "baru")
+            new_version = ver_match.group(1) if ver_match else (target_version or "new")
         except Exception:
             code_str = code_bytes.decode("utf-8", errors="replace")
-            new_version = target_version or "baru"
+            new_version = target_version or "new"
 
         target_path = "/opt/pantau/agent/agent_pantau.py"
         script_path = os.path.abspath(__file__)
@@ -1819,10 +1819,10 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
                     os.chmod(tmp_bak, 0o755)
                     os.replace(tmp_bak, backup_path)
                     backup_ok = True
-                    print(f"[OTA] Cadangan berkas aktif dibuat di {backup_path}")
+                    print(f"[OTA] Active binary backup created at {backup_path}")
                 except Exception as be:
                     backup_err = str(be)
-                    print(f"[OTA] Gagal membuat cadangan langsung: {be}")
+                    print(f"[OTA] Direct backup failed: {be}")
 
             if not backup_ok:
                 try:
@@ -1832,13 +1832,13 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
                     if res_bak.get("ok"):
                         run_file_op("chmod", {"path": backup_path, "mode": "0755"})
                         backup_ok = True
-                        print(f"[OTA] Cadangan berkas aktif dibuat via pantau-file di {backup_path}")
+                        print(f"[OTA] Active binary backup created via pantau-file at {backup_path}")
                     else:
                         backup_err = res_bak.get("error", "pantau-file error")
-                        print(f"[OTA] Peringatan pantau-file backup: {backup_err}")
+                        print(f"[OTA] Warning pantau-file backup: {backup_err}")
                 except Exception as be:
                     backup_err = str(be)
-                    print(f"[OTA] Peringatan pembuatan cadangan: {be}")
+                    print(f"[OTA] Backup creation warning: {be}")
 
             # Validasi kesehatan file cadangan yang baru saja dibuat
             if backup_ok and os.path.exists(backup_path):
@@ -1957,10 +1957,10 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
                         os.chmod(tmp_rb, 0o755)
                         os.replace(tmp_rb, target_path)
                         rollback_done = True
-                        print(f"[OTA] Berhasil rollback target ke cadangan sehat {cand_bak}")
+                        print(f"[OTA] Rolled back target to healthy backup {cand_bak}")
                         break
                     except Exception as rbe:
-                        print(f"[OTA] Gagal rollback langsung ke {cand_bak}: {rbe}")
+                        print(f"[OTA] Direct rollback failed for {cand_bak}: {rbe}")
 
                 if not rollback_done:
                     try:
@@ -1970,10 +1970,10 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
                         if res_rb.get("ok"):
                             run_file_op("chmod", {"path": target_path, "mode": "0755"})
                             rollback_done = True
-                            print(f"[OTA] Berhasil rollback via pantau-file ke {cand_bak}")
+                            print(f"[OTA] Rolled back via pantau-file to {cand_bak}")
                             break
                     except Exception as rbe:
-                        print(f"[OTA] Gagal rollback pantau-file: {rbe}")
+                        print(f"[OTA] pantau-file rollback failed: {rbe}")
 
             return {
                 "ok": False,
@@ -2013,20 +2013,21 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
         )
         svc_path = "/etc/systemd/system/agent_pantau.service"
         needs_reload = False
+        ota_warnings = []
         try:
             if os.path.exists(svc_path):
-                curr_svc = ""
+                curr_svc = None
                 try:
                     with open(svc_path, "r", encoding="utf-8", errors="replace") as sf:
                         curr_svc = sf.read()
-                except Exception:
-                    pass
+                except Exception as rse:
+                    ota_warnings.append(f"unit read skipped ({rse})")
                 sandbox_keywords = (
                     "ProtectKernelModules", "PrivateTmp", "ProtectKernelTunables",
                     "ProtectControlGroups", "ProtectClock", "\nEOF"
                 )
-                if any(k in curr_svc for k in sandbox_keywords) or "found_bak" not in curr_svc:
-                    print("[OTA] Konfigurasi isolasi namespace usang atau ExecStartPre multi-layer belum terpasang, memperbarui...")
+                if curr_svc is not None and (any(k in curr_svc for k in sandbox_keywords) or "found_bak" not in curr_svc):
+                    print("[OTA] Outdated namespace isolation or missing ExecStartPre recovery, updating unit...")
                     if IS_ROOT:
                         with open(svc_path, "w", encoding="utf-8") as sf:
                             sf.write(clean_service_unit)
@@ -2039,7 +2040,8 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
                             needs_reload = True
                 _cleanup_systemd_bak()
         except Exception as e:
-            print(f"[OTA] Peringatan saat sanitasi service unit: {e}")
+            ota_warnings.append(f"unit sanitize: {e}")
+            print(f"[OTA] Warning sanitizing service unit: {e}")
 
         if needs_reload:
             try:
@@ -2049,9 +2051,10 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
                     subprocess.run(["/usr/bin/sudo", "-n", PANTAU_CRON_CMD, "run", "root", "systemctl daemon-reload"], timeout=10)
                 elif os.path.exists(PANTAU_SHELL_CMD):
                     subprocess.run(["/usr/bin/sudo", "-n", PANTAU_SHELL_CMD], input="sudo systemctl daemon-reload\nexit\n", text=True, timeout=10)
-                print("[OTA] systemctl daemon-reload berhasil dieksekusi.")
+                print("[OTA] systemctl daemon-reload executed.")
             except Exception as e:
-                print(f"[OTA] Gagal reload systemd daemon: {e}")
+                ota_warnings.append(f"daemon-reload: {e}")
+                print(f"[OTA] Failed to reload systemd daemon: {e}")
 
         try:
             ensure_pantau_file_updated(force=True)
@@ -2061,20 +2064,29 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
             ensure_pantau_operator_account()
             ensure_pantau_shell_updated(force=True)
         except Exception as we:
-            print(f"[OTA] Peringatan saat pembaruan wrapper mandiri: {we}")
+            ota_warnings.append(f"wrapper sync: {we}")
+            print(f"[OTA] Warning updating local wrappers: {we}")
 
-        # Auto-rebaseline /etc/systemd/system sebelum restart agar pembaruan OTA tidak memicu alarm FIM
+        # Auto-rebaseline /etc/systemd/system before restart so OTA does not trigger FIM alerts
         try:
             _rebaseline_fim_path("/etc/systemd/system")
             _fim_cache["at"] = 0.0
         except Exception as fe:
-            print(f"[OTA] Peringatan saat auto-rebaseline FIM: {fe}")
+            ota_warnings.append(f"FIM rebaseline: {fe}")
+            print(f"[OTA] Warning during FIM auto-rebaseline: {fe}")
 
-        _exec_restart_agent()
+        restart_res = _exec_restart_agent()
+        if not restart_res or not restart_res.get("ok"):
+            err_msg = (restart_res or {}).get("output", "Failed to schedule agent restart.")
+            return {
+                "ok": False,
+                "output": f"OTA binary updated to v{new_version}, but restart failed: {err_msg}"
+            }
 
+        warn_suffix = f" Warnings: {'; '.join(ota_warnings)}" if ota_warnings else ""
         return {
             "ok": True,
-            "output": f"OTA push succeeded to v{new_version} (SHA-256: {actual_sha256[:12]}… verified). Automatic restart scheduled."
+            "output": f"OTA push succeeded to v{new_version} (SHA-256: {actual_sha256[:12]}… verified). Automatic restart scheduled.{warn_suffix}"
         }
     finally:
         if os.path.exists(tmp_path):
@@ -4080,7 +4092,7 @@ def ensure_pantau_apt_updated() -> bool:
             with open(PANTAU_APT_CMD, "w", encoding="utf-8") as f:
                 f.write(PANTAU_APT_SCRIPT_BODY)
             os.chmod(PANTAU_APT_CMD, 0o755)
-            print("[APT] Wrapper /usr/local/sbin/pantau-apt berhasil diperbarui (root)")
+            print("[APT] Wrapper /usr/local/sbin/pantau-apt updated successfully (root)")
             return True
 
         # Jika user 'pantau', gunakan sudo pantau-file jika tersedia
@@ -4101,10 +4113,10 @@ def ensure_pantau_apt_updated() -> bool:
                     "params": {"path": PANTAU_APT_CMD, "mode": "0755"}
                 })
                 subprocess.run(["/usr/bin/sudo", "-n", pantau_file], input=payload_chmod, text=True, capture_output=True, timeout=10)
-                print("[APT] Wrapper /usr/local/sbin/pantau-apt berhasil diperbarui via pantau-file")
+                print("[APT] Wrapper /usr/local/sbin/pantau-apt updated successfully via pantau-file")
                 return True
     except Exception as e:
-        print(f"[APT WARN] Gagal memperbarui {PANTAU_APT_CMD}: {e}")
+        print(f"[APT WARN] Failed to update {PANTAU_APT_CMD}: {e}")
     return False
 
 
@@ -4128,11 +4140,11 @@ def _apt_cmd(kind: str, detail: str = ""):
     if kind == "PKG_UPGRADE":
         pkg = (detail or "").strip()
         if not re.fullmatch(r"[a-z0-9][a-z0-9+.-]+", pkg):
-            raise ValueError(f"nama package tidak valid untuk upgrade: '{pkg}'")
+            raise ValueError(f"invalid package name for upgrade: '{pkg}'")
         return prefix + [PANTAU_APT_CMD, "upgrade-pkg", pkg], 600
     if kind == "PKG_CLEAN":
         return prefix + [PANTAU_APT_CMD, "clean"], 120
-    raise ValueError(f"unit apt tidak dikenal: {kind}")
+    raise ValueError(f"unknown apt unit: {kind}")
 
 
 def collect_installed_packages(limit: int = 5000) -> list[dict]:
@@ -9762,7 +9774,7 @@ def _tail_file(path: str, lines: int) -> str:
         out = data.splitlines()[-lines:]
         return "\n".join(out)
     except OSError as e:
-        return f"[gagal membaca {path}: {e}]"
+        return f"[failed to read {path}: {e}]"
 
 
 def poll_log_requests(cfg: dict):
@@ -9839,17 +9851,17 @@ def poll_log_requests(cfg: dict):
                     logins = logins[:-step]
                     text = json.dumps({"logins": logins}, ensure_ascii=False)
                 result = {"status": "success", "result": text}
-                print(f"[LOG] Aktivitas user '{username}' -> {result['status']} "
-                      f"({len(logins)} entri login/sudo)")
+                print(f"[LOG] User activity '{username}' -> {result['status']} "
+                      f"({len(logins)} login/sudo entries)")
             except Exception as e:
-                result = {"status": "failed", "result": f"[error internal: {e}]"}
+                result = {"status": "failed", "result": f"[internal error: {e}]"}
         else:
             try:
                 text = fetch_log_lines(unit, lines)
                 result = {"status": "success", "result": text[:120000]}
             except Exception as e:
-                result = {"status": "failed", "result": f"[error internal: {e}]"}
-        print(f"[LOG] Log '{unit}' ({lines} baris) -> {result['status']}")
+                result = {"status": "failed", "result": f"[internal error: {e}]"}
+        print(f"[LOG] Log '{unit}' ({lines} lines) -> {result['status']}")
         http_json_request(cfg, f"/api/logs/{rid}/result", "POST", result)
 
 
@@ -10290,7 +10302,7 @@ def _get_pkg_state_signature() -> tuple:
 
 def main():
     print("=" * 60)
-    print(f"  Agen Pantau v{AGENT_VERSION} (Production Package)")
+    print(f"  Pantau Agent v{AGENT_VERSION} (Production Package)")
     print("=" * 60)
 
     cfg = load_config()

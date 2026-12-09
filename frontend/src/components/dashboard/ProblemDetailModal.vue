@@ -182,7 +182,7 @@
 import { useModalEsc } from '../../utils/useModalEsc'
 import { ref, computed } from 'vue'
 import { useI18n } from '../../i18n'
-import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTip, formatIncidentTime, parseIncidentContext, severityBadgeClass, isViewerUser } from '../../utils/formatters'
+import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTip, formatIncidentTime, formatIncidentImpact, formatIncidentRecommendation, formatIncidentCli, parseIncidentContext, severityBadgeClass, isViewerUser } from '../../utils/formatters'
 
 const { t, locale } = useI18n()
 
@@ -197,69 +197,15 @@ const emit = defineEmits(['close', 'open-server', 'open-endpoint-history', 'ack-
 
 const isViewer = computed(() => isViewerUser(props.currentUser))
 const isClosed = computed(() => Boolean(props.problem?.resolved_at))
-
 const isSshProblem = computed(() => (props.problem?.key || '').startsWith('ssh_active_session:'))
-
 const copied = ref(false)
-
 const sevBadgeClass = computed(() => severityBadgeClass(props.problem?.severity))
-
 const incidentContext = computed(() => parseIncidentContext(props.problem))
 const preOfflineSignals = computed(() => Array.isArray(incidentContext.value.pre_offline_signals) ? incidentContext.value.pre_offline_signals : [])
-
 const rootCauseText = computed(() => formatIncidentRootCause(props.problem))
-
-const impactText = computed(() => {
-  if (incidentContext.value.impact) return incidentContext.value.impact
-  const k = props.problem?.key || ''
-  if (k === 'agent_stale') return 'Host telemetry and remote controls are unavailable until connectivity or pantau-agent recovers.'
-  if (k.startsWith('ssh_active_session:')) return 'Risk of unauthorized access if origin IP is unrecognized.'
-  if (k === 'failed_logins') return 'Brute-force login attempts may compromise host access if weak credentials exist.'
-  if (k.startsWith('service_down:')) return 'Associated services or socket ports are unavailable to clients.'
-  if (k.startsWith('oom_kill:')) return 'Critical application processes may have been killed abruptly, causing service interruption.'
-  if (k.startsWith('disk_ro:') || k.startsWith('disk_io_error')) return 'Storage write operations fail and applications or databases may corrupt or crash.'
-  if (k.includes('disk')) return 'Full storage volumes lead to write failures, database stalls, and crash events.'
-  if (k.includes('ram') || k.includes('swap')) return 'Memory exhaustion risks heavy swap thrashing, severe latency, or kernel OOM kills.'
-  if (k.includes('cpu')) return 'Sustained CPU saturation slows down request handling and background jobs.'
-  if (k.startsWith('fim_anomaly:')) return 'Unexpected file changes in system paths may indicate unauthorized tampering or unreviewed edits.'
-  if (k.startsWith('ssl_')) return 'Expired TLS/SSL certificates cause browser and API client connection failures.'
-  if (k.startsWith('probe_failed:')) return 'External users or dependent systems cannot reach the monitored endpoint.'
-  if (k === 'apt_updates' || k === 'pkg_updates') return 'Unpatched OS packages leave known security vulnerabilities exposed.'
-  if (k === 'agent_outdated') return 'Outdated agent may lack latest telemetry collectors or security fixes.'
-  return 'May cause performance degradation and infrastructure instability if unmitigated.'
-})
-
-const recommendationText = computed(() => {
-  if (incidentContext.value.remediation) return incidentContext.value.remediation
-  const k = props.problem?.key || ''
-  if (k.startsWith('ssh_active_session:')) return 'Verify origin IP and user. If unapproved, terminate active session immediately.'
-  if (k.startsWith('service_down:')) return `Restart unit via: sudo systemctl restart ${k.split(':')[1] || 'service'}`
-  if (k === 'failed_logins') return 'Review attacking IPs and block persistent offenders via Host Firewall.'
-  if (k.startsWith('oom_kill:')) return 'Inspect memory usage trends and increase RAM or limit memory-hungry services.'
-  return 'Inspect Host Workspace tabs to locate and resolve the underlying cause.'
-})
-
-const cliCommand = computed(() => {
-  const k = props.problem?.key || ''
-  if (k === 'agent_stale' && incidentContext.value.offline_reason === 'agent_down') {
-    return 'sudo systemctl status pantau-agent && sudo journalctl -u pantau-agent -n 30'
-  }
-  if (k.startsWith('ssh_active_session:')) {
-    const parts = k.split(':')
-    const tty = (parts[2] || 'pts/0').replace(/_/g, '/')
-    return `sudo pkill -9 -t ${tty}`
-  }
-  if (k.startsWith('service_down:')) {
-    const sName = k.split(':')[1] || 'service'
-    return `sudo systemctl restart ${sName} && sudo systemctl status ${sName}`
-  }
-  if (k === 'failed_logins') return 'sudo tail -n 50 /var/log/auth.log'
-  if (k.startsWith('oom_kill:')) return 'sudo dmesg -T | grep -i -E "oom|killed process" | tail -20'
-  if (k.includes('disk')) return 'sudo journalctl --vacuum-size=200M && sudo du -xh --max-depth=2 / | sort -rh | head -15'
-  if (k.includes('ram') || k.includes('swap')) return 'sudo ps aux --sort=-%mem | head -10'
-  if (k.includes('cpu')) return 'sudo ps aux --sort=-%cpu | head -10'
-  return ''
-})
+const impactText = computed(() => formatIncidentImpact(props.problem))
+const recommendationText = computed(() => formatIncidentRecommendation(props.problem))
+const cliCommand = computed(() => formatIncidentCli(props.problem))
 
 function copyCli() {
   if (!cliCommand.value) return

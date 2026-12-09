@@ -1,5 +1,6 @@
 import jwt
 import bcrypt
+import logging
 import threading
 import time
 from datetime import timedelta
@@ -12,6 +13,7 @@ from core.utils import hash_api_key
 from models.server import Server
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
+logger = logging.getLogger("pantau.security")
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     if not plain_password or not hashed_password:
@@ -21,7 +23,8 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         plain_bytes = plain_password.encode("utf-8")
         hash_bytes = hashed_password.encode("utf-8")
         return bcrypt.checkpw(plain_bytes, hash_bytes)
-    except Exception as e:
+    except Exception:
+        logger.debug("Password verification failed", exc_info=True)
         return False
 
 def get_password_hash(password: str) -> str:

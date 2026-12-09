@@ -88,11 +88,9 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
     if now is None:
         now = utcnow()
 
-    was_maint = bool(getattr(srv, "is_maintenance", 0))
     if sync_maintenance_state(srv, now):
         return
-    if was_maint:
-        db.commit()
+    # Caller (process_telemetry_report) commits the full unit of work atomically.
 
     ls = naive_utc(srv.last_seen)
     sec_silent = (now - ls).total_seconds() if ls else 999999.0
@@ -296,6 +294,7 @@ def check_all_servers_stale(db: Session):
             try:
                 check_server_stale(db, srv, now=now)
             except Exception:
+                logger.warning("Stale check failed for server_id=%s", getattr(srv, "id", None), exc_info=True)
                 db.rollback()
     finally:
         _stale_eval_lock.release()
@@ -388,11 +387,9 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
     """Evaluate host health telemetry and synchronize active/resolved rows in server_problems."""
     now = utcnow()
 
-    was_maint = bool(getattr(srv, "is_maintenance", 0))
     if sync_maintenance_state(srv, now):
         return
-    if was_maint:
-        db.commit()
+    # Caller (process_telemetry_report) commits the full unit of work atomically.
 
     # Close agent_stale since agent just reported
     active_stale_rows = (
@@ -666,7 +663,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         aliases = _SERVICE_ALIASES.get(name, (name,))
         return any(a in running_set for a in aliases)
 
-    restart_grace = _has_recent_pantau_action(db, srv, now, ("restart_service", "start_service"), window_seconds=60)
+    restart_grace = _has_recent_pantau_action(db, srv, now, ("restart_service", "start_service", "reload_service", "restart"), window_seconds=60)
     for svc_name, detect_hint in expected_services.items():
         if _is_service_running(svc_name) and svc_name not in failed_excerpts:
             continue

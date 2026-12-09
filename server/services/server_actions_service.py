@@ -1,6 +1,7 @@
 """Domain service for per-host incidents, command action history, and RBAC-guarded action dispatch."""
 
 import json
+import logging
 from datetime import datetime
 from core.time_utils import utcnow, is_agent_online
 from config import settings
@@ -13,6 +14,8 @@ from models.misc import AuditLog
 from models.problem import ServerProblem
 from models.server import Server
 from models.user import User
+
+logger = logging.getLogger("pantau.server_actions")
 from services.audit_service import query_audit_entries_with_meta
 
 
@@ -182,6 +185,7 @@ def get_server_problems_payload(db: Session, sid: int, user: User, include_resol
         try:
             db.commit()
         except Exception:
+            logger.warning("Failed to commit auto-expired problem state for server_id=%s", sid, exc_info=True)
             db.rollback()
     return {"ok": True, "problems": result}
 
@@ -289,14 +293,14 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
         if rule_type in ("deny", "block", "deny-port") and port_num_str in ("22", str(settings.SERVER_PORT)):
             raise HTTPException(status_code=400, detail=f"Management port {port_num_str} is protected by system guardrails and cannot be blocked.")
 
-    if action in ("poweroff_host", "reboot_host"):
+    if action in ("poweroff_host", "shutdown_host", "reboot_host"):
         target_srv = db.query(Server).filter(Server.id == sid, Server.is_active == 1).first()
         if not target_srv:
             raise HTTPException(status_code=404, detail="Server not found")
         if not is_agent_online(target_srv.last_seen, now):
             raise HTTPException(status_code=409, detail="Asset is offline. Power control commands are disabled.")
 
-        if action == "poweroff_host" and getattr(target_srv, "is_proxmox_ha", 0) == 1:
+        if action in ("poweroff_host", "shutdown_host") and getattr(target_srv, "is_proxmox_ha", 0) == 1:
             db.add(AuditLog(
                 server_id=sid, username=user.username, action="poweroff_host",
                 target=f"{target_srv.hostname} ({target_srv.ip_address})",

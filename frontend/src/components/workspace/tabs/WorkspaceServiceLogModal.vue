@@ -153,9 +153,10 @@
               v-if="userScrolledUp"
               type="button"
               @click="jumpToLatest"
-              class="px-2 py-0.5 rounded bg-cyan-950/70 border border-cyan-500/40 text-cyan-300 hover:text-white text-[10px] font-bold cursor-pointer"
+              class="px-2 py-0.5 rounded bg-cyan-950/70 border border-cyan-500/40 text-cyan-300 hover:text-white text-[10px] font-bold cursor-pointer inline-flex items-center gap-1"
             >
-              ↓ Jump to Latest
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+              <span>Jump to Latest</span>
             </button>
             <span class="text-gray-500">Auto Tail 4s</span>
           </div>

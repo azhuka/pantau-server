@@ -139,7 +139,7 @@ def run_ss(args: list[str]):
     global _sudo_ss_warned
     if res is not None and res.returncode != 0 and not _sudo_ss_warned:
         _sudo_ss_warned = True
-        print(f"[WARN] sudo ss gagal (rc={res.returncode}), fallback ke ss tanpa hak root: "
+        print(f"[WARN] sudo ss failed (rc={res.returncode}), falling back to unprivileged ss: "
               f"{(res.stderr or '').strip()[:120]}")
     return _run_cmd([SS_BIN] + args)
 
@@ -486,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.270"
+AGENT_VERSION = "0.1.271"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:

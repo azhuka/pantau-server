@@ -171,7 +171,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from '../i18n'
 import { isServerOnline } from '../utils/formatters'
 import AptTaskRunnerModal from './workspace/AptTaskRunnerModal.vue'
@@ -189,9 +189,7 @@ import { useWorkspaceActions } from '../utils/useWorkspaceActions'
 import { useWorkspaceConsole } from '../utils/useWorkspaceConsole'
 
 const props = defineProps({
-  isOpen: Boolean,
-  isMinimized: Boolean,
-  serverId: Number,
+  isOpen: Boolean, isMinimized: Boolean, serverId: Number,
   initialFloatingTool: { type: String, default: '' },
   fleetServers: { type: Array, default: () => [] },
   assetsList: { type: Array, default: () => [] },
@@ -200,17 +198,9 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'minimize', 'switch-server', 'open-terminal', 'server-updated', 'refresh-problems'])
 const { t } = useI18n(); const childModalsRef = ref(null)
-
-const currentServerId = ref(props.serverId)
-const isMaximized = ref(false)
-const showHostDropdown = ref(false)
-const hostSearchQuery = ref('')
-const actionBusy = ref(false)
-const activeSubTab = ref('overview')
-const initialLogSource = ref('')
-const showGuardrailModal = ref(false)
-const guardrailAction = ref('reboot')
-const showMaintenanceModal = ref(false)
+const currentServerId = ref(props.serverId), isMaximized = ref(false), showHostDropdown = ref(false), hostSearchQuery = ref('')
+const actionBusy = ref(false), activeSubTab = ref('overview'), initialLogSource = ref('')
+const showGuardrailModal = ref(false), guardrailAction = ref('reboot'), showMaintenanceModal = ref(false)
 
 const {
   loading, server, servicesList, monitoredServicesList, processesList, portsList,

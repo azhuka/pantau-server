@@ -28,6 +28,7 @@
             @click="$emit('close')"
             class="p-1 rounded hover:bg-gray-800 text-gray-400 hover:text-white transition cursor-pointer"
             :title="t('btn_close') || 'Close'"
+            :aria-label="t('btn_close') || 'Close'"
           >
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -43,7 +44,7 @@
         </div>
 
         <table v-else class="w-full text-left border-collapse font-mono">
-          <thead class="sticky top-0 bg-noc-surface z-10 border-b border-gray-800 text-gray-400 font-bold uppercase text-[11px]">
+          <thead class="sticky top-0 bg-noc-surface z-10 border-b border-gray-800 text-gray-400 font-bold text-[11px]">
             <tr>
               <th class="py-2 px-3">{{ t('sdm_col_time') }}</th>
               <th class="py-2 px-3">{{ t('sdm_col_target') }}</th>
@@ -80,55 +81,25 @@
                 </span>
               </td>
               <td class="py-2.5 px-3 text-right whitespace-nowrap">
-                <div class="flex items-center justify-end gap-1.5">
-                  <!-- Tombol Tandai Ditangani / Status Ditangani -->
-                  <button
-                    v-if="!p.acknowledged_by && !isViewer"
-                    @click="$emit('ack-problem', p.id)"
-                    class="p-1.5 rounded bg-gray-800/80 text-gray-300 border border-gray-700 hover:bg-gray-700 hover:text-white transition cursor-pointer"
-                    :title="t('inc_btn_ack')"
-                    :aria-label="t('inc_btn_ack')"
-                  ><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></button>
-                  <span
-                    v-else-if="p.acknowledged_by"
-                    class="p-1.5 rounded bg-emerald-950/80 text-emerald-400 border border-emerald-500/80 cursor-default select-none"
-                    :title="t('dash_acked_by', { user: p.acknowledged_by })"
-                  ><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
-
-                  <button
-                    @click="$emit('open-problem-detail', p)"
-                    class="p-1.5 rounded bg-cyan-950/80 text-cyan-400 border border-cyan-800/80 hover:bg-cyan-800 hover:text-white transition cursor-pointer"
-                    :title="t('sdm_act_diagnose_tooltip')"
-                    :aria-label="t('sdm_act_diagnose')"
-                  >
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                    </svg>
-                  </button>
-
-                  <button
-                    v-if="p.is_ignored && !isViewer"
-                    @click="$emit('unignore-problem', p.id)"
-                    class="p-1.5 rounded bg-amber-950/80 text-amber-400 border border-amber-700/80 hover:bg-amber-800 hover:text-white transition cursor-pointer"
-                    :title="t('sdm_act_unignore_tooltip')"
-                    :aria-label="t('sdm_act_unignore')"
-                  >
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                    </svg>
-                  </button>
-                  <button
-                    v-else-if="!isViewer"
-                    @click="$emit('ignore-problem', p)"
-                    class="p-1.5 rounded bg-gray-900 text-gray-400 border border-gray-700/80 hover:bg-gray-800 hover:text-amber-400 transition cursor-pointer"
-                    :title="t('sdm_act_ignore_tooltip')"
-                    :aria-label="t('sdm_act_ignore')"
-                  >
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/>
-                    </svg>
-                  </button>
-                </div>
+                <button
+                  v-if="isViewer"
+                  @click="$emit('open-problem-detail', p)"
+                  class="w-[26px] h-[26px] min-w-[26px] p-0 inline-flex items-center justify-center rounded-[4px] bg-cyan-950/80 text-cyan-400 border border-cyan-800/80 hover:bg-cyan-800 hover:text-white transition cursor-pointer"
+                  :title="t('sdm_act_diagnose_tooltip')"
+                  :aria-label="t('sdm_act_diagnose')"
+                >
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </button>
+                <button
+                  v-else
+                  type="button"
+                  @click.stop="toggleActDropdown(p, $event)"
+                  class="w-[26px] h-[26px] min-w-[26px] p-0 inline-flex items-center justify-center rounded-[4px] bg-noc-card hover:bg-cyan-950/60 text-cyan-300 border border-gray-700 hover:border-cyan-500 transition cursor-pointer select-none"
+                  :title="t('sdm_col_actions') || 'Actions'"
+                  aria-label="Actions"
+                >
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                </button>
               </td>
             </tr>
           </tbody>
@@ -143,6 +114,14 @@
         unitLabel="incidents"
         :pageSizeOptions="[10, 25, 50, 'all']"
       />
+      <Teleport to="body">
+        <div v-if="activeProb" @click.stop :style="dropdownStyle" class="rounded-lg bg-noc-card border border-cyan-800/80 shadow-lg py-1 text-xs divide-y divide-gray-800 select-none z-[9999]">
+          <button type="button" @click="$emit('open-problem-detail', activeProb); closeActDropdown()" class="w-full px-3 py-1.5 text-left text-cyan-300 hover:bg-cyan-950/70 cursor-pointer">{{ t('sdm_act_diagnose') }}</button>
+          <button v-if="!activeProb.acknowledged_by" type="button" @click="$emit('ack-problem', activeProb.id); closeActDropdown()" class="w-full px-3 py-1.5 text-left text-emerald-300 hover:bg-emerald-950/50 cursor-pointer">{{ t('inc_btn_ack') }}</button>
+          <button v-if="activeProb.is_ignored" type="button" @click="$emit('unignore-problem', activeProb.id); closeActDropdown()" class="w-full px-3 py-1.5 text-left text-amber-300 hover:bg-amber-950/50 cursor-pointer">{{ t('sdm_act_unignore') }}</button>
+          <button v-else type="button" @click="$emit('ignore-problem', activeProb); closeActDropdown()" class="w-full px-3 py-1.5 text-left text-gray-300 hover:bg-gray-800 cursor-pointer">{{ t('sdm_act_ignore') }}</button>
+        </div>
+      </Teleport>
     </div>
   </div>
 </template>
@@ -153,6 +132,7 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../i18n'
 import { formatIncidentMessage, formatIncidentDuration, isViewerUser, parseUtcDate } from '../../utils/formatters'
 import NocTablePagination from '../common/NocTablePagination.vue'
+import { useFloatingDropdown } from '../../utils/useFloatingDropdown'
 
 const { t, locale } = useI18n()
 
@@ -237,5 +217,6 @@ function formatFullTime(isoStr) {
 function calcDuration(startedAt) {
   return formatIncidentDuration(startedAt, locale)
 }
+const { activeItem: activeProb, dropdownStyle, toggle: toggleActDropdown, close: closeActDropdown } = useFloatingDropdown(140, 168)
 useModalEsc(() => props.isOpen, () => emit('close'))
 </script>

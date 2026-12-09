@@ -69,7 +69,7 @@ def send_report(cfg: dict, services: list, system: dict,
         if code == 200:
             return True
         if attempt == 3:
-            print(f"[ERROR] Gagal kirim laporan (HTTP {code})")
+            print(f"[ERROR] Failed to send report (HTTP {code})")
             break
         time.sleep(2 * attempt + random.uniform(0, 1.5))
     return False
@@ -95,7 +95,7 @@ def execute_command(cfg: dict, command: dict) -> dict:
     """
     action = command.get("action", "restart")
     cmd_id = command.get("id")
-    print(f"[CMD] Menjalankan '{action}' (id={cmd_id})")
+    print(f"[CMD] Executing '{action}' (id={cmd_id})")
 
     # Tandai executing
     http_json_request(cfg, f"/api/commands/{cmd_id}/status", "POST", {"status": "executing"})
@@ -348,7 +348,7 @@ def ensure_pantau_firewall_updated(force: bool = False) -> bool:
             with open(PANTAU_FIREWALL, "w", encoding="utf-8") as f:
                 f.write(content_to_write)
             os.chmod(PANTAU_FIREWALL, 0o755)
-            print("[FIREWALL] Wrapper /usr/local/sbin/pantau-firewall berhasil diperbarui (root)")
+            print("[FIREWALL] Wrapper /usr/local/sbin/pantau-firewall updated successfully (root)")
             return True
 
         # Jika user 'pantau', gunakan sudo pantau-file jika tersedia
@@ -365,10 +365,10 @@ def ensure_pantau_firewall_updated(force: bool = False) -> bool:
                     "params": {"path": PANTAU_FIREWALL, "mode": "0755"}
                 })
                 subprocess.run(["/usr/bin/sudo", "-n", pantau_file], input=payload_chmod, text=True, capture_output=True, timeout=10)
-                print("[FIREWALL] Wrapper /usr/local/sbin/pantau-firewall berhasil diperbarui via pantau-file")
+                print("[FIREWALL] Wrapper /usr/local/sbin/pantau-firewall updated successfully via pantau-file")
                 return True
     except Exception as e:
-        print(f"[FIREWALL] Peringatan saat memastikan pantau-firewall: {e}")
+        print(f"[FIREWALL] Warning ensuring pantau-firewall: {e}")
     return False
 
 
@@ -721,7 +721,7 @@ def ensure_pantau_user_updated(force: bool = False) -> bool:
             with open(PANTAU_USER_CMD, "w", encoding="utf-8") as f:
                 f.write(content_to_write)
             os.chmod(PANTAU_USER_CMD, 0o750)
-            print("[USER] Wrapper /usr/local/sbin/pantau-user berhasil diperbarui (root)")
+            print("[USER] Wrapper /usr/local/sbin/pantau-user updated successfully (root)")
             return True
 
         # Jika user 'pantau', gunakan sudo pantau-file jika tersedia
@@ -742,10 +742,10 @@ def ensure_pantau_user_updated(force: bool = False) -> bool:
                     "params": {"path": PANTAU_USER_CMD, "mode": "0750"}
                 })
                 subprocess.run(["/usr/bin/sudo", "-n", pantau_file], input=payload_chmod, text=True, capture_output=True, timeout=10)
-                print("[USER] Wrapper /usr/local/sbin/pantau-user berhasil diperbarui via pantau-file")
+                print("[USER] Wrapper /usr/local/sbin/pantau-user updated successfully via pantau-file")
                 return True
     except Exception as e:
-        print(f"[USER WARN] Gagal memperbarui {PANTAU_USER_CMD}: {e}")
+        print(f"[USER WARN] Failed to update {PANTAU_USER_CMD}: {e}")
     return False
 
 
@@ -766,7 +766,7 @@ def _exec_user_action(action: str, command: dict) -> dict:
             label = f"sudo -n {label}"
         res = _run_native(cmd, label)
         # Jika wrapper lama di disk menolak aksi karena belum terbarui, paksa pembaruan mandiri lalu coba lagi sekali
-        if not res.get("ok") and ("Unknown action" in res.get("output", "") or "Aksi tidak dikenal" in res.get("output", "")):
+        if not res.get("ok") and ("Unknown action" in res.get("output", "")):
             print("[USER] Outdated pantau-user wrapper detected, forcing self-update and retrying...")
             if ensure_pantau_user_updated(force=True):
                 res = _run_native(cmd, label)

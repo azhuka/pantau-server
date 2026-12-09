@@ -4,26 +4,26 @@
       <thead>
         <tr class="border-b border-noc-border font-semibold text-noc-muted bg-noc-surface select-none">
           <th @click="$emit('sort', 'hostname')" class="pl-4 pr-3 cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
-            {{ t('col_server') }} <span class="text-[10px] text-noc-muted">↕</span>
+            <span class="inline-flex items-center gap-1">{{ t('col_server') }} <svg class="w-2.5 h-2.5 text-noc-muted inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
           <th class="px-3 text-center whitespace-nowrap" :class="padClass">{{ t('col_status') }}</th>
           <th class="px-3 text-center whitespace-nowrap" :class="padClass">{{ t('dash_col_env') }}</th>
           <th class="px-3.5 whitespace-nowrap" :class="padClass">{{ t('dash_col_platform_ip') }}</th>
           <th @click="$emit('sort', 'uptime')" class="px-3.5 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
-            {{ t('col_uptime') }} <span class="text-[10px] text-noc-muted">↕</span>
+            <span class="inline-flex items-center gap-1">{{ t('col_uptime') }} <svg class="w-2.5 h-2.5 text-noc-muted inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
           <th @click="$emit('sort', 'cpu')" class="px-3.5 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
-            {{ t('dash_col_cpu') }} <span class="text-[10px] text-noc-muted">↕</span>
+            <span class="inline-flex items-center gap-1">{{ t('dash_col_cpu') }} <svg class="w-2.5 h-2.5 text-noc-muted inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
           <th @click="$emit('sort', 'ram')" class="px-3.5 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
-            {{ t('dash_col_ram') }} <span class="text-[10px] text-noc-muted">↕</span>
+            <span class="inline-flex items-center gap-1">{{ t('dash_col_ram') }} <svg class="w-2.5 h-2.5 text-noc-muted inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
           <th @click="$emit('sort', 'storage')" class="px-3.5 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
-            {{ t('dash_col_storage') }} <span class="text-[10px] text-noc-muted">↕</span>
+            <span class="inline-flex items-center gap-1">{{ t('dash_col_storage') }} <svg class="w-2.5 h-2.5 text-noc-muted inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
           <th class="px-3 text-center whitespace-nowrap" :class="padClass">{{ t('dash_col_services') }}</th>
           <th @click="$emit('sort', 'incidents')" class="pl-3 pr-4 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
-            {{ t('dash_col_incidents') }} <span class="text-[10px] text-noc-muted">↕</span>
+            <span class="inline-flex items-center gap-1">{{ t('dash_col_incidents') }} <svg class="w-2.5 h-2.5 text-noc-muted inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
         </tr>
       </thead>

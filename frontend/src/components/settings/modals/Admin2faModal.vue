@@ -35,10 +35,11 @@
           <div class="flex items-center justify-between">
             <span class="text-gray-400">Current 2FA Status:</span>
             <span
-              class="font-bold"
+              class="font-bold inline-flex items-center gap-1.5"
               :class="user.totp_enabled ? 'text-emerald-400' : 'text-amber-400'"
             >
-              {{ user.totp_enabled ? '● 2FA Active' : '○ 2FA Disabled' }}
+              <span class="w-2 h-2 rounded-full inline-block" :class="user.totp_enabled ? 'bg-emerald-400' : 'border border-amber-400'"></span>
+              <span>{{ user.totp_enabled ? '2FA Active' : '2FA Disabled' }}</span>
             </span>
           </div>
         </div>

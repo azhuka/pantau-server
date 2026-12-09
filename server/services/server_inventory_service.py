@@ -362,9 +362,7 @@ def toggle_server_maintenance_entry(db: Session, sid: int, body: dict, username:
         return None
 
     now = utcnow()
-    was_maint = bool(server.is_maintenance)
-    if not sync_maintenance_state(server, now) and was_maint:
-        db.commit()
+    sync_maintenance_state(server, now)
 
     action = body.get("action", "toggle")
     try:

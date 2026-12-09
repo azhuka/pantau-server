@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import logging
 import os
 import re
 from datetime import datetime, timedelta
@@ -13,6 +14,8 @@ from models.command import Command, LogRequest
 from models.misc import AuditLog
 from models.problem import ServerProblem
 from models.server import Server, ServerExtras
+
+logger = logging.getLogger("pantau.agent_dispatch")
 from models.user import User
 
 VALID_UNIT_RE = re.compile(r"^[A-Za-z0-9_.:@-]{1,100}$")
@@ -257,6 +260,7 @@ def _sync_apt_state_from_result(db: Session, server: Server, raw_result: str) ->
     try:
         parsed = json.loads(raw_result)
     except Exception:
+        logger.debug("Failed to parse APT JSON result for server_id=%s", server.id, exc_info=True)
         return
     apt_data = parsed.get("apt")
     if not isinstance(apt_data, dict):
@@ -434,8 +438,7 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
             created_at=now,
         ))
 
-    db.commit()
-    db.refresh(logreq)
+    db.flush()
 
     old_done = (
         db.query(LogRequest)
@@ -446,8 +449,8 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
     )
     for row in old_done:
         db.delete(row)
-    if old_done:
-        db.commit()
+    db.commit()
+    db.refresh(logreq)
 
     return {"ok": True, "id": logreq.id, "unit": logreq.unit, "detail": logreq.detail}
 

@@ -52,6 +52,7 @@ class User(Base):
             parsed = json.loads(self.permissions)
             return parsed if isinstance(parsed, dict) else {}
         except Exception:
+            logger.debug("Invalid permissions JSON for user_id=%s", self.id, exc_info=True)
             return {}
 
     def has_perm(self, perm: str) -> bool:
@@ -89,6 +90,7 @@ class User(Base):
             res = [int(x.strip()) for x in raw.split(",") if x.strip().isdigit()]
             return res if res else None
         except Exception:
+            logger.debug("Invalid allowed_server_ids CSV for user_id=%s", self.id, exc_info=True)
             return None
 
     def can_access_server(self, server_id: int) -> bool:

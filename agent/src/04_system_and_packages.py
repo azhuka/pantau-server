@@ -924,7 +924,7 @@ def ensure_pantau_apt_updated() -> bool:
             with open(PANTAU_APT_CMD, "w", encoding="utf-8") as f:
                 f.write(PANTAU_APT_SCRIPT_BODY)
             os.chmod(PANTAU_APT_CMD, 0o755)
-            print("[APT] Wrapper /usr/local/sbin/pantau-apt berhasil diperbarui (root)")
+            print("[APT] Wrapper /usr/local/sbin/pantau-apt updated successfully (root)")
             return True
 
         # Jika user 'pantau', gunakan sudo pantau-file jika tersedia
@@ -945,10 +945,10 @@ def ensure_pantau_apt_updated() -> bool:
                     "params": {"path": PANTAU_APT_CMD, "mode": "0755"}
                 })
                 subprocess.run(["/usr/bin/sudo", "-n", pantau_file], input=payload_chmod, text=True, capture_output=True, timeout=10)
-                print("[APT] Wrapper /usr/local/sbin/pantau-apt berhasil diperbarui via pantau-file")
+                print("[APT] Wrapper /usr/local/sbin/pantau-apt updated successfully via pantau-file")
                 return True
     except Exception as e:
-        print(f"[APT WARN] Gagal memperbarui {PANTAU_APT_CMD}: {e}")
+        print(f"[APT WARN] Failed to update {PANTAU_APT_CMD}: {e}")
     return False
 
 
@@ -972,11 +972,11 @@ def _apt_cmd(kind: str, detail: str = ""):
     if kind == "PKG_UPGRADE":
         pkg = (detail or "").strip()
         if not re.fullmatch(r"[a-z0-9][a-z0-9+.-]+", pkg):
-            raise ValueError(f"nama package tidak valid untuk upgrade: '{pkg}'")
+            raise ValueError(f"invalid package name for upgrade: '{pkg}'")
         return prefix + [PANTAU_APT_CMD, "upgrade-pkg", pkg], 600
     if kind == "PKG_CLEAN":
         return prefix + [PANTAU_APT_CMD, "clean"], 120
-    raise ValueError(f"unit apt tidak dikenal: {kind}")
+    raise ValueError(f"unknown apt unit: {kind}")
 
 
 def collect_installed_packages(limit: int = 5000) -> list[dict]:

@@ -397,7 +397,7 @@ export default {
   settings_2fa_standard: 'RFC 6238 TOTP Authenticator standard',
   settings_2fa_active: '2FA Active',
   settings_2fa_disabled: 'Disabled',
-  settings_2fa_active_badge: '● 2FA Active',
+  settings_2fa_active_badge: '2FA Active',
   settings_2fa_disabled_badge: 'Disabled',
   settings_2fa_enabled_desc: 'Your account is secured with a two-factor authenticator (Google Authenticator, Aegis, 2FAS, or Authy).',
   settings_2fa_disabled_desc: 'Protect your account from unauthorized access by enabling two-factor authentication (2FA).',

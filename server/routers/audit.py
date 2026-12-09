@@ -63,26 +63,38 @@ def api_get_audit_logs(
     return rows
 
 
+def _master_usernames_for_actor(db: Session, user_actor: User) -> set[str] | None:
+    if user_actor.is_master_admin:
+        return None
+    from models.user import User as UserModel
+    rows = db.query(UserModel.username).filter(UserModel.role.in_(["master_admin", "master-admin"])).all()
+    return {r[0].strip() for r in rows if r[0]}
+
+
 @router.get("/api/activity/recent")
 def api_activity_recent(
     limit: int = Query(50, ge=5, le=100),
     user_actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Return recent in-memory runtime activity stream entries."""
     if not (user_actor.is_master_admin or user_actor.has_perm("can_audit")):
         raise HTTPException(status_code=403, detail="Access denied: can_audit permission required.")
-    return {"items": get_recent_activities(limit=limit)}
+    mask_names = _master_usernames_for_actor(db, user_actor)
+    return {"items": get_recent_activities(limit=limit, mask_usernames=mask_names)}
 
 
 @router.get("/api/activity/stream")
 async def api_activity_stream(
     user_actor: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Stream live runtime activity events via Server-Sent Events (SSE)."""
     if not (user_actor.is_master_admin or user_actor.has_perm("can_audit")):
         raise HTTPException(status_code=403, detail="Access denied: can_audit permission required.")
+    mask_names = _master_usernames_for_actor(db, user_actor)
     return StreamingResponse(
-        subscribe_activities(),
+        subscribe_activities(mask_usernames=mask_names),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

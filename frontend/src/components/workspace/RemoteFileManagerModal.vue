@@ -236,5 +236,5 @@ function handleEsc() {
 watch(() => props.open, (newVal) => {
   if (newVal) loadDirectory(props.initialPath || currentPath.value)
 })
-useModalEsc(() => props.open, () => emit('close'))
+useModalEsc(() => props.open, handleEsc)
 </script>

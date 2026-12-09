@@ -103,7 +103,7 @@
         </div>
         <div v-else class="overflow-x-auto max-h-[300px]">
           <table class="w-full text-left text-xs border-collapse">
-            <thead class="sticky top-0 bg-noc-surface border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
+            <thead class="sticky top-0 bg-noc-surface border-b border-cyan-500/20 text-gray-400 font-bold tracking-wider">
               <tr>
                 <th class="py-2 px-3 w-12">#</th>
                 <th class="py-2 px-3">{{ t('ws_col_action') }}</th>
@@ -149,7 +149,7 @@
       </div>
       <div v-else class="overflow-x-auto">
         <table class="w-full text-left text-xs border-collapse">
-          <thead class="border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
+          <thead class="border-b border-cyan-500/20 text-gray-400 font-bold tracking-wider">
             <tr>
               <th class="py-2 px-3 w-14 text-center">#</th>
               <th class="py-2 px-3">{{ t('ws_col_from') }}</th>
@@ -174,10 +174,11 @@
                   type="button"
                   :disabled="!isOnline"
                   @click="unblockIp(b.source)"
-                  class="px-2 py-0.5 rounded bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-300 text-[11px] font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                  :title="isOnline ? `Remove DROP rule for ${b.source}` : 'Server offline: action disabled'"
+                  class="w-[26px] h-[26px] inline-flex items-center justify-center rounded-[4px] bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-300 transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed"
+                  :title="isOnline ? `Unblock ${b.source}` : 'Server offline: action disabled'"
+                  :aria-label="`Unblock ${b.source}`"
                 >
-                  Unblock
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
                 </button>
                 <span v-else class="text-gray-500 text-[11px]">Read-Only</span>
               </td>

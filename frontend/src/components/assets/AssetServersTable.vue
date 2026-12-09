@@ -5,29 +5,29 @@
         <tr class="bg-noc-surface/90 border-b border-cyan-500/20 text-gray-400 font-bold tracking-wider select-none">
           <th v-if="isColVisible('status')" class="py-2 px-2 w-14 text-center">{{ t('col_status') }}</th>
           <th v-if="isColVisible('hostname')" @click="$emit('sort', 'hostname')" class="py-2 px-2.5 min-w-[150px] cursor-pointer hover:text-cyan-300 transition select-none">
-            {{ t('col_server') }} <span class="text-[10px] text-gray-500">↕</span>
+            <span class="inline-flex items-center gap-1">{{ t('col_server') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
           <th v-if="isColVisible('ip')" class="py-2 px-2 min-w-[110px]">{{ t('col_ip') }}</th>
           <th v-if="isColVisible('platform')" @click="$emit('sort', 'platform_label')" class="py-2 px-2 min-w-[100px] cursor-pointer hover:text-cyan-300 transition select-none">
-            {{ t('col_platform') }} <span class="text-[10px] text-gray-500">↕</span>
+            <span class="inline-flex items-center gap-1">{{ t('col_platform') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
           <th v-if="isColVisible('os')" @click="$emit('sort', 'os_label')" class="py-2 px-2 min-w-[125px] cursor-pointer hover:text-cyan-300 transition select-none">
-            {{ t('col_os') }} <span class="text-[10px] text-gray-500">↕</span>
+            <span class="inline-flex items-center gap-1">{{ t('col_os') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
           <th v-if="isColVisible('cpu')" @click="$emit('sort', 'cpu')" class="py-2 px-2 min-w-[95px] cursor-pointer hover:text-cyan-300 transition select-none">
-            {{ t('col_cpu') }} <span class="text-[10px] text-gray-500">↕</span>
+            <span class="inline-flex items-center gap-1">{{ t('col_cpu') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
           <th v-if="isColVisible('memory')" @click="$emit('sort', 'mem_pct')" class="py-2 px-2 min-w-[110px] cursor-pointer hover:text-cyan-300 transition select-none">
-            {{ t('col_memory') }} <span class="text-[10px] text-gray-500">↕</span>
+            <span class="inline-flex items-center gap-1">{{ t('col_memory') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
           <th v-if="isColVisible('storage')" @click="$emit('sort', 'disk_pct')" class="py-2 px-2 min-w-[85px] cursor-pointer hover:text-cyan-300 transition select-none">
-            {{ t('col_storage') }} <span class="text-[10px] text-gray-500">↕</span>
+            <span class="inline-flex items-center gap-1">{{ t('col_storage') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
           <th v-if="isColVisible('uptime')" @click="$emit('sort', 'uptime')" class="py-2 px-2 min-w-[75px] cursor-pointer hover:text-cyan-300 transition select-none">
-            {{ t('col_uptime') }} <span class="text-[10px] text-gray-500">↕</span>
+            <span class="inline-flex items-center gap-1">{{ t('col_uptime') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
           <th v-if="isColVisible('last_seen')" @click="$emit('sort', 'last_seen')" class="py-2 px-2 min-w-[80px] cursor-pointer hover:text-cyan-300 transition select-none">
-            {{ t('col_last_seen') }} <span class="text-[10px] text-gray-500">↕</span>
+            <span class="inline-flex items-center gap-1">{{ t('col_last_seen') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
           <th v-if="isColVisible('actions')" class="py-2 px-2.5 text-right w-32 min-w-[125px]">{{ t('col_actions') }}</th>
         </tr>

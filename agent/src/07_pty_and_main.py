@@ -41,7 +41,7 @@ def _tail_file(path: str, lines: int) -> str:
         out = data.splitlines()[-lines:]
         return "\n".join(out)
     except OSError as e:
-        return f"[gagal membaca {path}: {e}]"
+        return f"[failed to read {path}: {e}]"
 
 
 def poll_log_requests(cfg: dict):
@@ -118,17 +118,17 @@ def poll_log_requests(cfg: dict):
                     logins = logins[:-step]
                     text = json.dumps({"logins": logins}, ensure_ascii=False)
                 result = {"status": "success", "result": text}
-                print(f"[LOG] Aktivitas user '{username}' -> {result['status']} "
-                      f"({len(logins)} entri login/sudo)")
+                print(f"[LOG] User activity '{username}' -> {result['status']} "
+                      f"({len(logins)} login/sudo entries)")
             except Exception as e:
-                result = {"status": "failed", "result": f"[error internal: {e}]"}
+                result = {"status": "failed", "result": f"[internal error: {e}]"}
         else:
             try:
                 text = fetch_log_lines(unit, lines)
                 result = {"status": "success", "result": text[:120000]}
             except Exception as e:
-                result = {"status": "failed", "result": f"[error internal: {e}]"}
-        print(f"[LOG] Log '{unit}' ({lines} baris) -> {result['status']}")
+                result = {"status": "failed", "result": f"[internal error: {e}]"}
+        print(f"[LOG] Log '{unit}' ({lines} lines) -> {result['status']}")
         http_json_request(cfg, f"/api/logs/{rid}/result", "POST", result)
 
 
@@ -569,7 +569,7 @@ def _get_pkg_state_signature() -> tuple:
 
 def main():
     print("=" * 60)
-    print(f"  Agen Pantau v{AGENT_VERSION} (Production Package)")
+    print(f"  Pantau Agent v{AGENT_VERSION} (Production Package)")
     print("=" * 60)
 
     cfg = load_config()

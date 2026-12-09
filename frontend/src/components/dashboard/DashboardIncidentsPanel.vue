@@ -28,10 +28,12 @@
         class="w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold border"
         :style="serverCount === 0 ? 'background-color: var(--status-neutral-bg); color: var(--status-neutral-text); border-color: var(--status-neutral-border);' : 'background-color: var(--status-ok-bg); color: var(--status-ok-text); border-color: var(--status-ok-border);'"
       >
-        <svg v-if="serverCount > 0" class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <svg v-if="serverCount > 0" class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="20 6 9 17 4 12"/>
         </svg>
-        <span v-else class="text-[10px]">○</span>
+        <svg v-else class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <circle cx="12" cy="12" r="8"/>
+        </svg>
       </span>
       <span class="text-noc-sub">
         {{ serverCount === 0 ? t('dash_incidents_empty_no_servers') : t('dash_incidents_empty', { count: serverCount }) }}

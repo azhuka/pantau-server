@@ -181,7 +181,7 @@ def get_user_from_token(token: str, db: Session) -> User | None:
         user = db.query(User).filter(User.username == username, User.is_active == 1).first()
         if not user:
             return None
-        from models.misc import AppSession
+        from models.user import AppSession
         session = db.query(AppSession).filter(
             AppSession.sid == jti,
             AppSession.user_id == user.id,
@@ -189,6 +189,7 @@ def get_user_from_token(token: str, db: Session) -> User | None:
         ).first()
         return user if session else None
     except Exception:
+        logger.debug("WebSocket token validation failed", exc_info=True)
         return None
 
 

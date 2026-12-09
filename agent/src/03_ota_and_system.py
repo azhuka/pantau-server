@@ -36,10 +36,10 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
                     data = resp.read()
                     if len(data) > 10000 and b"AGENT_VERSION" in data:
                         code_bytes = data
-                        print(f"[OTA] Berhasil mengunduh berkas agen dari {url} ({len(data)} bytes)")
+                        print(f"[OTA] Downloaded agent binary from {url} ({len(data)} bytes)")
                         break
                     else:
-                        fetch_err.append(f"{url}: ukuran/isi tidak valid ({len(data)} bytes)")
+                        fetch_err.append(f"{url}: invalid size or payload ({len(data)} bytes)")
                 else:
                     fetch_err.append(f"{url}: HTTP {resp.status}")
         except Exception as e:
@@ -67,7 +67,7 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
         )
         print(f"[SECURITY ALERT] {msg}")
         return {"ok": False, "output": msg}
-    print(f"[OTA] Integritas SHA-256 terverifikasi: {actual_sha256}")
+    print(f"[OTA] SHA-256 integrity verified: {actual_sha256}")
 
     import tempfile
     tmp_fd, tmp_path = tempfile.mkstemp(prefix="pantau_ota_", suffix=".py")
@@ -123,10 +123,10 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
         try:
             code_str = code_bytes.decode("utf-8", errors="replace")
             ver_match = re.search(r'AGENT_VERSION\s*=\s*["\']([^"\']+)["\']', code_str)
-            new_version = ver_match.group(1) if ver_match else (target_version or "baru")
+            new_version = ver_match.group(1) if ver_match else (target_version or "new")
         except Exception:
             code_str = code_bytes.decode("utf-8", errors="replace")
-            new_version = target_version or "baru"
+            new_version = target_version or "new"
 
         target_path = "/opt/pantau/agent/agent_pantau.py"
         script_path = os.path.abspath(__file__)
@@ -150,10 +150,10 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
                     os.chmod(tmp_bak, 0o755)
                     os.replace(tmp_bak, backup_path)
                     backup_ok = True
-                    print(f"[OTA] Cadangan berkas aktif dibuat di {backup_path}")
+                    print(f"[OTA] Active binary backup created at {backup_path}")
                 except Exception as be:
                     backup_err = str(be)
-                    print(f"[OTA] Gagal membuat cadangan langsung: {be}")
+                    print(f"[OTA] Direct backup failed: {be}")
 
             if not backup_ok:
                 try:
@@ -163,13 +163,13 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
                     if res_bak.get("ok"):
                         run_file_op("chmod", {"path": backup_path, "mode": "0755"})
                         backup_ok = True
-                        print(f"[OTA] Cadangan berkas aktif dibuat via pantau-file di {backup_path}")
+                        print(f"[OTA] Active binary backup created via pantau-file at {backup_path}")
                     else:
                         backup_err = res_bak.get("error", "pantau-file error")
-                        print(f"[OTA] Peringatan pantau-file backup: {backup_err}")
+                        print(f"[OTA] Warning pantau-file backup: {backup_err}")
                 except Exception as be:
                     backup_err = str(be)
-                    print(f"[OTA] Peringatan pembuatan cadangan: {be}")
+                    print(f"[OTA] Backup creation warning: {be}")
 
             # Validasi kesehatan file cadangan yang baru saja dibuat
             if backup_ok and os.path.exists(backup_path):
@@ -288,10 +288,10 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
                         os.chmod(tmp_rb, 0o755)
                         os.replace(tmp_rb, target_path)
                         rollback_done = True
-                        print(f"[OTA] Berhasil rollback target ke cadangan sehat {cand_bak}")
+                        print(f"[OTA] Rolled back target to healthy backup {cand_bak}")
                         break
                     except Exception as rbe:
-                        print(f"[OTA] Gagal rollback langsung ke {cand_bak}: {rbe}")
+                        print(f"[OTA] Direct rollback failed for {cand_bak}: {rbe}")
 
                 if not rollback_done:
                     try:
@@ -301,10 +301,10 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
                         if res_rb.get("ok"):
                             run_file_op("chmod", {"path": target_path, "mode": "0755"})
                             rollback_done = True
-                            print(f"[OTA] Berhasil rollback via pantau-file ke {cand_bak}")
+                            print(f"[OTA] Rolled back via pantau-file to {cand_bak}")
                             break
                     except Exception as rbe:
-                        print(f"[OTA] Gagal rollback pantau-file: {rbe}")
+                        print(f"[OTA] pantau-file rollback failed: {rbe}")
 
             return {
                 "ok": False,
@@ -344,20 +344,21 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
         )
         svc_path = "/etc/systemd/system/agent_pantau.service"
         needs_reload = False
+        ota_warnings = []
         try:
             if os.path.exists(svc_path):
-                curr_svc = ""
+                curr_svc = None
                 try:
                     with open(svc_path, "r", encoding="utf-8", errors="replace") as sf:
                         curr_svc = sf.read()
-                except Exception:
-                    pass
+                except Exception as rse:
+                    ota_warnings.append(f"unit read skipped ({rse})")
                 sandbox_keywords = (
                     "ProtectKernelModules", "PrivateTmp", "ProtectKernelTunables",
                     "ProtectControlGroups", "ProtectClock", "\nEOF"
                 )
-                if any(k in curr_svc for k in sandbox_keywords) or "found_bak" not in curr_svc:
-                    print("[OTA] Konfigurasi isolasi namespace usang atau ExecStartPre multi-layer belum terpasang, memperbarui...")
+                if curr_svc is not None and (any(k in curr_svc for k in sandbox_keywords) or "found_bak" not in curr_svc):
+                    print("[OTA] Outdated namespace isolation or missing ExecStartPre recovery, updating unit...")
                     if IS_ROOT:
                         with open(svc_path, "w", encoding="utf-8") as sf:
                             sf.write(clean_service_unit)
@@ -370,7 +371,8 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
                             needs_reload = True
                 _cleanup_systemd_bak()
         except Exception as e:
-            print(f"[OTA] Peringatan saat sanitasi service unit: {e}")
+            ota_warnings.append(f"unit sanitize: {e}")
+            print(f"[OTA] Warning sanitizing service unit: {e}")
 
         if needs_reload:
             try:
@@ -380,9 +382,10 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
                     subprocess.run(["/usr/bin/sudo", "-n", PANTAU_CRON_CMD, "run", "root", "systemctl daemon-reload"], timeout=10)
                 elif os.path.exists(PANTAU_SHELL_CMD):
                     subprocess.run(["/usr/bin/sudo", "-n", PANTAU_SHELL_CMD], input="sudo systemctl daemon-reload\nexit\n", text=True, timeout=10)
-                print("[OTA] systemctl daemon-reload berhasil dieksekusi.")
+                print("[OTA] systemctl daemon-reload executed.")
             except Exception as e:
-                print(f"[OTA] Gagal reload systemd daemon: {e}")
+                ota_warnings.append(f"daemon-reload: {e}")
+                print(f"[OTA] Failed to reload systemd daemon: {e}")
 
         try:
             ensure_pantau_file_updated(force=True)
@@ -392,20 +395,29 @@ def _exec_update_agent(cfg: dict, command: dict) -> dict:
             ensure_pantau_operator_account()
             ensure_pantau_shell_updated(force=True)
         except Exception as we:
-            print(f"[OTA] Peringatan saat pembaruan wrapper mandiri: {we}")
+            ota_warnings.append(f"wrapper sync: {we}")
+            print(f"[OTA] Warning updating local wrappers: {we}")
 
-        # Auto-rebaseline /etc/systemd/system sebelum restart agar pembaruan OTA tidak memicu alarm FIM
+        # Auto-rebaseline /etc/systemd/system before restart so OTA does not trigger FIM alerts
         try:
             _rebaseline_fim_path("/etc/systemd/system")
             _fim_cache["at"] = 0.0
         except Exception as fe:
-            print(f"[OTA] Peringatan saat auto-rebaseline FIM: {fe}")
+            ota_warnings.append(f"FIM rebaseline: {fe}")
+            print(f"[OTA] Warning during FIM auto-rebaseline: {fe}")
 
-        _exec_restart_agent()
+        restart_res = _exec_restart_agent()
+        if not restart_res or not restart_res.get("ok"):
+            err_msg = (restart_res or {}).get("output", "Failed to schedule agent restart.")
+            return {
+                "ok": False,
+                "output": f"OTA binary updated to v{new_version}, but restart failed: {err_msg}"
+            }
 
+        warn_suffix = f" Warnings: {'; '.join(ota_warnings)}" if ota_warnings else ""
         return {
             "ok": True,
-            "output": f"OTA push succeeded to v{new_version} (SHA-256: {actual_sha256[:12]}… verified). Automatic restart scheduled."
+            "output": f"OTA push succeeded to v{new_version} (SHA-256: {actual_sha256[:12]}… verified). Automatic restart scheduled.{warn_suffix}"
         }
     finally:
         if os.path.exists(tmp_path):

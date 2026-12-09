@@ -34,16 +34,22 @@
       <div v-if="assetViewMode === 'table'" class="inline-flex bg-noc-void border border-noc-border rounded-md p-0.5 text-xs font-mono">
         <button
           @click="$emit('update:tableDensity', 'compact')"
-          class="px-2 py-1 rounded transition cursor-pointer font-bold border"
+          class="p-1.5 rounded transition cursor-pointer border inline-flex items-center justify-center"
           :class="tableDensity === 'compact' ? 'noc-accent-active' : 'border-transparent text-noc-muted hover:text-noc-text'"
           :title="t('dash_density_compact')"
-        >=</button>
+          :aria-label="t('dash_density_compact')"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+        </button>
         <button
           @click="$emit('update:tableDensity', 'standard')"
-          class="px-2 py-1 rounded transition cursor-pointer font-bold border"
+          class="p-1.5 rounded transition cursor-pointer border inline-flex items-center justify-center"
           :class="tableDensity === 'standard' ? 'noc-accent-active' : 'border-transparent text-noc-muted hover:text-noc-text'"
           :title="t('dash_density_standard')"
-        >≡</button>
+          :aria-label="t('dash_density_standard')"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
       </div>
 
       <select

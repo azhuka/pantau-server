@@ -107,6 +107,7 @@
   button:disabled,
   [aria-disabled="true"] {
     cursor: not-allowed !important;
+    opacity: 0.38 !important;
   }
 
   :focus-visible {

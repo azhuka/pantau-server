@@ -26,7 +26,7 @@
             <span v-if="item.durationSecs" class="px-1.5 py-0.2 rounded text-[10px] bg-gray-900/70 border border-gray-700 text-gray-300 tabular-nums">
               {{ item.durationSecs }}s
             </span>
-            <button type="button" @click.stop="dismiss(item.id)" class="text-gray-400 hover:text-white cursor-pointer p-0.5" title="Dismiss">
+            <button type="button" @click.stop="dismiss(item.id)" class="text-gray-400 hover:text-white cursor-pointer p-0.5" title="Dismiss" aria-label="Dismiss notification">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
           </div>

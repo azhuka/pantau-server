@@ -78,6 +78,7 @@ async def touch_server_file(sid: int, body: dict = Body(...), user: User = Depen
     path = str(body.get("path") or "").strip()
     if not path:
         raise HTTPException(status_code=400, detail="File path is required")
+    assert_unprotected_paths([path], "created")
     await dispatch_checked(db, user, sid, "touch", {"path": path}, "Failed to create remote file")
     record_file_audit(db, sid, user.username, "file_touch", path, "Created empty file via Remote File Manager")
     return {"ok": True, "path": path}
@@ -88,6 +89,7 @@ async def mkdir_server_dir(sid: int, body: dict = Body(...), user: User = Depend
     path = str(body.get("path") or "").strip()
     if not path:
         raise HTTPException(status_code=400, detail="Directory path is required")
+    assert_unprotected_paths([path], "created")
     await dispatch_checked(db, user, sid, "mkdir", {"path": path, "mode": str(body.get("mode") or "0755").strip()}, "Failed to create remote directory")
     record_file_audit(db, sid, user.username, "file_mkdir", path, "Created directory via Remote File Manager")
     return {"ok": True, "path": path}
@@ -115,7 +117,7 @@ async def rename_server_file(sid: int, body: dict = Body(...), user: User = Depe
     new_path = str(body.get("new_path") or "").strip()
     if not old_path or not new_path:
         raise HTTPException(status_code=400, detail="Both old_path and new_path are required")
-    assert_unprotected_paths([old_path], "renamed")
+    assert_unprotected_paths([old_path, new_path], "renamed")
     await dispatch_checked(db, user, sid, "rename", {"old_path": old_path, "new_path": new_path}, "Failed to rename remote path")
     record_file_audit(db, sid, user.username, "file_rename", f"{old_path} -> {new_path}", "Renamed via Remote File Manager")
     return {"ok": True, "old_path": old_path, "new_path": new_path}
@@ -127,6 +129,7 @@ async def chmod_server_file(sid: int, body: dict = Body(...), user: User = Depen
     mode = str(body.get("mode") or "").strip()
     if not path or not mode:
         raise HTTPException(status_code=400, detail="Path and octal mode are required")
+    assert_unprotected_paths([path], "modified")
     await dispatch_checked(db, user, sid, "chmod", {"path": path, "mode": mode}, "Failed to change permissions")
     record_file_audit(db, sid, user.username, "file_chmod", f"{path} ({mode})", "Changed permissions via Remote File Manager")
     return {"ok": True, "path": path, "mode": mode}
@@ -139,8 +142,7 @@ async def chown_server_file(sid: int, body: dict = Body(...), user: User = Depen
     group = str(body.get("group") or "").strip() or None
     if not path or not owner:
         raise HTTPException(status_code=400, detail="Path and owner are required")
-    if os.path.normpath(path) in PROTECTED_SYSTEM_PATHS:
-        raise HTTPException(status_code=403, detail="Protected critical system directory ownership cannot be changed.")
+    assert_unprotected_paths([path], "modified")
     await dispatch_checked(db, user, sid, "chown", {"path": path, "owner": owner, "group": group}, "Failed to change ownership")
     record_file_audit(db, sid, user.username, "file_chown", f"{path} ({f'{owner}:{group}' if group else owner})", "Changed ownership via Remote File Manager")
     return {"ok": True, "path": path, "owner": owner, "group": group}
@@ -165,6 +167,7 @@ async def batch_chmod_server_files(sid: int, body: dict = Body(...), user: User 
     clean_paths = [str(p).strip() for p in paths if str(p).strip()] if isinstance(paths, list) else []
     if not clean_paths or not mode:
         raise HTTPException(status_code=400, detail="Paths list and octal mode are required")
+    assert_unprotected_paths(clean_paths, "modified")
     res = await dispatch_checked(db, user, sid, "batch_chmod", {"paths": clean_paths, "mode": mode}, "Failed to batch change permissions", timeout=60.0)
     record_file_audit(db, sid, user.username, "file_batch_chmod", f"{len(clean_paths)} items ({mode})", f"Chmod {mode} on {clean_paths}")
     return res
@@ -176,6 +179,7 @@ async def copy_server_files(sid: int, body: dict = Body(...), user: User = Depen
     destination = str(body.get("destination") or "").strip()
     if not sources or not isinstance(sources, list) or not destination:
         raise HTTPException(status_code=400, detail="Sources and destination are required")
+    assert_unprotected_paths([str(s) for s in sources] + [destination], "copied")
     res = await dispatch_checked(db, user, sid, "copy", {"sources": sources, "destination": destination}, "Failed to copy remote items", timeout=60.0)
     record_file_audit(db, sid, user.username, "file_copy", f"{len(sources)} items -> {destination}", f"Copied {sources}")
     return res
@@ -187,7 +191,7 @@ async def move_server_files(sid: int, body: dict = Body(...), user: User = Depen
     destination = str(body.get("destination") or "").strip()
     if not sources or not isinstance(sources, list) or not destination:
         raise HTTPException(status_code=400, detail="Sources and destination are required")
-    assert_unprotected_paths([str(s) for s in sources], "moved")
+    assert_unprotected_paths([str(s) for s in sources] + [destination], "moved")
     res = await dispatch_checked(db, user, sid, "move", {"sources": sources, "destination": destination}, "Failed to move remote items", timeout=60.0)
     record_file_audit(db, sid, user.username, "file_move", f"{len(sources)} items -> {destination}", f"Moved {sources}")
     return res

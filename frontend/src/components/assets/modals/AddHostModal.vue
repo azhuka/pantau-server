@@ -99,7 +99,7 @@
 
         <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-gray-800 bg-noc-surface/80 shrink-0 text-xs">
           <button type="button" @click="closeModal" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">Cancel</button>
-          <button type="submit" :disabled="saving" class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+          <button type="submit" :disabled="saving" :title="saving ? 'Registration in progress...' : 'Register & Generate API Key'" class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer">
             {{ saving ? 'Registering...' : 'Register & Generate API Key' }}
           </button>
         </div>

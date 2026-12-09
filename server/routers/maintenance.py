@@ -3,6 +3,7 @@
 from datetime import datetime
 from core.time_utils import utcnow, naive_utc
 import json
+import logging
 from typing import Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, status
@@ -13,6 +14,8 @@ from core.database import get_db
 from models.misc import MaintenanceWindow
 from models.user import User
 from routers.auth import get_current_user
+
+logger = logging.getLogger("pantau.maintenance")
 from services.maintenance_service import (
     create_maintenance_window_entry,
     evaluate_maintenance_windows,
@@ -38,6 +41,7 @@ def _window_server_ids(win: MaintenanceWindow) -> list[int]:
         try:
             return [int(x) for x in json.loads(win.server_ids)]
         except Exception:
+            logger.debug("Invalid maintenance window server_ids JSON for id=%s", getattr(win, "id", None), exc_info=True)
             return []
     if win.server_id:
         return [win.server_id]
@@ -62,14 +66,7 @@ def _assert_window_access(user: User, win: MaintenanceWindow) -> None:
 
 
 def _win_to_dict(w: MaintenanceWindow, servers_map: dict[int, str], mask_usernames: set[str] | None = None) -> dict:
-    sids: list[int] = []
-    if w.server_ids:
-        try:
-            sids = [int(x) for x in json.loads(w.server_ids)]
-        except Exception:
-            sids = []
-    elif w.server_id:
-        sids = [w.server_id]
+    sids = _window_server_ids(w)
 
     target_label = "All Assets"
     if w.scope_type == "single" and w.server_id:

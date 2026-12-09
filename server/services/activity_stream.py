@@ -69,12 +69,29 @@ def broadcast_activity(
         _subscribers.discard(dq)
 
 
-def get_recent_activities(limit: int = 50) -> List[Dict]:
+def _mask_item(item: Dict, mask_usernames: set[str] | None) -> Dict:
+    """Mask master-admin usernames as 'System' for non-master-admin viewers."""
+    if not mask_usernames:
+        return item
+    masked = dict(item)
+    for field in ("host", "message", "details"):
+        val = masked.get(field)
+        if not val or not isinstance(val, str):
+            continue
+        for uname in mask_usernames:
+            if uname:
+                val = re.sub(rf"\b{re.escape(uname)}\b", "System", val, flags=re.IGNORECASE)
+        masked[field] = val
+    return masked
+
+
+def get_recent_activities(limit: int = 50, mask_usernames: set[str] | None = None) -> List[Dict]:
     """Return recent activity events from the in-memory ring buffer."""
-    return list(_ring_buffer)[-limit:]
+    items = list(_ring_buffer)[-limit:]
+    return [_mask_item(item, mask_usernames) for item in items]
 
 
-async def subscribe_activities() -> AsyncGenerator[str, None]:
+async def subscribe_activities(mask_usernames: set[str] | None = None) -> AsyncGenerator[str, None]:
     """Async SSE generator streaming live activity events with 15s keepalive pings."""
     q: asyncio.Queue = asyncio.Queue(maxsize=64)
     _subscribers.add(q)
@@ -82,7 +99,7 @@ async def subscribe_activities() -> AsyncGenerator[str, None]:
         while True:
             try:
                 item = await asyncio.wait_for(q.get(), timeout=15.0)
-                yield f"data: {json.dumps(item)}\n\n"
+                yield f"data: {json.dumps(_mask_item(item, mask_usernames))}\n\n"
             except asyncio.TimeoutError:
                 yield ": ping\n\n"
     finally:

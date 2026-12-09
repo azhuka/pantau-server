@@ -73,7 +73,7 @@
     <div class="overflow-x-auto border border-gray-800/80 rounded-lg">
       <table class="w-full text-left border-collapse text-xs">
         <thead>
-          <tr class="bg-noc-card border-b border-gray-800 text-[11px] text-gray-400 uppercase font-bold tracking-wider">
+          <tr class="bg-noc-card border-b border-gray-800 text-[11px] text-gray-400 font-bold tracking-wider">
             <th class="py-2.5 px-3 w-10 text-center">{{ t('settings_col_num') }}</th>
             <th class="py-2.5 px-3">{{ t('settings_col_username') }}</th>
             <th class="py-2.5 px-3">{{ t('settings_col_role') }}</th>

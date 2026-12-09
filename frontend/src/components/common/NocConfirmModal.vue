@@ -7,7 +7,7 @@
       <div class="w-full max-w-md bg-noc-card border rounded-xl shadow-lg overflow-hidden text-xs" :class="borderClass">
         <div class="flex items-center justify-between px-4 py-3 bg-noc-card border-b border-gray-800">
           <span class="font-bold text-gray-100 uppercase tracking-wider text-xs">{{ state.title }}</span>
-          <button type="button" @click="cancel" class="text-gray-400 hover:text-white p-1 rounded hover:bg-white/10 cursor-pointer" title="Close">
+          <button type="button" @click="cancel" class="text-gray-400 hover:text-white p-1 rounded hover:bg-white/10 cursor-pointer" title="Close" aria-label="Close">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>

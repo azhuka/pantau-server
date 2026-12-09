@@ -36,7 +36,7 @@
 
     <div v-else class="overflow-x-auto max-h-[420px]">
       <table class="w-full text-left text-xs border-collapse">
-        <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider">
+        <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20 text-gray-400 font-bold tracking-wider">
           <tr>
             <th class="py-2 px-3">{{ t('ssl_col_domain') }}</th>
             <th class="py-2 px-3">{{ t('ssl_col_issuer') }}</th>
@@ -70,9 +70,11 @@
                 type="button"
                 :disabled="!isOnline"
                 @click="$emit('ssl-action', { action: 'ssl_path_remove', params: { path: c.path } })"
-                class="px-2 py-0.5 rounded bg-rose-950/60 hover:bg-rose-900 border border-rose-700/60 text-rose-300 text-[11px] font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                class="w-[26px] h-[26px] inline-flex items-center justify-center rounded-[4px] bg-rose-950/60 hover:bg-rose-900 border border-rose-700/60 text-rose-300 transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed"
+                :title="isOnline ? `Remove custom certificate ${c.path}` : 'Server offline: action disabled'"
+                :aria-label="`Remove custom certificate ${c.path}`"
               >
-                Remove
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
               </button>
               <span v-else class="text-gray-500 text-[11px]">System</span>
             </td>

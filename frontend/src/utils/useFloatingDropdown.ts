@@ -30,8 +30,8 @@ export function useFloatingDropdown<T extends { id: string | number } = { id: st
       const isDropup = spaceBelow < menuHeight + 10 && rect.top > spaceBelow
       const rightOffset = Math.max(8, vw - rect.right)
       dropdownStyle.value = isDropup
-        ? { position: 'fixed', bottom: `${Math.max(8, vh - rect.top + 4)}px`, right: `${rightOffset}px`, width: `${widthPx}px` }
-        : { position: 'fixed', top: `${Math.max(8, rect.bottom + 4)}px`, right: `${rightOffset}px`, width: `${widthPx}px` }
+        ? { position: 'fixed', bottom: `${Math.max(8, vh - rect.top + 4)}px`, right: `${rightOffset}px`, width: `${widthPx}px`, zIndex: 9999 }
+        : { position: 'fixed', top: `${Math.max(8, rect.bottom + 4)}px`, right: `${rightOffset}px`, width: `${widthPx}px`, zIndex: 9999 }
     }
   }
 

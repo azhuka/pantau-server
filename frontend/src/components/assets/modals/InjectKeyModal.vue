@@ -16,6 +16,8 @@
         </div>
         <button
           @click="$emit('close')"
+          aria-label="Close"
+          title="Close"
           class="text-gray-400 hover:text-white p-1 rounded hover:bg-white/10 transition cursor-pointer"
         >
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -56,7 +58,8 @@
           <button
             type="submit"
             :disabled="submitting || !password"
-            class="px-5 py-2 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold transition cursor-pointer disabled:opacity-50 flex items-center gap-2"
+            :title="!password ? 'Enter your account password first' : (submitting ? 'Injecting SSH key...' : t('act_inject_key'))"
+            class="px-5 py-2 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold transition cursor-pointer flex items-center gap-2"
           >
             <svg v-if="submitting" class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>

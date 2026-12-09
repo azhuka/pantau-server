@@ -39,7 +39,7 @@ const emit = defineEmits([
 <template>
   <div class="flex-1 overflow-y-auto p-3 select-text">
     <table class="w-full text-left text-xs border-collapse">
-      <thead class="border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider sticky top-0 bg-noc-surface select-none z-10">
+      <thead class="border-b border-cyan-500/20 text-gray-400 font-bold tracking-wider sticky top-0 bg-noc-surface select-none z-10">
         <tr>
           <th class="py-2 px-3 w-8 text-center">
             <input

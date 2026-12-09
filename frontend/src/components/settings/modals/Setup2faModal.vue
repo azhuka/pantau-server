@@ -173,12 +173,7 @@ onMounted(async () => {
     const res = await apiFetch('/api/users/2fa/init', {
       method: 'POST',
     })
-    let data = {}
-    try {
-      data = await res.json()
-    } catch {
-      throw new Error('Server returned an unexpected response. Please verify service health.')
-    }
+    const data = await res.json().catch(() => { throw new Error('Server returned an unexpected response. Please verify service health.') })
     if (!res.ok) throw new Error(data.detail || 'Failed to initialize 2FA')
     initData.value = data
   } catch (err) {

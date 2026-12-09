@@ -91,7 +91,7 @@
     </div>
     <div v-else class="overflow-x-auto max-h-[430px]">
       <table class="w-full text-left text-xs border-collapse">
-        <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20 text-gray-400 uppercase font-bold">
+        <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20 text-gray-400 font-bold">
           <tr>
             <th class="py-2 px-3 cursor-pointer select-none whitespace-nowrap" @click="toggleSort('status')">{{ t('col_pkg_status') }} <span class="text-[10px] opacity-70">{{ sortIcon('status') }}</span></th>
             <th class="py-2 px-3 cursor-pointer select-none whitespace-nowrap" @click="toggleSort('name')">{{ t('col_pkg_name') }} <span class="text-[10px] opacity-70">{{ sortIcon('name') }}</span></th>

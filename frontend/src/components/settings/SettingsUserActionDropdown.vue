@@ -4,7 +4,7 @@
       v-if="user"
       @click.stop
       :style="dropdownStyle"
-      class="rounded-lg bg-noc-card border border-cyan-800/80 shadow-lg py-1 text-xs divide-y divide-gray-800 transition-all select-none"
+      class="z-[9999] rounded-lg bg-noc-card border border-cyan-800/80 shadow-lg py-1 text-xs divide-y divide-gray-800 transition-all select-none"
     >
       <div class="py-0.5">
         <button
