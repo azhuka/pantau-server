@@ -103,31 +103,33 @@ export function getMeterLitSegments(val) {
   return Math.min(10, Math.round(val / 10))
 }
 
-export function getMeterClass(val) {
-  if (val >= 95) return 'on-red'
-  if (val >= 90) return 'on-orange'
-  if (val >= 85) return 'on-yellow'
+export function getMeterClass(val, warn = 85, critical = 90, danger = 95) {
+  const num = Number(val || 0)
+  if (num >= danger) return 'on-red'
+  if (num >= critical) return 'on-orange'
+  if (num >= warn) return 'on-yellow'
   return 'on-green'
 }
 
-export function getMeterColor(val) {
-  if (val >= 95) return '#ef4444'
-  if (val >= 90) return '#f97316'
-  if (val >= 85) return '#f59e0b'
+export function getMeterColor(val, warn = 85, critical = 90, danger = 95) {
+  const num = Number(val || 0)
+  if (num >= danger) return '#ef4444'
+  if (num >= critical) return '#f97316'
+  if (num >= warn) return '#f59e0b'
   return '#10b981'
 }
 
-export function getUsageToneClass(val, warn = 60, crit = 80) {
+export function getUsageToneClass(val, warn = 85, crit = 90) {
   const num = Number(val || 0)
-  if (num > crit) return 'text-rose-400 font-bold'
-  if (num > warn) return 'text-amber-400 font-bold'
+  if (num >= crit) return 'text-rose-400 font-bold'
+  if (num >= warn) return 'text-amber-400 font-bold'
   return 'text-gray-200 font-medium'
 }
 
-export function getBarFillClass(val, base = 'cyber-bar-fill-cyan', warn = 60, crit = 80) {
+export function getBarFillClass(val, base = 'cyber-bar-fill-cyan', warn = 85, crit = 90) {
   const num = Number(val || 0)
-  if (num > crit) return 'cyber-bar-fill-crimson'
-  if (num > warn) return 'cyber-bar-fill-amber'
+  if (num >= crit) return 'cyber-bar-fill-crimson'
+  if (num >= warn) return 'cyber-bar-fill-amber'
   return base
 }
 
@@ -141,75 +143,153 @@ export function isServerOnline(s) {
   return false
 }
 
+function _fmtSize(bytes) {
+  const n = Number(bytes)
+  if (!Number.isFinite(n) || n <= 0) return ''
+  const gb = n / (1024 ** 3)
+  if (gb >= 1) return `${gb.toFixed(1)} GB`
+  const mb = n / (1024 ** 2)
+  return `${Math.round(mb)} MB`
+}
+
 export function formatIncidentMessage(prob) {
   if (!prob) return ''
   const key = prob.key || ''
   const rawMsg = prob.message || ''
+  const ctx = parseIncidentContext(prob)
 
   if (key === 'apt_updates' || key === 'pkg_updates' || rawMsg.includes('menunggu upgrade') || rawMsg.includes('paket pembaruan')) {
-    const countMatch = rawMsg.match(/(\d+)/)
-    const count = countMatch ? countMatch[1] : ''
-    return `${count} packages pending upgrade`.trim()
+    const count = ctx.upgradable_count ?? (rawMsg.match(/(\d+)/)?.[1] || '')
+    return count ? `${count} OS packages pending update` : 'OS packages pending update'
   }
 
   if (key.startsWith('service_down:')) {
-    const svc = key.split(':')[1] || ''
-    return `Service ${svc} Down`
+    const svc = ctx.service || key.split(':')[1] || ''
+    if (ctx.operator_stopped || rawMsg.includes('stopped by operator')) return `Service ${svc} stopped by operator`
+    if (ctx.oom_killed || rawMsg.includes('OOM')) return `Service ${svc} killed by kernel (OOM)`
+    return `Service ${svc} is not running`
+  }
+
+  if (key.startsWith('service_flapping:')) {
+    const svc = ctx.service || key.split(':')[1] || ''
+    const cnt = ctx.restarts || (rawMsg.match(/(\d+)x/)?.[1] || '3+')
+    return `Service ${svc}: Frequent restarts (${cnt}x in ${ctx.window_min || 10}m)`
   }
 
   if (key === 'agent_stale') {
-    const ctx = parseIncidentContext(prob)
     const durMatch = rawMsg.match(/(\d+)\s*(mnt|min|m)/i)
     const dur = durMatch ? `${durMatch[1]}m` : '1m+'
     const reason = ctx.offline_reason || ''
     if (reason === 'operator_reboot' || reason === 'operator_poweroff') {
-      return rawMsg || 'Host reboot or shutdown initiated by operator'
+      return rawMsg || 'Host rebooting/powered off by operator'
     }
     if (reason === 'agent_down' || rawMsg.includes('Host & SSH Reachable') || rawMsg.includes('Host Reachable')) {
-      return `Agent Down (> ${dur})`
+      return `Agent down (> ${dur}, ping & SSH OK)`
     }
     if (reason === 'ssh_unreachable' || rawMsg.includes('Ping OK, SSH Unreachable')) {
-      return `SSH Unreachable (> ${dur})`
+      return `SSH unreachable (> ${dur}, ping OK)`
     }
     if (reason === 'network_or_host_down' || rawMsg.includes('Ping & SSH Failed') || rawMsg.toLowerCase().includes('offline')) {
-      return `Server Offline (> ${dur})`
+      return `Host unreachable: ping & SSH failed (> ${dur})`
     }
-    return rawMsg || `Server Offline (> ${dur})`
+    return rawMsg || `Host unreachable (> ${dur})`
   }
 
   if (key.startsWith('ssh_active_session:')) {
+    if (ctx.user && ctx.from_ip) {
+      const tty = ctx.tty ? ` (${ctx.tty})` : ''
+      return `Active SSH: ${ctx.user} from ${ctx.from_ip}${tty}`
+    }
+    const m = rawMsg.match(/user\s+'([^']+)'\s+from\s+(\S+)/i)
+    if (m) return `Active SSH: ${m[1]} from ${m[2]}`
     const target = key.replace('ssh_active_session:', '')
-    return `Active SSH Session: ${target}`
+    return `Active SSH: ${target}`
+  }
+
+  if (key === 'failed_logins' && ctx.failed) {
+    const ips = Array.isArray(ctx.source_ips) ? ctx.source_ips.length : (rawMsg.match(/from\s+(\d+)\s+IP/i)?.[1] || '?')
+    const isBrute = ctx.threshold && ctx.failed >= ctx.threshold
+    return `${isBrute ? 'SSH brute-force' : 'Failed SSH logins'}: ${ctx.failed} attempts from ${ips} IP(s)`
   }
 
   if (key.includes('cpu')) {
-    const pctMatch = rawMsg.match(/([\d.]+)%/)
-    const pct = pctMatch ? `${pctMatch[1]}%` : ''
-    return `High CPU usage: ${pct}`
+    const pct = ctx.cpu_pct ?? (rawMsg.match(/([\d.]+)%/)?.[1] || '')
+    const th = ctx.threshold
+    const load1 = ctx.load1 ? `load ${Number(ctx.load1).toFixed(2)}` : ''
+    const details = [th ? `> ${th}%` : '', load1].filter(Boolean).join(', ')
+    return `High CPU usage: ${pct}%${details ? ` (${details})` : ''}`
   }
 
   if (key.includes('ram')) {
-    const pctMatch = rawMsg.match(/([\d.]+)%/)
-    const pct = pctMatch ? `${pctMatch[1]}%` : ''
-    const isDanger = key === 'ram_danger' || rawMsg.toLowerCase().includes('kritis')
-    return isDanger ? `Critical memory usage: ${pct}` : `High memory usage: ${pct}`
+    const pct = ctx.ram_pct ?? (rawMsg.match(/([\d.]+)%/)?.[1] || '')
+    const isDanger = key === 'ram_danger' || prob.severity === 'danger' || rawMsg.toLowerCase().includes('kritis')
+    const usedS = _fmtSize(ctx.used)
+    const totS = _fmtSize(ctx.total)
+    const sizeStr = usedS && totS ? `${usedS} / ${totS}` : ''
+    const details = [sizeStr, ctx.threshold ? `> ${ctx.threshold}%` : ''].filter(Boolean).join(', ')
+    return `${isDanger ? 'Critical RAM usage' : 'High RAM usage'}: ${pct}%${details ? ` (${details})` : ''}`
   }
 
-  if (key === 'disk_ro_root') {
-    return 'Root filesystem (/) mounted read-only'
+  if (key.includes('swap')) {
+    const pct = ctx.swap_pct ?? (rawMsg.match(/([\d.]+)%/)?.[1] || '')
+    const usedS = _fmtSize(ctx.used)
+    const totS = _fmtSize(ctx.total)
+    const sizeStr = usedS && totS ? `${usedS} / ${totS}` : ''
+    const details = [sizeStr, ctx.threshold ? `> ${ctx.threshold}%` : ''].filter(Boolean).join(', ')
+    return `High swap usage: ${pct}%${details ? ` (${details})` : ''}`
   }
 
-  if (key.startsWith('disk_danger:') || key.startsWith('disk_warning:')) {
-    const mount = key.split(':')[1] || '/'
-    const pctMatch = rawMsg.match(/([\d.]+)%/)
-    const pct = pctMatch ? `${pctMatch[1]}%` : ''
-    const isDanger = key.startsWith('disk_danger:')
-    return isDanger ? `Disk nearly full on ${mount}: ${pct}` : `High disk usage on ${mount}: ${pct}`
+  if (key === 'disk_ro_root' || key.startsWith('disk_ro:')) {
+    const mount = ctx.mount || (key === 'disk_ro_root' ? '/' : key.slice('disk_ro:'.length)) || '/'
+    return `FS [${mount}]: Mounted read-only (disk/FS error)`
+  }
+
+  if (key.startsWith('disk_io_latency:')) {
+    const mount = ctx.mount || key.slice('disk_io_latency:'.length) || '/'
+    const ms = ctx.await_ms ?? (rawMsg.match(/([\d.]+)\s*ms/)?.[1] || '')
+    return `Disk ${mount}: High I/O latency (${ms} ms > ${ctx.threshold || 20} ms)`
+  }
+
+  if (key.startsWith('disk_usage:') || key.startsWith('disk_danger:') || key.startsWith('disk_warning:')) {
+    const mount = ctx.mount || key.split(':')[1] || '/'
+    const pct = ctx.pct ?? (rawMsg.match(/([\d.]+)%/)?.[1] || '')
+    const isCrit = key.startsWith('disk_danger:') || prob.severity === 'danger' || prob.severity === 'critical'
+    const totS = _fmtSize(ctx.total)
+    const details = [
+      pct !== '' ? `${pct}%${ctx.threshold ? ` > ${ctx.threshold}%` : ''}` : '',
+      totS ? `total ${totS}` : '',
+    ].filter(Boolean).join(', ')
+    return `FS [${mount}]: ${isCrit ? 'Space critically low' : 'Disk space high'}${details ? ` (${details})` : ''}`
+  }
+
+  if (key.startsWith('oom_kill:')) {
+    const proc = ctx.process || key.slice('oom_kill:'.length) || 'process'
+    return `Out of memory: '${proc}' killed by kernel (OOM)`
+  }
+
+  if (key.startsWith('disk_io_error:')) {
+    const dev = ctx.device || key.slice('disk_io_error:'.length) || 'disk'
+    return `Disk ${dev}: Hardware I/O error detected`
+  }
+
+  if (key === 'kernel_panic') {
+    return 'Kernel panic or fatal hardware error (MCE)'
+  }
+
+  if (key.startsWith('segfault:')) {
+    const proc = ctx.process || key.slice('segfault:'.length) || 'process'
+    return `Process '${proc}' crashed (SIGSEGV)`
   }
 
   if (key.startsWith('fim_anomaly:')) {
-    const path = key.slice('fim_anomaly:'.length) || '/'
-    return `File integrity change: ${path}`
+    const path = ctx.path || key.slice('fim_anomaly:'.length) || '/'
+    const st = String(ctx.status || '').toUpperCase()
+    const verb = st === 'MISSING' ? 'missing' : (st === 'ERROR' ? 'unreadable' : 'modified')
+    return `File ${verb}: ${path}`
+  }
+
+  if (key === 'agent_outdated' && ctx.agent_version && ctx.app_version) {
+    return `Agent outdated: v${ctx.agent_version} (server v${ctx.app_version})`
   }
 
   if (key.startsWith('probe_failed:')) {
@@ -255,11 +335,13 @@ export function formatIncidentRootCause(prob) {
   }
   if (k.startsWith('ssh_active_session:')) return 'Active remote SSH session on host.'
   if (k.startsWith('service_down:')) return `Service ${k.split(':')[1] || 'unit'} is stopped or failed.`
+  if (k.startsWith('service_flapping:')) return `Service ${k.split(':')[1] || 'unit'} is restarting repeatedly (crash-loop).`
   if (k === 'failed_logins') return 'Repeated failed SSH logins from external IP(s).'
   if (k.includes('pkg_updates') || k.includes('apt_updates')) return 'Pending OS or security package updates available.'
   if (k === 'agent_outdated') return 'pantau-agent is running an older version than Pantau Server.'
   if (k.startsWith('fim_anomaly:')) return 'Monitored file differs from its integrity baseline.'
   if (k.startsWith('oom_kill:')) return 'Kernel OOM killer terminated a process due to memory exhaustion.'
+  if (k.startsWith('disk_io_latency:')) return `Storage ${k.slice('disk_io_latency:'.length) || '/'} has sustained high I/O wait latency.`
   if (k.startsWith('disk_io_error')) return 'Kernel reported block device I/O errors.'
   if (k.startsWith('disk_ro:')) return `Filesystem (${k.slice('disk_ro:'.length) || '/'}) remounted read-only after I/O errors.`
   if (k.includes('kernel_panic')) return 'Kernel panic or fatal hardware/driver error.'
@@ -285,9 +367,18 @@ export function formatIncidentTip(prob) {
     return 'Open Host Workspace and run Update OS or Upgrade OS. Manual: sudo apt update && sudo apt upgrade'
   }
 
-  if (key.startsWith('service_down:')) {
+  if (k.startsWith('service_down:')) {
     const svc = key.split(':')[1] || 'service'
     return `Check status: sudo systemctl status ${svc} | Restart: sudo systemctl restart ${svc} | Logs: journalctl -u ${svc} -n 50`
+  }
+
+  if (k.startsWith('service_flapping:')) {
+    const svc = key.split(':')[1] || 'service'
+    return `Inspect crash logs: sudo journalctl -u ${svc} -n 50 --no-pager`
+  }
+
+  if (k.startsWith('disk_io_latency:')) {
+    return rawTip || 'Check heavy disk I/O processes: sudo iotop -ao -d 2 or iostat -xz 1 3'
   }
 
   if (key.startsWith('ssh_active_session:')) {

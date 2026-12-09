@@ -46,7 +46,7 @@ def _classify_component(key: str) -> str:
         return "Memory"
     if k.startswith("disk") or "inode" in k:
         return "Storage"
-    if k.startswith("service_down"):
+    if k.startswith(("service_down", "service_flapping")):
         return "Services"
     if k.startswith("ssh_") or "firewall" in k or "fim" in k:
         return "Security"

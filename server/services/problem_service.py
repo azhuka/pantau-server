@@ -39,6 +39,24 @@ from services.auto_fix_service import (
 
 logger = logging.getLogger("pantau.problem")
 _stale_eval_lock = threading.Lock()
+_service_restart_tracker: dict[tuple[int, str], dict] = {}
+
+
+def _track_service_flapping(server_id: int, svc_name: str, n_restarts: int, now: datetime, suppressed: bool) -> int:
+    """Return recent restart count within a 10m sliding window; 0 if stable or suppressed."""
+    key = (server_id, svc_name)
+    rec = _service_restart_tracker.get(key)
+    if rec is None or n_restarts < rec["last_n"]:
+        _service_restart_tracker[key] = {"last_n": n_restarts, "events": []}
+        return 0
+    delta = n_restarts - rec["last_n"]
+    rec["last_n"] = n_restarts
+    cutoff = now - timedelta(minutes=10)
+    events = [ts for ts in rec["events"] if ts >= cutoff]
+    if delta > 0 and not suppressed:
+        events.extend([now] * min(delta, 20))
+    rec["events"] = events
+    return len(events)
 
 def _collect_pre_offline_signals(db: Session, srv: Server) -> list[str]:
     """Extract measurable high-pressure telemetry signals recorded right before disconnect."""
@@ -467,7 +485,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             "agent_outdated",
             "warning",
             f"Agent version v{agent_ver} is older than control plane v{settings.APP_VERSION}",
-            "Dispatch an OTA agent update from the asset workspace to keep telemetry and security modules up to date.",
+            "Dispatch an OTA agent update from the host workspace to keep telemetry and security modules up to date.",
             {"agent_version": agent_ver, "app_version": settings.APP_VERSION},
         )
 
@@ -682,12 +700,23 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
 
     restart_grace = _has_recent_pantau_action(db, srv, now, ("restart_service", "start_service", "reload_service", "restart"), window_seconds=60)
     for svc_name, detect_hint in expected_services.items():
+        u_meta = unit_meta_map.get(svc_name, {})
         if _is_service_running(svc_name) and svc_name not in failed_excerpts:
+            raw_nr = u_meta.get("n_restarts")
+            if isinstance(raw_nr, int) and raw_nr >= 0:
+                recent_restarts = _track_service_flapping(srv.id, svc_name, raw_nr, now, restart_grace or (svc_name in op_action_map))
+                if recent_restarts >= 3:
+                    _add(
+                        f"service_flapping:{svc_name}",
+                        "critical" if is_prod else "warning",
+                        f"Service {svc_name}: Frequent restarts ({recent_restarts}x in 10m)",
+                        f"Unit '{svc_name}' is crash-looping. Inspect 'journalctl -u {svc_name} -n 50' for root cause.",
+                        {"service": svc_name, "restarts": recent_restarts, "window_min": 10},
+                    )
             continue
         k = f"service_down:{svc_name}"
         if restart_grace and k not in existing_map:
             continue
-        u_meta = unit_meta_map.get(svc_name, {})
         active_state = str(u_meta.get("active") or ("failed" if svc_name in failed_excerpts else "inactive")).strip().lower()
         sub_state = str(u_meta.get("sub") or ("failed" if svc_name in failed_excerpts else "dead")).strip().lower()
         if svc_name in op_action_map:
@@ -744,22 +773,27 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
 
     # 7a. CPU
     cur_cpu = float(sysd.get("cpu") if sysd.get("cpu") is not None else (report_dict.get("cpu") or 0.0))
+    cur_load1 = float(sysd.get("load1") if sysd.get("load1") is not None else (report_dict.get("load1") or 0.0))
     cpu_series = [cur_cpu] + [float(s.cpu) for s in recent_snaps if s.cpu is not None][:2]
+    cpu_warn_th = float(th.get("cpu_warn", 85.0))
+    cpu_avg_th = float(th.get("cpu_average", 90.0))
+    cpu_dng_th = float(th.get("cpu_danger", 95.0))
     cpu_sev = _resolve_resource_severity(
         cpu_series,
-        float(th.get("cpu_warn", 85.0)),
-        float(th.get("cpu_average", 90.0)),
-        float(th.get("cpu_danger", 95.0)),
+        cpu_warn_th,
+        cpu_avg_th,
+        cpu_dng_th,
         is_open=("cpu_usage" in existing_map or "cpu_critical" in existing_map or "cpu_high" in existing_map),
         is_prod=is_prod,
     )
     if cpu_sev:
+        cpu_th_used = cpu_dng_th if cpu_sev == "danger" else (cpu_avg_th if cpu_sev == "critical" else cpu_warn_th)
         _add(
             "cpu_usage",
             cpu_sev,
             f"High CPU usage ({cpu_sev}): {cur_cpu:.1f}%",
-            "Inspect top CPU-consuming processes in the asset workspace.",
-            {"cpu_pct": round(cur_cpu, 1)},
+            "Inspect top CPU-consuming processes in the host workspace.",
+            {"cpu_pct": round(cur_cpu, 1), "threshold": cpu_th_used, "load1": round(cur_load1, 2)},
         )
 
     # 7b. RAM
@@ -772,21 +806,25 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             for s in recent_snaps
             if (s.mem_total or 0) > 0 and s.mem_used is not None
         ][:2]
+        ram_warn_th = float(th.get("ram_warn", 85.0))
+        ram_avg_th = float(th.get("ram_average", 90.0))
+        ram_dng_th = float(th.get("ram_danger", 95.0))
         ram_sev = _resolve_resource_severity(
             ram_series,
-            float(th.get("ram_warn", 85.0)),
-            float(th.get("ram_average", 90.0)),
-            float(th.get("ram_danger", 95.0)),
+            ram_warn_th,
+            ram_avg_th,
+            ram_dng_th,
             is_open=("ram_usage" in existing_map or "ram_danger" in existing_map or "ram_warning" in existing_map),
             is_prod=is_prod,
         )
         if ram_sev:
+            ram_th_used = ram_dng_th if ram_sev == "danger" else (ram_avg_th if ram_sev == "critical" else ram_warn_th)
             _add(
                 "ram_usage",
                 ram_sev,
                 f"High memory usage ({ram_sev}): {cur_ram:.1f}%",
                 "High RAM usage risks OOM kills. Check top memory processes in Host Workspace.",
-                {"ram_pct": round(cur_ram, 1), "used": mem_used, "total": mem_total},
+                {"ram_pct": round(cur_ram, 1), "used": mem_used, "total": mem_total, "threshold": ram_th_used},
             )
 
     # 7c. Swap
@@ -800,34 +838,54 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             for s in recent_snaps
             if (s.swap_total or 0) > 0 and s.swap_used is not None
         ][:2]
+        swap_warn_th = float(th.get("swap_warn", 80.0))
+        swap_avg_th = float(th.get("swap_average", 86.0))
+        swap_dng_th = float(th.get("swap_danger", 92.0))
         swap_sev = _resolve_resource_severity(
             swap_series,
-            float(th.get("swap_warn", 80.0)),
-            float(th.get("swap_average", 86.0)),
-            float(th.get("swap_danger", 92.0)),
+            swap_warn_th,
+            swap_avg_th,
+            swap_dng_th,
             is_open=("swap_usage" in existing_map),
             is_prod=is_prod,
         )
         if swap_sev:
+            swap_th_used = swap_dng_th if swap_sev == "danger" else (swap_avg_th if swap_sev == "critical" else swap_warn_th)
             _add(
                 "swap_usage",
                 swap_sev,
                 f"High swap usage ({swap_sev}): {cur_swap:.1f}%",
                 "Heavy swap usage indicates low RAM and will slow down disk I/O.",
-                {"swap_pct": round(cur_swap, 1), "used": swap_used, "total": swap_total},
+                {"swap_pct": round(cur_swap, 1), "used": swap_used, "total": swap_total, "threshold": swap_th_used},
             )
 
-    # 7d. Disk Partitions & Read-Only Filesystems
+    # 7d. Disk Partitions, Read-Only Filesystems & Sustained I/O Latency
     disks_raw = sysd.get("disks") if sysd.get("disks") is not None else report_dict.get("disk")
     disk_warn = float(th.get("disk_warn", 90.0))
     disk_crit = float(th.get("disk_average", 92.5))
     disk_danger = float(th.get("disk_danger", 95.0))
     if isinstance(disks_raw, list):
+        snap_disk_maps: list[dict[str, float]] = []
+        for s in recent_snaps[:2]:
+            dmap: dict[str, float] = {}
+            if s.disks:
+                try:
+                    parsed_sd = json.loads(s.disks)
+                    if isinstance(parsed_sd, list):
+                        for sd in parsed_sd:
+                            if isinstance(sd, dict) and sd.get("await_ms") is not None:
+                                dmap[str(sd.get("mount") or "/")] = float(sd["await_ms"])
+                except Exception:
+                    pass
+            snap_disk_maps.append(dmap)
+
         for d in disks_raw:
             if not isinstance(d, dict):
                 continue
             mount = d.get("mount") or d.get("mounted_on") or "/"
             pct = float(d.get("pct") or d.get("used_percent") or d.get("percent") or 0.0)
+            d_used = d.get("used")
+            d_total = d.get("total")
             is_ro = bool(d.get("is_ro"))
             if is_ro:
                 _add(
@@ -843,7 +901,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                     "danger" if is_prod else "warning",
                     f"Disk nearly full on {mount}: {pct:.1f}%",
                     f"Partition {mount} exceeded danger threshold ({disk_danger:.0f}%). Free disk space immediately.",
-                    {"mount": mount, "pct": round(pct, 1)},
+                    {"mount": mount, "pct": round(pct, 1), "used": d_used, "total": d_total, "threshold": disk_danger},
                 )
             elif is_prod and pct >= disk_crit:
                 _add(
@@ -851,7 +909,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                     "critical",
                     f"High disk usage on {mount}: {pct:.1f}%",
                     f"Partition {mount} exceeded critical threshold ({disk_crit:.0f}%). Clean logs or expand volume.",
-                    {"mount": mount, "pct": round(pct, 1)},
+                    {"mount": mount, "pct": round(pct, 1), "used": d_used, "total": d_total, "threshold": disk_crit},
                 )
             elif pct >= disk_warn:
                 _add(
@@ -859,7 +917,27 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                     "warning",
                     f"Disk usage warning on {mount}: {pct:.1f}%",
                     f"Partition {mount} exceeded warning threshold ({disk_warn:.0f}%).",
-                    {"mount": mount, "pct": round(pct, 1)},
+                    {"mount": mount, "pct": round(pct, 1), "used": d_used, "total": d_total, "threshold": disk_warn},
+                )
+
+            cur_await = float(d.get("await_ms") or 0.0)
+            io_key = f"disk_io_latency:{mount}"
+            is_io_open = io_key in existing_map
+            if cur_await >= 20.0 and (is_io_open or (len(snap_disk_maps) >= 2 and all(m.get(mount, 0.0) >= 20.0 for m in snap_disk_maps))):
+                _add(
+                    io_key,
+                    "critical" if (is_prod and cur_await >= 50.0) else "warning",
+                    f"Disk {mount}: High I/O latency ({cur_await:.1f} ms > 20 ms)",
+                    f"Storage {mount} response time is elevated ({cur_await:.1f} ms). Check heavy I/O processes via iotop or iostat.",
+                    {"mount": mount, "await_ms": round(cur_await, 1), "io_util": d.get("io_util"), "threshold": 20.0},
+                )
+            elif is_io_open and cur_await >= 15.0:
+                _add(
+                    io_key,
+                    "warning",
+                    f"Disk {mount}: High I/O latency ({cur_await:.1f} ms > 20 ms)",
+                    f"Storage {mount} response time is still elevated ({cur_await:.1f} ms).",
+                    {"mount": mount, "await_ms": round(cur_await, 1), "io_util": d.get("io_util"), "threshold": 20.0},
                 )
 
     # 8. S.M.A.R.T. / NVMe Hardware Health

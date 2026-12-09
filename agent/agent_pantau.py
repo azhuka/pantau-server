@@ -486,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.1.288"
+AGENT_VERSION = "0.1.289"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -2945,14 +2945,16 @@ def collect_disks() -> list[dict]:
                         continue
                     reads = int(parts[3])
                     sec_read = int(parts[5])
+                    read_ms = int(parts[6])
                     writes = int(parts[7])
                     sec_write = int(parts[9])
+                    write_ms = int(parts[10])
                     io_active = int(parts[11])
                     io_ms = int(parts[12])
 
                     curr_io[dev] = {
-                        "reads": reads, "sec_read": sec_read,
-                        "writes": writes, "sec_write": sec_write,
+                        "reads": reads, "sec_read": sec_read, "read_ms": read_ms,
+                        "writes": writes, "sec_write": sec_write, "write_ms": write_ms,
                         "io_ms": io_ms,
                     }
                     r_kb_s = 0.0
@@ -2960,6 +2962,7 @@ def collect_disks() -> list[dict]:
                     r_iops = 0.0
                     w_iops = 0.0
                     util_pct = 0.0
+                    await_ms = 0.0
                     if dev in _disk_prev and dt > 0:
                         prev = _disk_prev[dev]
                         r_kb_s = max(0.0, ((sec_read - prev["sec_read"]) * 512 / 1024.0) / dt)
@@ -2967,6 +2970,10 @@ def collect_disks() -> list[dict]:
                         r_iops = max(0.0, (reads - prev["reads"]) / dt)
                         w_iops = max(0.0, (writes - prev["writes"]) / dt)
                         util_pct = min(100.0, max(0.0, ((io_ms - prev["io_ms"]) / (dt * 1000.0)) * 100.0))
+                        d_ios = max(0, (reads - prev["reads"]) + (writes - prev["writes"]))
+                        d_ms = max(0, (read_ms - prev.get("read_ms", read_ms)) + (write_ms - prev.get("write_ms", write_ms)))
+                        if d_ios > 0:
+                            await_ms = d_ms / d_ios
 
                     io_rates[dev] = {
                         "read_kb_s": round(r_kb_s, 1),
@@ -2974,6 +2981,7 @@ def collect_disks() -> list[dict]:
                         "read_iops": round(r_iops, 1),
                         "write_iops": round(w_iops, 1),
                         "util_pct": round(util_pct, 1),
+                        "await_ms": round(await_ms, 1),
                     }
     except OSError:
         pass
@@ -3037,6 +3045,7 @@ def collect_disks() -> list[dict]:
             item["read_iops"] = rates["read_iops"]
             item["write_iops"] = rates["write_iops"]
             item["io_util"] = rates["util_pct"]
+            item["await_ms"] = rates["await_ms"]
 
         out.append(item)
     return out
@@ -3709,7 +3718,7 @@ def collect_systemd_units(limit: int = 2000) -> list[dict]:
     # Kumpulkan telemetri PID, RAM, & Thread untuk unit yang aktif running
     if running_names:
         p_show = _run_cmd(
-            ["/usr/bin/systemctl", "show", "-p", "Id,MainPID,MemoryCurrent,TasksCurrent", *running_names[:200]],
+            ["/usr/bin/systemctl", "show", "-p", "Id,MainPID,MemoryCurrent,TasksCurrent,NRestarts", *running_names[:200]],
             timeout=10,
         )
         if p_show and p_show.stdout:
@@ -3736,6 +3745,9 @@ def collect_systemd_units(limit: int = 2000) -> list[dict]:
                     tasks = pr.get("TasksCurrent")
                     if tasks and tasks.isdigit() and int(tasks) > 0:
                         u["tasks"] = int(tasks)
+                    restarts = pr.get("NRestarts")
+                    if restarts and restarts.isdigit():
+                        u["n_restarts"] = int(restarts)
 
     return units
 
@@ -8066,7 +8078,7 @@ def ensure_pantau_operator_account() -> bool:
             elif os.path.isfile(PANTAU_USER_CMD):
                 subprocess.run(["/usr/bin/sudo", "-n", PANTAU_USER_CMD, "create", "operator", "/bin/bash", "1", "Pantau Web Terminal Operator"], capture_output=True, timeout=10)
 
-        # Pastikan akun operator selalu tergabung dalam grup sudo dan adm secara seragam di seluruh armada
+        # Pastikan akun operator selalu tergabung dalam grup sudo dan adm secara seragam di seluruh aset
         try:
             if IS_ROOT:
                 for grp_name in ("sudo", "adm"):

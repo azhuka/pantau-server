@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.289
+
+Concise context-rich incident messages (thresholds, totals, load), sustained Disk I/O latency trigger, and Service crash-loop detection.
+
+
 ### Versi v0.1.288
 
 Otomatis menciutkan jendela File Manager ke dock chip saat tombol Terminal atau Open Terminal Here diklik di dalam File Manager, dan langsung menampilkan Web Terminal yang sedang aktif tanpa memicu dialog konfirmasi tutup terminal.

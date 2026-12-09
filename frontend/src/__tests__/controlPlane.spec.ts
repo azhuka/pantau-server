@@ -74,11 +74,35 @@ describe('Control Plane Store & Core Utils', () => {
     }
     expect(formatIncidentRootCause(prob)).toContain('pantau-agent stopped reporting')
     expect(formatIncidentTip(prob)).toBe('Check daemon: sudo systemctl status pantau-agent')
-    expect(formatIncidentMessage(prob)).toBe('Agent Down (> 2m)')
+    expect(formatIncidentMessage(prob)).toBe('Agent down (> 2m, ping & SSH OK)')
     expect(formatIncidentMessage({
       key: 'agent_stale',
       message: 'Server Offline (> 14m): Ping & SSH Failed',
       context: JSON.stringify({ offline_reason: 'network_or_host_down' }),
-    })).toBe('Server Offline (> 14m)')
+    })).toBe('Host unreachable: ping & SSH failed (> 14m)')
+    expect(formatIncidentMessage({
+      key: 'disk_usage:/',
+      severity: 'danger',
+      message: 'Disk nearly full on /: 92.3%',
+      context: JSON.stringify({ mount: '/', pct: 92.3, total: 983.7 * 1024 ** 3, threshold: 90 }),
+    })).toBe('FS [/]: Space critically low (92.3% > 90%, total 983.7 GB)')
+    expect(formatIncidentMessage({
+      key: 'ram_usage',
+      severity: 'warning',
+      message: 'High memory usage (warning): 91.2%',
+      context: JSON.stringify({ ram_pct: 91.2, used: 14.6 * 1024 ** 3, total: 16 * 1024 ** 3, threshold: 85 }),
+    })).toBe('High RAM usage: 91.2% (14.6 GB / 16.0 GB, > 85%)')
+    expect(formatIncidentMessage({
+      key: 'disk_io_latency:/',
+      severity: 'warning',
+      message: 'Disk /: High I/O latency (34.2 ms > 20 ms)',
+      context: JSON.stringify({ mount: '/', await_ms: 34.2, threshold: 20 }),
+    })).toBe('Disk /: High I/O latency (34.2 ms > 20 ms)')
+    expect(formatIncidentMessage({
+      key: 'service_flapping:nginx',
+      severity: 'critical',
+      message: 'Service nginx: Frequent restarts (4x in 10m)',
+      context: JSON.stringify({ service: 'nginx', restarts: 4, window_min: 10 }),
+    })).toBe('Service nginx: Frequent restarts (4x in 10m)')
   })
 })
