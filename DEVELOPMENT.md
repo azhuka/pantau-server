@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.292
+
+- **Network Devices UI Auto-Refresh:** Menambahkan interval refresh otomatis 15 detik pada `NetworkDevicesTab.vue` agar status perangkat selalu sinkron dengan siklus polling SNMP backend.
+
+
 ### Versi v0.1.291
 
 - **Universal SNMP Network Device Monitoring:** Menambahkan model `NetworkDevice`, `NetworkInterface`, `NetworkMetric`, enkripsi kredensial SNMP (`core/crypto.py`), poller asinkron `pysnmp` (`services/snmp_service.py`), API `/api/network-devices`, integrasi insiden terpadu, serta UI tab `Network Devices` + modal inspeksi bandwidth ISP.

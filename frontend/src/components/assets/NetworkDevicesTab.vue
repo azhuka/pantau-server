@@ -102,7 +102,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { apiFetch } from '../../utils/api'
 import NocTablePagination from '../common/NocTablePagination.vue'
 
@@ -153,6 +153,13 @@ async function fetchDevices() {
   }
 }
 
-onMounted(fetchDevices)
+let pollTimer = null
+onMounted(() => {
+  fetchDevices()
+  pollTimer = setInterval(fetchDevices, 15000)
+})
+onUnmounted(() => {
+  if (pollTimer) clearInterval(pollTimer)
+})
 defineExpose({ fetchDevices })
 </script>
