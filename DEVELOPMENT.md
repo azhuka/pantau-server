@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.290
+
+Fix ReferenceError (k is not defined) in formatIncidentTip when rendering service/disk/other incidents in UI.
+
+
 ### Versi v0.1.289
 
 Concise context-rich incident messages (thresholds, totals, load), sustained Disk I/O latency trigger, and Service crash-loop detection.

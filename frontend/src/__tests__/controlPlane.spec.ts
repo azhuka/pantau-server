@@ -104,5 +104,20 @@ describe('Control Plane Store & Core Utils', () => {
       message: 'Service nginx: Frequent restarts (4x in 10m)',
       context: JSON.stringify({ service: 'nginx', restarts: 4, window_min: 10 }),
     })).toBe('Service nginx: Frequent restarts (4x in 10m)')
+
+    for (const sample of [
+      { key: 'service_down:nginx', message: 'Service nginx is down' },
+      { key: 'service_flapping:nginx', message: 'Service nginx: Frequent restarts (4x in 10m)' },
+      { key: 'disk_io_latency:/', message: 'Disk /: High I/O latency (34.2 ms > 20 ms)' },
+      { key: 'disk_usage:/', message: 'Disk nearly full on /: 92.3%' },
+      { key: 'ram_usage', message: 'High memory usage: 91.2%' },
+      { key: 'cpu_usage', message: 'High CPU usage: 96.4%' },
+      { key: 'oom_kill:mysqld', message: 'OOM killed mysqld' },
+      { key: 'fim_anomaly:/etc/passwd', message: 'Changed /etc/passwd' },
+    ]) {
+      expect(() => formatIncidentTip(sample)).not.toThrow()
+      expect(() => formatIncidentRootCause(sample)).not.toThrow()
+      expect(() => formatIncidentMessage(sample)).not.toThrow()
+    }
   })
 })

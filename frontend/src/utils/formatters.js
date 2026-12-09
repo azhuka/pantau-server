@@ -367,17 +367,17 @@ export function formatIncidentTip(prob) {
     return 'Open Host Workspace and run Update OS or Upgrade OS. Manual: sudo apt update && sudo apt upgrade'
   }
 
-  if (k.startsWith('service_down:')) {
+  if (key.startsWith('service_down:')) {
     const svc = key.split(':')[1] || 'service'
     return `Check status: sudo systemctl status ${svc} | Restart: sudo systemctl restart ${svc} | Logs: journalctl -u ${svc} -n 50`
   }
 
-  if (k.startsWith('service_flapping:')) {
+  if (key.startsWith('service_flapping:')) {
     const svc = key.split(':')[1] || 'service'
     return `Inspect crash logs: sudo journalctl -u ${svc} -n 50 --no-pager`
   }
 
-  if (k.startsWith('disk_io_latency:')) {
+  if (key.startsWith('disk_io_latency:')) {
     return rawTip || 'Check heavy disk I/O processes: sudo iotop -ao -d 2 or iostat -xz 1 3'
   }
 
