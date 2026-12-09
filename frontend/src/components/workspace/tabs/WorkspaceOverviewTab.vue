@@ -30,7 +30,7 @@
             </div>
           </div>
           <p class="text-xs text-gray-300 leading-relaxed whitespace-pre-wrap">
-            {{ server?.notes || 'No operational notes attached to this host yet.' }}
+            {{ server?.notes || 'No notes added for this host yet.' }}
           </p>
         </div>
         <div class="mt-3 pt-2 border-t border-cyan-500/10 flex items-center justify-between text-[11px] text-gray-500">

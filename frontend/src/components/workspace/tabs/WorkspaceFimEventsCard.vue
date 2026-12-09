@@ -30,8 +30,8 @@ const emit = defineEmits([
   <div class="noc-panel rounded-xl p-4 space-y-3">
     <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-cyan-500/20">
       <div>
-        <h3 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">Integrity Change History</h3>
-        <p class="text-[11px] text-gray-400">Chronological log of file modifications, permission changes, and missing baselines</p>
+        <h3 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">Change History</h3>
+        <p class="text-[11px] text-gray-400">Recent file changes, permission updates, and missing baselines</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <div class="inline-flex bg-noc-void border border-cyan-900/50 rounded p-0.5 text-[11px]">

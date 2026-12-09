@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.273
+
+- **UI Copywriting Polish:** Simplified stiff AI-sounding phrasing in `WorkspaceFimTab.vue`, `WorkspaceFimEventsCard.vue`, `WorkspaceOverviewTab.vue`, and `frontend/src/i18n/en.js` (e.g., `Path`, `SHA-256`, `Last Checked`, `Scan Now`, `Update Baseline`, `Clean`, `Change History`, `Impact`, `Host Notes`).
+
+
 ### Versi v0.1.272
 
 - **Fix (Error 524 / QueuePool Exhaustion):** Updated `/api/activity/stream` in `server/routers/audit.py` to authenticate and resolve `mask_names` inside a short-lived `SessionLocal()` context manager before returning `StreamingResponse`, preventing SSE clients from holding DB connections open indefinitely.
