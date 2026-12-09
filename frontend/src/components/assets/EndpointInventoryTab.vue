@@ -73,7 +73,7 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-800/40 bg-noc-surface/40">
-            <tr v-for="p in paginatedProbes" :key="p.id" @click="historyTarget = p" class="hover:bg-cyan-950/25 transition-colors cursor-pointer" title="Click row to view history & latency chart">
+            <tr v-for="p in paginatedProbes" :key="p.id" @click="historyTarget = p" class="hover:bg-cyan-950/25 transition-colors cursor-pointer">
               <td class="py-2 pl-4 pr-3 text-center whitespace-nowrap">
                 <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10.5px] font-bold uppercase" :class="statusBadgeClass(p.status)">
                   {{ p.status }}

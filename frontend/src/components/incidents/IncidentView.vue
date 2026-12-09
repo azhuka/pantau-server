@@ -1,13 +1,12 @@
 <template>
-  <div class="space-y-6 font-mono select-none">
+  <div class="space-y-6 select-none">
     <!-- Top Header Bar -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-gray-800">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-noc-border">
       <div>
-        <h2 class="text-lg font-bold text-gray-100 flex items-center gap-2 tracking-wide uppercase">
-          <span class="text-cyan-400 font-extrabold"></span>
+        <h2 class="text-lg font-bold text-noc-text flex items-center gap-2 tracking-wide uppercase">
           <span>{{ t('inc_title') }}</span>
         </h2>
-        <p class="text-xs text-gray-400 mt-1 max-w-2xl leading-relaxed">
+        <p class="text-xs text-noc-muted mt-1 max-w-2xl leading-relaxed">
           {{ t('inc_subtitle') }}
         </p>
       </div>
@@ -17,19 +16,19 @@
         <button
           type="button"
           @click="downloadIncidentsCsv"
-          class="px-2.5 py-1.5 rounded bg-noc-void border border-gray-700 hover:border-cyan-500/60 text-gray-200 hover:text-cyan-300 font-bold text-xs transition cursor-pointer flex items-center gap-1.5"
+          class="px-2.5 py-1.5 rounded-md bg-noc-void border border-noc-border hover:border-noc-border-strong text-noc-sub hover:text-noc-text font-semibold text-xs transition cursor-pointer flex items-center gap-1.5"
           title="Export Active & Resolved Incidents to CSV"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Export CSV</span>
         </button>
 
-        <!-- Global Thresholds Button -->
+        <!-- Auto-Fix Policy Button -->
         <button
           v-if="canManageThresholds"
           @click="showAutoFixModal = true"
-          class="px-3 py-1.5 rounded bg-noc-void border border-emerald-800/60 hover:border-emerald-400 text-emerald-300 font-bold text-xs transition cursor-pointer flex items-center gap-2 shadow-sm"
-          :title="t('inc_btn_autofix_policy')"
+          class="px-3 py-1.5 rounded-md bg-noc-void border font-semibold text-xs transition cursor-pointer flex items-center gap-2 hover:brightness-110"
+          style="border-color: var(--status-ok-border); color: var(--status-ok-text);"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
@@ -41,8 +40,7 @@
         <button
           v-if="canManageThresholds"
           @click="showThresholdModal = true"
-          class="px-3 py-1.5 rounded bg-noc-void border border-cyan-800/60 hover:border-cyan-400 text-cyan-300 font-bold text-xs transition cursor-pointer flex items-center gap-2 shadow-sm"
-          :title="t('inc_btn_thresholds')"
+          class="px-3 py-1.5 rounded-md bg-noc-void border border-noc-border hover:border-noc-border-strong text-noc-accent font-semibold text-xs transition cursor-pointer flex items-center gap-2"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -53,7 +51,7 @@
         <!-- Refresh Button -->
         <button
           @click="refreshAll"
-          class="p-1.5 rounded bg-noc-void border border-gray-800 hover:border-gray-600 text-gray-300 hover:text-white transition cursor-pointer"
+          class="p-1.5 rounded-md bg-noc-void border border-noc-border hover:border-noc-border-strong text-noc-sub hover:text-noc-text transition cursor-pointer"
           :title="t('dash_sync_tooltip') || 'Refresh'"
         >
           <svg class="w-4 h-4" :class="{ 'animate-spin': loading }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

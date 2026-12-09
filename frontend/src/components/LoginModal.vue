@@ -1,10 +1,10 @@
 <template>
-  <div class="min-h-screen w-full bg-noc-void text-gray-100 flex flex-col justify-between p-4 sm:p-6 select-none relative overflow-hidden font-sans">
+  <div class="min-h-screen w-full bg-noc-void text-noc-text flex flex-col justify-between p-4 sm:p-6 select-none relative overflow-hidden font-sans">
     <!-- Brand header -->
     <header class="relative z-10 flex items-center justify-between w-full max-w-5xl mx-auto pt-2">
       <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-noc-surface border border-gray-800 flex items-center justify-center text-cyan-400">
-          <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="w-8 h-8 rounded-lg bg-noc-surface border border-noc-border flex items-center justify-center text-noc-accent">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/>
             <rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
             <line x1="6" y1="6" x2="6.01" y2="6"/>
@@ -12,15 +12,14 @@
           </svg>
         </div>
         <div>
-          <div class="font-bold text-sm tracking-wider text-gray-100 flex items-center gap-2">
-            <span class="text-cyan-400 font-extrabold">{{ t('app_name') }}</span>
-            <span v-if="appVersion" class="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-cyan-950/80 text-cyan-300 border border-cyan-800/60 tracking-normal">
+          <div class="font-bold text-sm tracking-tight text-noc-text flex items-center gap-2">
+            <span>{{ t('app_name') }}</span>
+            <span v-if="appVersion" class="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-noc-elevated text-noc-sub border border-noc-border">
               v{{ appVersion }}
             </span>
           </div>
-          <div class="text-[10px] text-gray-400 tracking-widest uppercase flex items-center gap-1.5">
-            <span class="text-cyan-500/80"></span>
-            <span>NOC CONTROL PLANE &amp; ASSET TELEMETRY</span>
+          <div class="text-[10px] text-noc-muted tracking-wide uppercase">
+            Asset Telemetry &amp; NOC Control
           </div>
         </div>
       </div>
@@ -28,60 +27,59 @@
 
     <!-- Login card -->
     <div class="relative z-10 w-full max-w-sm mx-auto my-auto py-8">
-      <div class="noc-panel rounded-xl p-6 sm:p-7">
+      <div class="noc-panel rounded-lg p-6 sm:p-7">
         <!-- Brand Icon & Header -->
         <div class="text-center mb-6">
-          <div class="w-11 h-11 rounded-lg bg-noc-card border border-gray-800 flex items-center justify-center text-cyan-400 mx-auto mb-3">
-            <svg v-if="step === '2fa'" class="w-6 h-6 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <div class="w-10 h-10 rounded-md bg-noc-card border border-noc-border flex items-center justify-center text-noc-accent mx-auto mb-3">
+            <svg v-if="step === '2fa'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             </svg>
-            <svg v-else class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg v-else class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
               <circle cx="12" cy="7" r="4"></circle>
             </svg>
           </div>
-          <h2 class="text-sm font-bold text-gray-100 tracking-wider uppercase">
+          <h2 class="text-base font-semibold text-noc-text">
             {{ step === '2fa' ? t('login_2fa_title') : t('login_title') }}
           </h2>
-          <p class="text-xs text-gray-400 mt-1 font-sans">
+          <p class="text-xs text-noc-muted mt-1">
             {{ step === '2fa' ? t('login_2fa_subtitle') : t('login_subtitle') }}
           </p>
         </div>
 
         <!-- Username & Password -->
-        <form v-if="step === 'credentials'" @submit.prevent="handleLogin" class="space-y-4 font-mono">
+        <form v-if="step === 'credentials'" @submit.prevent="handleLogin" class="space-y-4">
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1.5 uppercase tracking-wider text-[11px]">{{ t('login_username') }}</label>
+            <label class="block text-xs font-medium text-noc-sub mb-1.5">{{ t('login_username') }}</label>
             <input
               v-model="username"
               type="text"
               required
               autofocus
               autocomplete="username"
-              class="w-full bg-noc-surface border border-cyan-900/50 text-gray-100 text-xs rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-cyan-400 font-mono transition-all"
+              class="w-full bg-noc-void border border-noc-border text-noc-text text-sm rounded-md px-3 py-2 focus:outline-none focus:border-noc-accent transition-colors"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1.5 uppercase tracking-wider text-[11px]">{{ t('login_password') }}</label>
+            <label class="block text-xs font-medium text-noc-sub mb-1.5">{{ t('login_password') }}</label>
             <input
               v-model="password"
               type="password"
               required
               autocomplete="current-password"
-              class="w-full bg-noc-surface border border-cyan-900/50 text-gray-100 text-xs rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-cyan-400 font-mono transition-all"
+              class="w-full bg-noc-void border border-noc-border text-noc-text text-sm rounded-md px-3 py-2 focus:outline-none focus:border-noc-accent transition-colors"
             />
           </div>
 
-          <div v-if="errorMsg" class="p-2.5 rounded bg-rose-950/70 border border-rose-800/80 text-rose-300 text-xs leading-relaxed font-sans">
+          <div v-if="errorMsg" class="p-2.5 rounded-md border text-xs leading-relaxed" style="background-color: var(--status-danger-bg); border-color: var(--status-danger-border); color: var(--status-danger-text);">
             {{ errorMsg }}
           </div>
 
           <button
             type="submit"
             :disabled="loading"
-            :title="loading ? t('login_verifying') : t('login_button')"
-            class="w-full py-2.5 rounded-lg bg-cyan-700 hover:bg-cyan-600 text-white font-bold text-xs transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed shadow-md uppercase tracking-wider font-mono flex items-center justify-center gap-2 mt-2"
+            class="w-full py-2 rounded-md bg-cyan-700 hover:bg-cyan-600 text-white font-semibold text-sm transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
           >
             <svg v-if="loading" class="w-4 h-4 animate-spin text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -92,9 +90,9 @@
         </form>
 
         <!-- 2FA / TOTP Challenge -->
-        <form v-else-if="step === '2fa'" @submit.prevent="handle2faVerify" class="space-y-4 font-mono">
+        <form v-else-if="step === '2fa'" @submit.prevent="handle2faVerify" class="space-y-4">
           <div>
-            <label class="block text-xs font-semibold text-gray-300 mb-1.5 uppercase tracking-wider text-[11px]">{{ t('login_2fa_label') }}</label>
+            <label class="block text-xs font-medium text-gray-300 mb-1.5">{{ t('login_2fa_label') }}</label>
             <input
               v-model="totpCode"
               type="text"
@@ -103,18 +101,18 @@
               autofocus
               autocomplete="one-time-code"
               :placeholder="t('login_2fa_placeholder')"
-              class="w-full bg-noc-surface border border-cyan-500/70 text-cyan-200 text-center text-lg font-mono tracking-widest rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-cyan-300 transition-all"
+              class="w-full bg-noc-void border border-slate-700 text-gray-100 text-center text-lg font-mono tracking-widest rounded-md px-3 py-2 focus:outline-none focus:border-cyan-500 transition-colors"
             />
           </div>
 
-          <div v-if="errorMsg" class="p-2.5 rounded bg-rose-950/70 border border-rose-800/80 text-rose-300 text-xs leading-relaxed font-sans">
+          <div v-if="errorMsg" class="p-2.5 rounded-md bg-rose-950/70 border border-rose-800/80 text-rose-300 text-xs leading-relaxed">
             {{ errorMsg }}
           </div>
           <button
             type="submit"
             :disabled="loading || !totpCode.trim()"
-            :title="!totpCode.trim() ? 'Enter 6-digit authentication code' : t('login_2fa_verify_btn')"
-            class="w-full py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed shadow-md uppercase tracking-wider font-mono flex items-center justify-center gap-2"
+            :title="!totpCode.trim() ? 'Enter 6-digit authentication code' : undefined"
+            class="w-full py-2 rounded-md bg-cyan-700 hover:bg-cyan-600 text-white font-semibold text-sm transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             <svg v-if="loading" class="w-4 h-4 animate-spin text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -134,15 +132,12 @@
     </div>
 
     <!-- System footer -->
-    <footer class="relative z-10 w-full max-w-5xl mx-auto pb-2 flex flex-col sm:flex-row items-center justify-between text-[11px] text-gray-400 font-mono gap-2 border-t border-gray-800/60 pt-3">
-      <div class="flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span class="text-gray-300 font-semibold tracking-wider">PANTAU SERVER CONTROL PLANE</span>
+    <footer class="relative z-10 w-full max-w-5xl mx-auto pb-2 flex flex-col sm:flex-row items-center justify-between text-[11px] text-noc-muted gap-2 border-t border-noc-border pt-3">
+      <div class="text-noc-sub font-medium">
+        Pantau Server
       </div>
-      <div class="text-gray-400">
-        <span>KERNEL-GRADE PHYSICAL TELEMETRY</span>
-        <span class="mx-2">·</span>
-        <span>256-BIT ENCRYPTED SESSION</span>
+      <div>
+        Server Telemetry &amp; Infrastructure Monitor
       </div>
     </footer>
   </div>

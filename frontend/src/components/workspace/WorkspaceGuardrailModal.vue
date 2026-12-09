@@ -3,24 +3,24 @@
     v-if="isOpen"
     class="fixed inset-0 z-60 bg-black/80 flex items-center justify-center p-4 select-none"
   >
-    <div class="noc-panel rounded-xl max-w-md w-full p-5 space-y-4 shadow-lg border border-rose-500/50">
+    <div class="noc-panel rounded-lg max-w-md w-full p-5 space-y-4 shadow-lg border border-rose-500/50">
 
-      <div class="flex items-center justify-between border-b border-rose-500/30 pb-2">
-        <div class="flex items-center gap-2 text-rose-400 font-bold text-xs uppercase">
+      <div class="flex items-center justify-between border-b border-rose-500/30 pb-2.5">
+        <div class="flex items-center gap-2 text-rose-400 font-semibold text-sm">
           <svg class="w-4 h-4 text-rose-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
           </svg>
-          <span>GUARDRAIL: POWER CONTROL CONFIRMATION</span>
+          <span>{{ action === 'reboot' ? 'Confirm Reboot' : 'Confirm Power Off' }}</span>
         </div>
-        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-700">
-          {{ action === 'reboot' ? 'SERVICE DISRUPTION' : 'CRITICAL IMPACT' }}
+        <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-950 text-rose-300 border border-rose-700">
+          {{ action === 'reboot' ? 'Service Interruption' : 'Critical Action' }}
         </span>
       </div>
 
       <form @submit.prevent="submit" class="space-y-3">
         <div class="text-xs text-gray-200 space-y-2">
           <div class="text-gray-400">Target Host:</div>
-          <div class="text-cyan-300 font-bold text-sm bg-cyan-950/40 p-2 rounded border border-cyan-800/40">
+          <div class="text-gray-100 font-mono font-semibold text-sm bg-noc-void p-2.5 rounded-md border border-slate-800">
             {{ server?.hostname }} ({{ server?.ip_address }})
           </div>
           <div class="text-gray-300 leading-relaxed pt-1">
@@ -43,12 +43,12 @@
             required
             autocomplete="current-password"
             placeholder="Enter your password to authorize"
-            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-xs text-gray-100 focus:outline-none focus:border-cyan-400"
+            class="w-full px-3 py-2 bg-noc-void border border-slate-700 rounded-md text-xs text-gray-100 focus:outline-none focus:border-cyan-500"
           />
         </div>
 
         <div v-if="requireTotp">
-          <label class="block text-[11px] text-gray-300 font-bold mb-1">2FA / TOTP Code</label>
+          <label class="block text-[11px] text-gray-300 font-semibold mb-1">2FA / TOTP Code</label>
           <input
             v-model="totp"
             type="text"
@@ -56,26 +56,26 @@
             inputmode="numeric"
             pattern="[0-9]*"
             placeholder="6-digit code"
-            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-xs text-gray-100 tracking-widest focus:outline-none focus:border-cyan-400"
+            class="w-full px-3 py-2 bg-noc-void border border-slate-700 rounded-md text-xs text-gray-100 font-mono tracking-widest focus:outline-none focus:border-cyan-500"
           />
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-800">
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
           <button
             type="button"
             @click="$emit('close')"
-            class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 hover:text-white text-xs font-bold transition cursor-pointer"
+            class="px-3 py-1.5 rounded-md bg-slate-800 text-gray-300 hover:text-white text-xs font-medium transition cursor-pointer"
           >
-            CANCEL
+            Cancel
           </button>
           <button
             type="submit"
             :disabled="submitting || !password"
-            class="px-4 py-1.5 rounded text-white text-xs font-bold transition cursor-pointer shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
+            class="px-4 py-1.5 rounded-md text-white text-xs font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             :class="action === 'reboot' ? 'bg-amber-600 hover:bg-amber-500' : 'bg-rose-600 hover:bg-rose-500'"
             :title="!password ? 'Operator password is required' : ''"
           >
-            {{ submitting ? 'EXECUTING...' : (action === 'reboot' ? 'EXECUTE REBOOT' : 'EXECUTE POWER OFF') }}
+            {{ submitting ? 'Executing...' : (action === 'reboot' ? 'Reboot Host' : 'Power Off Host') }}
           </button>
         </div>
       </form>

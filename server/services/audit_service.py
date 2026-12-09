@@ -92,7 +92,7 @@ def query_audit_entries_with_meta(
     for r in audit_records:
         if (r.result or "").strip().lower() == "queued":
             continue
-        srv_name = server_map.get(r.server_id) or ("Control Host" if not r.server_id else f"#{r.server_id}")
+        srv_name = server_map.get(r.server_id) or ("Pantau Server" if not r.server_id else f"#{r.server_id}")
         raw_user = (r.username or "-").strip()
         norm_user = "System" if raw_user.lower() in ("sistem", "system") else raw_user
         act_label, clean_target = _format_audit_action_and_target(r.action, r.target, r.meta)
@@ -106,7 +106,7 @@ def query_audit_entries_with_meta(
             "action": r.action or "-",
             "action_label": act_label,
             "target": clean_target,
-            "result": _normalize_status(r.result),
+            "result": _normalize_status(r.result, action=r.action),
             "result_detail": _translate_legacy_result(r.result),
             "kind": "log",
             "meta": r.meta,

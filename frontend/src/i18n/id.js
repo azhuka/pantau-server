@@ -296,7 +296,7 @@ export default {
   audit_search_placeholder: 'Cari kata kunci (Enter)...',
   audit_col_time: 'Waktu',
   audit_col_operator: 'Operator',
-  audit_col_target: 'Target Server',
+  audit_col_target: 'Target',
   audit_col_action: 'Tindakan',
   audit_col_param: 'Parameter',
   audit_col_status: 'Status',

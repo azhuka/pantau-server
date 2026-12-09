@@ -1,20 +1,20 @@
 <template>
-  <div id="dash-problems-card" class="noc-panel rounded-xl overflow-hidden">
+  <div id="dash-problems-card" class="noc-panel rounded-lg overflow-hidden">
 
-    <div class="bg-noc-card border-b border-cyan-500/20 px-4 py-2.5 flex items-center justify-between flex-wrap gap-2">
-      <div class="flex items-center gap-2.5 font-mono">
+    <div class="bg-noc-card border-b border-noc-border px-4 py-2.5 flex items-center justify-between flex-wrap gap-2">
+      <div class="flex items-center gap-2.5">
         <span class="w-2.5 h-2.5 rounded-full shrink-0" :class="incidentDotClass"></span>
-        <h3 class="text-xs font-bold text-gray-100 tracking-wider uppercase">
+        <h3 class="text-xs font-semibold text-noc-text tracking-wide uppercase">
           {{ t('dash_recent_incidents') }}
         </h3>
-        <span class="px-2 py-0.2 rounded text-[11px] font-bold" :class="incidentBadgeClass">
+        <span class="px-2 py-0.5 rounded text-[11px] font-semibold" :class="incidentBadgeClass">
           {{ activeProblems.length > 0 ? t('dash_recent_incidents_badge', { count: activeProblems.length }) : (serverCount === 0 ? t('nav_status_no_nodes') : t('nav_status_all_secure')) }}
         </span>
       </div>
 
       <button
         @click="$emit('nav', 'incidents')"
-        class="text-xs text-cyan-400 hover:text-cyan-300 transition font-mono flex items-center gap-1.5 cursor-pointer font-semibold"
+        class="text-xs text-noc-accent hover:brightness-110 transition flex items-center gap-1.5 cursor-pointer font-medium"
       >
         <span>{{ t('dash_full_history') }}</span>
       </button>
@@ -22,26 +22,26 @@
 
     <div
       v-if="activeProblems.length === 0"
-      class="p-6 text-center text-xs font-mono flex items-center justify-center gap-2.5 bg-noc-surface/50"
+      class="p-6 text-center text-xs flex items-center justify-center gap-2.5 bg-noc-surface"
     >
       <span
-        class="w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold"
-        :class="serverCount === 0 ? 'bg-gray-800 text-gray-400' : 'bg-emerald-950 text-emerald-400 border border-emerald-700/60'"
+        class="w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold border"
+        :style="serverCount === 0 ? 'background-color: var(--status-neutral-bg); color: var(--status-neutral-text); border-color: var(--status-neutral-border);' : 'background-color: var(--status-ok-bg); color: var(--status-ok-text); border-color: var(--status-ok-border);'"
       >
-        <svg v-if="serverCount > 0" class="w-2.5 h-2.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <svg v-if="serverCount > 0" class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="20 6 9 17 4 12"/>
         </svg>
-        <span v-else class="text-[10px] text-gray-400">○</span>
+        <span v-else class="text-[10px]">○</span>
       </span>
-      <span class="text-gray-300">
+      <span class="text-noc-sub">
         {{ serverCount === 0 ? t('dash_incidents_empty_no_servers') : t('dash_incidents_empty', { count: serverCount }) }}
       </span>
     </div>
 
     <div v-else class="overflow-x-auto">
-      <table class="w-full text-left text-xs font-mono border-collapse">
+      <table class="w-full text-left text-xs border-collapse">
         <thead>
-          <tr class="border-b border-cyan-500/20 text-gray-400 bg-noc-surface/80 font-bold tracking-wider select-none">
+          <tr class="border-b border-noc-border text-noc-muted bg-noc-surface font-semibold select-none">
             <th class="py-2 pl-4 pr-3 w-28">{{ t('dash_col_time') }}</th>
             <th class="py-2 px-3 w-48">{{ t('dash_col_server') }}</th>
             <th class="py-2 px-3 w-28 text-center">{{ t('dash_col_severity') }}</th>
@@ -50,16 +50,15 @@
             <th class="py-2 pl-2 pr-4 w-9 text-center"></th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-gray-800/40 bg-noc-surface/40">
+        <tbody class="divide-y divide-noc-border bg-noc-surface">
           <tr
             v-for="prob in activeProblems"
             :key="prob.id"
             @click="$emit('open-detail', prob)"
-            class="hover:bg-cyan-950/30 transition-colors group cursor-pointer"
-            :title="`Open details for ${prob.hostname}`"
+            class="hover:bg-noc-card-hover transition-colors group cursor-pointer"
           >
             <td
-              class="py-2 pl-4 pr-3 text-gray-400 whitespace-nowrap cursor-help hover:text-cyan-300 transition"
+              class="py-2 pl-4 pr-3 text-noc-muted font-mono tabular-nums whitespace-nowrap cursor-help hover:text-noc-accent transition"
               :title="formatFullTime(prob.started_at)"
             >
               {{ formatIncidentTime(prob.started_at) }}
@@ -68,10 +67,10 @@
             <td class="py-2 px-3 whitespace-nowrap">
               <div class="flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full shrink-0" :class="sevDotClass(prob.severity)"></span>
-                <span class="font-bold text-gray-100 group-hover:text-cyan-300 transition">{{ prob.hostname }}</span>
+                <span class="font-bold text-noc-text group-hover:text-noc-accent transition">{{ prob.hostname }}</span>
                 <span
                   v-if="prob.group_name"
-                  class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-slate-800/80 text-slate-300 border border-slate-700/60 uppercase"
+                  class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-noc-elevated text-noc-sub border border-noc-border uppercase"
                 >
                   {{ prob.group_name }}
                 </span>

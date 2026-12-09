@@ -405,8 +405,8 @@ def _compute_time_window(period: str, start_date: str, end_date: str):
     return cutoff_start, cutoff_end
 
 
-def _normalize_status(raw_result: Optional[str], raw_cmd_status: Optional[str] = None) -> str:
-    """Normalize result/command status into SUCCESS, FAILED, EXECUTING, or PENDING."""
+def _normalize_status(raw_result: Optional[str], raw_cmd_status: Optional[str] = None, action: Optional[str] = None) -> str:
+    """Normalize result/command status into RESOLVED, SUCCESS, FAILED, EXECUTING, or PENDING."""
     if raw_cmd_status:
         st = raw_cmd_status.strip().lower()
         if st in ("executed", "success"):
@@ -425,6 +425,9 @@ def _normalize_status(raw_result: Optional[str], raw_cmd_status: Optional[str] =
         return "EXECUTING"
     if any(w in res_low for w in ("pending", "antre", "menunggu", "queued")):
         return "PENDING"
+    act_low = (action or "").strip().lower()
+    if act_low in ("incident_resolved", "masalah_selesai", "masalah_pulih"):
+        return "RESOLVED"
     return "SUCCESS"
 
 

@@ -14,7 +14,6 @@
           v-if="profile?.is_master_admin || profile?.permissions?.can_manage_users"
           @click="$emit('add-user')"
           class="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shadow-sm"
-          :title="t('settings_add_user_btn')"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           <span>{{ t('settings_add_user_btn') || 'Add User' }}</span>
@@ -66,7 +65,7 @@
         <div class="w-full sm:w-56">
           <input :value="searchQuery" @input="$emit('update:searchQuery', $event.target.value)" type="search" :placeholder="t('settings_search_placeholder')" class="w-full bg-noc-card border border-gray-800 rounded px-3 py-1 text-xs text-gray-200 focus:border-cyan-500 outline-none" />
         </div>
-        <button v-if="roleFilter || statusFilter || searchQuery.trim()" type="button" @click="$emit('reset-filters')" class="px-2.5 py-1 rounded bg-gray-900 border border-amber-700/50 text-amber-300 hover:border-amber-400 text-xs font-mono font-bold transition cursor-pointer" title="Reset user filters">{{ t('flt_reset') }}</button>
+        <button v-if="roleFilter || statusFilter || searchQuery.trim()" type="button" @click="$emit('reset-filters')" class="px-2.5 py-1 rounded bg-gray-900 border border-amber-700/50 text-amber-300 hover:border-amber-400 text-xs font-mono font-bold transition cursor-pointer">{{ t('flt_reset') }}</button>
         <span class="text-[11px] font-mono text-gray-400 whitespace-nowrap">{{ filteredUsers.length }} of {{ users.length }} users</span>
       </div>
     </div>

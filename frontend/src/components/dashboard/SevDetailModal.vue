@@ -3,7 +3,7 @@
     v-if="isOpen"
     class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 select-none"
   >
-    <div class="noc-panel rounded-xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl border" :class="cardBorderClass">
+    <div class="noc-panel rounded-lg max-w-4xl w-full max-h-[85vh] flex flex-col shadow-lg border" :class="cardBorderClass">
 
       <!-- Modal Header -->
       <div class="p-4 border-b border-gray-800 flex items-center justify-between shrink-0 bg-noc-surface">

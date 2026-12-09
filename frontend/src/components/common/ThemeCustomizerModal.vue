@@ -3,13 +3,13 @@
     v-if="isOpen"
     class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 text-xs"
   >
-    <div class="bg-noc-card border border-cyan-500/40 rounded-xl w-full max-w-lg shadow-lg overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-gray-800 flex items-center justify-between bg-noc-surface">
-        <h3 class="text-sm font-bold text-cyan-300 tracking-wide">UI Theme &amp; Density</h3>
+    <div class="bg-noc-card border border-noc-border rounded-lg w-full max-w-lg shadow-lg overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-noc-border flex items-center justify-between bg-noc-surface">
+        <h3 class="text-sm font-semibold text-noc-text">UI Theme &amp; Density</h3>
         <button
           type="button"
           @click="$emit('close')"
-          class="p-1 rounded text-gray-400 hover:text-white hover:bg-gray-800/70 cursor-pointer"
+          class="p-1 rounded text-noc-muted hover:text-noc-text hover:bg-noc-card-hover cursor-pointer"
           title="Close"
         >
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -20,7 +20,7 @@
 
       <div class="p-5 space-y-5">
         <div>
-          <div class="text-[11px] font-bold uppercase text-gray-400 mb-2">Color Theme</div>
+          <div class="text-[11px] font-bold uppercase text-noc-muted mb-2">Color Theme</div>
           <div class="grid grid-cols-2 gap-2.5">
             <button
               v-for="th in THEMES"
@@ -30,18 +30,18 @@
               :class="[
                 'p-3 rounded-lg border text-left transition cursor-pointer',
                 selectedTheme === th.id
-                  ? 'border-cyan-400 bg-cyan-950/40 text-white'
-                  : 'border-gray-800 bg-gray-900/60 text-gray-300 hover:border-gray-700'
+                  ? 'noc-accent-active'
+                  : 'border-noc-border bg-noc-void text-noc-sub hover:border-noc-border-strong'
               ]"
             >
-              <div class="font-bold">{{ th.label }}</div>
-              <div class="text-[10px] text-gray-400 mt-0.5">{{ th.desc }}</div>
+              <div class="font-semibold">{{ th.label }}</div>
+              <div class="text-[11px] opacity-75 mt-0.5">{{ th.desc }}</div>
             </button>
           </div>
         </div>
 
         <div>
-          <div class="text-[11px] font-bold uppercase text-gray-400 mb-2">Accent Color</div>
+          <div class="text-[11px] font-bold uppercase text-noc-muted mb-2">Accent Color</div>
           <div class="flex flex-wrap gap-2">
             <button
               v-for="ac in ACCENTS"
@@ -49,19 +49,20 @@
               type="button"
               @click="selectedAccent = ac.id; applyPreferences()"
               :class="[
-                'px-3 py-1.5 rounded border font-bold capitalize transition cursor-pointer',
+                'px-3 py-1.5 rounded-md border font-semibold capitalize transition cursor-pointer inline-flex items-center gap-2',
                 selectedAccent === ac.id
-                  ? 'border-cyan-400 bg-cyan-950/60 text-white'
-                  : 'border-gray-800 bg-gray-900/60 text-gray-400 hover:text-gray-200'
+                  ? 'noc-accent-active'
+                  : 'border-noc-border bg-noc-void text-noc-muted hover:text-noc-text hover:border-noc-border-strong'
               ]"
             >
-              {{ ac.label }}
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: ac.swatch }"></span>
+              <span>{{ ac.label }}</span>
             </button>
           </div>
         </div>
 
         <div>
-          <div class="text-[11px] font-bold uppercase text-gray-400 mb-2">Table Density</div>
+          <div class="text-[11px] font-bold uppercase text-noc-muted mb-2">Table Density</div>
           <div class="grid grid-cols-2 gap-2.5">
             <button
               v-for="den in DENSITIES"
@@ -71,29 +72,29 @@
               :class="[
                 'p-2.5 rounded-lg border text-left transition cursor-pointer',
                 selectedDensity === den.id
-                  ? 'border-cyan-400 bg-cyan-950/40 text-white'
-                  : 'border-gray-800 bg-gray-900/60 text-gray-300 hover:border-gray-700'
+                  ? 'noc-accent-active'
+                  : 'border-noc-border bg-noc-void text-noc-sub hover:border-noc-border-strong'
               ]"
             >
-              <div class="font-bold">{{ den.label }}</div>
-              <div class="text-[10px] text-gray-400">{{ den.desc }}</div>
+              <div class="font-semibold">{{ den.label }}</div>
+              <div class="text-[11px] opacity-75">{{ den.desc }}</div>
             </button>
           </div>
         </div>
       </div>
 
-      <div class="px-5 py-3 border-t border-gray-800 bg-noc-surface flex items-center justify-between">
+      <div class="px-5 py-3 border-t border-noc-border bg-noc-surface flex items-center justify-between">
         <button
           type="button"
           @click="resetDefaults"
-          class="px-3 py-1.5 rounded border border-gray-700 text-gray-300 hover:text-white cursor-pointer"
+          class="px-3 py-1.5 rounded-md border border-noc-border text-noc-sub hover:text-noc-text hover:bg-noc-card-hover cursor-pointer"
         >
           Reset Defaults
         </button>
         <button
           type="button"
           @click="$emit('close')"
-          class="px-4 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer"
+          class="px-4 py-1.5 rounded-md font-semibold cursor-pointer border noc-accent-active hover:brightness-110 transition"
         >
           Done
         </button>
@@ -117,11 +118,11 @@ const THEMES = [
 ]
 
 const ACCENTS = [
-  { id: 'cyan', label: 'Cyan' },
-  { id: 'indigo', label: 'Indigo' },
-  { id: 'emerald', label: 'Emerald' },
-  { id: 'violet', label: 'Violet' },
-  { id: 'amber', label: 'Amber' },
+  { id: 'cyan', label: 'Cyan', swatch: '#38bdf8' },
+  { id: 'indigo', label: 'Indigo', swatch: '#818cf8' },
+  { id: 'emerald', label: 'Emerald', swatch: '#34d399' },
+  { id: 'violet', label: 'Violet', swatch: '#c084fc' },
+  { id: 'amber', label: 'Amber', swatch: '#fbbf24' },
 ]
 
 const DENSITIES = [

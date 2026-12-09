@@ -1,49 +1,47 @@
 <template>
-  <div class="bg-noc-card border-b border-cyan-500/20 px-4 py-2.5 flex items-center justify-between flex-wrap gap-2">
-    <div class="flex items-center gap-2.5 font-mono">
-      <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <div class="bg-noc-card border-b border-noc-border px-4 py-2.5 flex items-center justify-between flex-wrap gap-2">
+    <div class="flex items-center gap-2.5">
+      <svg class="w-4 h-4 text-noc-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/>
         <rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
         <line x1="6" y1="6" x2="6.01" y2="6"/>
         <line x1="6" y1="18" x2="6.01" y2="18"/>
       </svg>
       <div>
-        <h3 class="text-xs font-bold text-gray-100 tracking-wider uppercase">{{ t('dash_status_perf_title') }}</h3>
-        <p class="text-[10px] text-gray-400 font-mono hidden sm:block">{{ t('dash_status_perf_sub') }}</p>
+        <h3 class="text-xs font-semibold text-noc-text tracking-wide uppercase">{{ t('dash_status_perf_title') }}</h3>
+        <p class="text-[11px] text-noc-muted hidden sm:block">{{ t('dash_status_perf_sub') }}</p>
       </div>
     </div>
 
-    <div class="flex items-center gap-2.5 font-mono flex-wrap">
-      <div class="inline-flex bg-noc-void border border-cyan-900/40 rounded p-0.5 text-xs">
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <div class="inline-flex bg-noc-void border border-noc-border rounded-md p-0.5 text-xs">
         <button
           @click="$emit('update:assetViewMode', 'table')"
-          class="px-2 py-1 rounded transition cursor-pointer flex items-center gap-1.5"
-          :class="assetViewMode === 'table' ? 'bg-cyan-950 text-cyan-300 font-bold border border-cyan-500/50' : 'text-gray-400 hover:text-white'"
-          :title="t('dash_view_table')"
+          class="px-2 py-1 rounded transition cursor-pointer flex items-center gap-1.5 border"
+          :class="assetViewMode === 'table' ? 'noc-accent-active font-semibold' : 'border-transparent text-noc-muted hover:text-noc-text'"
         >
           <span>{{ t('dash_view_table') }}</span>
         </button>
         <button
           @click="$emit('update:assetViewMode', 'grid')"
-          class="px-2 py-1 rounded transition cursor-pointer flex items-center gap-1.5"
-          :class="assetViewMode === 'grid' ? 'bg-cyan-950 text-cyan-300 font-bold border border-cyan-500/50' : 'text-gray-400 hover:text-white'"
-          :title="t('dash_view_grid')"
+          class="px-2 py-1 rounded transition cursor-pointer flex items-center gap-1.5 border"
+          :class="assetViewMode === 'grid' ? 'noc-accent-active font-semibold' : 'border-transparent text-noc-muted hover:text-noc-text'"
         >
           <span>{{ t('dash_view_grid') }}</span>
         </button>
       </div>
 
-      <div v-if="assetViewMode === 'table'" class="inline-flex bg-noc-void border border-cyan-900/40 rounded p-0.5 text-xs">
+      <div v-if="assetViewMode === 'table'" class="inline-flex bg-noc-void border border-noc-border rounded-md p-0.5 text-xs font-mono">
         <button
           @click="$emit('update:tableDensity', 'compact')"
-          class="px-2 py-1 rounded transition cursor-pointer font-bold"
-          :class="tableDensity === 'compact' ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/50' : 'text-gray-400 hover:text-white'"
+          class="px-2 py-1 rounded transition cursor-pointer font-bold border"
+          :class="tableDensity === 'compact' ? 'noc-accent-active' : 'border-transparent text-noc-muted hover:text-noc-text'"
           :title="t('dash_density_compact')"
         >=</button>
         <button
           @click="$emit('update:tableDensity', 'standard')"
-          class="px-2 py-1 rounded transition cursor-pointer font-bold"
-          :class="tableDensity === 'standard' ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/50' : 'text-gray-400 hover:text-white'"
+          class="px-2 py-1 rounded transition cursor-pointer font-bold border"
+          :class="tableDensity === 'standard' ? 'noc-accent-active' : 'border-transparent text-noc-muted hover:text-noc-text'"
           :title="t('dash_density_standard')"
         >≡</button>
       </div>
@@ -51,7 +49,7 @@
       <select
         :value="selectedGroup"
         @change="$emit('update:selectedGroup', $event.target.value)"
-        class="bg-noc-void border border-cyan-900/50 focus:border-cyan-400 rounded px-2.5 py-1 text-xs text-gray-200 outline-none transition cursor-pointer"
+        class="bg-noc-void border border-noc-border focus:border-noc-accent rounded-md px-2.5 py-1 text-xs text-noc-sub outline-none transition cursor-pointer"
       >
         <option value="">{{ t('dash_all_groups') }}</option>
         <option v-for="grp in groupMeta.groups" :key="grp" :value="grp">{{ grp }} ({{ groupMeta.counts[grp] }})</option>
@@ -63,15 +61,15 @@
         @input="$emit('update:assetFilter', $event.target.value)"
         type="search"
         :placeholder="t('dash_search_placeholder')"
-        class="bg-noc-void border border-cyan-900/50 focus:border-cyan-400 rounded px-2.5 py-1 text-xs text-gray-100 placeholder-gray-500 w-56 outline-none transition"
+        class="bg-noc-void border border-noc-border focus:border-noc-accent rounded-md px-2.5 py-1 text-xs text-noc-text placeholder-noc-muted w-56 outline-none transition"
       />
 
       <button
         v-if="selectedGroup || assetFilter.trim()"
         type="button"
         @click="$emit('reset-filters')"
-        class="px-2 py-1 rounded bg-noc-void border border-amber-700/50 text-amber-300 hover:border-amber-400 text-[11px] font-mono font-bold transition cursor-pointer"
-        title="Reset dashboard asset filter"
+        class="px-2.5 py-1 rounded-md bg-noc-void border text-[11px] font-semibold transition cursor-pointer"
+        style="border-color: var(--status-warn-border); color: var(--status-warn-text);"
       >
         {{ t('flt_reset') }}
       </button>

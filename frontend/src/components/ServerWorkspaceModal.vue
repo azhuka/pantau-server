@@ -1,7 +1,7 @@
 <template>
   <div v-if="isOpen && !isMinimized" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4 transition-all duration-200">
     <div
-      :class="['bg-noc-surface border border-cyan-500/40 rounded-xl flex flex-col overflow-hidden transition-all duration-200', isMaximized ? 'w-full h-full' : 'w-full max-w-[1440px] h-[90vh]']"
+      :class="['bg-noc-surface border border-slate-700/80 rounded-lg flex flex-col overflow-hidden shadow-lg transition-all duration-200', isMaximized ? 'w-full h-full' : 'w-full max-w-[1440px] h-[90vh]']"
       @click="showHostDropdown = false"
     >
       <WorkspaceTitlebar
@@ -41,7 +41,7 @@
         @guardrail-confirm="openGuardrailConfirm"
       />
 
-      <div v-if="isTerminalOpen && server" class="px-4 bg-noc-surface border-b border-cyan-500/20">
+      <div v-if="isTerminalOpen && server" class="px-4 bg-noc-surface border-b border-slate-800">
         <ServerWorkspaceTerminal ref="workspaceTerminalRef" :server="server" :lease-seconds="terminalLeaseSeconds" @request-close="showTerminalCloseModal = true" @request-lock="showTerminalLockModal = true" />
       </div>
       <AptTaskRunnerModal

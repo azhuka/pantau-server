@@ -1,16 +1,16 @@
 <template>
   <div class="space-y-4">
     <!-- Header -->
-    <div class="noc-panel p-3.5 px-4 rounded-xl flex items-center justify-between gap-3 flex-wrap">
+    <div class="noc-panel p-3.5 px-4 rounded-lg flex items-center justify-between gap-3 flex-wrap">
 
       <div>
-        <h2 class="text-sm font-bold text-gray-100 uppercase tracking-wider flex items-center gap-2">
+        <h2 class="text-sm font-bold text-noc-text uppercase tracking-wider flex items-center gap-2">
           <span>SYSTEM AUDIT TRAIL</span>
-          <span v-if="lastSyncTime" class="text-[11px] font-normal text-emerald-400/90 normal-case tracking-normal">
+          <span v-if="lastSyncTime" class="text-[11px] font-normal normal-case tracking-normal" style="color: var(--status-ok-text);">
             live · {{ lastSyncTime }}
           </span>
         </h2>
-        <p class="text-xs text-gray-400 font-mono mt-0.5">{{ t('audit_subtitle') }}</p>
+        <p class="text-xs text-noc-muted mt-0.5">{{ t('audit_subtitle') }}</p>
       </div>
 
       <div class="flex items-center gap-2">
@@ -18,7 +18,7 @@
           type="button"
           :disabled="auditLogs.length === 0"
           @click="downloadAuditCsv"
-          class="px-2.5 py-1 text-xs font-mono font-bold rounded bg-noc-void text-gray-200 border border-gray-700 hover:border-cyan-500/60 hover:text-cyan-300 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+          class="px-2.5 py-1 text-xs font-semibold rounded-md bg-noc-void text-noc-sub border border-noc-border hover:border-noc-border-strong hover:text-noc-text transition cursor-pointer flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
           :title="auditLogs.length === 0 ? 'No audit logs to export' : 'Export Filtered Audit Logs to CSV'"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -28,7 +28,7 @@
         <button
           type="button"
           @click="loadAuditLogs({ silent: false })"
-          class="px-2.5 py-1 text-xs font-mono font-bold rounded bg-cyan-950/80 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-800 hover:text-white transition cursor-pointer flex items-center gap-1.5"
+          class="px-2.5 py-1 text-xs font-semibold rounded-md border noc-accent-active hover:brightness-110 transition cursor-pointer flex items-center gap-1.5"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
@@ -40,7 +40,7 @@
     </div>
 
     <!-- Audit Table Card (Unified Filter + Table) -->
-    <div class="noc-panel rounded-xl p-4 space-y-3 mb-8">
+    <div class="noc-panel rounded-lg p-4 space-y-3 mb-8">
 
       <AuditFilterBar
         :users="metaUsers"
@@ -218,7 +218,7 @@ async function loadAuditLogs({ silent = false } = {}) {
 
 function downloadAuditCsv() {
   const headers = ['Timestamp', 'Operator', 'Asset', 'Action', 'Parameter', 'Status', 'Result']
-  const rows = (auditLogs.value || []).map((r) => [r.created_at || '', r.username || '', r.server_name || '', r.action_label || r.action || '', r.target || '', r.result || 'SUCCESS', (r.result_detail && r.result_detail !== 'SUCCESS') ? r.result_detail : (r.result || '')])
+  const rows = (auditLogs.value || []).map((r) => [r.created_at || '', r.username || '', r.server_name || '', r.action_label || r.action || '', r.target || '', r.result || 'SUCCESS', (r.result_detail && r.result_detail !== 'SUCCESS' && r.result_detail !== 'RESOLVED') ? r.result_detail : (r.result || '')])
   exportCsv(`pantau-audit-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows)
 }
 

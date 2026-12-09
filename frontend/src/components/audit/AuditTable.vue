@@ -1,8 +1,8 @@
 <template>
   <div class="overflow-x-auto">
-    <table class="w-full text-left text-xs font-mono border-collapse">
+    <table class="w-full text-left text-xs border-collapse">
       <thead>
-        <tr class="bg-noc-surface/90 border-b border-cyan-500/20 text-gray-400 uppercase font-bold tracking-wider select-none">
+        <tr class="bg-noc-surface border-b border-noc-border text-noc-muted uppercase font-semibold tracking-wider select-none">
           <th class="py-2.5 px-3 w-36">{{ t('audit_col_time') }}</th>
           <th class="py-2.5 px-3 w-32">{{ t('audit_col_operator') }}</th>
           <th class="py-2.5 px-3 w-40">{{ t('audit_col_target') }}</th>
@@ -12,26 +12,26 @@
           <th class="py-2.5 px-3 max-w-xs">{{ t('audit_col_result') }}</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-gray-800/40 bg-noc-surface/40">
-        <tr v-for="log in rows" :key="log.id" class="hover:bg-cyan-950/20 transition">
-          <td class="py-2.5 px-3 text-gray-400 whitespace-nowrap" :title="log.created_at">{{ formatCompactTime(log.created_at) }}</td>
+      <tbody class="divide-y divide-noc-border bg-noc-surface font-mono">
+        <tr v-for="log in rows" :key="log.id" class="hover:bg-noc-card-hover transition">
+          <td class="py-2.5 px-3 text-noc-muted whitespace-nowrap" :title="log.created_at">{{ formatCompactTime(log.created_at) }}</td>
           <td class="py-2.5 px-3 whitespace-nowrap">
-            <span class="font-bold text-gray-100">{{ splitActor(log.username).main }}</span>
-            <span v-if="splitActor(log.username).sub" class="block text-[11px] text-gray-400 font-normal">{{ splitActor(log.username).sub }}</span>
+            <span class="font-bold text-noc-text">{{ splitActor(log.username).main }}</span>
+            <span v-if="splitActor(log.username).sub" class="block text-[11px] text-noc-muted font-normal">{{ splitActor(log.username).sub }}</span>
           </td>
-          <td class="py-2.5 px-3 text-cyan-400 whitespace-nowrap font-semibold">{{ log.server_name }}</td>
+          <td class="py-2.5 px-3 text-noc-accent whitespace-nowrap font-semibold">{{ log.server_name }}</td>
           <td class="py-2.5 px-3 whitespace-nowrap">
             <span class="px-2 py-0.5 rounded text-xs font-bold border" :class="getActionBadgeClass(log.action)">
               {{ log.action_label || log.action }}
             </span>
           </td>
-          <td class="py-2.5 px-3 text-gray-300 truncate max-w-[220px]" :title="log.target">{{ log.target }}</td>
+          <td class="py-2.5 px-3 text-noc-sub truncate max-w-[220px]" :title="log.target">{{ log.target }}</td>
           <td class="py-2.5 px-3 text-center whitespace-nowrap">
             <span class="px-2 py-0.5 rounded text-xs font-bold border" :class="statusBadgeClass(log.result)">
               {{ log.result || 'SUCCESS' }}
             </span>
           </td>
-          <td class="py-2.5 px-3 text-gray-400 min-w-[220px] max-w-md whitespace-normal break-words" :title="formatResultText(log)">
+          <td class="py-2.5 px-3 text-noc-muted min-w-[220px] max-w-md whitespace-normal break-words" :title="formatResultText(log)">
             {{ formatResultText(log) }}
           </td>
         </tr>
@@ -64,7 +64,7 @@ function formatCompactTime(ts) {
 
 function formatResultText(log) {
   const detail = (log.result_detail || '').trim()
-  if (detail && detail !== 'SUCCESS') return detail
+  if (detail && detail !== 'SUCCESS' && detail !== 'RESOLVED') return detail
   if (log.meta) {
     try {
       const parsed = typeof log.meta === 'string' ? JSON.parse(log.meta) : log.meta

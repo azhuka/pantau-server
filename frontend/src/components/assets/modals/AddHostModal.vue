@@ -1,6 +1,6 @@
 <template>
   <div v-if="isOpen" class="fixed inset-0 z-[100000] bg-black/75 flex items-center justify-center p-4" @keydown.esc="closeModal">
-    <div class="noc-panel rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-cyan-500/40 bg-noc-surface text-gray-200 font-mono overflow-hidden">
+    <div class="noc-panel rounded-lg max-w-2xl w-full max-h-[90vh] flex flex-col shadow-lg border border-slate-700/80 bg-noc-surface text-gray-200 overflow-hidden">
       <div class="flex items-center justify-between border-b border-gray-800 px-5 py-3.5 shrink-0">
         <h3 class="text-sm font-bold text-cyan-300 uppercase tracking-wider">
           {{ revealedKey ? `API Key: ${revealedHostname}` : 'Register New Server Asset' }}
@@ -99,7 +99,7 @@
 
         <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-gray-800 bg-noc-surface/80 shrink-0 text-xs">
           <button type="button" @click="closeModal" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">Cancel</button>
-          <button type="submit" :disabled="saving" :title="saving ? 'Registration in progress...' : 'Register asset and generate agent API key'" class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+          <button type="submit" :disabled="saving" class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
             {{ saving ? 'Registering...' : 'Register & Generate API Key' }}
           </button>
         </div>

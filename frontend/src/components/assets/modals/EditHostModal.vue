@@ -140,7 +140,6 @@
           <button
             type="submit"
             :disabled="submitting"
-            :title="submitting ? 'Saving host changes...' : (t('btn_save') || 'Save')"
             class="px-5 py-2 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed flex items-center gap-2"
           >
             <svg v-if="submitting" class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

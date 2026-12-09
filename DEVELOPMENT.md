@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.270
+
+- Refactor sistem tema UI ke semantic design tokens di frontend/src/style.css dan komponen utama untuk mendukung Midnight NOC, Obsidian OLED, Deep Space, Light Mode, dan 5 Accent Color secara konsisten.\n- Perbaikan sticky topbar (overflow-x: clip), pembersihan copywriting & tooltip ganda, penyederhanaan pesan agent_stale pada ringkasan insiden, serta label Target dan status RESOLVED untuk insiden selesai di Audit Trail.
+
+
 ### Versi v0.1.269
 
 ### Incident Intelligence\n- **Self-Action Suppression:** Added `_has_recent_pantau_action()` in `problem_helpers.py` and integrated grace windows in `problem_service.py` so `update_agent`, `restart_agent`, and `restart_service`/`start_service` never open false-positive `agent_stale`, `fim_anomaly`, or `service_down` incidents.\n- **Agent FIM Re-baseline:** Extended `collect_fim()` version-transition re-baselining to Pantau-managed files (`/etc/pantau`, `/etc/sudoers.d`, `/etc/profile.d`).\n- **Project Rule:** Recorded Self-Action Suppression as a permanent invariant in `GEMINI.md`.

@@ -24,7 +24,7 @@
     >
       <template #fields>
         <!-- Asset Dropdown -->
-        <div class="noc-filter-col" title="Filter by Asset Host">
+        <div class="noc-filter-col">
           <label class="noc-filter-label" for="inc-active-asset">{{ t('flt_asset') }}</label>
           <select
             id="inc-active-asset"
@@ -40,7 +40,7 @@
         </div>
 
         <!-- Group Dropdown -->
-        <div class="noc-filter-col" title="Filter by Asset Group">
+        <div class="noc-filter-col">
           <label class="noc-filter-label" for="inc-active-group">{{ t('flt_group') }}</label>
           <select
             id="inc-active-group"
@@ -55,7 +55,7 @@
         </div>
 
         <!-- Search Input -->
-        <div class="noc-filter-col-search" title="Search asset, group, event, or key">
+        <div class="noc-filter-col-search">
           <label class="noc-filter-label" for="inc-active-search">{{ t('flt_search') }}</label>
           <div class="noc-filter-search-box">
             <svg class="w-3.5 h-3.5 text-gray-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>

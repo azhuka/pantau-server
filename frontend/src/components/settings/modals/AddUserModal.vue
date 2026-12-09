@@ -52,7 +52,7 @@
 
         <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-800">
           <button type="button" @click="$emit('close')" class="px-3 py-1.5 rounded text-gray-400 hover:text-white transition cursor-pointer">{{ t('settings_btn_cancel') || 'Cancel' }}</button>
-          <button type="submit" :disabled="loading" :title="loading ? 'Registering user...' : 'Register new user'" class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5">
+          <button type="submit" :disabled="loading" class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5">
             <span>{{ loading ? 'Registering...' : (t('settings_add_user_btn_submit') || 'Register User') }}</span>
           </button>
         </div>

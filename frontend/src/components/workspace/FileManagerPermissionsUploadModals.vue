@@ -38,7 +38,7 @@ const emit = defineEmits([
     v-if="itemToChmod"
     class="absolute inset-0 bg-black/75 z-30 flex items-center justify-center p-4"
   >
-    <div class="bg-noc-card border border-cyan-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
+    <div class="bg-noc-card border border-slate-700 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-lg">
       <div class="text-xs font-bold text-cyan-300 flex items-center gap-2">
         <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
@@ -86,7 +86,7 @@ const emit = defineEmits([
     v-if="itemToChown"
     class="absolute inset-0 bg-black/70 z-30 flex items-center justify-center p-4"
   >
-    <div class="bg-noc-card border border-cyan-500/50 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
+    <div class="bg-noc-card border border-slate-700 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-lg">
       <div class="text-xs font-bold text-cyan-300">Change Owner (chown)</div>
       <div class="text-[11px] text-gray-400 font-mono truncate">{{ itemToChown.path }}</div>
       <div class="grid grid-cols-2 gap-2">
@@ -138,7 +138,7 @@ const emit = defineEmits([
     v-if="itemToDelete"
     class="absolute inset-0 bg-black/75 z-30 flex items-center justify-center p-4"
   >
-    <div class="bg-purple-950/50 border border-rose-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
+    <div class="bg-noc-card border border-rose-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-lg">
       <div class="text-xs font-bold text-rose-400 flex items-center gap-2">
         <svg class="w-4 h-4 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
@@ -177,7 +177,7 @@ const emit = defineEmits([
     v-if="showUploadDialog"
     class="absolute inset-0 bg-black/75 z-30 flex items-center justify-center p-4"
   >
-    <div class="bg-noc-card border border-cyan-500/60 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-2xl">
+    <div class="bg-noc-card border border-slate-700 rounded-lg p-5 w-full max-w-sm flex flex-col space-y-3 shadow-lg">
       <div class="text-xs font-bold text-cyan-300 flex items-center gap-2">
         <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>

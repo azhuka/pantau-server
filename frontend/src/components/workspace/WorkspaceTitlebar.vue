@@ -1,20 +1,20 @@
 <template>
   <div
-    class="bg-noc-void border-b border-cyan-500/20 px-4 py-2 flex items-center justify-between select-none cursor-default shrink-0 gap-3"
+    class="bg-noc-void border-b border-slate-800 px-4 py-2 flex items-center justify-between select-none cursor-default shrink-0 gap-3"
     @dblclick="$emit('toggle-maximize')"
   >
     <div class="flex items-center gap-3 min-w-0">
-      <div class="w-7 h-7 rounded bg-cyan-950/80 border border-cyan-400/50 flex items-center justify-center text-cyan-300 font-bold text-sm shrink-0">
-        <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <div class="w-7 h-7 rounded-md bg-noc-card border border-slate-700/80 flex items-center justify-center text-cyan-400 font-bold text-sm shrink-0">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/>
           <rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
           <line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>
         </svg>
       </div>
       <div class="min-w-0">
-        <div class="flex items-center gap-2 font-mono flex-wrap sm:flex-nowrap">
-          <span class="text-xs text-cyan-400 font-bold">Asset Details:</span>
-          <span class="font-extrabold text-gray-100 text-sm tracking-tight truncate">{{ server?.hostname || t('ws_loading_host') }}</span>
+        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          <span class="text-xs text-gray-400 font-medium">Asset Details:</span>
+          <span class="font-bold text-gray-100 text-sm tracking-tight truncate font-mono">{{ server?.hostname || t('ws_loading_host') }}</span>
           <span
             v-if="server?.is_maintenance"
             class="inline-flex items-center gap-1.5 px-2 py-0.2 rounded text-[11px] font-bold bg-amber-950/80 text-amber-300 border border-amber-600/60 shrink-0 transition"
@@ -51,8 +51,8 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-2 font-mono shrink-0 ml-auto" @click.stop>
-      <div class="flex items-center bg-noc-void border border-cyan-900/50 rounded p-0.5">
+    <div class="flex items-center gap-2 shrink-0 ml-auto" @click.stop>
+      <div class="flex items-center bg-noc-void border border-slate-800 rounded-md p-0.5">
         <button @click="$emit('navigate-host', -1)" class="px-2 py-1 text-xs text-gray-400 hover:text-white hover:bg-gray-800 rounded transition cursor-pointer flex items-center justify-center" title="Previous Server (Hotkeys [ )">
           <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
@@ -64,9 +64,9 @@
             <span class="text-[10px] text-cyan-400">▾</span>
           </button>
 
-          <div v-if="showHostDropdown" class="absolute right-0 top-full mt-2 w-80 bg-noc-surface border border-cyan-500/50 rounded-lg shadow-lg p-2.5 z-[9999] text-xs">
+          <div v-if="showHostDropdown" class="absolute right-0 top-full mt-2 w-80 bg-noc-surface border border-slate-700 rounded-md shadow-lg p-2.5 z-[9999] text-xs">
             <div class="relative mb-2">
-              <input :value="hostSearchQuery" @input="$emit('update:hostSearchQuery', $event.target.value)" type="text" :placeholder="t('ws_search_asset')" class="w-full bg-noc-void border border-cyan-800/80 rounded px-2.5 py-1.5 text-xs text-gray-100 placeholder-gray-500 focus:outline-none focus:border-cyan-400 font-mono" autofocus />
+              <input :value="hostSearchQuery" @input="$emit('update:hostSearchQuery', $event.target.value)" type="text" :placeholder="t('ws_search_asset')" class="w-full bg-noc-void border border-slate-700 rounded-md px-2.5 py-1.5 text-xs text-gray-100 placeholder-gray-500 focus:outline-none focus:border-cyan-500" autofocus />
             </div>
             <div class="max-h-60 overflow-y-auto space-y-1 divide-y divide-gray-800/40">
               <div
@@ -94,7 +94,7 @@
         </button>
       </div>
 
-      <div class="flex items-center bg-noc-void border border-cyan-900/50 rounded p-0.5 gap-0.5 shrink-0">
+      <div class="flex items-center bg-noc-void border border-slate-800 rounded-md p-0.5 gap-0.5 shrink-0">
         <button
           type="button"
           @click="$emit('open-report')"

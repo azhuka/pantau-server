@@ -1,43 +1,43 @@
 <template>
   <div class="overflow-x-auto">
-    <table class="w-full text-left text-xs font-mono border-collapse">
+    <table class="w-full text-left text-xs border-collapse">
       <thead>
-        <tr class="border-b border-cyan-500/20 font-bold text-gray-400 bg-noc-surface/80 select-none tracking-wider">
-          <th @click="$emit('sort', 'hostname')" class="pl-4 pr-3 cursor-pointer hover:text-cyan-300 transition whitespace-nowrap" :class="padClass">
-            {{ t('col_server') }} <span class="text-[10px] text-gray-500">↕</span>
+        <tr class="border-b border-noc-border font-semibold text-noc-muted bg-noc-surface select-none">
+          <th @click="$emit('sort', 'hostname')" class="pl-4 pr-3 cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
+            {{ t('col_server') }} <span class="text-[10px] text-noc-muted">↕</span>
           </th>
           <th class="px-3 text-center whitespace-nowrap" :class="padClass">{{ t('col_status') }}</th>
           <th class="px-3 text-center whitespace-nowrap" :class="padClass">{{ t('dash_col_env') }}</th>
           <th class="px-3.5 whitespace-nowrap" :class="padClass">{{ t('dash_col_platform_ip') }}</th>
-          <th @click="$emit('sort', 'uptime')" class="px-3.5 text-center cursor-pointer hover:text-cyan-300 transition whitespace-nowrap" :class="padClass">
-            {{ t('col_uptime') }} <span class="text-[10px] text-gray-500">↕</span>
+          <th @click="$emit('sort', 'uptime')" class="px-3.5 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
+            {{ t('col_uptime') }} <span class="text-[10px] text-noc-muted">↕</span>
           </th>
-          <th @click="$emit('sort', 'cpu')" class="px-3.5 text-center cursor-pointer hover:text-cyan-300 transition whitespace-nowrap" :class="padClass">
-            {{ t('dash_col_cpu') }} <span class="text-[10px] text-gray-500">↕</span>
+          <th @click="$emit('sort', 'cpu')" class="px-3.5 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
+            {{ t('dash_col_cpu') }} <span class="text-[10px] text-noc-muted">↕</span>
           </th>
-          <th @click="$emit('sort', 'ram')" class="px-3.5 text-center cursor-pointer hover:text-cyan-300 transition whitespace-nowrap" :class="padClass">
-            {{ t('dash_col_ram') }} <span class="text-[10px] text-gray-500">↕</span>
+          <th @click="$emit('sort', 'ram')" class="px-3.5 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
+            {{ t('dash_col_ram') }} <span class="text-[10px] text-noc-muted">↕</span>
           </th>
-          <th @click="$emit('sort', 'storage')" class="px-3.5 text-center cursor-pointer hover:text-cyan-300 transition whitespace-nowrap" :class="padClass">
-            {{ t('dash_col_storage') }} <span class="text-[10px] text-gray-500">↕</span>
+          <th @click="$emit('sort', 'storage')" class="px-3.5 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
+            {{ t('dash_col_storage') }} <span class="text-[10px] text-noc-muted">↕</span>
           </th>
           <th class="px-3 text-center whitespace-nowrap" :class="padClass">{{ t('dash_col_services') }}</th>
-          <th @click="$emit('sort', 'incidents')" class="pl-3 pr-4 text-center cursor-pointer hover:text-cyan-300 transition whitespace-nowrap" :class="padClass">
-            {{ t('dash_col_incidents') }} <span class="text-[10px] text-gray-500">↕</span>
+          <th @click="$emit('sort', 'incidents')" class="pl-3 pr-4 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
+            {{ t('dash_col_incidents') }} <span class="text-[10px] text-noc-muted">↕</span>
           </th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-gray-800/40 bg-noc-surface/40">
+      <tbody class="divide-y divide-noc-border bg-noc-surface font-mono">
         <tr
           v-for="s in servers"
           :key="s.id"
           @click="$emit('inspect-node', s.id)"
-          class="hover:bg-cyan-950/20 transition-colors cursor-pointer group"
+          class="hover:bg-noc-card-hover transition-colors cursor-pointer group"
         >
           <td class="pl-4 pr-3 whitespace-nowrap" :class="padClass">
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full shrink-0" :class="nodeDotClass(s)"></span>
-              <span class="font-bold text-gray-100 group-hover:text-cyan-300 transition text-sm">{{ s.hostname }}</span>
+              <span class="font-bold text-noc-text group-hover:text-noc-accent transition text-sm">{{ s.hostname }}</span>
               <span
                 v-if="s.linked_endpoints && s.linked_endpoints.length"
                 class="px-1.5 py-0.2 rounded text-[9.5px] font-bold border cursor-help"

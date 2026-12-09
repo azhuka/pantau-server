@@ -7,7 +7,7 @@
   >
     <template #fields>
       <!-- 1. Asset Group Filter -->
-      <div class="noc-filter-col" title="Filter by Asset Group">
+      <div class="noc-filter-col">
         <label class="noc-filter-label" for="assets-group-filter">{{ t('flt_group') }}</label>
         <select
           id="assets-group-filter"
@@ -26,7 +26,7 @@
       </div>
 
       <!-- 2. Connectivity & Health Status Filter -->
-      <div class="noc-filter-col" title="Filter by Operational Status">
+      <div class="noc-filter-col">
         <label class="noc-filter-label" for="assets-status-filter">{{ t('flt_status') }}</label>
         <select
           id="assets-status-filter"
@@ -43,7 +43,7 @@
       </div>
 
       <!-- 3. Environment Filter -->
-      <div class="noc-filter-col" title="Filter by Operational Environment">
+      <div class="noc-filter-col">
         <label class="noc-filter-label" for="assets-env-filter">{{ t('flt_env') }}</label>
         <select
           id="assets-env-filter"
@@ -58,7 +58,7 @@
       </div>
 
       <!-- 4. Comprehensive Search -->
-      <div class="noc-filter-col-search" title="Search hostname, IP, group, tags, OS, kernel, CPU, notes">
+      <div class="noc-filter-col-search">
         <label class="noc-filter-label" for="assets-search-input">{{ t('flt_search') }}</label>
         <div class="noc-filter-search-box">
           <svg class="w-3.5 h-3.5 text-gray-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>

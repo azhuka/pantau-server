@@ -8,7 +8,7 @@
   >
     <template #fields>
       <!-- 1. Asset Filter -->
-      <div class="noc-filter-col" title="Filter by Asset Host">
+      <div class="noc-filter-col">
         <label class="noc-filter-label" for="res-filter-asset">{{ t('flt_asset') }}</label>
         <select
           id="res-filter-asset"
@@ -24,7 +24,7 @@
       </div>
 
       <!-- 2. Severity Filter -->
-      <div class="noc-filter-col" title="Filter by Incident Severity">
+      <div class="noc-filter-col">
         <label class="noc-filter-label" for="res-filter-sev">{{ t('flt_severity') }}</label>
         <select
           id="res-filter-sev"
@@ -41,7 +41,7 @@
       </div>
 
       <!-- 3. Resolution Type Filter (7 Blueprint Categories) -->
-      <div class="noc-filter-col" title="Filter by Resolution Mode">
+      <div class="noc-filter-col">
         <label class="noc-filter-label" for="res-filter-type">{{ t('flt_resolution') }}</label>
         <select
           id="res-filter-type"
@@ -61,7 +61,7 @@
       </div>
 
       <!-- 4. Custom Date Range -->
-      <div class="noc-filter-col" title="Custom resolution date range">
+      <div class="noc-filter-col">
         <span class="noc-filter-label">{{ t('flt_date_range') }}</span>
         <div class="noc-date-range">
           <input
@@ -83,7 +83,7 @@
       </div>
 
       <!-- 5. Search Input -->
-      <div class="noc-filter-col-search" title="Search resolved incidents">
+      <div class="noc-filter-col-search">
         <label class="noc-filter-label" for="res-search-input">{{ t('flt_search') }}</label>
         <div class="noc-filter-search-box">
           <svg class="w-3.5 h-3.5 text-gray-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>

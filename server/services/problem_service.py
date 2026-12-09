@@ -172,7 +172,7 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
 
             if tcp_ok:
                 sev = "critical" if tier_val in (1, 3) else "warning"
-                msg = f"Agent down (> {dur_txt}): Host & SSH Reachable"
+                msg = f"Agent Down (> {dur_txt})"
                 tip = (
                     "OS and SSH port are responding, but pantau-agent stopped reporting. "
                     "Check daemon: sudo systemctl status pantau-agent && sudo journalctl -u pantau-agent -n 30"
@@ -182,7 +182,7 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
                 impact = "Live telemetry, incident detection, and remote actions are paused even though the host OS is still running."
             elif ping_ok:
                 sev = "critical" if tier_val in (1, 3) else "warning"
-                msg = f"Network up (> {dur_txt}): Ping OK, SSH Unreachable"
+                msg = f"SSH Unreachable (> {dur_txt})"
                 tip = (
                     "Host responds to ICMP Ping, but TCP/SSH port did not answer. "
                     "Check host firewall rules, sshd service, or inspect hypervisor console for OS freeze."
@@ -192,21 +192,21 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
                 impact = "Remote SSH management and agent telemetry are blocked while the host network stack still replies to ICMP."
             elif tier_val == 1:
                 sev = "danger" if sec_silent >= 180.0 else "critical"
-                msg = f"Server Offline (> {dur_txt}): Ping & SSH Failed"
+                msg = f"Server Offline (> {dur_txt})"
                 tip = "Host is unreachable via Ping and SSH. Check hypervisor console (Proxmox), power supply, firewall, or network link."
                 reason = "network_or_host_down"
                 cause = "Host failed both ICMP Ping and TCP/SSH probes; likely network link loss, VM/hardware power-off, or strict firewall drop."
                 impact = "Production Crucial host is completely unreachable; all hosted services are likely down."
             elif tier_val == 3:
                 sev = "critical"
-                msg = f"Server Offline (> {dur_txt}): Ping & SSH Failed"
+                msg = f"Server Offline (> {dur_txt})"
                 tip = "Production (Standard) host is unreachable via Ping and SSH. Check hypervisor console or network link."
                 reason = "network_or_host_down"
                 cause = "Host failed both ICMP Ping and TCP/SSH probes; likely network outage, VM/server shutdown, or firewall block."
                 impact = "Production Standard host is unreachable from the monitoring server."
             else:
                 sev = "warning"
-                msg = f"Server Offline (> {dur_txt}): Ping & SSH Failed"
+                msg = f"Server Offline (> {dur_txt})"
                 tip = "Non-Production host is currently unreachable via Ping and SSH. Check VM power state or lab network."
                 reason = "network_or_host_down"
                 cause = "Non-production host failed both ICMP Ping and TCP/SSH probes."

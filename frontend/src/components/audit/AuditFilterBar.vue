@@ -6,7 +6,7 @@
   >
     <template #fields>
       <!-- Operator / user filter -->
-      <div class="noc-filter-col" title="Filter by executing operator">
+      <div class="noc-filter-col">
         <label class="noc-filter-label" for="audit-user-filter">{{ t('flt_operator') }}</label>
         <select
           id="audit-user-filter"
@@ -20,7 +20,7 @@
       </div>
 
       <!-- Target server / asset filter -->
-      <div class="noc-filter-col" title="Filter by target asset">
+      <div class="noc-filter-col">
         <label class="noc-filter-label" for="audit-server-filter">{{ t('flt_asset') }}</label>
         <select
           id="audit-server-filter"
@@ -34,7 +34,7 @@
       </div>
 
       <!-- Action category & specific action filter -->
-      <div class="noc-filter-col" title="Filter by operation category or action">
+      <div class="noc-filter-col">
         <label class="noc-filter-label" for="audit-action-filter">{{ t('flt_action') }}</label>
         <select
           id="audit-action-filter"
@@ -51,7 +51,7 @@
       </div>
 
       <!-- Status filter -->
-      <div class="noc-filter-col" title="Filter execution status">
+      <div class="noc-filter-col">
         <label class="noc-filter-label" for="audit-status-filter">{{ t('flt_status') }}</label>
         <select
           id="audit-status-filter"
@@ -61,6 +61,7 @@
         >
           <option value="">{{ t('audit_status_all') }}</option>
           <option value="SUCCESS">{{ t('audit_status_success') }}</option>
+          <option value="RESOLVED">{{ t('audit_status_resolved') || 'Resolved' }}</option>
           <option value="FAILED">{{ t('audit_status_failed') }}</option>
           <option value="EXECUTING">{{ t('audit_status_executing') }}</option>
           <option value="PENDING">{{ t('audit_status_pending') }}</option>
@@ -68,7 +69,7 @@
       </div>
 
       <!-- Custom date range -->
-      <div class="noc-filter-col" title="Custom audit date range">
+      <div class="noc-filter-col">
         <span class="noc-filter-label">{{ t('flt_date_range') }}</span>
         <div class="noc-date-range">
           <input
@@ -90,7 +91,7 @@
       </div>
 
       <!-- Debounced search keyword -->
-      <div class="noc-filter-col-search" title="Search operator, host, action, or parameters">
+      <div class="noc-filter-col-search">
         <label class="noc-filter-label" for="audit-search-input">{{ t('flt_search') }}</label>
         <div class="noc-filter-search-box">
           <svg class="w-3.5 h-3.5 text-gray-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>

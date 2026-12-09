@@ -5,13 +5,13 @@
       href="#assets"
       @click.prevent="$emit('nav', 'assets')"
       id="kpi-card-total"
-      class="noc-panel p-3.5 px-4 rounded-xl flex flex-col justify-between hover:border-cyan-400/50 transition cursor-pointer group"
+      class="noc-panel p-3.5 px-4 rounded-lg flex flex-col justify-between hover:border-noc-border-strong transition-colors cursor-pointer group"
       :title="t('dash_open_assets')"
     >
 
       <div class="flex items-center justify-between mb-1.5">
-        <div class="text-xs font-bold uppercase tracking-wider text-gray-400 font-mono flex items-center gap-2 whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="text-xs font-semibold uppercase tracking-wide text-noc-muted flex items-center gap-2 whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 shrink-0 text-noc-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/>
             <rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
             <line x1="6" y1="6" x2="6.01" y2="6"/>
@@ -19,25 +19,24 @@
           </svg>
           <span>{{ t('dash_kpi_total_servers').toUpperCase() }}</span>
         </div>
-        <svg class="w-3.5 h-3.5 text-gray-500 group-hover:text-cyan-400 transition shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="w-3.5 h-3.5 text-noc-muted group-hover:text-noc-accent transition shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
         </svg>
       </div>
 
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <div class="flex items-baseline gap-1.5 font-mono shrink-0">
-          <span class="text-2xl font-black text-gray-100 leading-none tracking-tight">{{ totalServers }}</span>
-          <span class="text-[11px] text-cyan-400 font-bold uppercase tracking-wider">{{ t('dash_kpi_host') }}</span>
+          <span class="text-2xl font-black text-noc-text leading-none tracking-tight">{{ totalServers }}</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-noc-accent">{{ t('dash_kpi_host') }}</span>
         </div>
         <div class="flex items-center gap-1.5 font-mono text-xs shrink-0 whitespace-nowrap">
-          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold whitespace-nowrap shrink-0 bg-emerald-950/80 text-emerald-300 border border-emerald-700/60" :title="t('online')">
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold whitespace-nowrap shrink-0 border" style="background-color: var(--status-ok-bg); color: var(--status-ok-text); border-color: var(--status-ok-border);">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
             <span>{{ upCount }} {{ t('dash_kpi_up').toUpperCase() }}</span>
           </span>
           <span
-            class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold whitespace-nowrap shrink-0"
-            :class="downCount > 0 ? 'bg-rose-950/80 text-rose-300 border border-rose-700/70' : 'bg-gray-800/80 text-gray-400 border border-gray-700'"
-            :title="t('offline')"
+            class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold whitespace-nowrap shrink-0 border"
+            :style="downCount > 0 ? 'background-color: var(--status-danger-bg); color: var(--status-danger-text); border-color: var(--status-danger-border);' : 'background-color: var(--status-neutral-bg); color: var(--status-neutral-text); border-color: var(--status-neutral-border);'"
           >
             <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="downCount > 0 ? 'bg-rose-400' : 'bg-gray-500'"></span>
             <span>{{ downCount }} {{ t('dash_kpi_down').toUpperCase() }}</span>
@@ -47,29 +46,28 @@
     </a>
 
     <!-- KARTU 2: THREAT & ANOMALY MATRIX (1fr - Memanjang & Fleksibel) -->
-    <div id="kpi-card-prob" class="noc-panel p-3.5 px-4 rounded-xl flex flex-col justify-between">
+    <div id="kpi-card-prob" class="noc-panel p-3.5 px-4 rounded-lg flex flex-col justify-between">
 
       <div class="flex items-center justify-between mb-2">
-        <div class="text-xs font-bold uppercase tracking-wider text-gray-400 font-mono flex items-center gap-2 whitespace-nowrap">
+        <div class="text-xs font-semibold uppercase tracking-wide text-noc-muted flex items-center gap-2 whitespace-nowrap">
           <span class="w-2 h-2 rounded-full shrink-0" :class="incidentDotClass"></span>
           <span>{{ t('dash_kpi_active_incidents').toUpperCase() }}</span>
         </div>
-        <div class="text-xs text-gray-400 font-mono whitespace-nowrap">
-          {{ t('dash_kpi_total') }}: <strong class="text-cyan-300 font-bold text-sm">{{ activeTotal }}</strong>
+        <div class="text-xs text-noc-muted whitespace-nowrap">
+          {{ t('dash_kpi_total') }}: <strong class="text-noc-text font-mono font-bold text-sm">{{ activeTotal }}</strong>
         </div>
       </div>
 
-      <div class="grid grid-cols-5 gap-2 text-center font-mono">
+      <div class="grid grid-cols-5 gap-2 text-center">
         <div
           v-for="tile in severityTiles"
           :key="tile.key"
           @click="$emit('open-sev', tile.key)"
-          class="py-1.5 px-1.5 rounded border transition cursor-pointer hover:brightness-125 active:scale-95"
-          :class="tile.count > 0 ? tile.activeClass : 'bg-gray-900/40 border-gray-800/80 text-gray-500'"
-          :title="t(tile.labelKey)"
+          class="py-1.5 px-1.5 rounded-md border transition cursor-pointer hover:brightness-110"
+          :class="tile.count > 0 ? tile.activeClass : 'bg-noc-void border-noc-border text-noc-muted'"
         >
-          <span class="text-base font-extrabold leading-tight block">{{ tile.count }}</span>
-          <span class="text-[9.5px] uppercase font-bold block mt-0.5 tracking-normal">{{ t(tile.labelKey) }}</span>
+          <span class="text-base font-extrabold font-mono tabular-nums leading-tight block">{{ tile.count }}</span>
+          <span class="text-[10px] uppercase font-semibold block mt-0.5 tracking-normal">{{ t(tile.labelKey) }}</span>
         </div>
       </div>
     </div>
@@ -77,31 +75,31 @@
     <!-- KARTU 3: SATELLITE CHRONO & PRECISION CLOCK -->
     <div
       id="dashClockWidget"
-      class="noc-panel p-3.5 px-4 rounded-xl flex flex-col justify-between cursor-help"
+      class="noc-panel p-3.5 px-4 rounded-lg flex flex-col justify-between cursor-help"
       :title="`${currentTime} (UTC: ${currentUtcTime})`"
     >
 
       <div class="flex items-center justify-between mb-1">
-        <div class="text-xs font-bold uppercase tracking-wider text-gray-400 font-mono flex items-center gap-2 whitespace-nowrap">
+        <div class="text-xs font-semibold uppercase tracking-wide text-noc-muted flex items-center gap-2 whitespace-nowrap">
           <span>{{ t('dash_kpi_system_clock').toUpperCase() }}</span>
         </div>
-        <span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-950/80 text-emerald-300 font-mono font-bold border border-emerald-700/60 shrink-0">
+        <span class="text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold border shrink-0" style="background-color: var(--status-ok-bg); color: var(--status-ok-text); border-color: var(--status-ok-border);">
           {{ t('dash_kpi_wita') }}
         </span>
       </div>
 
       <div class="flex items-center justify-between gap-3">
-        <div class="flex flex-col font-mono">
-          <span class="text-sm font-bold text-gray-100 leading-tight">{{ clockDayStr }}</span>
-          <span class="text-xs text-gray-400 leading-tight mt-0.5">{{ clockDateStr }}</span>
+        <div class="flex flex-col">
+          <span class="text-sm font-semibold text-noc-text leading-tight">{{ clockDayStr }}</span>
+          <span class="text-xs text-noc-muted leading-tight mt-0.5 font-mono tabular-nums">{{ clockDateStr }}</span>
         </div>
-        <div class="w-[1px] h-9 bg-cyan-500/20" aria-hidden="true"></div>
-        <div class="flex items-baseline text-2xl font-black text-cyan-400 tracking-wider font-mono">
+        <div class="w-[1px] h-9 bg-noc-border" aria-hidden="true"></div>
+        <div class="flex items-baseline text-2xl font-bold text-noc-text tracking-wider font-mono tabular-nums">
           <span>{{ clockHours }}</span>
-          <span class="text-cyan-500/60 mx-0.5">:</span>
+          <span class="text-noc-muted mx-0.5">:</span>
           <span>{{ clockMinutes }}</span>
-          <span class="text-cyan-500/60 mx-0.5">:</span>
-          <span class="text-cyan-300 text-base font-bold">{{ clockSeconds }}</span>
+          <span class="text-noc-muted mx-0.5">:</span>
+          <span class="text-base font-semibold text-noc-accent">{{ clockSeconds }}</span>
         </div>
       </div>
     </div>

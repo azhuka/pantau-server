@@ -1,39 +1,39 @@
 <template>
   <div class="space-y-4">
-    <div class="noc-panel p-3.5 px-4 rounded-xl flex items-center justify-between gap-3">
+    <div class="noc-panel p-3.5 px-4 rounded-lg flex items-center justify-between gap-3">
       <div>
-        <h2 class="text-sm font-bold text-gray-100 uppercase tracking-wider flex items-center gap-2">
+        <h2 class="text-sm font-bold text-noc-text uppercase tracking-wider flex items-center gap-2">
           <span>ASSET INVENTORY MATRIX</span>
-          <span v-if="assetCategory === 'servers'" class="text-xs text-cyan-400 font-bold">({{ filteredServers.length }} {{ t('nodes_monitored') }})</span>
-          <span v-else class="text-xs text-cyan-400 font-bold">({{ endpointCount }} endpoints)</span>
+          <span v-if="assetCategory === 'servers'" class="text-xs text-noc-accent font-bold">({{ filteredServers.length }} {{ t('nodes_monitored') }})</span>
+          <span v-else class="text-xs text-noc-accent font-bold">({{ endpointCount }} endpoints)</span>
         </h2>
-        <p class="text-xs text-gray-400 font-mono mt-0.5">
+        <p class="text-xs text-noc-muted mt-0.5">
           {{ assetCategory === 'servers' ? t('assets_subtitle') : 'Synthetic HTTP/HTTPS, ICMP network ping, and TCP port availability monitoring.' }}
         </p>
       </div>
       <div class="flex items-center gap-2 shrink-0 flex-wrap">
-        <button type="button" @click="showReportModal = true" class="px-2.5 py-1.5 rounded bg-noc-void border border-cyan-700/60 hover:border-cyan-400 text-cyan-300 text-xs font-bold font-mono transition cursor-pointer flex items-center gap-1.5" :title="assetCategory === 'endpoints' ? 'Download Endpoint Report (CSV / SLA PDF)' : 'Download Server Report (CSV / SLA PDF)'">
+        <button type="button" @click="showReportModal = true" class="px-2.5 py-1.5 rounded-md bg-noc-void border border-noc-border hover:border-noc-border-strong text-noc-sub hover:text-noc-text text-xs font-semibold transition cursor-pointer flex items-center gap-1.5" :title="assetCategory === 'endpoints' ? 'Download Endpoint Report (CSV / SLA PDF)' : 'Download Server Report (CSV / SLA PDF)'">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Download</span>
         </button>
-        <button v-if="assetCategory === 'servers' && !isViewer && (userPerms.can_manage_servers || userPerms.can_server_control)" @click="showAddModal = true" class="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold font-mono transition cursor-pointer shrink-0">+ Add Server</button>
-        <button v-if="assetCategory === 'endpoints' && !isViewer && userPerms.can_probing !== false" @click="openAddEndpoint" class="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold font-mono transition cursor-pointer shrink-0">+ Add Endpoint</button>
+        <button v-if="assetCategory === 'servers' && !isViewer && (userPerms.can_manage_servers || userPerms.can_server_control)" @click="showAddModal = true" class="px-3 py-1.5 rounded-md border noc-accent-active hover:brightness-110 text-xs font-semibold transition cursor-pointer shrink-0">+ Add Server</button>
+        <button v-if="assetCategory === 'endpoints' && !isViewer && userPerms.can_probing !== false" @click="openAddEndpoint" class="px-3 py-1.5 rounded-md border noc-accent-active hover:brightness-110 text-xs font-semibold transition cursor-pointer shrink-0">+ Add Endpoint</button>
       </div>
     </div>
 
-    <div class="flex items-center gap-2 border-b border-gray-800/80 pb-2 font-mono text-xs">
-      <button type="button" @click="assetCategory = 'servers'" class="px-3.5 py-1.5 rounded-lg border transition cursor-pointer flex items-center gap-2" :class="assetCategory === 'servers' ? 'bg-cyan-950/70 border-cyan-500/60 text-cyan-200 font-bold' : 'bg-noc-surface/70 border-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-700'">
+    <div class="flex items-center gap-2 border-b border-noc-border pb-2 text-xs">
+      <button type="button" @click="assetCategory = 'servers'" class="px-3.5 py-1.5 rounded-md border transition cursor-pointer flex items-center gap-2" :class="assetCategory === 'servers' ? 'noc-accent-active font-semibold' : 'bg-noc-surface border-noc-border text-noc-muted hover:text-noc-text hover:border-noc-border-strong'">
         <span>Servers</span>
-        <span class="px-1.5 py-0.2 rounded text-[10px] bg-gray-900/90 text-cyan-300 border border-gray-700/70">{{ (servers || []).length }}</span>
+        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-noc-elevated text-noc-sub border border-noc-border">{{ (servers || []).length }}</span>
       </button>
-      <button type="button" @click="assetCategory = 'endpoints'" class="px-3.5 py-1.5 rounded-lg border transition cursor-pointer flex items-center gap-2" :class="assetCategory === 'endpoints' ? 'bg-cyan-950/70 border-cyan-500/60 text-cyan-200 font-bold' : 'bg-noc-surface/70 border-gray-800 text-gray-400 hover:text-gray-200 hover:border-gray-700'">
+      <button type="button" @click="assetCategory = 'endpoints'" class="px-3.5 py-1.5 rounded-md border transition cursor-pointer flex items-center gap-2" :class="assetCategory === 'endpoints' ? 'noc-accent-active font-semibold' : 'bg-noc-surface border-noc-border text-noc-muted hover:text-noc-text hover:border-noc-border-strong'">
         <span>Endpoints &amp; Network</span>
-        <span class="px-1.5 py-0.2 rounded text-[10px] bg-gray-900/90 text-cyan-300 border border-gray-700/70">{{ endpointCount }}</span>
+        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-noc-elevated text-noc-sub border border-noc-border">{{ endpointCount }}</span>
       </button>
     </div>
 
     <template v-if="assetCategory === 'servers'">
-      <div class="noc-panel rounded-xl p-4 space-y-3 mb-8">
+      <div class="noc-panel rounded-lg p-4 space-y-3 mb-8">
 
         <AssetFilterBar
           :servers="servers"

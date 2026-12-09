@@ -1,28 +1,28 @@
 <template>
   <div class="space-y-6">
-    <div class="border-b border-gray-800 pb-4 flex items-center justify-between flex-wrap gap-4">
+    <div class="border-b border-noc-border pb-4 flex items-center justify-between flex-wrap gap-4">
       <div>
-        <h2 class="text-xs font-bold text-gray-200 uppercase tracking-widest flex items-center gap-2">
+        <h2 class="text-xs font-bold text-noc-text uppercase tracking-widest flex items-center gap-2">
           <span>{{ activeTab === 'rbac' ? t('settings_title') : t('settings_subtab_master_control') }}</span>
         </h2>
-        <p class="text-xs text-gray-400 font-mono mt-1">{{ activeTab === 'rbac' ? t('settings_header_desc_rbac') : t('settings_header_desc_mc') }}</p>
+        <p class="text-xs text-noc-muted mt-1">{{ activeTab === 'rbac' ? t('settings_header_desc_rbac') : t('settings_header_desc_mc') }}</p>
       </div>
 
-      <div class="flex items-center gap-1.5 p-1 bg-noc-surface border border-gray-800 rounded-lg font-mono text-xs">
-        <button @click="activeTab = 'rbac'" class="px-3 py-1.5 rounded transition cursor-pointer flex items-center gap-1.5 font-bold" :class="activeTab === 'rbac' ? 'bg-cyan-950 text-cyan-300 border border-cyan-700/60 shadow-sm' : 'text-gray-400 hover:text-gray-200'">
+      <div class="flex items-center gap-1.5 p-1 bg-noc-surface border border-noc-border rounded-lg text-xs">
+        <button @click="activeTab = 'rbac'" class="px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5 font-semibold border" :class="activeTab === 'rbac' ? 'noc-accent-active' : 'border-transparent text-noc-muted hover:text-noc-text'">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span>{{ t('settings_subtab_rbac') }}</span>
         </button>
-        <button v-if="profile?.is_master_admin" @click="activeTab = 'master_control'" class="px-3 py-1.5 rounded transition cursor-pointer flex items-center gap-1.5 font-bold" :class="activeTab === 'master_control' ? 'bg-cyan-950 text-cyan-300 border border-cyan-700/60 shadow-sm' : 'text-gray-400 hover:text-gray-200'">
+        <button v-if="profile?.is_master_admin" @click="activeTab = 'master_control'" class="px-3 py-1.5 rounded-md transition cursor-pointer flex items-center gap-1.5 font-semibold border" :class="activeTab === 'master_control' ? 'noc-accent-active' : 'border-transparent text-noc-muted hover:text-noc-text'">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
           <span>{{ t('settings_subtab_master_control') }}</span>
         </button>
       </div>
     </div>
 
-    <div v-if="flashMsg" class="p-3 rounded-lg border text-xs font-mono flex items-center justify-between" :class="flashType === 'success' ? 'bg-emerald-950/60 border-emerald-800 text-emerald-300' : 'bg-rose-950/60 border-rose-800 text-rose-300'">
+    <div v-if="flashMsg" class="p-3 rounded-lg border text-xs flex items-center justify-between" :style="flashType === 'success' ? 'background-color: var(--status-ok-bg); border-color: var(--status-ok-border); color: var(--status-ok-text);' : 'background-color: var(--status-danger-bg); border-color: var(--status-danger-border); color: var(--status-danger-text);'">
       <span>{{ flashMsg }}</span>
-      <button @click="flashMsg = ''" class="text-gray-400 hover:text-white ml-2 cursor-pointer" title="Dismiss" aria-label="Dismiss">
+      <button @click="flashMsg = ''" class="opacity-75 hover:opacity-100 ml-2 cursor-pointer" title="Dismiss" aria-label="Dismiss">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>

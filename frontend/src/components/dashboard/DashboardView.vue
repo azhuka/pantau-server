@@ -24,7 +24,7 @@
       @open-detail="openProblemDetail"
     />
 
-    <div id="dash-assets-card" class="noc-panel rounded-xl overflow-hidden shadow-lg mb-8">
+    <div id="dash-assets-card" class="noc-panel rounded-lg overflow-hidden mb-8">
 
       <DashboardAssetsToolbar
         v-model:asset-view-mode="assetViewMode"

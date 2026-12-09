@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { apiFetch } from '../utils/api'
+import { formatIncidentMessage } from '../utils/formatters'
 import type { ProblemItem, ServerItem, TabName, User, WorkspaceOpenPayload } from '../types/api'
 
 export const useControlPlaneStore = defineStore('controlPlane', () => {
@@ -30,7 +31,7 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
   const dangerBannerSummary = computed(() => {
     const list = activeDangerIncidents.value
     if (!list.length) return ''
-    const top = list.slice(0, 2).map(p => `${p.hostname || 'Host'}: ${p.message}`)
+    const top = list.slice(0, 2).map(p => `${p.hostname || 'Host'}: ${formatIncidentMessage(p)}`)
     return list.length > 2 ? `${top.join(' | ')} (+${list.length - 2} more)` : top.join(' | ')
   })
 

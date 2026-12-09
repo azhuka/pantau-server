@@ -1,16 +1,15 @@
 <template>
   <!-- AUTH LOADING SPLASH -->
-  <div v-if="store.authChecking" class="min-h-screen bg-noc-void text-gray-100 flex flex-col items-center justify-center font-mono select-none">
-    <div class="flex flex-col items-center gap-4">
-      <div class="w-12 h-12 rounded-xl bg-cyan-950/80 border border-cyan-500/50 flex items-center justify-center text-cyan-300">
-        <svg class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+  <div v-if="store.authChecking" class="min-h-screen bg-noc-void text-noc-text flex flex-col items-center justify-center select-none">
+    <div class="flex flex-col items-center gap-3.5">
+      <div class="w-11 h-11 rounded-lg bg-noc-surface border border-noc-border flex items-center justify-center text-noc-accent">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
           <line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>
         </svg>
       </div>
-      <div class="text-xs text-cyan-400 tracking-widest uppercase flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-        <span>INITIALIZING NOC CONTROL PLANE...</span>
+      <div class="text-xs text-noc-muted tracking-wide flex items-center gap-2">
+        <span>Loading Pantau Server...</span>
       </div>
     </div>
   </div>
@@ -19,7 +18,7 @@
   <LoginModal v-else-if="!store.currentUser" @logged-in="onLoggedIn" />
 
   <!-- AUTHENTICATED: NOC CONTROL PLANE -->
-  <div v-else class="min-h-screen bg-noc-void text-gray-100 flex flex-col font-sans select-text">
+  <div v-else class="min-h-screen bg-noc-void text-noc-text flex flex-col font-sans select-text">
     <Navbar
       :active-tab="activeTab"
       :server-count="store.servers.length"
@@ -35,20 +34,21 @@
     <div
       v-if="store.activeDangerIncidents.length > 0"
       @click="handleNav('incidents')"
-      class="bg-rose-950 border-b border-rose-500/40 text-white px-4 py-2 cursor-pointer hover:bg-rose-900/90 transition select-none"
+      class="border-b px-4 py-2 cursor-pointer transition select-none"
+      style="background-color: var(--status-danger-bg); border-color: var(--status-danger-border); color: var(--status-danger-text);"
       role="alert"
     >
-      <div class="max-w-[1650px] mx-auto flex items-center justify-between gap-3 text-xs font-mono">
+      <div class="max-w-[1650px] mx-auto flex items-center justify-between gap-3 text-xs">
         <div class="flex items-center gap-2.5 min-w-0">
-          <span class="w-2.5 h-2.5 rounded-full bg-rose-400 animate-ping shrink-0"></span>
-          <svg class="w-4 h-4 text-rose-200 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
             <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
           </svg>
-          <span class="font-bold uppercase tracking-wider text-rose-100 shrink-0">DANGER ({{ store.activeDangerIncidents.length }})</span>
-          <span class="text-rose-100/90 truncate">{{ store.dangerBannerSummary }}</span>
+          <span class="font-bold uppercase tracking-wider shrink-0">DANGER ({{ store.activeDangerIncidents.length }})</span>
+          <span class="truncate opacity-95">{{ store.dangerBannerSummary }}</span>
         </div>
-        <span class="px-2 py-0.5 rounded bg-white/15 text-white font-bold text-[11px] shrink-0 border border-white/20">View Incidents</span>
+        <span class="px-2 py-0.5 rounded font-bold text-[11px] shrink-0 border" style="border-color: var(--status-danger-border);">View Incidents</span>
       </div>
     </div>
 
@@ -72,15 +72,15 @@
     </main>
 
     <!-- FOOTER STATUS BAR -->
-    <footer class="border-t border-gray-800/80 bg-noc-surface py-2.5 px-6 flex items-center justify-between text-xs text-gray-400 font-mono fixed bottom-0 left-0 right-0 z-30">
-      <div class="flex items-center gap-3">
-        <span class="text-gray-300 font-bold">PANTAU NOC CONTROL</span>
+    <footer class="border-t border-noc-border bg-noc-surface py-2 px-6 flex items-center justify-between text-xs text-noc-muted fixed bottom-0 left-0 right-0 z-30">
+      <div class="flex items-center gap-2.5">
+        <span class="text-noc-sub font-semibold">Pantau Server</span>
         <span>·</span>
-        <span>{{ t('footer_hotkeys') }}</span>
+        <span class="font-mono text-[11px]">{{ t('footer_hotkeys') }}</span>
       </div>
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span class="text-emerald-400 font-semibold">{{ t('footer_live_synced') }}</span>
+        <span class="text-emerald-400 font-medium">{{ t('footer_live_synced') }}</span>
       </div>
     </footer>
 
