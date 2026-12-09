@@ -630,6 +630,13 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.276
+
+### v0.1.276 - Pengecualian Flapping Massal & Ikon Lucide Early Warnings
+- Backend (problem_query_service.py, problem_service.py): Mengecualikan agent_stale yang terjadi bersamaan pada >= 2 host dalam rentang 30 detik (indikasi restart/gangguan sisi pantau-server) serta insiden sesaat < 15 detik dari Early Warnings flapping_instability, dan memperhitungkan SERVER_STARTED_AT pada grace window check_server_stale.
+- Frontend (PotentialRisksPanel.vue): Menggunakan komponen ikon resmi BellOff dari lucide-vue-next pada tombol Snooze 24h.
+
+
 ### Versi v0.1.275
 
 ### v0.1.275 - Penekanan Aksi Internal & Pengelolaan Early Warnings

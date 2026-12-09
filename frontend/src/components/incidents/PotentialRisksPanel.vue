@@ -57,11 +57,10 @@
             type="button"
             class="w-[26px] h-[26px] rounded-[4px] bg-noc-void border border-noc-border hover:border-amber-600/70 text-noc-sub hover:text-amber-300 flex items-center justify-center transition cursor-pointer shrink-0"
             title="Snooze warning for 24 hours"
+            aria-label="Snooze warning for 24 hours"
             @click.stop="$emit('dismiss-risk', r)"
           >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M18.36 6.64A9 9 0 1 1 5.64 19.36"/><polyline points="12 7 12 12 15 15"/><line x1="2" y1="2" x2="22" y2="22"/>
-            </svg>
+            <BellOff :size="14" :stroke-width="2" />
           </button>
         </div>
       </div>
@@ -71,6 +70,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import { BellOff } from 'lucide-vue-next'
 
 defineProps({
   risks: { type: Array, default: () => [] },

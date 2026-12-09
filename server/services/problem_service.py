@@ -3,7 +3,7 @@ import logging
 import re
 import threading
 from datetime import datetime, timedelta
-from core.time_utils import utcnow, naive_utc, is_within_server_startup_grace
+from core.time_utils import SERVER_STARTED_AT, utcnow, naive_utc, is_within_server_startup_grace
 from typing import Optional
 from sqlalchemy import desc, text
 from sqlalchemy.orm import Session
@@ -114,7 +114,7 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
         dup.resolved_note = "dedup"
 
     if sec_silent >= 60.0:
-        if existing_stale is None and is_within_server_startup_grace(now, 90):
+        if existing_stale is None and (is_within_server_startup_grace(now, 120) or (ls and ls < SERVER_STARTED_AT and (now - SERVER_STARTED_AT).total_seconds() < 120)):
             return
         if sec_silent < 240.0 and existing_stale is None and _has_recent_pantau_action(db, srv, now, ("update_agent", "restart_agent"), window_seconds=240):
             return

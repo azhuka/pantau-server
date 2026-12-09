@@ -499,18 +499,29 @@ def get_potential_risks_payload(db: Session, user: User) -> dict:
     }
     flapping_counts: dict[int, int] = {}
     flapping_breakdown: dict[int, dict[str, int]] = {}
-    for p in db.query(ServerProblem).filter(
-        ServerProblem.server_id.in_(sids),
-        ServerProblem.resolved_at.isnot(None),
-        ServerProblem.resolved_at >= cutoff_24h,
-    ).all():
+    flap_candidates = [
+        p for p in db.query(ServerProblem).filter(
+            ServerProblem.server_id.in_(sids),
+            ServerProblem.resolved_at.isnot(None),
+            ServerProblem.resolved_at >= cutoff_24h,
+        ).all()
+        if (p.key == "agent_stale" or (p.key or "").startswith("service_down:"))
+        and p.is_ignored != 1
+        and (p.resolved_note or "").strip().lower() not in _excluded_flap_notes
+    ]
+    stale_candidates = [p for p in flap_candidates if p.key == "agent_stale" and p.started_at]
+    for p in flap_candidates:
         k = p.key or ""
-        if k != "agent_stale" and not k.startswith("service_down:"):
-            continue
-        if p.is_ignored == 1:
-            continue
-        if (p.resolved_note or "").strip().lower() in _excluded_flap_notes:
-            continue
+        if k == "agent_stale":
+            if p.started_at and p.resolved_at and (p.resolved_at - p.started_at).total_seconds() < 15:
+                continue
+            if p.started_at:
+                simultaneous_srvs = {
+                    q.server_id for q in stale_candidates
+                    if q.started_at and abs((q.started_at - p.started_at).total_seconds()) <= 30
+                }
+                if len(simultaneous_srvs) >= 2:
+                    continue
         if _was_pantau_self_action_window(db, p.server_id, p.started_at, p.resolved_at):
             continue
         flapping_counts[p.server_id] = flapping_counts.get(p.server_id, 0) + 1
