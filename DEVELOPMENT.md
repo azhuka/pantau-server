@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.282
+
+Mengadaptasikan mekanisme kerja ncdu (1-pass os.scandir + st_blocks*512 + deduplikasi hardlink + -xdev, nol dependensi eksternal) ke Storage Analyzer, lengkap dengan Disk Explorer interaktif (drill-down folder, breadcrumb, persentase bar) dan tab Largest & Deleted Files.
+
+
 ### Versi v0.1.281
 
 Memperbaiki Storage Analyzer agar saat dibuka dari subdirektori File Manager (mis. /home/operator), agen otomatis meresolusi path ke mount point partisi induknya (/ atau mount terkait) sehingga Top Directories dan Largest Files selalu tampil lengkap.
