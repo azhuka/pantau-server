@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.308
+
+- Penyesuaian severity `nd_iface_errors` di `server/services/snmp_service.py`: tunnel virtual dengan `err_delta < 500` berstatus `info`, sedangkan `>= 500` atau port fisik berstatus `warning`.
+
+
 ### Versi v0.1.307
 
 - Memperbarui pesan dan rekomendasi `nd_iface_errors` di `server/services/snmp_service.py`: menampilkan rincian `RX +X, TX +Y` serta membedakan tunnel virtual (`wg*`, `tun*`, dll.) dengan port fisik agar operator tidak diarahkan memeriksa kabel pada interface VPN virtual.

@@ -482,6 +482,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
         wan_saturated_sev: Optional[str] = None
         wan_sat_msg = ""
         iface_error_msg = ""
+        iface_error_sev = "warning"
         iface_error_tip = "Inspect Ethernet/SFP cable quality, duplex mismatch, or port hardware."
 
         for item in snapshot["interfaces"]:
@@ -520,9 +521,11 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
                     is_virtual_iface = if_low.startswith(("wg", "tun", "tap", "ppp", "l2tp", "ovpn", "vlan", "br", "lo", "gre", "vxlan"))
                     if is_virtual_iface:
                         iface_error_msg = f"Tunnel {item['if_name']}: +{err_delta} dropped/error packets (RX +{in_err_d}, TX +{out_err_d})"
+                        iface_error_sev = "warning" if err_delta >= 500 else "info"
                         iface_error_tip = "Check VPN/tunnel peer connectivity, handshake status, or MTU settings."
                     else:
                         iface_error_msg = f"Port {item['if_name']}: +{err_delta} packet errors (RX +{in_err_d}, TX +{out_err_d})"
+                        iface_error_sev = "warning"
                         iface_error_tip = "Inspect Ethernet/SFP cable quality, duplex mismatch, or port hardware."
 
             iface.if_name = item["if_name"]
@@ -622,7 +625,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
             dev.id,
             "nd_iface_errors",
             bool(iface_error_msg),
-            "warning",
+            iface_error_sev,
             iface_error_msg or f"Interface packet errors on {dev.name}",
             iface_error_tip,
         )
