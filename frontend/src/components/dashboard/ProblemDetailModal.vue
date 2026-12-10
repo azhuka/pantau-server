@@ -90,6 +90,9 @@
           </div>
         </div>
 
+        <!-- AI Incident Advisor (Read-Only) -->
+        <ProblemAiAnalysisPanel v-if="problem.id" :problem-id="problem.id" :is-viewer="isViewer" />
+
         <!-- Technical Telemetry Snapshot -->
         <div class="space-y-1.5">
           <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">
@@ -183,6 +186,7 @@ import { useModalEsc } from '../../utils/useModalEsc'
 import { ref, computed } from 'vue'
 import { useI18n } from '../../i18n'
 import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTip, formatIncidentTime, formatIncidentImpact, formatIncidentRecommendation, formatIncidentCli, parseIncidentContext, severityBadgeClass, isViewerUser } from '../../utils/formatters'
+import ProblemAiAnalysisPanel from './ProblemAiAnalysisPanel.vue'
 
 const { t, locale } = useI18n()
 

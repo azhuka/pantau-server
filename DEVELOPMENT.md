@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.309
+
+Menambahkan fitur AI Incident & Infrastructure Advisor (V1) secara terpusat dan 100% read-only di Pantau Server: pengaturan multi-provider terenkripsi (Gemini, OpenAI-compatible/Groq, Ollama lokal), penyusun konteks insiden dengan penyaringan rahasia, analisis terstruktur (Root Causes, Impacts, Ordered Solutions) di Incident Details, serta tanya jawab lanjutan.
+
+
 ### Versi v0.1.308
 
 - Penyesuaian severity `nd_iface_errors` di `server/services/snmp_service.py`: tunnel virtual dengan `err_delta < 500` berstatus `info`, sedangkan `>= 500` atau port fisik berstatus `warning`.
@@ -2369,3 +2374,15 @@ Memperbaiki kalkulasi posisi dropdown menu aksi pada Remote File Manager agar ot
 - **Antarmuka Frontend (`frontend/src/components/workspace/`):**
   - Tab `Sites` di `Asset Details` membuka `SitesManagerModal.vue` (mendukung mode modal, *Full Window*, dan pop-out tab browser baru `?standalone=sites`) dengan 3 sub-tab: `List` (`SitesListPane.vue` 5 kolom + klik path langsung ke `RemoteFileManagerModal` + `Actions ▾`), `Vhost` (`WebServerConfigPane.vue`), dan `Database` (`DbHeidiPane.vue`, `DbHeidiTree.vue`, `DbHeidiQueryPane.vue`, `DbHeidiModals.vue`).
   - Menambahkan aksi `Test Config` pada `WorkspaceServiceActionMenu.vue` dan `WorkspaceServicesTab.vue` khusus untuk unit layanan web server (`nginx`, `apache2`, `httpd`, `lsws`, `lshttpd`, `openlitespeed`).
+
+### AI Incident & Infrastructure Advisor (V1)
+
+- **Konsep & Batasan Keamanan (*Read-Only Evidence-Grounded Advisor*):**
+  - AI berjalan 100% terpusat di `pantau-server` (`server/services/ai_advisor_service.py` & `server/services/ai_context_service.py`) tanpa mengubah `agent/agent_pantau.py` dan tanpa jalur eksekusi perintah apa pun ke host target.
+  - Kunci API penyedia AI dienkripsi simetris (Fernet berbasis `settings.effective_secret_key`) di tabel `system_settings` (`ai_advisor_config`) dan disamarkan pada respons API `GET`.
+  - Seluruh payload konteks disaring (`redact_secrets`) dari token, kata sandi, private key, serta identitas `master-admin`, dibungkus pagar isolasi `<TELEMETRY_DATA>` (*anti prompt-injection*), dan dipilah berdasarkan jenis insiden (`problem.key`) agar hemat token.
+- **Backend API & Skema (`server/schemas/ai_advisor.py`, `server/routers/settings.py`, `server/routers/problems.py`):**
+  - `GET /api/settings/ai-advisor/status` (status kesiapan AI bagi UI), `GET/POST /api/settings/ai-advisor` & `POST /api/settings/ai-advisor/test` (khusus Master Admin; mendukung `gemini`, `openai_compatible`, dan `ollama`).
+  - `POST /api/problems/{pid}/ai-analyze` (mengembalikan JSON terstruktur: `summary`, `root_causes[]`, `impacts[]`, `solutions[]` berurutan, dengan cache TTL 10 menit & rate limit per user) serta `POST /api/problems/{pid}/ai-ask` (tanya jawab lanjutan berbasis konteks insiden).
+- **Antarmuka Frontend (`MasterControlAiAdvisorCard.vue`, `ProblemAiAnalysisPanel.vue`):**
+  - Pengaturan penyedia AI terintegrasi di `MasterControlSection.vue`, dan tombol `Analyze with AI` + panel hasil terstruktur + tanya jawab lanjutan terintegrasi di `ProblemDetailModal.vue` (`<= 250` baris per berkas `.vue`).

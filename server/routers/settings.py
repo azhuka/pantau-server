@@ -18,6 +18,12 @@ from core.database import get_db
 from routers.auth import get_current_user
 from models.user import User
 from models.misc import SystemSetting, AuditLog
+from schemas.ai_advisor import AiAdvisorConfigUpdate
+from services.ai_advisor_service import (
+    get_ai_advisor_config,
+    save_ai_advisor_config,
+    test_ai_advisor_connection,
+)
 from services.problem_helpers import validate_and_save_thresholds
 from services.problem_service import (
     DEFAULT_THRESHOLDS,
@@ -185,3 +191,57 @@ def api_master_control_optimize_db(
         db.rollback()
         logger.error("[Master Control] Database optimization failed: %s", exc)
         raise HTTPException(status_code=500, detail=f"Database optimization failed: {exc}")
+
+
+# AI Incident Advisor Settings (Master Admin only for full config; status for all authenticated users)
+@router.get("/api/settings/ai-advisor/status")
+def api_get_ai_advisor_status(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return whether AI Incident Advisor is enabled and ready (no secrets)."""
+    cfg = get_ai_advisor_config(db, include_secret=False)
+    ready = bool(cfg["enabled"] and (cfg["provider"] == "ollama" or cfg["has_api_key"]))
+    return {
+        "ok": True,
+        "enabled": cfg["enabled"],
+        "ready": ready,
+        "provider": cfg["provider"],
+        "model": cfg["model"],
+    }
+
+
+@router.get("/api/settings/ai-advisor")
+def api_get_ai_advisor_config(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Get AI Advisor configuration (Master Admin only; API key is masked)."""
+    if not user.is_master_admin:
+        raise HTTPException(status_code=403, detail="Access denied: Master Admin only.")
+    return {"ok": True, "config": get_ai_advisor_config(db, include_secret=False)}
+
+
+@router.post("/api/settings/ai-advisor")
+def api_update_ai_advisor_config(
+    payload: AiAdvisorConfigUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Save AI Advisor configuration (Master Admin only)."""
+    if not user.is_master_admin:
+        raise HTTPException(status_code=403, detail="Access denied: Master Admin only.")
+    cfg = save_ai_advisor_config(db, payload, user.username)
+    return {"ok": True, "config": cfg}
+
+
+@router.post("/api/settings/ai-advisor/test")
+def api_test_ai_advisor_connection(
+    payload: AiAdvisorConfigUpdate | None = Body(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Test AI Advisor provider connectivity (Master Admin only)."""
+    if not user.is_master_admin:
+        raise HTTPException(status_code=403, detail="Access denied: Master Admin only.")
+    return test_ai_advisor_connection(db, override=payload)

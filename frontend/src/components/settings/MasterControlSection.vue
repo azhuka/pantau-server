@@ -47,7 +47,10 @@
       @save="handleSaveThresholds"
     />
 
-    <!-- Section 2: MySQL Database Storage & Table Optimization -->
+    <!-- Section 2: AI Incident Advisor -->
+    <MasterControlAiAdvisorCard />
+
+    <!-- Section 3: MySQL Database Storage & Table Optimization -->
     <div class="p-4 rounded-xl bg-noc-surface border border-cyan-900/40 relative space-y-4">
       <div class="flex items-center justify-between flex-wrap gap-3">
         <div>
@@ -98,6 +101,7 @@ import { useI18n } from '../../i18n'
 import { formatBytes, formatUptime } from '../../utils/formatters'
 import { useMasterControl } from '../../utils/useMasterControl'
 import MasterControlThresholdsCard from './MasterControlThresholdsCard.vue'
+import MasterControlAiAdvisorCard from './MasterControlAiAdvisorCard.vue'
 
 const { t } = useI18n()
 

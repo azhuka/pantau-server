@@ -1,0 +1,246 @@
+"""Incident-aware context assembler and secret redactor for AI Advisor.
+
+Collects strictly read-only telemetry from pantau_db, enforces RBAC and
+master-admin concealment, trims payloads to token budgets, and redacts secrets.
+"""
+
+import json
+import re
+from typing import Any
+
+from fastapi import HTTPException
+from sqlalchemy import desc
+from sqlalchemy.orm import Session
+
+from models.network_device import NetworkDevice
+from models.probe import ProbeTarget
+from models.problem import ServerProblem
+from models.server import Server, ServerExtras, SystemSnapshot
+from models.user import User
+
+_SECRET_PATTERNS = [
+    (re.compile(r"(?i)(authorization\s*:\s*bearer\s+)[^\s\"']+"), r"\1[REDACTED]"),
+    (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9\-._~+/]+=*"), r"\1[REDACTED]"),
+    (re.compile(r"(?i)((?:api[_-]?key|secret|password|passwd|pwd|token|auth_token|private_key)\s*[=:]\s*[\"']?)[^\s\"',;]+"), r"\1[REDACTED]"),
+    (re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"), "[REDACTED_PRIVATE_KEY]"),
+    (re.compile(r"(?i)\bmaster[-_]?admin\b"), "System"),
+]
+
+
+def redact_secrets(text: str) -> str:
+    """Strip credentials, tokens, private keys, and master-admin references."""
+    if not text:
+        return ""
+    cleaned = str(text)
+    for pattern, repl in _SECRET_PATTERNS:
+        cleaned = pattern.sub(repl, cleaned)
+    return cleaned
+
+
+def _redact_obj(obj: Any) -> Any:
+    if isinstance(obj, str):
+        return redact_secrets(obj)
+    if isinstance(obj, list):
+        return [_redact_obj(item) for item in obj]
+    if isinstance(obj, dict):
+        return {k: _redact_obj(v) for k, v in obj.items()}
+    return obj
+
+
+def _trim_tail(text: str | None, max_chars: int = 1800) -> str:
+    if not text:
+        return ""
+    s = str(text).strip()
+    if len(s) <= max_chars:
+        return s
+    return "...[truncated]...\n" + s[-max_chars:]
+
+
+def _trim_head(text: str | None, max_chars: int = 1800) -> str:
+    if not text:
+        return ""
+    s = str(text).strip()
+    if len(s) <= max_chars:
+        return s
+    return s[:max_chars] + "\n...[truncated]..."
+
+
+def _safe_json_slice(raw: str | None, max_chars: int = 1800) -> Any:
+    if not raw:
+        return None
+    try:
+        parsed = json.loads(raw)
+        dumped = json.dumps(parsed, ensure_ascii=False)
+        if len(dumped) <= max_chars:
+            return parsed
+        return _trim_head(dumped, max_chars)
+    except (json.JSONDecodeError, TypeError):
+        return _trim_head(raw, max_chars)
+
+
+def _iso(dt: Any) -> str | None:
+    return dt.isoformat() if dt else None
+
+
+def _select_extras_for_incident(key: str, extras: ServerExtras) -> dict[str, Any]:
+    """Slice ServerExtras fields based on incident key to keep context focused."""
+    k = (key or "").lower()
+    selected: dict[str, Any] = {
+        "os_label": extras.os_label,
+        "kernel": extras.kernel,
+        "arch": extras.arch,
+        "agent_version": extras.agent_version,
+    }
+
+    if any(t in k for t in ("cpu", "load", "ram", "mem", "swap", "oom")):
+        selected["top_procs"] = _safe_json_slice(extras.top_procs, 1800)
+        selected["hardware_specs"] = _safe_json_slice(extras.hardware_specs, 800)
+        selected["kernel_events"] = _trim_tail(extras.kernel_events, 1000)
+
+    if any(t in k for t in ("disk", "inode", "fs", "readonly", "ro_")):
+        selected["kernel_events"] = _trim_tail(extras.kernel_events, 1400)
+        selected["system_logs"] = _trim_tail(extras.system_logs, 1400)
+        selected["backup_status"] = _safe_json_slice(extras.backup_status, 600)
+
+    if any(t in k for t in ("ssh", "auth", "fim", "sec", "firewall", "port")):
+        selected["security"] = _safe_json_slice(extras.security, 1400)
+        selected["firewall"] = _safe_json_slice(extras.firewall, 1200)
+        selected["listening_ports"] = _safe_json_slice(extras.listening_ports, 1200)
+        selected["system_logs"] = _trim_tail(extras.system_logs, 1400)
+
+    if any(t in k for t in ("svc", "service", "unit", "agent", "offline", "down")):
+        selected["systemd_units"] = _safe_json_slice(extras.systemd_units, 1600)
+        selected["listening_ports"] = _safe_json_slice(extras.listening_ports, 1000)
+        selected["system_logs"] = _trim_tail(extras.system_logs, 1600)
+
+    if len(selected) <= 4:
+        selected["top_procs"] = _safe_json_slice(extras.top_procs, 1000)
+        selected["systemd_units"] = _safe_json_slice(extras.systemd_units, 1000)
+        selected["system_logs"] = _trim_tail(extras.system_logs, 1400)
+
+    return selected
+
+
+def build_incident_context(db: Session, problem_id: int, user: User) -> tuple[ServerProblem, dict[str, Any]]:
+    """Assemble RBAC-checked, secret-redacted context for an incident."""
+    problem = db.query(ServerProblem).filter(ServerProblem.id == problem_id).first()
+    if not problem:
+        raise HTTPException(status_code=404, detail="Incident not found.")
+
+    if problem.server_id is not None and user.allowed_server_ids is not None:
+        if problem.server_id not in user.allowed_server_ids:
+            raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this host.")
+
+    ctx: dict[str, Any] = {
+        "incident": {
+            "id": problem.id,
+            "key": problem.key,
+            "severity": problem.severity,
+            "message": problem.message,
+            "static_tip": problem.tip,
+            "started_at": _iso(problem.started_at),
+            "resolved_at": _iso(problem.resolved_at),
+            "acknowledged_by": None if (problem.acknowledged_by or "").lower() == "master-admin" else problem.acknowledged_by,
+            "auto_fix_status": problem.auto_fix_status,
+            "recorded_context": _safe_json_slice(problem.context, 1500),
+        }
+    }
+
+    if problem.server_id is not None:
+        srv = db.query(Server).filter(Server.id == problem.server_id).first()
+        if srv:
+            ctx["host"] = {
+                "id": srv.id,
+                "hostname": srv.hostname,
+                "ip_address": srv.ip_address,
+                "group_name": srv.group_name,
+                "tier": srv.tier,
+                "is_proxmox_ha": bool(srv.is_proxmox_ha),
+                "is_isolated_net": bool(srv.is_isolated_net),
+                "is_maintenance": bool(srv.is_maintenance),
+                "last_seen": _iso(srv.last_seen),
+            }
+            snaps = (
+                db.query(SystemSnapshot)
+                .filter(SystemSnapshot.server_id == srv.id)
+                .order_by(desc(SystemSnapshot.timestamp))
+                .limit(6)
+                .all()
+            )
+            ctx["recent_telemetry"] = [
+                {
+                    "timestamp": _iso(s.timestamp),
+                    "cpu_pct": s.cpu,
+                    "load1": s.load1,
+                    "load5": s.load5,
+                    "mem_used_pct": round((s.mem_used / s.mem_total) * 100.0, 1) if s.mem_total and s.mem_used is not None else None,
+                    "swap_used_pct": round((s.swap_used / s.swap_total) * 100.0, 1) if s.swap_total and s.swap_used is not None else None,
+                    "procs": s.procs,
+                    "uptime_secs": s.uptime_secs,
+                    "disks": _safe_json_slice(s.disks, 500),
+                    "net": _safe_json_slice(s.net, 500),
+                }
+                for s in snaps
+            ]
+            extras = db.query(ServerExtras).filter(ServerExtras.server_id == srv.id).first()
+            if extras:
+                ctx["host_extras"] = _select_extras_for_incident(problem.key, extras)
+
+            related_q = (
+                db.query(ServerProblem)
+                .filter(ServerProblem.resolved_at.is_(None), ServerProblem.id != problem.id)
+            )
+            if srv.group_name:
+                group_ids = [r[0] for r in db.query(Server.id).filter(Server.group_name == srv.group_name).all()]
+                related_q = related_q.filter(ServerProblem.server_id.in_(group_ids))
+            else:
+                related_q = related_q.filter(ServerProblem.server_id == srv.id)
+            related = related_q.order_by(desc(ServerProblem.started_at)).limit(5).all()
+            ctx["related_active_incidents"] = [
+                {
+                    "id": p.id,
+                    "server_id": p.server_id,
+                    "key": p.key,
+                    "severity": p.severity,
+                    "message": p.message,
+                    "started_at": _iso(p.started_at),
+                }
+                for p in related
+            ]
+
+    if problem.probe_id is not None:
+        probe = db.query(ProbeTarget).filter(ProbeTarget.id == problem.probe_id).first()
+        if probe:
+            ctx["probe"] = {
+                "name": probe.name,
+                "probe_type": probe.probe_type,
+                "target": probe.target,
+                "port": probe.port,
+                "status": probe.status,
+                "last_latency_ms": probe.last_latency_ms,
+                "last_status_code": probe.last_status_code,
+                "last_error": probe.last_error,
+                "ssl_days_remaining": probe.ssl_days_remaining,
+                "consecutive_failures": probe.consecutive_failures,
+                "uptime_24h": probe.uptime_24h,
+            }
+
+    if problem.network_device_id is not None:
+        dev = db.query(NetworkDevice).filter(NetworkDevice.id == problem.network_device_id).first()
+        if dev:
+            ctx["network_device"] = {
+                "name": dev.name,
+                "ip_address": dev.ip_address,
+                "vendor": dev.vendor,
+                "sys_name": dev.sys_name,
+                "status": dev.status,
+                "gateway_ip": dev.gateway_ip,
+                "gateway_status": dev.gateway_status,
+                "gateway_latency_ms": dev.gateway_latency_ms,
+                "cpu_pct": dev.cpu_pct,
+                "mem_pct": dev.mem_pct,
+                "uptime_secs": dev.uptime_secs,
+                "last_error": dev.last_error,
+            }
+
+    return problem, _redact_obj(ctx)

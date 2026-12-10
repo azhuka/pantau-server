@@ -22,6 +22,8 @@ from services.auto_fix_service import (
     get_auto_fix_policy,
     save_auto_fix_policy,
 )
+from schemas.ai_advisor import AiAdvisorAskRequest
+from services.ai_advisor_service import analyze_incident, ask_incident_question
 from services.problem_service import DEFAULT_THRESHOLDS, get_global_thresholds
 
 router = APIRouter(prefix="/api/problems", tags=["Problems & Alerts"])
@@ -158,3 +160,25 @@ def update_auto_fix_policy_endpoint(body: dict = Body(...), user: User = Depends
 @router.post("/{pid}/auto-fix")
 def run_manual_auto_fix_action(pid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return execute_manual_auto_fix(db, user, pid)
+
+
+@router.post("/{pid}/ai-analyze")
+def ai_analyze_problem_action(
+    pid: int,
+    force_refresh: bool = False,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Run read-only AI analysis for an incident."""
+    return analyze_incident(db=db, problem_id=pid, user=user, force_refresh=force_refresh)
+
+
+@router.post("/{pid}/ai-ask")
+def ai_ask_problem_action(
+    pid: int,
+    payload: AiAdvisorAskRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Ask a read-only follow-up question about an incident."""
+    return ask_incident_question(db=db, problem_id=pid, question=payload.question, user=user)
