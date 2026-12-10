@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.305
+
+- Mengganti kueri `func.max(SystemSnapshot.id)` pada `server/services/server_inventory_service.py` dan `server/services/report_service.py` menjadi `order_by(desc(SystemSnapshot.timestamp), desc(SystemSnapshot.id)).first()` agar memanfaatkan indeks `idx_sys_snapshots_server_ts` (O(1) per host) dan tidak lagi memicu kelelahan pool koneksi `QueuePool`.
+
+
 ### Versi v0.1.304
 
 - Menambahkan `min-w-[215px] w-max`, `text-left`, dan `whitespace-nowrap` pada `AssetActionDropdown.vue` agar seluruh item menu aksi sejajar rata kiri satu baris.\n- Menyeragamkan kapitalisasi `Refresh Host Metrics` pada `frontend/src/i18n/en.js`.

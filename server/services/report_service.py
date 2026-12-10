@@ -272,8 +272,12 @@ def build_server_full_report_payload(
     ssl_list = _safe_json(ex.ssl_certs if ex else None, [])
     procs_raw = _safe_json(ex.top_procs if ex else None, {})
 
-    max_snap_id = db.query(func.max(SystemSnapshot.id)).filter(SystemSnapshot.server_id == sid).scalar()
-    latest_snap = db.query(SystemSnapshot).filter(SystemSnapshot.id == max_snap_id).first() if max_snap_id else None
+    latest_snap = (
+        db.query(SystemSnapshot)
+        .filter(SystemSnapshot.server_id == sid)
+        .order_by(desc(SystemSnapshot.timestamp), desc(SystemSnapshot.id))
+        .first()
+    )
     disks_raw = _safe_json(latest_snap.disks if latest_snap else None, [])
     net_raw = _safe_json(latest_snap.net if latest_snap else None, [])
 

@@ -4,7 +4,7 @@ import json
 import secrets
 from datetime import datetime, timedelta
 from core.time_utils import utcnow, is_agent_online
-from sqlalchemy import func
+from sqlalchemy import func, desc
 from sqlalchemy.orm import Session
 from core.utils import hash_api_key
 from models.misc import AuditLog
@@ -120,15 +120,15 @@ def list_servers_payload(db: Session, user: User) -> dict:
                 "last_latency_ms": round(pr.last_latency_ms, 1) if pr.last_latency_ms is not None else None,
             })
 
-        latest_snap_ids = [
-            sid for (sid,) in db.query(func.max(SystemSnapshot.id))
-            .filter(SystemSnapshot.server_id.in_(server_ids))
-            .group_by(SystemSnapshot.server_id)
-            .all()
-        ]
-        if latest_snap_ids:
-            snaps = db.query(SystemSnapshot).filter(SystemSnapshot.id.in_(latest_snap_ids)).all()
-            latest_snaps_map = {sn.server_id: sn for sn in snaps}
+        for sid in server_ids:
+            snap = (
+                db.query(SystemSnapshot)
+                .filter(SystemSnapshot.server_id == sid)
+                .order_by(desc(SystemSnapshot.timestamp), desc(SystemSnapshot.id))
+                .first()
+            )
+            if snap:
+                latest_snaps_map[sid] = snap
 
         extras_list = db.query(ServerExtras).filter(ServerExtras.server_id.in_(server_ids)).all()
         extras_map = {e.server_id: e for e in extras_list}
