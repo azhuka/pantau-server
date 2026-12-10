@@ -1,5 +1,6 @@
 """Domain service for File Integrity Monitoring (FIM) queries and event acknowledgments."""
 
+import json
 from datetime import datetime
 from core.time_utils import utcnow
 from fastapi import HTTPException
@@ -38,6 +39,7 @@ def get_server_fim_payload(db: Session, sid: int) -> dict:
                 "sha256_hash": fp.sha256_hash,
                 "permissions": fp.permissions,
                 "owner_group": fp.owner_group,
+                "excludes": json.loads(fp.excludes) if getattr(fp, "excludes", None) else [],
                 "last_checked_at": fp.last_checked_at.isoformat() if fp.last_checked_at else None,
             }
             for fp in paths

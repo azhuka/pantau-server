@@ -62,6 +62,7 @@ ACTION_PERMISSION_MAP = {
     "fim_scan": "can_audit",
     "fim_rebaseline": "can_audit",
     "fim_path_add": "can_audit",
+    "fim_path_update": "can_audit",
     "fim_path_remove": "can_audit",
     "ssl_path_add": "can_ssl",
     "ssl_path_remove": "can_ssl",

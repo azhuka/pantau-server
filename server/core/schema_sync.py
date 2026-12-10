@@ -39,6 +39,11 @@ def ensure_schema_columns() -> None:
             db.execute(text("ALTER TABLE server_problems ADD COLUMN network_device_id INT NULL, ADD KEY ix_server_problems_nd_id (network_device_id)"))
             db.commit()
 
+        has_fim_excl = db.execute(text("SHOW COLUMNS FROM fim_paths LIKE 'excludes'")).first()
+        if not has_fim_excl:
+            db.execute(text("ALTER TABLE fim_paths ADD COLUMN excludes TEXT NULL"))
+            db.commit()
+
         db.execute(text(
             "CREATE TABLE IF NOT EXISTS sessions ("
             " id INT NOT NULL AUTO_INCREMENT,"

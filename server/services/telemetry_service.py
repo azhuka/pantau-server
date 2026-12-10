@@ -224,6 +224,11 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
                 fp.sha256_hash = str(item.get("sha256") or item.get("sha256_hash") or "")[:64] or None
                 fp.permissions = str(item.get("permissions") or "")[:30] or None
                 fp.owner_group = str(item.get("owner_group") or "")[:60] or None
+                raw_excl = item.get("excludes")
+                if isinstance(raw_excl, list) and raw_excl:
+                    fp.excludes = _to_json([str(x).strip() for x in raw_excl if str(x).strip()][:50])
+                elif raw_excl is not None:
+                    fp.excludes = None
                 fp.last_checked_at = now
                 fp.is_active = 1
             for old_p, old_fp in existing_paths.items():

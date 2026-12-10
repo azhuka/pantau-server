@@ -1438,7 +1438,36 @@ def _is_volatile_fim_file(rel_path: str, filename: str) -> bool:
     return False
 
 
-def _scan_dir_tree(dir_path: str, max_depth: int = 10, max_files: int = 5000) -> dict:
+def _normalize_fim_excludes(excludes) -> list[str]:
+    """Normalize comma-separated or list exclusion patterns for FIM directory scans."""
+    if not excludes:
+        return []
+    raw = excludes.split(",") if isinstance(excludes, str) else list(excludes)
+    cleaned: list[str] = []
+    for item in raw:
+        pat = str(item or "").strip().strip("/").replace("\\", "/")
+        if pat and pat not in cleaned:
+            cleaned.append(pat)
+    return cleaned[:50]
+
+
+def _is_fim_excluded(rel_path: str, name: str, excludes: list[str]) -> bool:
+    """Return True if a relative path or filename matches any user-configured exclusion pattern."""
+    if not excludes:
+        return False
+    import fnmatch
+    rel_norm = (rel_path or "").strip("/").replace("\\", "/")
+    if rel_norm == ".":
+        rel_norm = ""
+    for pat in excludes:
+        if fnmatch.fnmatch(name, pat) or (rel_norm and fnmatch.fnmatch(rel_norm, pat)):
+            return True
+        if rel_norm and (rel_norm == pat or rel_norm.startswith(pat + "/")):
+            return True
+    return False
+
+
+def _scan_dir_tree(dir_path: str, max_depth: int = 10, max_files: int = 5000, excludes: list[str] | None = None) -> dict:
     """
     Pemindaian pohon direktori secara rekursif hingga kedalaman tertentu (maksimal max_depth subfolder).
     Mengumpulkan peta file spesifik (ukuran, mtime, permissions, user/owner, sha256) untuk
@@ -1482,11 +1511,18 @@ def _scan_dir_tree(dir_path: str, max_depth: int = 10, max_files: int = 5000) ->
     total_size = 0
 
     ignored_dirs = {".git", ".svn", ".cache", "node_modules", "__pycache__", ".idea", ".vscode"}
+    excl_list = _normalize_fim_excludes(excludes)
 
     try:
         for root, dirs, files in os.walk(dir_path_clean, topdown=True, followlinks=False):
-            dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ignored_dirs]
             rel_root = os.path.relpath(root, dir_path_clean)
+            rel_prefix = "" if rel_root == "." else rel_root.replace("\\", "/")
+            dirs[:] = [
+                d for d in dirs
+                if not d.startswith(".")
+                and d not in ignored_dirs
+                and not _is_fim_excluded(f"{rel_prefix}/{d}".strip("/"), d, excl_list)
+            ]
             depth = 0 if rel_root == "." else len(rel_root.split(os.sep))
             if depth >= max_depth:
                 dirs.clear()
@@ -1501,6 +1537,8 @@ def _scan_dir_tree(dir_path: str, max_depth: int = 10, max_files: int = 5000) ->
                     break
                 full_path = os.path.join(root, f)
                 rel_file = os.path.relpath(full_path, dir_path_clean)
+                if _is_fim_excluded(rel_file, f, excl_list):
+                    continue
                 is_vol = _is_volatile_fim_file(rel_file, f)
 
                 try:
@@ -1583,7 +1621,7 @@ def _scan_dir_tree(dir_path: str, max_depth: int = 10, max_files: int = 5000) ->
     }
 
 
-def _inspect_fim_target(path: str) -> dict:
+def _inspect_fim_target(path: str, excludes: list[str] | None = None) -> dict:
     """Inspeksi status, ukuran, hak akses, dan SHA-256 hash dari target path.
     Mempertahankan prinsip zero-external dependency dan toleransi terhadap boundary hak akses.
     """
@@ -1627,7 +1665,7 @@ def _inspect_fim_target(path: str) -> dict:
             group = str(st.st_gid)
 
         if is_dir:
-            return _scan_dir_tree(path)
+            return _scan_dir_tree(path, excludes=excludes)
 
         # Target adalah file reguler: hitung hash SHA-256
         cur_hash = ""
@@ -1700,15 +1738,17 @@ def _format_size_human(size_bytes: int, is_dir: bool, count: int = 0) -> str:
 def _rebaseline_fim_path(target_path: str = "") -> None:
     baseline = _load_fim_baseline()
     last_state = _load_fim_last_state()
+    custom_specs = _load_fim_custom_paths()
+    excl_map = {s["path"]: s.get("excludes") for s in custom_specs if isinstance(s, dict) and s.get("path")}
     paths_to_check = []
     if target_path:
         paths_to_check.append(target_path)
     else:
-        all_specs = DEFAULT_FIM_PATHS + _load_fim_custom_paths()
+        all_specs = DEFAULT_FIM_PATHS + custom_specs
         paths_to_check = [s["path"] for s in all_specs]
 
     for p in paths_to_check:
-        info = _inspect_fim_target(p)
+        info = _inspect_fim_target(p, excludes=excl_map.get(p))
         if info.get("exists"):
             data_p = {
                 "sha256": info.get("sha256", ""),
@@ -1830,8 +1870,9 @@ def collect_fim(force: bool = False) -> dict:
         p = item["path"]
         cat = item.get("category", "custom")
         sc = item.get("scope", "single_file")
+        item_excludes = _normalize_fim_excludes(item.get("excludes"))
 
-        info = _inspect_fim_target(p)
+        info = _inspect_fim_target(p, excludes=item_excludes)
         exists = info.get("exists", False)
         is_dir = info.get("is_dir", False)
         size_b = info.get("size", 0)
@@ -2110,6 +2151,7 @@ def collect_fim(force: bool = False) -> dict:
             "last_sha256_hash": cur_hash,
             "permissions": cur_perm,
             "owner_group": cur_og,
+            "excludes": item_excludes,
             "last_checked_at": now_iso,
         })
 

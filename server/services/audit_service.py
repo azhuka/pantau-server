@@ -57,8 +57,12 @@ def query_audit_entries_with_meta(
     matching_sids = [sid for sid, hname in server_map.items() if kw and kw in (hname or "").lower()]
     push_kw_sql = bool(kw and kw not in ("system", "sistem") and (user_actor.is_master_admin or not any(kw in m.lower() for m in master_names)))
 
-    # 1. AuditLog rows
-    log_q = db.query(AuditLog)
+    # 1. AuditLog rows (exclude passive incident lifecycle events; those belong in Incidents, not Audit Trail)
+    _EXCLUDED_INCIDENT_ACTIONS = (
+        "incident_detected", "incident_resolved", "incident_escalated",
+        "masalah_terdeteksi", "masalah_selesai", "masalah_pulih", "eskalasi_insiden",
+    )
+    log_q = db.query(AuditLog).filter(~AuditLog.action.in_(_EXCLUDED_INCIDENT_ACTIONS))
     if cutoff_start:
         log_q = log_q.filter(AuditLog.created_at >= cutoff_start)
     if cutoff_end:

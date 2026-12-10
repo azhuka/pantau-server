@@ -18,6 +18,7 @@ class FIMPath(Base):
     mtime = Column(DateTime, nullable=True)
     permissions = Column(String(30), nullable=True)
     owner_group = Column(String(60), nullable=True)
+    excludes = Column(Text, nullable=True)
     last_checked_at = Column(DateTime, nullable=True)
     is_active = Column(SmallInteger, default=1)
     created_at = Column(DateTime, server_default=func.now())

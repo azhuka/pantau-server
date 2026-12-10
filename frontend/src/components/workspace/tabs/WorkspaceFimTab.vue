@@ -23,9 +23,17 @@
       </div>
 
       <form v-if="showAddPath && !isViewer" @submit.prevent="submitAddPath" class="flex items-center gap-2 flex-wrap p-2.5 rounded-lg bg-noc-void border border-cyan-800/50 text-xs">
-        <input v-model="newPathInput" type="text" required placeholder="/etc/nginx/nginx.conf" class="flex-1 min-w-[240px] px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
+        <input v-model="newPathInput" type="text" required placeholder="/etc/nginx/nginx.conf" class="flex-1 min-w-[200px] px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
+        <input v-model="newExcludesInput" type="text" placeholder="Excludes (optional: wp-content/cache, *.log, object-cache.php)" class="flex-1 min-w-[240px] px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
         <button type="submit" :disabled="!isOnline" :title="isOnline ? 'Add path to monitor' : 'Server offline: action disabled'" class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Add</button>
         <button type="button" @click="showAddPath = false" class="px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">Cancel</button>
+      </form>
+
+      <form v-if="editExcludesTarget && !isViewer" @submit.prevent="submitEditExcludes" class="flex items-center gap-2 flex-wrap p-2.5 rounded-lg bg-noc-void border border-amber-700/50 text-xs">
+        <span class="text-amber-300 font-bold whitespace-nowrap">Excludes for {{ editExcludesTarget.path }}:</span>
+        <input v-model="editExcludesInput" type="text" placeholder="wp-content/cache, wp-content/object-cache.php, *.log" class="flex-1 min-w-[260px] px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-amber-500" />
+        <button type="submit" :disabled="!isOnline" :title="isOnline ? 'Save exclusions and update baseline' : 'Server offline: action disabled'" class="px-3 py-1.5 rounded bg-amber-700 hover:bg-amber-600 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Save &amp; Rebaseline</button>
+        <button type="button" @click="editExcludesTarget = null" class="px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">Cancel</button>
       </form>
 
       <div v-if="(fimPaths || []).length === 0" class="text-xs text-gray-400 py-6 text-center">No monitored paths reported yet.</div>
@@ -44,7 +52,12 @@
           </thead>
           <tbody class="divide-y divide-gray-800/40">
             <tr v-for="(fp, idx) in paginatedPaths" :key="`${fp.path}-${idx}`" class="hover:bg-cyan-950/20">
-              <td class="py-2 px-3 font-semibold text-cyan-300 whitespace-nowrap">{{ fp.path }}</td>
+              <td class="py-2 px-3 font-semibold text-cyan-300 whitespace-nowrap">
+                <div>{{ fp.path }}</div>
+                <div v-if="fp.excludes && fp.excludes.length" class="text-[10px] font-normal text-gray-400 truncate max-w-[280px]" :title="`Excluded: ${fp.excludes.join(', ')}`">
+                  Excludes: {{ fp.excludes.join(', ') }}
+                </div>
+              </td>
               <td class="py-2 px-3 text-center">
                 <span class="px-1.5 py-0.5 rounded text-[10px] font-bold" :class="fp.category === 'custom' ? 'bg-cyan-950 text-cyan-300 border border-cyan-800' : 'bg-gray-800 text-gray-400'">{{ fp.category === 'custom' ? 'Custom' : 'System' }}</span>
               </td>
@@ -94,6 +107,7 @@
           <button type="button" :disabled="!isOnline" :title="isOnline ? 'Scan path integrity now' : 'Server offline: action disabled'" @click="execPathAction('fim_scan', menuTarget.path)" class="w-full px-3 py-1.5 text-left text-cyan-300 hover:bg-cyan-950/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Scan Now</button>
           <button v-if="menuTarget.sha256_hash && menuTarget.sha256_hash !== '-'" type="button" @click="copyHash(menuTarget.sha256_hash); menuTarget = null" class="w-full px-3 py-1.5 text-left text-gray-200 hover:bg-gray-800/80 cursor-pointer">Copy Checksum</button>
           <button type="button" :disabled="!isOnline" :title="isOnline ? 'Update baseline hash' : 'Server offline: action disabled'" @click="execPathAction('fim_rebaseline', menuTarget.path)" class="w-full px-3 py-1.5 text-left text-amber-300 hover:bg-amber-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Update Baseline</button>
+          <button v-if="menuTarget.category === 'custom'" type="button" :disabled="!isOnline" :title="isOnline ? 'Exclude files or folders inside this path' : 'Server offline: action disabled'" @click="openEditExcludes(menuTarget)" class="w-full px-3 py-1.5 text-left text-gray-200 hover:bg-gray-800/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Configure Exclusions</button>
           <button v-if="menuTarget.category === 'custom'" type="button" :disabled="!isOnline" :title="isOnline ? 'Remove custom path' : 'Server offline: action disabled'" @click="execPathAction('fim_path_remove', menuTarget.path)" class="w-full px-3 py-1.5 text-left text-rose-400 hover:bg-rose-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Remove</button>
         </div>
       </div>
@@ -131,10 +145,11 @@ const props = defineProps({
 const emit = defineEmits(['fim-action', 'fim-ack', 'fim-unack', 'fim-ack-all'])
 
 const {
-  showAddPath, newPathInput, copiedHash, eventFilter, pathsPage, pathsPageSize,
+  showAddPath, newPathInput, newExcludesInput, editExcludesTarget, editExcludesInput,
+  copiedHash, eventFilter, pathsPage, pathsPageSize,
   eventsPage, eventsPageSize, menuTarget, eventMenuTarget, eventFilters,
   anomalyCount, unackCount, paginatedPaths, filteredEvents, paginatedEvents,
   pathStatusClass, formatTs, dropdownStyle, openMenu, eventDropdownStyle, openEventMenu,
-  execPathAction, execEventAction, submitAddPath, copyHash,
+  execPathAction, execEventAction, submitAddPath, openEditExcludes, submitEditExcludes, copyHash,
 } = useWorkspaceFim({ props, emit })
 </script>

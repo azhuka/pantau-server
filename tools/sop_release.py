@@ -172,8 +172,9 @@ def main():
         py_exec = str(py_exec)
 
     run_cmd([py_exec, "-m", "compileall", "-q", "server", "agent"])
+    run_cmd([py_exec, "tools/quality_gate.py"], cwd=ROOT_DIR)
     run_cmd(["npm", "run", "build"], cwd=ROOT_DIR / "frontend")
-    print("  -> Seluruh sintaks Python dan build produksi frontend lulus verifikasi 100%.")
+    print("  -> Seluruh sintaks Python, quality gate, dan build produksi frontend lulus verifikasi 100%.")
 
     if args.skip_git:
         print("\n[*] Flag --skip-git aktif: Proses selesai tanpa Git commit/push/release.")

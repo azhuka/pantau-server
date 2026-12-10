@@ -7,6 +7,9 @@ import { parseUtcDate } from './formatters'
 export function useWorkspaceFim({ props, emit }) {
   const showAddPath = ref(false)
   const newPathInput = ref('')
+  const newExcludesInput = ref('')
+  const editExcludesTarget = ref(null)
+  const editExcludesInput = ref('')
   const copiedHash = ref('')
   const eventFilter = ref('all')
   const pathsPage = ref(1)
@@ -105,9 +108,25 @@ export function useWorkspaceFim({ props, emit }) {
   function submitAddPath() {
     const p = newPathInput.value.trim()
     if (!p) return
-    emit('fim-action', { action: 'fim_path_add', params: { path: p } })
+    const excludes = newExcludesInput.value.split(',').map(s => s.trim()).filter(Boolean)
+    emit('fim-action', { action: 'fim_path_add', params: { path: p, excludes } })
     newPathInput.value = ''
+    newExcludesInput.value = ''
     showAddPath.value = false
+  }
+
+  function openEditExcludes(fp) {
+    menuTarget.value = null
+    editExcludesTarget.value = fp
+    editExcludesInput.value = (fp.excludes || []).join(', ')
+  }
+
+  function submitEditExcludes() {
+    if (!editExcludesTarget.value) return
+    const excludes = editExcludesInput.value.split(',').map(s => s.trim()).filter(Boolean)
+    emit('fim-action', { action: 'fim_path_update', params: { path: editExcludesTarget.value.path, excludes } })
+    editExcludesTarget.value = null
+    editExcludesInput.value = ''
   }
 
   async function copyHash(hash) {
@@ -124,10 +143,11 @@ export function useWorkspaceFim({ props, emit }) {
   onUnmounted(() => document.removeEventListener('click', closeMenu))
 
   return {
-    showAddPath, newPathInput, copiedHash, eventFilter, pathsPage, pathsPageSize,
+    showAddPath, newPathInput, newExcludesInput, editExcludesTarget, editExcludesInput,
+    copiedHash, eventFilter, pathsPage, pathsPageSize,
     eventsPage, eventsPageSize, menuTarget, eventMenuTarget, eventFilters,
     anomalyCount, unackCount, paginatedPaths, filteredEvents, paginatedEvents,
     pathStatusClass, formatTs, dropdownStyle, openMenu, eventDropdownStyle, openEventMenu,
-    execPathAction, execEventAction, submitAddPath, copyHash,
+    execPathAction, execEventAction, submitAddPath, openEditExcludes, submitEditExcludes, copyHash,
   }
 }

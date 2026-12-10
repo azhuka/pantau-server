@@ -127,7 +127,7 @@ def execute_command(cfg: dict, command: dict) -> dict:
         result = _exec_cron_action(action, command)
     elif action in ("ssl_path_add", "ssl_path_remove"):
         result = _exec_ssl_action(action, command)
-    elif action in ("fim_path_add", "fim_path_remove", "fim_scan", "fim_rebaseline"):
+    elif action in ("fim_path_add", "fim_path_update", "fim_path_remove", "fim_scan", "fim_rebaseline"):
         result = _exec_fim_action(action, command)
     elif action == "restart_agent":
         result = _exec_restart_agent()
@@ -902,14 +902,34 @@ def _exec_fim_action(action: str, command: dict) -> dict:
         if not target_path:
             return {"ok": False, "output": "File/directory path is required."}
         scope = str(params.get("scope", "single_file"))
+        excludes = _normalize_fim_excludes(params.get("excludes"))
         custom_paths = _load_fim_custom_paths()
-        exists = any(p["path"] == target_path for p in custom_paths)
-        if not exists:
-            custom_paths.append({"path": target_path, "scope": scope, "category": "custom"})
+        existing_item = next((p for p in custom_paths if p["path"] == target_path), None)
+        if not existing_item:
+            custom_paths.append({"path": target_path, "scope": scope, "category": "custom", "excludes": excludes})
             _save_fim_custom_paths(custom_paths)
+        elif excludes != _normalize_fim_excludes(existing_item.get("excludes")):
+            existing_item["excludes"] = excludes
+            _save_fim_custom_paths(custom_paths)
+            _rebaseline_fim_path(target_path)
         _fim_cache["at"] = 0.0
         collect_fim(force=True)
         return {"ok": True, "output": f"Path '{target_path}' added to FIM monitoring."}
+
+    elif action == "fim_path_update":
+        if not target_path:
+            return {"ok": False, "output": "File/directory path is required."}
+        excludes = _normalize_fim_excludes(params.get("excludes"))
+        custom_paths = _load_fim_custom_paths()
+        existing_item = next((p for p in custom_paths if p["path"] == target_path), None)
+        if not existing_item:
+            return {"ok": False, "output": f"Custom path '{target_path}' not found."}
+        existing_item["excludes"] = excludes
+        _save_fim_custom_paths(custom_paths)
+        _fim_cache["at"] = 0.0
+        _rebaseline_fim_path(target_path)
+        collect_fim(force=True)
+        return {"ok": True, "output": f"Exclusions updated and baseline refreshed for '{target_path}'."}
 
     elif action == "fim_path_remove":
         if not target_path:

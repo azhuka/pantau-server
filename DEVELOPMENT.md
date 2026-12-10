@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.302
+
+- Pembersihan Audit Trail (`audit_service.py`, `problem_service.py`): mengecualikan dan menghentikan pencatatan `incident_detected`/`incident_resolved` ke `audit_logs` agar Audit Trail murni berisi aksi operator/sistem.\n- Pengecualian folder/file FIM (`agent/src/05_security_fim_logs.py`, `02_http_and_actions.py`, `models/fim.py`, `schema_sync.py`, `telemetry_service.py`, `server_fim_service.py`, `WorkspaceFimTab.vue`, `useWorkspaceFim.js`): operator kini dapat mengatur pola pengecualian (mis. `wp-content/cache, *.log, object-cache.php`) saat menambah atau mengedit path FIM.\n- Gerbang uji otomatis (`tools/quality_gate.py`): dijalankan otomatis oleh `tools/sop_release.py` sebelum setiap rilis.
+
+
 ### Versi v0.1.301
 
 - Menambahkan normalisasi status `DETECTED` untuk `incident_detected` pada `server/services/audit_formatters.py` (sebelumnya jatuh ke `SUCCESS`).\n- Memperbarui `AuditTable.vue` dan `AuditView.vue` agar badge `DETECTED` berwarna amber dan kolom detail menampilkan pesan `meta` kejadian.

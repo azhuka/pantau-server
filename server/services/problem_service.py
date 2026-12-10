@@ -276,15 +276,6 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
                 last_active_at=now,
             ))
             db.flush()
-            db.add(AuditLog(
-                server_id=srv.id,
-                username="System",
-                action="incident_detected",
-                target="agent_stale",
-                result="detected",
-                meta=f"{srv.hostname}: {msg}",
-                created_at=now,
-            ))
 
         _suppress_dependent_incidents_on_offline(db, srv, now)
         db.commit()
@@ -299,15 +290,6 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
             )
             else "server_online"
         )
-        db.add(AuditLog(
-            server_id=srv.id,
-            username="System",
-            action="incident_resolved",
-            target="agent_stale",
-            result="resolved",
-            meta=f"{srv.hostname}: node back online and reporting normally",
-            created_at=now,
-        ))
         db.commit()
 
 
@@ -446,15 +428,6 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             )
             else "server_online"
         )
-        db.add(AuditLog(
-            server_id=srv.id,
-            username="System",
-            action="incident_resolved",
-            target="agent_stale",
-            result="resolved",
-            meta=f"{srv.hostname}: node back online and reporting normally",
-            created_at=now,
-        ))
 
     existing_active = db.query(ServerProblem).filter(
         ServerProblem.server_id == srv.id,
@@ -1149,15 +1122,6 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 acknowledged_by=inh_ack_by,
             ))
             db.flush()
-            db.add(AuditLog(
-                server_id=srv.id,
-                username="System",
-                action="incident_detected",
-                target=k,
-                result="detected",
-                meta=f"{srv.hostname}: {inst['message']}",
-                created_at=now,
-            ))
 
     # 11. Auto-Resolve Cleared Incidents
     for k, prob in existing_map.items():
@@ -1210,16 +1174,6 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 prob.resolved_note = "auto"
             else:
                 prob.resolved_note = "resolved"
-
-            db.add(AuditLog(
-                server_id=srv.id,
-                username="System",
-                action="incident_resolved",
-                target=k,
-                result="resolved",
-                meta=f"{srv.hostname}: incident {k} resolved ({prob.resolved_note})",
-                created_at=now,
-            ))
 
 
 def run_retention_prune(db: Session) -> None:

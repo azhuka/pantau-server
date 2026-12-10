@@ -184,6 +184,8 @@ AUDIT_ACTION_LABELS = {
     "cmd:fim_rebaseline": "FIM Rebaseline",
     "fim_path_add": "Add FIM Path",
     "cmd:fim_path_add": "Add FIM Path",
+    "fim_path_update": "Update FIM Exclusions",
+    "cmd:fim_path_update": "Update FIM Exclusions",
     "fim_path_remove": "Remove FIM Path",
     "cmd:fim_path_remove": "Remove FIM Path",
     "fim_event_ack_all": "Acknowledge All FIM Events",
