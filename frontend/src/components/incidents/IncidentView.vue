@@ -157,7 +157,7 @@ function fmtCsvTs(iso) {
 
 function downloadIncidentsCsv() {
   const all = [...(activeProblems.value || []), ...(resolvedProblems.value || [])]
-  const headers = ['ID', 'Status', 'Severity', 'Asset', 'Description', 'Started At', 'Resolved At', 'Acknowledged By', 'Ignored']
+  const headers = ['ID', 'Status', 'Severity', 'Host', 'Description', 'Started At', 'Resolved At', 'Acknowledged By', 'Ignored']
   const rows = all.map((p) => [
     p.id,
     p.resolved_at ? 'CLOSED' : 'ACTIVE',

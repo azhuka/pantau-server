@@ -73,12 +73,12 @@
               <td class="py-2.5 text-gray-300">{{ formatBytes(d.free_bytes ?? d.free ?? d.avail ?? Math.max((d.total_bytes || d.total || 0) - (d.used_bytes || d.used || 0), 0)) }}</td>
               <td class="py-2.5">
                 <div class="flex items-center gap-2">
-                  <span :class="(d.used_percent || d.percent || d.pct || 0) > 85 ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold'">
+                  <span :class="getUsageToneClass(d.used_percent || d.percent || d.pct || 0, thresholds.disk_warn, thresholds.disk_average)">
                     {{ (d.used_percent || d.percent || d.pct || 0).toFixed(1) }}%
                   </span>
                   <div class="cyber-bar-track flex-1">
                     <div
-                      :class="(d.used_percent || d.percent || d.pct || 0) > 85 ? 'cyber-bar-fill-crimson' : 'cyber-bar-fill-cyan'"
+                      :class="getBarFillClass(d.used_percent || d.percent || d.pct || 0, 'cyber-bar-fill-cyan', thresholds.disk_warn, thresholds.disk_average)"
                       :style="{ width: `${Math.min(d.used_percent || d.percent || d.pct || 0, 100)}%` }"
                     ></div>
                   </div>
@@ -130,9 +130,13 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useI18n } from '../../../i18n'
-import { formatBytes } from '../../../utils/formatters'
+import { formatBytes, getUsageToneClass, getBarFillClass } from '../../../utils/formatters'
+import { useThresholds } from '../../../utils/useThresholds'
+
+const { thresholds, loadThresholds } = useThresholds()
+onMounted(() => { loadThresholds() })
 import { useToast } from '../../../utils/useToast'
 import WorkspacePerfCharts from './WorkspacePerfCharts.vue'
 import WorkspaceHardwareCard from './WorkspaceHardwareCard.vue'

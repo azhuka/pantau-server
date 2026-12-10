@@ -1,6 +1,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { apiFetch } from './api'
 import { confirmAction } from './useToast'
+import { setThresholds } from './useThresholds'
 
 /**
  * Manages Master Control telemetry, global incident thresholds, and MySQL table optimization.
@@ -34,7 +35,10 @@ export function useMasterControl() {
       const res = await apiFetch('/api/settings/thresholds')
       if (res.ok) {
         const data = await res.json()
-        if (data.thresholds) Object.assign(thForm, data.thresholds)
+        if (data.thresholds) {
+          Object.assign(thForm, data.thresholds)
+          setThresholds(data.thresholds)
+        }
       }
     } catch (err) {
       console.error('Failed to load thresholds:', err)
@@ -51,6 +55,7 @@ export function useMasterControl() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.detail || 'Failed to save thresholds')
+      if (data.thresholds) setThresholds(data.thresholds)
       flashType.value = 'success'
       flashMsg.value = 'Global incident thresholds updated successfully.'
     } catch (err) {
@@ -77,7 +82,10 @@ export function useMasterControl() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.detail || 'Failed to reset thresholds')
-      if (data.thresholds) Object.assign(thForm, data.thresholds)
+      if (data.thresholds) {
+        Object.assign(thForm, data.thresholds)
+        setThresholds(data.thresholds)
+      }
       flashType.value = 'success'
       flashMsg.value = 'Incident thresholds reset to defaults.'
     } catch (err) {

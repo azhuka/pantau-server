@@ -424,7 +424,7 @@ export function printServerIncidentsReportHtml(report) {
   </div>
   <h3>All Recorded Incidents (${(report.incidents || []).length})</h3>
   <table><thead><tr><th>ID</th><th>Status</th><th>Severity</th><th>Description</th><th>Started</th><th>Resolved</th><th>Acknowledged By</th></tr></thead>
-  <tbody>${incHtml || '<tr><td colspan="7" class="muted">No incidents recorded in this period.</td></tr>'}</tbody></table>
+  <tbody>${incHtml || '<tr><td colspan="7" class="muted">No incidents</td></tr>'}</tbody></table>
   </body></html>`
 
   const win = window.open('', '_blank', 'width=980,height=820')

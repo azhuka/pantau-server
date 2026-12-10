@@ -469,7 +469,7 @@ def ensure_pantau_operator_account() -> bool:
             elif os.path.isfile(PANTAU_USER_CMD):
                 subprocess.run(["/usr/bin/sudo", "-n", PANTAU_USER_CMD, "create", "operator", "/bin/bash", "1", "Pantau Web Terminal Operator"], capture_output=True, timeout=10)
 
-        # Pastikan akun operator selalu tergabung dalam grup sudo dan adm secara seragam di seluruh armada
+        # Pastikan akun operator selalu tergabung dalam grup sudo dan adm secara seragam di seluruh aset
         try:
             if IS_ROOT:
                 for grp_name in ("sudo", "adm"):

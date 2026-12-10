@@ -533,7 +533,7 @@ def _format_audit_action_and_target(action: str, target: Optional[str], meta: Op
             desc = f"{u} ({tty} · {ip})".strip(" ·()")
             return ("SSH Session Closed" if is_res else "SSH Session Detected", desc or raw_t)
         if raw_t.startswith("fim_anomaly:"):
-            return ("FIM Restored" if is_res else "FIM Anomaly", raw_t.split(":", 1)[1])
+            return ("FIM Restored" if is_res else "FIM Changed", raw_t.split(":", 1)[1])
         if raw_t.startswith("service_down:"):
             return ("Service Recovered" if is_res else "Service Down", raw_t.split(":", 1)[1])
         if raw_t.startswith("probe_failed:"):

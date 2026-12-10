@@ -2,6 +2,7 @@ import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { apiFetch } from './api'
 import { useToast } from './useToast'
 import { isViewerUser } from './formatters'
+import { setThresholds } from './useThresholds'
 
 /**
  * Manages active/resolved incidents fetching, polling, ack/unignore actions, and thresholds.
@@ -63,7 +64,10 @@ export function useIncidentView({ props, emit }) {
     try {
       const res = await apiFetch('/api/problems/thresholds')
       const data = await res.json()
-      if (data.ok) thresholds.value = data.thresholds || {}
+      if (data.ok) {
+        thresholds.value = data.thresholds || {}
+        setThresholds(thresholds.value)
+      }
     } catch (err) { console.error('fetchThresholds error:', err) }
   }
 
@@ -122,7 +126,10 @@ export function useIncidentView({ props, emit }) {
   }
 
   const onIgnored = () => refreshAll()
-  const onThresholdsSaved = (newTh) => { thresholds.value = newTh }
+  const onThresholdsSaved = (newTh) => {
+    thresholds.value = newTh
+    setThresholds(newTh)
+  }
   const onAutoFixPolicySaved = (newPol) => { autoFixPolicy.value = newPol; fetchActiveProblems() }
 
   async function handleRunAutoFix(prob) {

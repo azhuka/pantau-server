@@ -86,7 +86,7 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
     return allTabs.filter(tab => canAccessTab(tab.id))
   })
 
-  const allAssets = computed(() => (props.assetsList?.length ? props.assetsList : props.fleetServers))
+  const allAssets = computed(() => props.assetsList || [])
   const filteredHosts = computed(() => {
     if (!hostSearchQuery.value) return allAssets.value
     const q = hostSearchQuery.value.toLowerCase()

@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.294
+
+- Standarisasi terminologi baku `Host` vs `Assets` serta penghapusan istilah `armada`/`fleet` pada aturan proyek (`GEMINI.md`, `AGENTS.md`), skill (`security-audit`, `sop-pantau`), backend (`user.py`, `audit_formatters.py`), agent (`06_kernel_and_diagnostics.py`), dan antarmuka Vue/i18n.\n- Sinkronisasi pembacaan ambang batas metrik dinamis (`frontend/src/utils/useThresholds.js`) di Dashboard, Workspace, IncidentView, dan Master Control.
+
+
 ### Versi v0.1.293
 
 - **Network Devices Tooltips:** Menambahkan tooltip penjelasan pada `NetworkDevicesTab.vue`, `NetworkDeviceFormModal.vue`, dan `NetworkDeviceDetailModal.vue`.

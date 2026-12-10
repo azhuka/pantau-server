@@ -56,8 +56,8 @@
             v-if="canManage && r.risk_key"
             type="button"
             class="w-[26px] h-[26px] rounded-[4px] bg-noc-void border border-noc-border hover:border-amber-600/70 text-noc-sub hover:text-amber-300 flex items-center justify-center transition cursor-pointer shrink-0"
-            title="Snooze warning for 24 hours"
-            aria-label="Snooze warning for 24 hours"
+            title="Dismiss"
+            aria-label="Dismiss"
             @click.stop="$emit('dismiss-risk', r)"
           >
             <BellOff :size="14" :stroke-width="2" />

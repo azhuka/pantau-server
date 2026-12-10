@@ -194,7 +194,6 @@ import { useWorkspaceConsole } from '../utils/useWorkspaceConsole'
 const props = defineProps({
   isOpen: Boolean, isMinimized: Boolean, serverId: Number,
   initialFloatingTool: { type: String, default: '' },
-  fleetServers: { type: Array, default: () => [] },
   assetsList: { type: Array, default: () => [] },
   currentUser: { type: Object, default: null }
 })

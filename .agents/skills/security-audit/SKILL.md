@@ -8,7 +8,7 @@ description: Security guidance and vulnerability review for codebases, APIs, ser
 > [!IMPORTANT]
 > **Mandat Supremasi & Penyelarasan Pantau Server:**
 > 1. **Sumber Kebenaran Tertinggi:** Seluruh ketentuan dalam `GEMINI.md` dan `AGENTS.md` adalah hukum mutlak yang mengesampingkan panduan audit generik jika terjadi perbedaan interpretasi.
-> 2. **Keamanan Eksekusi NOC (Zero-Production Probing):** Pantau Server beroperasi pada server Linux riil. Dilarang keras menembak node armada langsung, endpoint produksi, IP publik klien, atau mengganggu daemon aktif (`pantau-server.service`, `agent_pantau.service`). Audit murni berbasis kode sumber lokal (*source inspection*) atau uji coba terisolasi di sandbox lokal (`127.0.0.1`).
+> 2. **Keamanan Eksekusi NOC (Zero-Production Probing):** Pantau Server beroperasi pada server Linux riil. Dilarang keras menembak node aset langsung, endpoint produksi, IP publik klien, atau mengganggu daemon aktif (`pantau-server.service`, `agent_pantau.service`). Audit murni berbasis kode sumber lokal (*source inspection*) atau uji coba terisolasi di sandbox lokal (`127.0.0.1`).
 > 3. **Prinsip Ponytail & Minimal Effective Fix:** Temuan keamanan yang valid wajib diselesaikan dengan diff terkecil yang efektif tanpa merusak fungsionalitas NOC atau menambah dependensi eksternal pada klien agen (`agent/agent_pantau.py`).
 > 4. **Integritas Akun & RBAC:** Memahami arsitektur otentikasi multi-tier Pantau Server (`master-admin`, `operator utama`, `operator pembantu`, `guest`) dan proteksi mutlak integritas akun operator (larangan hapus diri sendiri & master-admin).
 

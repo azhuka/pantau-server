@@ -1,7 +1,11 @@
 <script setup>
 import { apiFetch } from '../../../utils/api'
-import { ref, computed, watch } from 'vue'
-import { formatBytes, formatUptime } from '../../../utils/formatters'
+import { ref, computed, watch, onMounted } from 'vue'
+import { formatBytes, formatUptime, getBarFillClass } from '../../../utils/formatters'
+import { useThresholds } from '../../../utils/useThresholds'
+
+const { thresholds, loadThresholds } = useThresholds()
+onMounted(() => { loadThresholds() })
 
 const props = defineProps({
   server: { type: Object, default: () => ({}) },
@@ -89,7 +93,7 @@ const swapPct = computed(() => {
           <span class="text-xs font-black text-gray-100">{{ (server?.metrics?.cpu || 0).toFixed(1) }}%</span>
         </div>
         <div class="cyber-bar-track mt-1.5">
-          <div :class="(server?.metrics?.cpu || 0) > 80 ? 'cyber-bar-fill-crimson' : (server?.metrics?.cpu || 0) > 60 ? 'cyber-bar-fill-amber' : 'cyber-bar-fill-cyan'" :style="{ width: `${Math.min(server?.metrics?.cpu || 0, 100)}%` }"></div>
+          <div :class="getBarFillClass(server?.metrics?.cpu, 'cyber-bar-fill-cyan', thresholds.cpu_warn, thresholds.cpu_average)" :style="{ width: `${Math.min(server?.metrics?.cpu || 0, 100)}%` }"></div>
         </div>
       </div>
 
@@ -108,7 +112,7 @@ const swapPct = computed(() => {
           <span class="text-[11px] font-bold text-gray-100 truncate">{{ formatBytes(server?.metrics?.mem_used) }} <span class="text-[10px] font-normal text-gray-400">/ {{ formatBytes(server?.metrics?.mem_total) }}</span></span>
         </div>
         <div class="cyber-bar-track mt-1.5">
-          <div class="cyber-bar-fill-emerald" :style="{ width: `${ramPct}%` }"></div>
+          <div :class="getBarFillClass(ramPct, 'cyber-bar-fill-emerald', thresholds.ram_warn, thresholds.ram_average)" :style="{ width: `${ramPct}%` }"></div>
         </div>
       </div>
 
@@ -119,7 +123,7 @@ const swapPct = computed(() => {
           <span class="text-[11px] font-bold text-gray-100 truncate">{{ formatBytes(server?.metrics?.swap_used) }} <span class="text-[10px] font-normal text-gray-400">/ {{ formatBytes(server?.metrics?.swap_total) }}</span></span>
         </div>
         <div class="cyber-bar-track mt-1.5">
-          <div class="cyber-bar-fill-cyan" :style="{ width: `${swapPct}%` }"></div>
+          <div :class="getBarFillClass(swapPct, 'cyber-bar-fill-cyan', thresholds.swap_warn, thresholds.swap_average)" :style="{ width: `${swapPct}%` }"></div>
         </div>
       </div>
 

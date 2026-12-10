@@ -66,7 +66,8 @@ tools/                  # sop_release.py dan test suites
 - `NO SERVERS CONNECTED` $\rightarrow$ `NO ASSETS CONNECTED`
 - `Agent / Pkg` $\rightarrow$ `Agent / Packages` | `{count} Perms` $\rightarrow$ `{count} Permissions`
 - `Mark Handled` / `HANDLED` $\rightarrow$ `Acknowledge` / `ACKNOWLEDGED`
-- `fleet` / `armada` $\rightarrow$ `Assets`
+- `fleet` / `armada` $\rightarrow$ `Assets` (dilarang total di UI, kode, dan dokumen)
+- `Asset Host` / `Asset Details` $\rightarrow$ `Host` / `Server Details` (`Assets` khusus entitas inventaris/grup/otorisasi; `Host` khusus mesin/server target telemetri, kontrol, dan insiden)
 
 ---
 

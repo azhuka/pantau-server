@@ -1,6 +1,6 @@
 ---
 name: sop-pantau
-description: SOP baku alur kerja dan eksekusi rilis produksi Pantau Server. Panduan otomatisasi SemVer 7 berkas via tools/sop_release.py, uji sintaksis, restart daemon systemd, alur git/tag/GitHub Release, serta kueri verifikasi lapangan 100% armada klien di MySQL.
+description: SOP baku alur kerja dan eksekusi rilis produksi Pantau Server. Panduan otomatisasi SemVer 7 berkas via tools/sop_release.py, uji sintaksis, restart daemon systemd, alur git/tag/GitHub Release, serta kueri verifikasi lapangan 100% aset klien di MySQL.
 ---
 
 # SOP Alur Kerja & Eksekusi Rilis Produksi Pantau Server
@@ -73,7 +73,7 @@ Skrip rilis secara otomatis mempublikasikan rilis:
 
 ---
 
-## 5. Verifikasi Lapangan Mutlak 100% Armada Klien di Basis Data (Wajib)
+## 5. Verifikasi Lapangan Mutlak 100% Aset Klien di Basis Data (Wajib)
 **Dilarang keras menyatakan tugas selesai hanya karena skrip build/rilis berhasil.** 
 
 Pengembang/AI **WAJIB melakukan kueri verifikasi langsung ke basis data** untuk membuktikan bahwa 100% server klien aktif telah menerima perintah pembaruan OTA, me-restart agen, dan melaporkan versi baru ke server:

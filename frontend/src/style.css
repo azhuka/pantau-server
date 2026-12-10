@@ -787,8 +787,8 @@
   border-color: #cbd5e1;
   box-shadow: none;
 }
-:root[data-theme="light"] .meter-led-seg {
-  background: rgba(15, 23, 42, 0.12);
+:root[data-theme="light"] {
+  --meter-seg-off: rgba(15, 23, 42, 0.12);
 }
 :root[data-theme="light"] .cyber-bar-track {
   background: #e2e8f0;
@@ -868,7 +868,7 @@
   flex: 1;
   height: 100%;
   border-radius: 1px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--meter-seg-off, rgba(255, 255, 255, 0.08));
   transition: background-color 0.2s ease;
 }
 .meter-led-seg.on-green {

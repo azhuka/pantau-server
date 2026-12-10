@@ -13,7 +13,7 @@
       </div>
       <div class="min-w-0">
         <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-          <span class="text-xs text-gray-400 font-medium">Asset Details:</span>
+          <span class="text-xs text-gray-400 font-medium">Server Details:</span>
           <span class="font-bold text-gray-100 text-sm tracking-tight truncate font-mono">{{ server?.hostname || t('ws_loading_host') }}</span>
           <span
             v-if="server?.is_maintenance"

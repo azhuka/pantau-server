@@ -38,7 +38,7 @@
             <span class="text-noc-text font-bold">{{ (s.cpu || 0).toFixed(1) }}%</span>
           </div>
           <div class="cyber-bar-track">
-            <div class="cyber-bar-fill-cyan" :style="{ width: `${Math.min(s.cpu || 0, 100)}%` }"></div>
+            <div :class="getBarFillClass(s.cpu, 'cyber-bar-fill-cyan', thresholds.cpu_warn, thresholds.cpu_average)" :style="{ width: `${Math.min(s.cpu || 0, 100)}%` }"></div>
           </div>
         </div>
 
@@ -48,7 +48,7 @@
             <span class="text-noc-text font-bold">{{ (s.mem_pct || 0).toFixed(1) }}%</span>
           </div>
           <div class="cyber-bar-track">
-            <div class="cyber-bar-fill-emerald" :style="{ width: `${Math.min(s.mem_pct || 0, 100)}%` }"></div>
+            <div :class="getBarFillClass(s.mem_pct, 'cyber-bar-fill-emerald', thresholds.ram_warn, thresholds.ram_average)" :style="{ width: `${Math.min(s.mem_pct || 0, 100)}%` }"></div>
           </div>
         </div>
 
@@ -80,8 +80,13 @@
 </template>
 
 <script setup>
+import { onMounted } from 'vue'
 import { useI18n } from '../../i18n'
-import { formatUptime } from '../../utils/formatters'
+import { formatUptime, getBarFillClass } from '../../utils/formatters'
+import { useThresholds } from '../../utils/useThresholds'
+
+const { thresholds, loadThresholds } = useThresholds()
+onMounted(() => { loadThresholds() })
 
 defineProps({
   servers: { type: Array, default: () => [] }

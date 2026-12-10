@@ -54,7 +54,7 @@
             <td class="py-1.5 px-3 text-gray-400 whitespace-nowrap">{{ i.resolved_at ? fmtDt(i.resolved_at) : '-' }}</td>
             <td class="py-1.5 px-3 text-gray-400">{{ i.acknowledged_by || '-' }}</td>
           </tr>
-          <tr v-if="!report.incidents.length"><td colspan="7" class="py-4 px-3 text-center text-emerald-400">No incidents recorded in this period.</td></tr>
+          <tr v-if="!report.incidents.length"><td colspan="7" class="py-4 px-3 text-center text-emerald-400">No incidents</td></tr>
         </tbody>
       </table>
     </div>

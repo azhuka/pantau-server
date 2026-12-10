@@ -46,7 +46,7 @@
             </div>
           </div>
 
-          <!-- Target & Linked Asset -->
+          <!-- Target & Linked Host -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-gray-400 font-bold mb-1">
@@ -61,7 +61,7 @@
             </div>
             <div>
               <label class="block text-gray-400 font-bold mb-1">
-                Linked Asset {{ isScopedOperator ? '*' : '(Optional)' }}
+                Linked Host {{ isScopedOperator ? '*' : '(Optional)' }}
               </label>
               <select v-model="form.server_id" :required="isScopedOperator" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none">
                 <option v-if="!isScopedOperator" value="">-- Standalone / External --</option>

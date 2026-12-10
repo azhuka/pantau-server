@@ -118,9 +118,9 @@
           <td v-for="m in meterCols(s)" :key="m.label" class="px-3.5 text-center whitespace-nowrap" :class="padClass">
             <div class="inline-flex items-center justify-center gap-2">
               <div class="meter-led-track" :title="`${m.label}: ${(m.val || 0).toFixed(1)}%`">
-                <span v-for="i in 10" :key="i" class="meter-led-seg" :class="i <= getMeterLitSegments(m.val) ? getMeterClass(m.val) : ''"></span>
+                <span v-for="i in 10" :key="i" class="meter-led-seg" :class="i <= getMeterLitSegments(m.val) ? getMeterClass(m.val, m.warn, m.crit, m.danger) : ''"></span>
               </div>
-              <strong class="font-mono text-xs min-w-[42px] text-left" :style="{ color: getMeterColor(m.val) }">{{ (m.val || 0).toFixed(1) }}%</strong>
+              <strong class="font-mono text-xs min-w-[42px] text-left" :style="{ color: getMeterColor(m.val, m.warn, m.crit, m.danger) }">{{ (m.val || 0).toFixed(1) }}%</strong>
             </div>
           </td>
 
@@ -163,9 +163,10 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useI18n } from '../../i18n'
 import { formatUptime, getMeterLitSegments, getMeterClass, getMeterColor } from '../../utils/formatters'
+import { useThresholds } from '../../utils/useThresholds'
 
 const props = defineProps({
   servers: { type: Array, default: () => [] },
@@ -175,6 +176,8 @@ const props = defineProps({
 defineEmits(['inspect-node', 'sort'])
 
 const { t, locale } = useI18n()
+const { thresholds, loadThresholds } = useThresholds()
+onMounted(() => { loadThresholds() })
 const copiedHostId = ref(null)
 const padClass = computed(() => (props.tableDensity === 'compact' ? 'py-1.5' : 'py-2.5'))
 
@@ -206,10 +209,11 @@ function platformClass(pt) {
 }
 
 function meterCols(s) {
+  const th = thresholds.value
   return [
-    { label: 'CPU', val: s.cpu },
-    { label: 'RAM', val: s.mem_pct },
-    { label: 'Storage', val: s.disk_pct }
+    { label: 'CPU', val: s.cpu, warn: th.cpu_warn, crit: th.cpu_average, danger: th.cpu_danger },
+    { label: 'RAM', val: s.mem_pct, warn: th.ram_warn, crit: th.ram_average, danger: th.ram_danger },
+    { label: 'Storage', val: s.disk_pct, warn: th.disk_warn, crit: th.disk_average, danger: th.disk_danger }
   ]
 }
 

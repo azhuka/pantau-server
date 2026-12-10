@@ -69,7 +69,7 @@ class User(Base):
         return bool(perms.get(perm, False))
 
     def get_allowed_server_ids(self) -> list[int] | None:
-        """Mengembalikan list ID server yang diizinkan, atau None jika akses global (seluruh armada)."""
+        """Mengembalikan list ID server yang diizinkan, atau None jika akses global (seluruh aset)."""
         if self.is_master_admin or self.role in ("operator_utama", "operator-utama"):
             return None
         if self.allowed_server_ids is None:
@@ -94,7 +94,7 @@ class User(Base):
             return None
 
     def can_access_server(self, server_id: int) -> bool:
-        # master-admin dan operator utama memiliki akses penuh global ke seluruh armada
+        # master-admin dan operator utama memiliki akses penuh global ke seluruh aset
         if not self.is_active:
             return False
         if self.is_master_admin or self.role in ("operator_utama", "operator-utama"):
