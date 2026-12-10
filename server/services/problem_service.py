@@ -478,16 +478,21 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             "context": ctx_str,
         })
 
-    # 1. Agent Outdated Check (warning)
+    # 1. Agent Outdated Check (warning) — suppress during server startup / active OTA rollout
     agent_ver = getattr(extras, "agent_version", None) or report_dict.get("agent_version")
     if agent_ver and _is_agent_outdated(agent_ver, settings.APP_VERSION):
-        _add(
-            "agent_outdated",
-            "warning",
-            f"Agent version v{agent_ver} is older than control plane v{settings.APP_VERSION}",
-            "Dispatch an OTA agent update from the host workspace to keep telemetry and security modules up to date.",
-            {"agent_version": agent_ver, "app_version": settings.APP_VERSION},
+        ota_in_flight = (
+            is_within_server_startup_grace(now, 180)
+            or _has_recent_pantau_action(db, srv, now, ("update_agent", "restart_agent"), window_seconds=240)
         )
+        if "agent_outdated" in existing_map or not ota_in_flight:
+            _add(
+                "agent_outdated",
+                "warning",
+                f"Agent version v{agent_ver} is older than control plane v{settings.APP_VERSION}",
+                "Dispatch an OTA agent update from the host workspace to keep telemetry and security modules up to date.",
+                {"agent_version": agent_ver, "app_version": settings.APP_VERSION},
+            )
 
     # 2. OS Package Updates Available (info)
     apt_up = getattr(extras, "apt_upgradable", 0) or 0
@@ -866,7 +871,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
     disk_danger = float(th.get("disk_danger", 95.0))
     if isinstance(disks_raw, list):
         snap_disk_maps: list[dict[str, float]] = []
-        for s in recent_snaps[:2]:
+        for s in recent_snaps[:3]:
             dmap: dict[str, float] = {}
             if s.disks:
                 try:
@@ -923,21 +928,21 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             cur_await = float(d.get("await_ms") or 0.0)
             io_key = f"disk_io_latency:{mount}"
             is_io_open = io_key in existing_map
-            if cur_await >= 20.0 and (is_io_open or (len(snap_disk_maps) >= 2 and all(m.get(mount, 0.0) >= 20.0 for m in snap_disk_maps))):
+            if cur_await >= 50.0 and (is_io_open or (len(snap_disk_maps) >= 3 and all(m.get(mount, 0.0) >= 50.0 for m in snap_disk_maps))):
                 _add(
                     io_key,
-                    "critical" if (is_prod and cur_await >= 50.0) else "warning",
-                    f"Disk {mount}: High I/O latency ({cur_await:.1f} ms > 20 ms)",
+                    "critical" if (is_prod and cur_await >= 100.0) else "warning",
+                    f"Disk {mount}: High I/O latency ({cur_await:.1f} ms >= 50 ms)",
                     f"Storage {mount} response time is elevated ({cur_await:.1f} ms). Check heavy I/O processes via iotop or iostat.",
-                    {"mount": mount, "await_ms": round(cur_await, 1), "io_util": d.get("io_util"), "threshold": 20.0},
+                    {"mount": mount, "await_ms": round(cur_await, 1), "io_util": d.get("io_util"), "threshold": 50.0},
                 )
-            elif is_io_open and cur_await >= 15.0:
+            elif is_io_open and cur_await >= 35.0:
                 _add(
                     io_key,
                     "warning",
-                    f"Disk {mount}: High I/O latency ({cur_await:.1f} ms > 20 ms)",
+                    f"Disk {mount}: Elevated I/O latency ({cur_await:.1f} ms)",
                     f"Storage {mount} response time is still elevated ({cur_await:.1f} ms).",
-                    {"mount": mount, "await_ms": round(cur_await, 1), "io_util": d.get("io_util"), "threshold": 20.0},
+                    {"mount": mount, "await_ms": round(cur_await, 1), "io_util": d.get("io_util"), "threshold": 50.0},
                 )
 
     # 8. S.M.A.R.T. / NVMe Hardware Health
