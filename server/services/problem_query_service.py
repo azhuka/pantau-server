@@ -41,6 +41,10 @@ def _classify_resolution_type(prob: ServerProblem) -> str:
 
 def _classify_component(key: str) -> str:
     k = (key or "").lower()
+    if k.startswith(("probe_failed", "probe_degraded")):
+        return "Endpoint"
+    if k.startswith("nd_"):
+        return "Network"
     if k.startswith("cpu") or "load" in k:
         return "CPU"
     if k.startswith(("mem", "ram", "swap")):
@@ -51,7 +55,7 @@ def _classify_component(key: str) -> str:
         return "Services"
     if k.startswith("ssh_") or "firewall" in k or "fim" in k:
         return "Security"
-    if "offline" in k or "host_down" in k:
+    if k == "agent_stale" or "offline" in k or "host_down" in k:
         return "Connectivity"
     if k.startswith("apt") or "pkg" in k:
         return "Packages"

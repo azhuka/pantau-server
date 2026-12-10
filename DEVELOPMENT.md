@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.300
+
+- Menambahkan klasifikasi subsistem `Endpoint`, `Network`, dan `Connectivity` (`agent_stale`) di `server/services/problem_query_service.py`.\n- Mengubah label resolusi `auto` dari `Auto-Fixed` menjadi `Auto-Resolved` di `frontend/src/utils/filterHelpers.ts`.
+
+
 ### Versi v0.1.299
 
 - Hasil audit menyeluruh seluruh basis kode (`server/`, `agent/src/`, `frontend/src/`): mengubah sisa pesan user-facing berbahasa Indonesia pada modul agen (`02_http_and_actions.py`, `04_system_and_packages.py`, `05_security_fim_logs.py`) menjadi Bahasa Inggris baku NOC.
