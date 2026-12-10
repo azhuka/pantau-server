@@ -94,8 +94,8 @@
                   v-if="!canOperate"
                   @click="$emit('open-workspace', { server_id: prob.server_id, problem: prob })"
                   class="w-[26px] h-[26px] min-w-[26px] p-0 flex items-center justify-center rounded bg-gray-800/80 hover:bg-cyan-950 text-gray-300 hover:text-cyan-300 border border-gray-700/80 transition cursor-pointer"
-                  :title="prob.probe_id ? 'Endpoint History' : t('inc_btn_workspace')"
-                  :aria-label="prob.probe_id ? 'Endpoint History' : t('inc_btn_workspace')"
+                  :title="prob.network_device_id ? 'Network Device Details' : (prob.probe_id ? 'Endpoint History' : t('inc_btn_workspace'))"
+                  :aria-label="prob.network_device_id ? 'Network Device Details' : (prob.probe_id ? 'Endpoint History' : t('inc_btn_workspace'))"
                 >
                   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
@@ -125,6 +125,10 @@
           :style="actDropdownStyle"
           class="rounded-md bg-noc-surface border border-gray-700 shadow-lg py-1 z-[100005] text-xs font-mono"
         >
+          <button v-if="activeActProb.network_device_id" @click="$emit('open-workspace', { server_id: activeActProb.server_id, problem: activeActProb }); closeActDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>Network Device Details</span>
+          </button>
           <button v-if="activeActProb.probe_id" @click="$emit('open-workspace', { server_id: activeActProb.server_id, problem: activeActProb }); closeActDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             <span>Endpoint History</span>

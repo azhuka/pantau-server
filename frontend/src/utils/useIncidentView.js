@@ -26,6 +26,7 @@ export function useIncidentView({ props, emit }) {
   const showAutoFixModal = ref(false)
   const autoFixPolicy = ref({})
   const historyProbe = ref(null)
+  const activeNetworkDeviceId = ref(null)
 
   const canManageThresholds = computed(() => !isViewerUser(props.currentUser))
 
@@ -178,6 +179,10 @@ export function useIncidentView({ props, emit }) {
       }
       return
     }
+    if (payload?.problem?.network_device_id && !payload?.forceServer) {
+      activeNetworkDeviceId.value = payload.problem.network_device_id
+      return
+    }
     if (!payload?.server_id) return
     emit('open-workspace', payload)
   }
@@ -207,7 +212,7 @@ export function useIncidentView({ props, emit }) {
   return {
     activeProblems, resolvedProblems, potentialRisks, stats, thresholds, autoFixPolicy,
     resolvedPeriod, resolvedStartDate, resolvedEndDate, loading,
-    showIgnoreModal, selectedProblem, showThresholdModal, showAutoFixModal, historyProbe, canManageThresholds,
+    showIgnoreModal, selectedProblem, showThresholdModal, showAutoFixModal, historyProbe, activeNetworkDeviceId, canManageThresholds,
     refreshAll, handleAck, handleUnignore, openIgnoreModal, onIgnored, onThresholdsSaved, onAutoFixPolicySaved, handleRunAutoFix, handleDismissRisk, handleOpenWorkspace,
   }
 }

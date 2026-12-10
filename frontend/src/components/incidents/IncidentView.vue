@@ -118,6 +118,13 @@
     />
 
     <EndpointHistoryModal :probe="historyProbe" @close="historyProbe = null" />
+    <NetworkDeviceDetailModal
+      :is-open="Boolean(activeNetworkDeviceId)"
+      :device-id="activeNetworkDeviceId"
+      :can-manage="canManageThresholds"
+      @close="activeNetworkDeviceId = null"
+      @updated="refreshAll"
+    />
   </div>
 </template>
 
@@ -133,6 +140,7 @@ import IgnoreIncidentModal from './modals/IgnoreIncidentModal.vue'
 import IncidentThresholdModal from './modals/IncidentThresholdModal.vue'
 import AutoFixPolicyModal from './modals/AutoFixPolicyModal.vue'
 import EndpointHistoryModal from '../assets/modals/EndpointHistoryModal.vue'
+import NetworkDeviceDetailModal from '../assets/modals/NetworkDeviceDetailModal.vue'
 
 const { t, locale } = useI18n()
 
@@ -146,7 +154,7 @@ const emit = defineEmits(['open-workspace'])
 const {
   activeProblems, resolvedProblems, potentialRisks, stats, thresholds, autoFixPolicy,
   resolvedPeriod, resolvedStartDate, resolvedEndDate, loading,
-  showIgnoreModal, selectedProblem, showThresholdModal, showAutoFixModal, historyProbe, canManageThresholds,
+  showIgnoreModal, selectedProblem, showThresholdModal, showAutoFixModal, historyProbe, activeNetworkDeviceId, canManageThresholds,
   refreshAll, handleAck, handleUnignore, openIgnoreModal, onIgnored, onThresholdsSaved, onAutoFixPolicySaved, handleRunAutoFix, handleDismissRisk, handleOpenWorkspace,
 } = useIncidentView({ props, emit })
 
