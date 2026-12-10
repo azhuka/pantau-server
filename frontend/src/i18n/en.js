@@ -124,7 +124,7 @@ export default {
   tooltip_view: 'Open Host Workspace',
   tooltip_metrics: 'View metrics & charts',
   tooltip_terminal: 'Open web terminal',
-  tooltip_sync: 'Refresh host metrics',
+  tooltip_sync: 'Refresh Host Metrics',
 
   // Workspace Modal
   ws_header_title: 'Host Workspace',

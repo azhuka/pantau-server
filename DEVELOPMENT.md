@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.304
+
+- Menambahkan `min-w-[215px] w-max`, `text-left`, dan `whitespace-nowrap` pada `AssetActionDropdown.vue` agar seluruh item menu aksi sejajar rata kiri satu baris.\n- Menyeragamkan kapitalisasi `Refresh Host Metrics` pada `frontend/src/i18n/en.js`.
+
+
 ### Versi v0.1.303
 
 - Perbaikan tombol Dismiss pada `PotentialRisksPanel` (`frontend/src/components/incidents/IncidentView.vue`): menambahkan `handleDismissRisk` ke destructuring `useIncidentView()`.\n- Menambahkan pengecekan regresi `handleDismissRisk` pada `tools/quality_gate.py`.

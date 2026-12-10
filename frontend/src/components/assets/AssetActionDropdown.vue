@@ -4,12 +4,12 @@
       v-if="server"
       @click.stop
       :style="dropdownStyle"
-      class="bg-noc-surface border border-cyan-500/50 rounded-lg shadow-lg p-1.5 z-[9999] text-xs font-mono text-left transition-all select-none"
+      class="bg-noc-surface border border-cyan-500/50 rounded-lg shadow-lg p-1.5 z-[9999] text-xs font-mono text-left transition-all select-none min-w-[215px] w-max"
     >
       <button
         type="button"
         @click="$emit('open-workspace', server)"
-        class="w-full px-2.5 py-1.5 rounded hover:bg-cyan-950/70 text-cyan-300 hover:text-white flex items-center gap-2.5 transition cursor-pointer"
+        class="w-full px-2.5 py-1.5 rounded hover:bg-cyan-950/70 text-cyan-300 hover:text-white flex items-center gap-2.5 text-left whitespace-nowrap transition cursor-pointer"
       >
         <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
         <span>{{ t('tooltip_view') || 'Server Details' }}</span>
@@ -19,7 +19,7 @@
         v-if="permissions.can_probing !== false"
         type="button"
         @click="$emit('probe-node', server)"
-        class="w-full px-2.5 py-1.5 rounded hover:bg-cyan-950/70 text-emerald-300 hover:text-white flex items-center gap-2.5 transition cursor-pointer"
+        class="w-full px-2.5 py-1.5 rounded hover:bg-cyan-950/70 text-emerald-300 hover:text-white flex items-center gap-2.5 text-left whitespace-nowrap transition cursor-pointer"
       >
         <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
         <span>{{ t('tooltip_sync') || 'Sync Telemetry' }}</span>
