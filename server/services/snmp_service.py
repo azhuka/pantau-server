@@ -482,6 +482,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
         wan_saturated_sev: Optional[str] = None
         wan_sat_msg = ""
         iface_error_msg = ""
+        iface_error_tip = "Inspect Ethernet/SFP cable quality, duplex mismatch, or port hardware."
 
         for item in snapshot["interfaces"]:
             idx = item["if_index"]
@@ -511,9 +512,18 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
                         out_bps = int((d_out * 8) / dt)
 
             if iface.is_monitored and not rebooted:
-                err_delta = max(0, item["in_errors"] - (iface.in_errors or 0)) + max(0, item["out_errors"] - (iface.out_errors or 0))
+                in_err_d = max(0, item["in_errors"] - (iface.in_errors or 0))
+                out_err_d = max(0, item["out_errors"] - (iface.out_errors or 0))
+                err_delta = in_err_d + out_err_d
                 if err_delta > 5:
-                    iface_error_msg = f"Interface {item['if_name']} reported +{err_delta} packet errors"
+                    if_low = (item["if_name"] or "").lower()
+                    is_virtual_iface = if_low.startswith(("wg", "tun", "tap", "ppp", "l2tp", "ovpn", "vlan", "br", "lo", "gre", "vxlan"))
+                    if is_virtual_iface:
+                        iface_error_msg = f"Tunnel {item['if_name']}: +{err_delta} dropped/error packets (RX +{in_err_d}, TX +{out_err_d})"
+                        iface_error_tip = "Check VPN/tunnel peer connectivity, handshake status, or MTU settings."
+                    else:
+                        iface_error_msg = f"Port {item['if_name']}: +{err_delta} packet errors (RX +{in_err_d}, TX +{out_err_d})"
+                        iface_error_tip = "Inspect Ethernet/SFP cable quality, duplex mismatch, or port hardware."
 
             iface.if_name = item["if_name"]
             iface.if_descr = item["if_descr"]
@@ -614,7 +624,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
             bool(iface_error_msg),
             "warning",
             iface_error_msg or f"Interface packet errors on {dev.name}",
-            "Inspect Ethernet/SFP cable quality, duplex mismatch, or port hardware.",
+            iface_error_tip,
         )
 
         if wan_down or gw_status == "down":

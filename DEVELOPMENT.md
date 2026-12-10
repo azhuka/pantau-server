@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.307
+
+- Memperbarui pesan dan rekomendasi `nd_iface_errors` di `server/services/snmp_service.py`: menampilkan rincian `RX +X, TX +Y` serta membedakan tunnel virtual (`wg*`, `tun*`, dll.) dengan port fisik agar operator tidak diarahkan memeriksa kabel pada interface VPN virtual.
+
+
 ### Versi v0.1.306
 
 - Menangani `network_device_id` pada `handleOpenWorkspace` (`useIncidentView.js`), `IncidentView.vue`, `ResolvedIncidentsTable.vue`, dan `ActiveIncidentsTable.vue` agar klik aksi pada insiden perangkat jaringan membuka `NetworkDeviceDetailModal`.\n- Menambahkan pengecekan regresi `network_device_id` pada `tools/quality_gate.py`.
