@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.303
+
+- Perbaikan tombol Dismiss pada `PotentialRisksPanel` (`frontend/src/components/incidents/IncidentView.vue`): menambahkan `handleDismissRisk` ke destructuring `useIncidentView()`.\n- Menambahkan pengecekan regresi `handleDismissRisk` pada `tools/quality_gate.py`.
+
+
 ### Versi v0.1.302
 
 - Pembersihan Audit Trail (`audit_service.py`, `problem_service.py`): mengecualikan dan menghentikan pencatatan `incident_detected`/`incident_resolved` ke `audit_logs` agar Audit Trail murni berisi aksi operator/sistem.\n- Pengecualian folder/file FIM (`agent/src/05_security_fim_logs.py`, `02_http_and_actions.py`, `models/fim.py`, `schema_sync.py`, `telemetry_service.py`, `server_fim_service.py`, `WorkspaceFimTab.vue`, `useWorkspaceFim.js`): operator kini dapat mengatur pola pengecualian (mis. `wp-content/cache, *.log, object-cache.php`) saat menambah atau mengedit path FIM.\n- Gerbang uji otomatis (`tools/quality_gate.py`): dijalankan otomatis oleh `tools/sop_release.py` sebelum setiap rilis.

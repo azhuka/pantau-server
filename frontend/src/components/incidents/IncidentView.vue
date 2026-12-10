@@ -147,7 +147,7 @@ const {
   activeProblems, resolvedProblems, potentialRisks, stats, thresholds, autoFixPolicy,
   resolvedPeriod, resolvedStartDate, resolvedEndDate, loading,
   showIgnoreModal, selectedProblem, showThresholdModal, showAutoFixModal, historyProbe, canManageThresholds,
-  refreshAll, handleAck, handleUnignore, openIgnoreModal, onIgnored, onThresholdsSaved, onAutoFixPolicySaved, handleRunAutoFix, handleOpenWorkspace,
+  refreshAll, handleAck, handleUnignore, openIgnoreModal, onIgnored, onThresholdsSaved, onAutoFixPolicySaved, handleRunAutoFix, handleDismissRisk, handleOpenWorkspace,
 } = useIncidentView({ props, emit })
 
 function fmtCsvTs(iso) {

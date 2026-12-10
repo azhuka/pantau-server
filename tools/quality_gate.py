@@ -70,6 +70,10 @@ def check_behavioral_regressions() -> list[str]:
     if 'action="incident_detected"' in ps_src or 'action="incident_resolved"' in ps_src:
         errors.append("[TEST] problem_service.py must not write incident_detected/incident_resolved to AuditLog")
 
+    inc_view_src = (ROOT_DIR / "frontend" / "src" / "components" / "incidents" / "IncidentView.vue").read_text(encoding="utf-8")
+    if '@dismiss-risk="handleDismissRisk"' in inc_view_src and "handleDismissRisk," not in inc_view_src:
+        errors.append("[TEST] IncidentView.vue binds @dismiss-risk='handleDismissRisk' but does not destructure handleDismissRisk")
+
     # Verify agent FIM directory exclusion logic on a real temp directory
     fim_src = (ROOT_DIR / "agent" / "src" / "05_security_fim_logs.py").read_text(encoding="utf-8")
     ns: dict = {
