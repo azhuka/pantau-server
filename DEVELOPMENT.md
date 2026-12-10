@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.293
+
+- **Network Devices Tooltips:** Menambahkan tooltip penjelasan pada `NetworkDevicesTab.vue`, `NetworkDeviceFormModal.vue`, dan `NetworkDeviceDetailModal.vue`.
+
+
 ### Versi v0.1.292
 
 - **Network Devices UI Auto-Refresh:** Menambahkan interval refresh otomatis 15 detik pada `NetworkDevicesTab.vue` agar status perangkat selalu sinkron dengan siklus polling SNMP backend.

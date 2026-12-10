@@ -11,10 +11,10 @@
           <p class="text-[11px] text-noc-muted font-mono truncate max-w-2xl mt-0.5">{{ detail?.device?.sys_descr || 'SNMP Auto-Discovery' }}</p>
         </div>
         <div class="flex items-center gap-2">
-          <button v-if="canManage" type="button" @click="pollNow" :disabled="polling" class="px-2.5 py-1 rounded border border-noc-border bg-noc-void hover:border-cyan-500 text-xs text-noc-sub hover:text-cyan-300 cursor-pointer">
+          <button v-if="canManage" type="button" @click="pollNow" :disabled="polling" class="px-2.5 py-1 rounded border border-noc-border bg-noc-void hover:border-cyan-500 text-xs text-noc-sub hover:text-cyan-300 cursor-pointer" title="Fetch fresh SNMP metrics immediately without waiting for the next auto-poll cycle">
             {{ polling ? 'Polling...' : 'Poll Now' }}
           </button>
-          <button v-if="canManage" type="button" @click="deleteDevice" class="px-2.5 py-1 rounded border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-xs text-rose-300 cursor-pointer">Delete</button>
+          <button v-if="canManage" type="button" @click="deleteDevice" class="px-2.5 py-1 rounded border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-xs text-rose-300 cursor-pointer" title="Remove this network device and its interface history">Delete</button>
           <button type="button" @click="$emit('close')" class="p-1.5 text-noc-muted hover:text-noc-text cursor-pointer" title="Close">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
@@ -24,19 +24,19 @@
       <div class="p-5 overflow-y-auto space-y-4 text-xs" v-if="detail">
         <!-- Overview Cards -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 font-mono">
-          <div class="p-3 rounded-lg bg-noc-void/70 border border-noc-border">
+          <div class="p-3 rounded-lg bg-noc-void/70 border border-noc-border cursor-help" title="Current router processor load (high >85% can slow down network traffic)">
             <div class="text-[10px] text-noc-muted uppercase">CPU Load</div>
             <div class="text-lg font-bold text-noc-text mt-0.5">{{ detail.device.cpu_pct !== null ? `${detail.device.cpu_pct}%` : '-' }}</div>
           </div>
-          <div class="p-3 rounded-lg bg-noc-void/70 border border-noc-border">
+          <div class="p-3 rounded-lg bg-noc-void/70 border border-noc-border cursor-help" title="Current RAM usage on the device">
             <div class="text-[10px] text-noc-muted uppercase">Memory Usage</div>
             <div class="text-lg font-bold text-noc-text mt-0.5">{{ detail.device.mem_pct !== null ? `${detail.device.mem_pct}%` : '-' }}</div>
           </div>
-          <div class="p-3 rounded-lg bg-noc-void/70 border border-noc-border">
+          <div class="p-3 rounded-lg bg-noc-void/70 border border-noc-border cursor-help" title="How long the router has been running continuously without a reboot">
             <div class="text-[10px] text-noc-muted uppercase">Uptime</div>
             <div class="text-lg font-bold text-noc-text mt-0.5">{{ formatUptime(detail.device.uptime_secs) }}</div>
           </div>
-          <div class="p-3 rounded-lg bg-noc-void/70 border border-noc-border">
+          <div class="p-3 rounded-lg bg-noc-void/70 border border-noc-border cursor-help" title="Ping check to your upstream ISP gateway IP to detect ISP-side outages or high latency">
             <div class="text-[10px] text-noc-muted uppercase">ISP Gateway Ping</div>
             <div class="text-lg font-bold mt-0.5" :class="detail.device.gateway_status === 'up' ? 'text-emerald-400' : 'text-noc-muted'">
               {{ detail.device.gateway_ip ? `${detail.device.gateway_status.toUpperCase()} (${detail.device.gateway_latency_ms ?? '-'}ms)` : 'Not Configured' }}
@@ -54,14 +54,14 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-noc-void/80 border-b border-noc-border text-[10px] uppercase text-noc-muted">
-                  <th class="py-2 px-3">Interface</th>
-                  <th class="py-2 px-3">Link</th>
-                  <th class="py-2 px-3">Port Speed</th>
-                  <th class="py-2 px-3">Download / Upload</th>
-                  <th class="py-2 px-3">ISP Cap (Mbps)</th>
-                  <th class="py-2 px-3">Available</th>
-                  <th class="py-2 px-3">Errors</th>
-                  <th class="py-2 px-3 text-center">WAN</th>
+                  <th class="py-2 px-3 cursor-help" title="Physical port (ether/sfp), VLAN, or tunnel interface name on the device">Interface</th>
+                  <th class="py-2 px-3 cursor-help" title="UP: Cable/link is connected | DOWN: Cable unplugged or port disabled">Link</th>
+                  <th class="py-2 px-3 cursor-help" title="Physical hardware link speed negotiated by the port (e.g. 1000 Mbps = 1 Gbps)">Port Speed</th>
+                  <th class="py-2 px-3 cursor-help" title="Live incoming (Download) and outgoing (Upload) traffic speed in Mbps">Download / Upload</th>
+                  <th class="py-2 px-3 cursor-help" title="Enter your subscribed ISP internet speed (in Mbps) on your WAN port to calculate usage % and remaining bandwidth">ISP Cap (Mbps)</th>
+                  <th class="py-2 px-3 cursor-help" title="Remaining unused bandwidth based on ISP Cap (or physical Port Speed if ISP Cap is empty)">Available</th>
+                  <th class="py-2 px-3 cursor-help" title="Total packet errors since last reboot (sudden spikes on physical ports indicate bad cables or SFP)">Errors</th>
+                  <th class="py-2 px-3 text-center cursor-help" title="Check this box if this port is your main internet uplink to the ISP">WAN</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-noc-border/60 font-mono">
@@ -94,7 +94,7 @@
                   <td class="py-2 px-3 text-noc-sub">{{ iface.available_mbps !== null ? `${iface.available_mbps} Mbps` : '-' }}</td>
                   <td class="py-2 px-3" :class="(iface.in_errors + iface.out_errors) > 0 ? 'text-amber-300' : 'text-noc-muted'">{{ iface.in_errors + iface.out_errors }}</td>
                   <td class="py-2 px-3 text-center">
-                    <input type="checkbox" :checked="iface.is_wan" :disabled="!canManage" @change="saveIface(iface, { is_wan: $event.target.checked })" class="cursor-pointer accent-cyan-400" />
+                    <input type="checkbox" :checked="iface.is_wan" :disabled="!canManage" @change="saveIface(iface, { is_wan: $event.target.checked })" class="cursor-pointer accent-cyan-400" title="Mark this interface as your main ISP internet uplink (WAN)" />
                   </td>
                 </tr>
               </tbody>

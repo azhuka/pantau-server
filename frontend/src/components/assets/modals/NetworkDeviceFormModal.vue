@@ -13,35 +13,35 @@
       <form @submit.prevent="saveDevice" class="p-5 space-y-3.5 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-noc-sub mb-1 font-semibold">Device Name *</label>
+            <label class="block text-noc-sub mb-1 font-semibold cursor-help" title="Friendly label for this router or switch (e.g. Main Office Router)">Device Name *</label>
             <input v-model="form.name" required placeholder="Core Router / Edge Switch" class="w-full bg-noc-void border border-noc-border rounded px-3 py-2 text-noc-text outline-none focus:border-cyan-500" />
           </div>
           <div>
-            <label class="block text-noc-sub mb-1 font-semibold">IP Address *</label>
+            <label class="block text-noc-sub mb-1 font-semibold cursor-help" title="IP address used by Pantau Server to reach this device">IP Address *</label>
             <input v-model="form.ip_address" required placeholder="192.168.1.1" class="w-full bg-noc-void border border-noc-border rounded px-3 py-2 text-noc-text font-mono outline-none focus:border-cyan-500" />
           </div>
         </div>
 
         <div class="grid grid-cols-3 gap-3">
           <div>
-            <label class="block text-noc-sub mb-1 font-semibold">SNMP Port</label>
+            <label class="block text-noc-sub mb-1 font-semibold cursor-help" title="UDP port for SNMP polling (standard is 161)">SNMP Port</label>
             <input v-model.number="form.snmp_port" type="number" min="1" max="65535" class="w-full bg-noc-void border border-noc-border rounded px-3 py-2 text-noc-text font-mono outline-none focus:border-cyan-500" />
           </div>
           <div>
-            <label class="block text-noc-sub mb-1 font-semibold">SNMP Version</label>
+            <label class="block text-noc-sub mb-1 font-semibold cursor-help" title="SNMPv2c uses a community password; SNMPv3 uses encrypted username and password">SNMP Version</label>
             <select v-model="form.snmp_version" class="w-full bg-noc-void border border-noc-border rounded px-3 py-2 text-noc-text outline-none">
               <option value="v2c">SNMPv2c</option>
               <option value="v3">SNMPv3 (Encrypted)</option>
             </select>
           </div>
           <div>
-            <label class="block text-noc-sub mb-1 font-semibold">Poll Interval (s)</label>
+            <label class="block text-noc-sub mb-1 font-semibold cursor-help" title="How often Pantau Server checks this device automatically (minimum 15 seconds)">Poll Interval (s)</label>
             <input v-model.number="form.poll_interval_seconds" type="number" min="15" max="3600" class="w-full bg-noc-void border border-noc-border rounded px-3 py-2 text-noc-text font-mono outline-none" />
           </div>
         </div>
 
         <div v-if="form.snmp_version === 'v2c'">
-          <label class="block text-noc-sub mb-1 font-semibold">Community String (Read-Only)</label>
+          <label class="block text-noc-sub mb-1 font-semibold cursor-help" title="Read-only SNMP password configured on your router (must match Winbox IP -> SNMP -> Communities, usually 'public')">Community String (Read-Only)</label>
           <input v-model="form.snmp_community" type="password" :placeholder="device ? '(unchanged)' : 'public'" class="w-full bg-noc-void border border-noc-border rounded px-3 py-2 text-noc-text font-mono outline-none focus:border-cyan-500" />
         </div>
 
@@ -73,7 +73,7 @@
         </div>
 
         <div>
-          <label class="block text-noc-sub mb-1 font-semibold">Upstream ISP Gateway IP (Optional)</label>
+          <label class="block text-noc-sub mb-1 font-semibold cursor-help" title="IP of your ISP gateway or a reliable internet IP (e.g. 8.8.8.8) to tell if an outage is from the ISP rather than your router">Upstream ISP Gateway IP (Optional)</label>
           <input v-model="form.gateway_ip" placeholder="e.g. 103.x.x.1 or 8.8.8.8 for upstream outage check" class="w-full bg-noc-void border border-noc-border rounded px-3 py-2 text-noc-text font-mono outline-none focus:border-cyan-500" />
         </div>
 
@@ -85,12 +85,12 @@
         </div>
 
         <div class="flex items-center justify-between pt-2 border-t border-noc-border">
-          <button type="button" @click="testConnection" :disabled="testing" class="px-3 py-1.5 rounded border border-noc-border bg-noc-void hover:border-cyan-500 text-noc-sub hover:text-cyan-300 font-semibold cursor-pointer">
+          <button type="button" @click="testConnection" :disabled="testing" class="px-3 py-1.5 rounded border border-noc-border bg-noc-void hover:border-cyan-500 text-noc-sub hover:text-cyan-300 font-semibold cursor-pointer" title="Verify SNMP connection and preview detected brand and port count before saving">
             {{ testing ? 'Testing SNMP...' : 'Test SNMP' }}
           </button>
           <div class="flex items-center gap-2">
             <button type="button" @click="$emit('close')" class="px-3 py-1.5 rounded border border-noc-border text-noc-muted hover:text-noc-text cursor-pointer">Cancel</button>
-            <button type="submit" :disabled="saving" class="px-4 py-1.5 rounded border noc-accent-active font-semibold cursor-pointer">
+            <button type="submit" :disabled="saving" class="px-4 py-1.5 rounded border noc-accent-active font-semibold cursor-pointer" title="Save this device and automatically scan all its network ports">
               {{ saving ? 'Saving...' : 'Save & Discover' }}
             </button>
           </div>
