@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.298
+
+- Merapikan teks Early Warnings pada `server/services/problem_query_service.py`: menghapus catatan kurung `(excluding Pantau-initiated actions)` yang tidak relevan bagi operator dan menyederhanakan judul/detail untuk pola disconnect berulang maupun service flapping.
+
+
 ### Versi v0.1.297
 
 - Menambahkan `swap_used` dan `swap_total` pada `server/services/server_inventory_service.py`.\n- Memperbarui tooltip kolom RAM pada `frontend/src/components/dashboard/DashboardAssetsTable.vue` agar menampilkan rincian penggunaan RAM dan Swap secara bersamaan.

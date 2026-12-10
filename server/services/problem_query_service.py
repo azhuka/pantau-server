@@ -628,9 +628,19 @@ def get_potential_risks_payload(db: Session, user: User) -> dict:
         flap_n = flapping_counts.get(s.id, 0)
         if flap_n >= 2:
             bd = flapping_breakdown.get(s.id, {})
-            bd_parts = [f"{lbl} ({cnt}x)" for lbl, cnt in sorted(bd.items(), key=lambda x: (-x[1], x[0]))]
-            bd_text = ", ".join(bd_parts)
             has_svc = any(lbl != "disconnect" for lbl in bd)
+            if len(bd) == 1:
+                only_lbl, only_cnt = next(iter(bd.items()))
+                if only_lbl == "disconnect":
+                    flap_title = f"Repeated disconnects ({only_cnt}x in 24h)"
+                    flap_detail = f"Host disconnected and recovered {only_cnt} times in the last 24 hours."
+                else:
+                    flap_title = f"Service flapping: {only_lbl} ({only_cnt}x in 24h)"
+                    flap_detail = f"Service {only_lbl} went down and recovered {only_cnt} times in the last 24 hours."
+            else:
+                bd_parts = [f"{lbl} ({cnt}x)" for lbl, cnt in sorted(bd.items(), key=lambda x: (-x[1], x[0]))]
+                flap_title = f"Repeated instability ({flap_n}x in 24h): {', '.join(bd_parts)}"
+                flap_detail = f"Host recovered from {flap_n} unexpected disconnect/service-down events in the last 24 hours."
             _append_risk({
                 "risk_key": "flapping_instability",
                 "risk_type": "flapping_instability",
@@ -638,8 +648,8 @@ def get_potential_risks_payload(db: Session, user: User) -> dict:
                 "severity": "warning",
                 "server_id": s.id,
                 "hostname": s.hostname,
-                "title": f"Repeated instability ({flap_n}x in 24h): {bd_text}",
-                "detail": f"Host recovered from {flap_n} unexpected disconnect/service-down events in the last 24h (excluding Pantau-initiated actions).",
+                "title": flap_title,
+                "detail": flap_detail,
                 "recommendation": "Inspect services or system logs in Host Workspace.",
             })
 
