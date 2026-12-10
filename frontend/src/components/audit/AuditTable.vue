@@ -64,7 +64,7 @@ function formatCompactTime(ts) {
 
 function formatResultText(log) {
   const detail = (log.result_detail || '').trim()
-  if (detail && detail !== 'SUCCESS' && detail !== 'RESOLVED') return detail
+  if (detail && !['SUCCESS', 'RESOLVED', 'DETECTED'].includes(detail.toUpperCase())) return detail
   if (log.meta) {
     try {
       const parsed = typeof log.meta === 'string' ? JSON.parse(log.meta) : log.meta
@@ -79,6 +79,7 @@ function formatResultText(log) {
 function statusBadgeClass(res) {
   const up = String(res || '').toUpperCase()
   if (up === 'FAILED') return 'bg-rose-950 text-rose-300 border-rose-800'
+  if (up === 'DETECTED') return 'bg-amber-950 text-amber-300 border-amber-800'
   if (up === 'EXECUTING') return 'bg-cyan-950 text-cyan-300 border-cyan-700'
   if (up === 'PENDING') return 'bg-amber-950 text-amber-300 border-amber-800'
   return 'bg-emerald-950 text-emerald-300 border-emerald-800'

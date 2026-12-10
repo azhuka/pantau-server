@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.301
+
+- Menambahkan normalisasi status `DETECTED` untuk `incident_detected` pada `server/services/audit_formatters.py` (sebelumnya jatuh ke `SUCCESS`).\n- Memperbarui `AuditTable.vue` dan `AuditView.vue` agar badge `DETECTED` berwarna amber dan kolom detail menampilkan pesan `meta` kejadian.
+
+
 ### Versi v0.1.300
 
 - Menambahkan klasifikasi subsistem `Endpoint`, `Network`, dan `Connectivity` (`agent_stale`) di `server/services/problem_query_service.py`.\n- Mengubah label resolusi `auto` dari `Auto-Fixed` menjadi `Auto-Resolved` di `frontend/src/utils/filterHelpers.ts`.

@@ -428,6 +428,8 @@ def _normalize_status(raw_result: Optional[str], raw_cmd_status: Optional[str] =
     act_low = (action or "").strip().lower()
     if act_low in ("incident_resolved", "masalah_selesai", "masalah_pulih"):
         return "RESOLVED"
+    if act_low in ("incident_detected", "masalah_terdeteksi") or res_low in ("detected", "terdeteksi"):
+        return "DETECTED"
     return "SUCCESS"
 
 
