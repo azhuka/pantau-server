@@ -18,9 +18,21 @@ export function useWorkspaceActions({ props, currentServerId, actionBusy, loadSe
         toast.success(data.message)
         loadServerData()
         setTimeout(() => {
-          if (props.isOpen) loadServerData()
+          if (props.isOpen) {
+            loadServerData()
+            emit('refresh-problems')
+          }
           actionBusy.value = false
         }, 2200)
+        // Follow-up refreshes for async agent commands (e.g., fim_rebaseline) that report on the next heartbeat
+        for (const delay of [6500, 12000]) {
+          setTimeout(() => {
+            if (props.isOpen) {
+              loadServerData()
+              emit('refresh-problems')
+            }
+          }, delay)
+        }
       } else {
         actionBusy.value = false
         toast.error(t('msg_failed') + (data.detail || 'Error'))
