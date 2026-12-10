@@ -1806,16 +1806,16 @@ def _shell_sudo_denied_hint(err: str) -> str:
     low_err = (err or "").lower()
     if "no new privileges" in low_err:
         return (
-            "[terminal tidak dapat dibuka] Konfigurasi systemd agen pada host/container ini "
-            "mengaktifkan flag 'NoNewPrivileges' atau isolasi namespace, sehingga kernel menolak eskalasi sudo.\n"
-            "Perbaiki (sebagai root di host ini):\n"
+            "[Terminal unavailable] The systemd unit configuration on this host/container "
+            "enables 'NoNewPrivileges' or namespace isolation, blocking sudo escalation.\n"
+            "Fix as root on this host:\n"
             "  sudo sed -i 's/^PrivateTmp=yes/PrivateTmp=no/' /etc/systemd/system/agent_pantau.service\n"
             "  sudo sed -i 's/^ProtectKernelTunables=yes/ProtectKernelTunables=no/' /etc/systemd/system/agent_pantau.service\n"
             "  sudo sed -i 's/^ProtectControlGroups=yes/ProtectControlGroups=no/' /etc/systemd/system/agent_pantau.service\n"
             "  sudo sed -i 's/^ProtectClock=yes/ProtectClock=no/' /etc/systemd/system/agent_pantau.service\n"
             "  echo 'NoNewPrivileges=no' | sudo tee -a /etc/systemd/system/agent_pantau.service\n"
             "  sudo systemctl daemon-reload && sudo systemctl restart agent_pantau.service\n"
-            "Rincian teknis:\n" + (err or "")
+            "Technical details:\n" + (err or "")
         )
     return (
         "[terminal unavailable] sudo privilege for agent 'pantau' wrapper "

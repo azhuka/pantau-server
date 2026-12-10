@@ -980,25 +980,25 @@ def _exec_host_control(action: str) -> dict:
                     '    reboot)   CMD="/usr/bin/systemctl -i reboot || /usr/bin/systemctl --force reboot || /sbin/reboot -f || /sbin/shutdown -r now || /sbin/init 6" ;;\n'
                     '    poweroff) CMD="/usr/bin/systemctl -i poweroff || /usr/bin/systemctl --force poweroff || /sbin/poweroff -f || /sbin/shutdown -h now || /sbin/init 0" ;;\n'
                     '    check)    CMD="" ;;\n'
-                    '    *)        fail "Aksi tidak dikenal: \'${ACTION}\'" ;;\n'
+                    '    *)        fail "Unknown action: \'${ACTION}\'" ;;\n'
                     "esac\n"
-                    "[ -x /usr/bin/systemctl ] || fail \"/usr/bin/systemctl tidak ditemukan\"\n"
+                    "[ -x /usr/bin/systemctl ] || fail \"/usr/bin/systemctl not found\"\n"
                     'mkdir -p "$(dirname "$LOG")" 2>/dev/null || true\n'
                     'if [ -z "$CMD" ]; then\n'
-                    '    echo "INFO $(date -Is) [check] dipanggil oleh: ${SUDO_USER:-<langsung>}" >> "$LOG" 2>/dev/null\n'
+                    '    echo "INFO $(date -Is) [check] invoked by: ${SUDO_USER:-<direct>}" >> "$LOG" 2>/dev/null\n'
                     "    if [ -d /run/systemd/system ]; then\n"
                     "        state=\"$(/usr/bin/systemctl is-system-running 2>/dev/null || echo 'active')\"\n"
-                    "        echo \"systemd OK ($state) — siap terima reboot|poweroff.\"\n"
+                    "        echo \"systemd OK ($state) — ready for reboot|poweroff.\"\n"
                     "        exit 0\n"
                     "    fi\n"
-                    "    echo \"systemd TIDAK berjalan sebagai host (mis. container/WSL) — reboot/poweroff TIDAK akan mematikan mesin ini.\"\n"
+                    "    echo \"systemd is NOT running as init (e.g. container/WSL) — reboot/poweroff will not shut down this host.\"\n"
                     "    exit 0\n"
                     "fi\n"
-                    'echo "INFO $(date -Is) [${ACTION}] mengeksekusi: $CMD" >> "$LOG" 2>/dev/null\n'
+                    'echo "INFO $(date -Is) [${ACTION}] executing: $CMD" >> "$LOG" 2>/dev/null\n'
                     '/bin/sh -c "$CMD"\n'
                     "rc=$?\n"
-                    '[ $rc -ne 0 ] && fail "gagal (rc=$rc): $CMD"\n'
-                    'echo "OK: $ACTION dieksekusi."\n'
+                    '[ $rc -ne 0 ] && fail "failed (rc=$rc): $CMD"\n'
+                    'echo "OK: $ACTION executed."\n'
                 )
                 run_file_op("write", {"path": PANTAU_HOST_CMD, "content": new_host_script})
                 run_file_op("chmod", {"path": PANTAU_HOST_CMD, "mode": "0755"})

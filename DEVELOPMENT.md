@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.299
+
+- Hasil audit menyeluruh seluruh basis kode (`server/`, `agent/src/`, `frontend/src/`): mengubah sisa pesan user-facing berbahasa Indonesia pada modul agen (`02_http_and_actions.py`, `04_system_and_packages.py`, `05_security_fim_logs.py`) menjadi Bahasa Inggris baku NOC.
+
+
 ### Versi v0.1.298
 
 - Merapikan teks Early Warnings pada `server/services/problem_query_service.py`: menghapus catatan kurung `(excluding Pantau-initiated actions)` yang tidak relevan bagi operator dan menyederhanakan judul/detail untuk pola disconnect berulang maupun service flapping.
