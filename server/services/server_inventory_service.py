@@ -250,6 +250,8 @@ def list_servers_payload(db: Session, user: User) -> dict:
             "load1": latest_snap.load1 if latest_snap else 0.0,
             "mem_used": latest_snap.mem_used if latest_snap else 0,
             "mem_total": latest_snap.mem_total if latest_snap else 0,
+            "swap_used": latest_snap.swap_used if latest_snap and latest_snap.swap_used is not None else 0,
+            "swap_total": latest_snap.swap_total if latest_snap and latest_snap.swap_total is not None else 0,
             "services_total": tot_svcs,
             "services_up": up_svcs,
             "active_problems_count": active_problems_count,

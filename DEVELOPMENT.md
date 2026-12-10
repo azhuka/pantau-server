@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.297
+
+- Menambahkan `swap_used` dan `swap_total` pada `server/services/server_inventory_service.py`.\n- Memperbarui tooltip kolom RAM pada `frontend/src/components/dashboard/DashboardAssetsTable.vue` agar menampilkan rincian penggunaan RAM dan Swap secara bersamaan.
+
+
 ### Versi v0.1.296
 
 - Penekanan false-positive `agent_outdated` pada `server/services/problem_service.py` selama jendela startup server (180 detik) dan aktivitas OTA `update_agent`/`restart_agent` (240 detik).\n- Penyesuaian ambang batas `disk_io_latency` pada `server/services/problem_service.py` dari 20 ms (2 snapshot) menjadi >= 50 ms (warning) dan >= 100 ms (critical prod) selama 4 heartbeat berturut-turut (exit histeresis < 35 ms) agar lonjakan mikro I/O normal tidak membanjiri `RESOLVED INCIDENTS`.

@@ -116,8 +116,8 @@
           </td>
 
           <td v-for="m in meterCols(s)" :key="m.label" class="px-3.5 text-center whitespace-nowrap" :class="padClass">
-            <div class="inline-flex items-center justify-center gap-2">
-              <div class="meter-led-track" :title="`${m.label}: ${(m.val || 0).toFixed(1)}%`">
+            <div class="inline-flex items-center justify-center gap-2" :title="m.tooltip">
+              <div class="meter-led-track">
                 <span v-for="i in 10" :key="i" class="meter-led-seg" :class="i <= getMeterLitSegments(m.val) ? getMeterClass(m.val, m.warn, m.crit, m.danger) : ''"></span>
               </div>
               <strong class="font-mono text-xs min-w-[42px] text-left" :style="{ color: getMeterColor(m.val, m.warn, m.crit, m.danger) }">{{ (m.val || 0).toFixed(1) }}%</strong>
@@ -165,7 +165,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from '../../i18n'
-import { formatUptime, getMeterLitSegments, getMeterClass, getMeterColor } from '../../utils/formatters'
+import { formatUptime, formatBytes, getMeterLitSegments, getMeterClass, getMeterColor } from '../../utils/formatters'
 import { useThresholds } from '../../utils/useThresholds'
 
 const props = defineProps({
@@ -208,12 +208,23 @@ function platformClass(pt) {
   return 'bg-emerald-950/80 text-emerald-300 border-emerald-700/60'
 }
 
+function formatRamTooltip(s) {
+  const ramPct = (s.mem_pct || 0).toFixed(1)
+  const ramDetail = s.mem_total > 0 ? ` (${formatBytes(s.mem_used)} / ${formatBytes(s.mem_total)})` : ''
+  let swapLine = 'Swap: Not configured'
+  if (s.swap_total > 0) {
+    const swapPct = (((s.swap_used || 0) / s.swap_total) * 100).toFixed(1)
+    swapLine = `Swap: ${swapPct}% (${formatBytes(s.swap_used || 0)} / ${formatBytes(s.swap_total)})`
+  }
+  return `RAM: ${ramPct}%${ramDetail}\n${swapLine}`
+}
+
 function meterCols(s) {
   const th = thresholds.value
   return [
-    { label: 'CPU', val: s.cpu, warn: th.cpu_warn, crit: th.cpu_average, danger: th.cpu_danger },
-    { label: 'RAM', val: s.mem_pct, warn: th.ram_warn, crit: th.ram_average, danger: th.ram_danger },
-    { label: 'Storage', val: s.disk_pct, warn: th.disk_warn, crit: th.disk_average, danger: th.disk_danger }
+    { label: 'CPU', val: s.cpu, warn: th.cpu_warn, crit: th.cpu_average, danger: th.cpu_danger, tooltip: `CPU: ${(s.cpu || 0).toFixed(1)}%` },
+    { label: 'RAM', val: s.mem_pct, warn: th.ram_warn, crit: th.ram_average, danger: th.ram_danger, tooltip: formatRamTooltip(s) },
+    { label: 'Storage', val: s.disk_pct, warn: th.disk_warn, crit: th.disk_average, danger: th.disk_danger, tooltip: `Storage: ${(s.disk_pct || 0).toFixed(1)}%` }
   ]
 }
 
