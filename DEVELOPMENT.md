@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.311
+
+Mengganti pengiriman field mentah tier (1/2/3) pada konteks AI Advisor menjadi label resmi Pantau Server (Production, Production Standard, Non-Production) agar AI tidak menyebut istilah tier.
+
+
 ### Versi v0.1.310
 
 Memperbaiki kegagalan simpan konfigurasi AI Advisor di MySQL akibat kolom system_settings.updated_at tidak memiliki default value, serta menambahkan parsing respons HTTP yang aman pada panel AI Advisor.

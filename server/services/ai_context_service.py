@@ -82,6 +82,16 @@ def _iso(dt: Any) -> str | None:
     return dt.isoformat() if dt else None
 
 
+def _format_environment(tier_val: Any) -> str:
+    if tier_val == 1:
+        return "Production"
+    if tier_val == 3:
+        return "Production Standard"
+    if tier_val == 2:
+        return "Non-Production"
+    return "Production"
+
+
 def _select_extras_for_incident(key: str, extras: ServerExtras) -> dict[str, Any]:
     """Slice ServerExtras fields based on incident key to keep context focused."""
     k = (key or "").lower()
@@ -154,7 +164,7 @@ def build_incident_context(db: Session, problem_id: int, user: User) -> tuple[Se
                 "hostname": srv.hostname,
                 "ip_address": srv.ip_address,
                 "group_name": srv.group_name,
-                "tier": srv.tier,
+                "environment": _format_environment(srv.tier),
                 "is_proxmox_ha": bool(srv.is_proxmox_ha),
                 "is_isolated_net": bool(srv.is_isolated_net),
                 "is_maintenance": bool(srv.is_maintenance),
