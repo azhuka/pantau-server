@@ -39,12 +39,17 @@ def get_current_version() -> str:
     return m.group(1)
 
 
-def bump_semver_patch(ver: str) -> str:
-    """Menaikkan patch version X.Y.Z -> X.Y.(Z+1)."""
+def bump_semver(ver: str, level: str = "patch") -> str:
+    """Bump SemVer X.Y.Z according to level: major, minor, or patch."""
     parts = ver.strip().split(".")
-    if len(parts) == 3 and parts[2].isdigit():
-        return f"{parts[0]}.{parts[1]}.{int(parts[2]) + 1}"
-    raise ValueError(f"Format versi SemVer tidak valid: {ver}")
+    if len(parts) != 3 or not all(p.isdigit() for p in parts):
+        raise ValueError(f"Format versi SemVer tidak valid: {ver}")
+    major, minor, patch = int(parts[0]), int(parts[1]), int(parts[2])
+    if level == "major":
+        return f"{major + 1}.0.0"
+    if level == "minor":
+        return f"{major}.{minor + 1}.0"
+    return f"{major}.{minor}.{patch + 1}"
 
 
 def update_version_files(new_ver: str, changelog_block: str = None) -> list:
@@ -138,6 +143,8 @@ def main():
     parser.add_argument("--notes", "-n", help="Catatan ringkas untuk GitHub release body")
     parser.add_argument("--changelog", "-c", help="Teks isi changelog untuk disisipkan ke DEVELOPMENT.md")
     parser.add_argument("--extra-files", nargs="*", default=[], help="Berkas tambahan untuk di-stage git add")
+    parser.add_argument("--minor", action="store_true", help="Naikkan versi minor (X.(Y+1).0) untuk penambahan fitur baru")
+    parser.add_argument("--major", action="store_true", help="Naikkan versi major ((X+1).0.0) untuk breaking change")
     parser.add_argument("--skip-git", action="store_true", help="Lewati alur Git push, tag, dan gh release")
     parser.add_argument("--dry-run", action="store_true", help="Hanya cetak rencana aksi tanpa mengeksekusi")
 
@@ -148,8 +155,12 @@ def main():
 
     if args.version:
         new_ver = args.version.lstrip("v")
+    elif args.major:
+        new_ver = bump_semver(cur_ver, "major")
+    elif args.minor:
+        new_ver = bump_semver(cur_ver, "minor")
     else:
-        new_ver = bump_semver_patch(cur_ver)
+        new_ver = bump_semver(cur_ver, "patch")
 
     print(f"[*] Versi target rilis: {new_ver}")
 

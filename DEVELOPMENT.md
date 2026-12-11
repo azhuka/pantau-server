@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.2.0
+
+Menyelaraskan versi SemVer minor ke v0.2.0 untuk fitur baru AI Incident & Infrastructure Advisor (Read-Only) serta menambahkan dukungan --minor dan --major pada tools/sop_release.py.
+
+
 ### Versi v0.1.314
 
 Menaikkan batas max_tokens/maxOutputTokens ke 4096 agar output JSON terstruktur tidak terpotong di model reasoning, membersihkan cache saat konfigurasi AI diubah, serta mencegah JSON mentah tampil di UI jika respons terpotong.
