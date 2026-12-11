@@ -388,18 +388,18 @@ frontend/src/components/incidents/
 ## 8. Standar Versi SemVer & Peta Jalan Fase Pengembangan
 
 Penomoran versi proyek mengikuti kaidah **Semantic Versioning (SemVer)**: `vMAJOR.MINOR.PATCH`.
-* **Baseline Saat Ini:** **`v0.1.54`** (Fondasi Arsitektur Bersih, Matriks Aset Berdensitas Tinggi, Pengelola Kolom Reaktif, & Integrasi API Inti).
+* **Baseline Terkini:** **`v0.5.0`** (Fase 1–4 selesai sepenuhnya, ditambah fitur AI Incident & Infrastructure Advisor).
 
 ```
-FASE 1: Fondasi Arsitektur & Antarmuka Taktis Solid (Status: SELESAI v0.1.0)
+FASE 1: Fondasi Arsitektur & Antarmuka Solid (SELESAI — v0.1.0)
   ├── Backend FastAPI modular & clean slate database isolation
   ├── Mesin multi-bahasa reaktif (i18n EN default + ID toggle)
   ├── Dasbor Makro Murni Pasif (DashboardView)
-  ├── Inventaris Armada Berdensitas Tinggi (FleetTableView)
+  ├── Inventaris Aset Berdensitas Tinggi (AssetTableView)
   ├── Log Audit Akuntabilitas (AuditView) & Pengaturan RBAC (SettingsView)
-  └── Jendela Taktis Mengambang (ServerWorkspaceModal) + Bilah Rak (Shelf)
+  └── Jendela Workspace Mengambang (ServerWorkspaceModal) + Bilah Rak (Shelf)
 
-FASE 2: Pengayaan Sub-Panel Kontrol & Mitigasi Presisi (Fokus Aktif v0.2.0)
+FASE 2: Pengayaan Sub-Panel Kontrol & Mitigasi Presisi (SELESAI — v0.2.0)
   ├── Sub-Tab Services: Filter status instan & kontrol restart aman
   ├── Sub-Tab Tasks: Inventaris top process & terminasi terproteksi (SIGTERM/SIGKILL)
   ├── Sub-Tab Ports: Pemetaan socket listening (Localhost vs Public Interface)
@@ -407,16 +407,20 @@ FASE 2: Pengayaan Sub-Panel Kontrol & Mitigasi Presisi (Fokus Aktif v0.2.0)
   ├── Sub-Tab Cron: Audit crontab user & systemd timers
   └── Sub-Tab Users & SSH: Deteksi sesi remote seketika & pemutusan instan
 
-FASE 3: Terminal Web Interaktif & Pengelola Berkas Tingkat Lanjut (v0.3.0)
+FASE 3: Terminal Web Interaktif & Pengelola Berkas Tingkat Lanjut (SELESAI — v0.3.0)
   ├── Konsol Terminal Web berbasis WebSocket + xterm.js (Keep-Alive saat diminimalkan)
   └── File Manager aman: penjelajahan direktori, audit izin chmod/chown, editor berkas aman
 
-FASE 4: Keamanan Sistem (FIM) & Diagnostik Jaringan Antar-Armada (v0.4.0)
-  ├── File Integrity Monitoring (FIM): deteksi modifikasi berkas biner/sistem
-  └── Matriks latensi ping TCP/ICMP real-time antar-node armada
+FASE 4: Keamanan Sistem (FIM), Jaringan, Sites & Database (SELESAI — v0.4.0)
+  ├── File Integrity Monitoring (FIM), Probes (HTTP/TCP/ICMP/DNS), & Perangkat Jaringan SNMP
+  └── Manajemen Sites, Vhost Web Server & Database Gaya HeidiSQL
 
-FASE 5: Hardening Produksi & Peluncuran Resmi (v1.0.0)
-  ├── Pengalihan penuh lalu lintas operasional produksi ke Pantau Server baru
+FASE 5: AI Incident & Infrastructure Advisor (AKTIF — v0.5.0)
+  ├── Integrasi AI Advisor terpusat & 100% read-only (Gemini, OpenAI-Compatible/Groq, Ollama)
+  └── Analisis terstruktur multi-penyebab, dampak, solusi berurutan, dan tanya jawab kontekstual
+
+FASE 6: Hardening Produksi & Peluncuran Resmi (v1.0.0)
+  ├── Pengalihan penuh lalu lintas operasional produksi ke Pantau Server
   └── Penonaktifan resmi daemon lama dengan jaminan zero-downtime
 ```
 
@@ -629,6 +633,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi v0.5.0
+
+Menyelaraskan versi SemVer ke v0.5.0 sesuai peta jalan DEVELOPMENT.md (Fase 1-4 selesai penuh: Dashboard/RBAC, Workspace Control Panels, Terminal/File Manager, FIM/Probes/SNMP/Sites/Database, serta Fase 5: AI Incident & Infrastructure Advisor).
+
 
 ### Versi v0.2.0
 
