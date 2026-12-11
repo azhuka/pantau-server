@@ -45,7 +45,7 @@
           <label class="text-[11px] text-gray-400 uppercase font-bold">Model Name</label>
           <button
             type="button"
-            @click="handleFetchModels"
+            @click="handleFetchModels(false)"
             :disabled="fetchingModels || testing || saving"
             title="Fetch available models from provider API"
             class="text-[10px] text-cyan-400 hover:text-cyan-300 disabled:opacity-40 font-bold cursor-pointer"

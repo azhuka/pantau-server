@@ -634,6 +634,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.1
+
+Patch pada fitur AI Advisor: otomatis memuat daftar model yang tersedia berdasarkan API/provider yang dikonfigurasi dan menampilkan daftar model live dari API tanpa mencampur preset statis saat daftar model berhasil diambil.
+
+
 ### Versi v0.5.0
 
 Menyelaraskan versi SemVer ke v0.5.0 sesuai peta jalan DEVELOPMENT.md (Fase 1-4 selesai penuh: Dashboard/RBAC, Workspace Control Panels, Terminal/File Manager, FIM/Probes/SNMP/Sites/Database, serta Fase 5: AI Incident & Infrastructure Advisor).

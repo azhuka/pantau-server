@@ -44,8 +44,8 @@ export function useAiAdvisorConfig() {
   const statusOk = ref(true)
 
   const modelOptions = computed(() => {
-    const presets = PRESET_MODELS[form.provider] || []
-    const merged = new Set([...fetchedModels.value, ...presets])
+    const base = fetchedModels.value.length ? fetchedModels.value : (PRESET_MODELS[form.provider] || [])
+    const merged = new Set(base)
     if (form.model && !useCustomModel.value) merged.add(form.model)
     return Array.from(merged)
   })
@@ -97,15 +97,21 @@ export function useAiAdvisorConfig() {
   async function loadConfig() {
     try {
       const res = await apiFetch('/api/settings/ai-advisor')
-      if (res.ok) applyConfig((await parseJsonSafe(res)).config)
+      if (res.ok) {
+        const cfg = (await parseJsonSafe(res)).config
+        applyConfig(cfg)
+        if (cfg && (cfg.has_api_key || cfg.provider === 'ollama')) {
+          await handleFetchModels(true)
+        }
+      }
     } catch (err) {
       console.error('Failed to load AI Advisor settings:', err)
     }
   }
 
-  async function handleFetchModels() {
+  async function handleFetchModels(silent = false) {
     fetchingModels.value = true
-    statusMsg.value = ''
+    if (!silent) statusMsg.value = ''
     try {
       const res = await apiFetch('/api/settings/ai-advisor/models', { method: 'POST', body: JSON.stringify(form) })
       const data = await parseJsonSafe(res)
@@ -114,11 +120,15 @@ export function useAiAdvisorConfig() {
         if (!data.models.includes(form.model)) form.model = data.models[0]
         useCustomModel.value = false
       }
-      statusOk.value = !!data.ok
-      statusMsg.value = data.message || 'Model list updated.'
+      if (!silent) {
+        statusOk.value = !!data.ok
+        statusMsg.value = data.message || 'Model list updated.'
+      }
     } catch (err) {
-      statusOk.value = false
-      statusMsg.value = err.message || 'Failed to fetch models.'
+      if (!silent) {
+        statusOk.value = false
+        statusMsg.value = err.message || 'Failed to fetch models.'
+      }
     } finally {
       fetchingModels.value = false
     }
