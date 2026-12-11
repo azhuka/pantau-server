@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.314
+
+Menaikkan batas max_tokens/maxOutputTokens ke 4096 agar output JSON terstruktur tidak terpotong di model reasoning, membersihkan cache saat konfigurasi AI diubah, serta mencegah JSON mentah tampil di UI jika respons terpotong.
+
+
 ### Versi v0.1.313
 
 Mengubah kode status HTTP error upstream AI dari 502 ke 422 agar reverse proxy (Cloudflare/Nginx) tidak menimpa pesan error JSON dengan halaman HTML 502 Bad Gateway.

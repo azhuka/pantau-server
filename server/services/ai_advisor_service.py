@@ -8,6 +8,7 @@ import base64
 import hashlib
 import json
 import logging
+import re
 import time
 from collections import defaultdict, deque
 from typing import Any, Optional
@@ -160,6 +161,7 @@ def save_ai_advisor_config(db: Session, payload: AiAdvisorConfigUpdate, actor_us
         result="enabled" if payload.enabled else "disabled",
     ))
     db.commit()
+    _ANALYSIS_CACHE.clear()
     return get_ai_advisor_config(db, include_secret=False)
 
 
@@ -182,7 +184,7 @@ def _call_provider_text(
         if provider == "gemini":
             url = f"{base}/models/{model}:generateContent"
             headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
-            gen_cfg: dict[str, Any] = {"temperature": 0.2}
+            gen_cfg: dict[str, Any] = {"temperature": 0.2, "maxOutputTokens": 4096}
             if expect_json:
                 gen_cfg["responseMimeType"] = "application/json"
             body = {
@@ -205,6 +207,7 @@ def _call_provider_text(
             body = {
                 "model": model,
                 "temperature": 0.2,
+                "max_tokens": 4096,
                 "messages": [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
@@ -437,6 +440,20 @@ def _parse_analysis_json(raw_text: str) -> AiAdvisorAnalysis:
                 return AiAdvisorAnalysis.model_validate(data)
             except Exception:
                 pass
+    if cleaned.lstrip().startswith("{"):
+        m = re.search(r'"summary"\s*:\s*"((?:[^"\\]|\\.)*)"', cleaned)
+        if m:
+            try:
+                summary_text = json.loads(f'"{m.group(1)}"')
+            except Exception:
+                summary_text = m.group(1)
+            return AiAdvisorAnalysis(
+                summary=summary_text + " (Note: Full structured details were truncated by the AI model; click Re-analyze or switch to a faster model.)",
+                root_causes=[],
+                impacts=[],
+                solutions=[],
+            )
+        raise ValueError("AI response was truncated before completing JSON. Please click Re-analyze or select another model.")
     return AiAdvisorAnalysis(
         summary=cleaned[:1200] or "AI returned an unstructured response.",
         root_causes=[],
@@ -483,7 +500,10 @@ def analyze_incident(db: Session, problem_id: int, user: Any, force_refresh: boo
         logger.warning("AI analyze failed for problem_id=%s: %s", problem_id, exc)
         raise HTTPException(status_code=422, detail=str(exc))
 
-    analysis = _parse_analysis_json(raw_reply)
+    try:
+        analysis = _parse_analysis_json(raw_reply)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
     payload = {
         "ok": True,
         "problem_id": problem_id,
