@@ -155,6 +155,18 @@ def main():
 
     if args.version:
         new_ver = args.version.lstrip("v")
+        allowed_next = {
+            bump_semver(cur_ver, "patch"),
+            bump_semver(cur_ver, "minor"),
+            bump_semver(cur_ver, "major"),
+        }
+        if new_ver not in allowed_next:
+            print(
+                f"[ERR] Lompatan versi SemVer ditolak: {cur_ver} -> {new_ver}. "
+                f"Hanya diizinkan berurutan: {', '.join(sorted(allowed_next))}",
+                file=sys.stderr,
+            )
+            sys.exit(1)
     elif args.major:
         new_ver = bump_semver(cur_ver, "major")
     elif args.minor:

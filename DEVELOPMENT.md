@@ -388,38 +388,20 @@ frontend/src/components/incidents/
 ## 8. Standar Versi SemVer & Peta Jalan Fase Pengembangan
 
 Penomoran versi proyek mengikuti kaidah **Semantic Versioning (SemVer)**: `vMAJOR.MINOR.PATCH`.
-* **Baseline Terkini:** **`v0.5.0`** (Fase 1–4 selesai sepenuhnya, ditambah fitur AI Incident & Infrastructure Advisor).
+* **Baseline Terkini:** **`v0.2.1`** (Seluruh fitur fondasi, panel kontrol, terminal, file manager, FIM, probe, dan SNMP pada jalur `v0.1.x`, ditambah fitur AI Incident & Infrastructure Advisor pada jalur `v0.2.x`).
 
 ```
-FASE 1: Fondasi Arsitektur & Antarmuka Solid (SELESAI — v0.1.0)
-  ├── Backend FastAPI modular & clean slate database isolation
-  ├── Mesin multi-bahasa reaktif (i18n EN default + ID toggle)
-  ├── Dasbor Makro Murni Pasif (DashboardView)
-  ├── Inventaris Aset Berdensitas Tinggi (AssetTableView)
-  ├── Log Audit Akuntabilitas (AuditView) & Pengaturan RBAC (SettingsView)
-  └── Jendela Workspace Mengambang (ServerWorkspaceModal) + Bilah Rak (Shelf)
+Jalur v0.1.x (SELESAI — v0.1.0 s.d. v0.1.314):
+  ├── Fondasi FastAPI, Vue 3 SPA, i18n, Dashboard, Asset Table, Audit & RBAC
+  ├── Panel Kontrol Workspace (Services, Processes, Ports, Firewall, Cron, Users & SSH)
+  ├── Terminal Web (xterm.js), File Manager, Storage Analyzer, Diagnostic Reports
+  └── FIM, Smart Auto-Fix, Probes (HTTP/TCP/ICMP/DNS), & Perangkat Jaringan SNMP
 
-FASE 2: Pengayaan Sub-Panel Kontrol & Mitigasi Presisi (SELESAI — v0.2.0)
-  ├── Sub-Tab Services: Filter status instan & kontrol restart aman
-  ├── Sub-Tab Tasks: Inventaris top process & terminasi terproteksi (SIGTERM/SIGKILL)
-  ├── Sub-Tab Ports: Pemetaan socket listening (Localhost vs Public Interface)
-  ├── Sub-Tab Firewall: Pengelolaan rules UFW real-time
-  ├── Sub-Tab Cron: Audit crontab user & systemd timers
-  └── Sub-Tab Users & SSH: Deteksi sesi remote seketika & pemutusan instan
+Jalur v0.2.x (AKTIF — v0.2.0+):
+  ├── AI Incident & Infrastructure Advisor (100% Read-Only: Gemini, OpenAI-Compatible, Ollama)
+  └── Analisis terstruktur multi-penyebab, dampak, solusi berurutan, tanya jawab & live model filter
 
-FASE 3: Terminal Web Interaktif & Pengelola Berkas Tingkat Lanjut (SELESAI — v0.3.0)
-  ├── Konsol Terminal Web berbasis WebSocket + xterm.js (Keep-Alive saat diminimalkan)
-  └── File Manager aman: penjelajahan direktori, audit izin chmod/chown, editor berkas aman
-
-FASE 4: Keamanan Sistem (FIM), Jaringan, Sites & Database (SELESAI — v0.4.0)
-  ├── File Integrity Monitoring (FIM), Probes (HTTP/TCP/ICMP/DNS), & Perangkat Jaringan SNMP
-  └── Manajemen Sites, Vhost Web Server & Database Gaya HeidiSQL
-
-FASE 5: AI Incident & Infrastructure Advisor (AKTIF — v0.5.0)
-  ├── Integrasi AI Advisor terpusat & 100% read-only (Gemini, OpenAI-Compatible/Groq, Ollama)
-  └── Analisis terstruktur multi-penyebab, dampak, solusi berurutan, dan tanya jawab kontekstual
-
-FASE 6: Hardening Produksi & Peluncuran Resmi (v1.0.0)
+Target Produksi Penuh (v1.0.0):
   ├── Pengalihan penuh lalu lintas operasional produksi ke Pantau Server
   └── Penonaktifan resmi daemon lama dengan jaminan zero-downtime
 ```
@@ -633,6 +615,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi v0.2.1
+
+Menyaring daftar model AI berdasarkan model yang benar-benar didukung API penyedia secara otomatis saat Settings dibuka, serta menambahkan validasi urutan SemVer pada skrip rilis.
+
 
 ### Versi v0.5.1
 
