@@ -79,6 +79,7 @@
       @open-ignore-modal="openIgnoreModal"
       @run-auto-fix="handleRunAutoFix"
       @open-workspace="handleOpenWorkspace"
+      @open-detail="openIncidentDetail"
     />
 
     <!-- Table 2: Riwayat Insiden Teratasi (Resolved Incidents & MTTR Analytics) -->
@@ -90,6 +91,7 @@
       v-model:start-date="resolvedStartDate"
       v-model:end-date="resolvedEndDate"
       @open-workspace="handleOpenWorkspace"
+      @open-detail="openIncidentDetail"
     />
 
     <!-- Modal 1: Ignore Incident Modal -->
@@ -155,7 +157,7 @@ const {
   activeProblems, resolvedProblems, potentialRisks, stats, thresholds, autoFixPolicy,
   resolvedPeriod, resolvedStartDate, resolvedEndDate, loading,
   showIgnoreModal, selectedProblem, showThresholdModal, showAutoFixModal, historyProbe, activeNetworkDeviceId, canManageThresholds,
-  refreshAll, handleAck, handleUnignore, openIgnoreModal, onIgnored, onThresholdsSaved, onAutoFixPolicySaved, handleRunAutoFix, handleDismissRisk, handleOpenWorkspace,
+  refreshAll, handleAck, handleUnignore, openIgnoreModal, onIgnored, onThresholdsSaved, onAutoFixPolicySaved, handleRunAutoFix, handleDismissRisk, handleOpenWorkspace, openIncidentDetail,
 } = useIncidentView({ props, emit })
 
 function fmtCsvTs(iso) {

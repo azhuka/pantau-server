@@ -3,12 +3,14 @@ import { apiFetch } from './api'
 import { useToast } from './useToast'
 import { isViewerUser } from './formatters'
 import { setThresholds } from './useThresholds'
+import { useControlPlaneStore } from '../stores/controlPlane'
 
 /**
  * Manages active/resolved incidents fetching, polling, ack/unignore actions, and thresholds.
  */
 export function useIncidentView({ props, emit }) {
   const toast = useToast()
+  const store = useControlPlaneStore()
 
   const activeProblems = ref([])
   const resolvedProblems = ref([])
@@ -187,6 +189,10 @@ export function useIncidentView({ props, emit }) {
     emit('open-workspace', payload)
   }
 
+  function openIncidentDetail(prob) {
+    store.openIncidentDetail(prob, { onRefresh: refreshAll })
+  }
+
   watch([resolvedPeriod, resolvedStartDate, resolvedEndDate], ([p, s, e]) => {
     if (p === 'custom' && !s && !e) return
     fetchResolvedProblems()
@@ -213,6 +219,6 @@ export function useIncidentView({ props, emit }) {
     activeProblems, resolvedProblems, potentialRisks, stats, thresholds, autoFixPolicy,
     resolvedPeriod, resolvedStartDate, resolvedEndDate, loading,
     showIgnoreModal, selectedProblem, showThresholdModal, showAutoFixModal, historyProbe, activeNetworkDeviceId, canManageThresholds,
-    refreshAll, handleAck, handleUnignore, openIgnoreModal, onIgnored, onThresholdsSaved, onAutoFixPolicySaved, handleRunAutoFix, handleDismissRisk, handleOpenWorkspace,
+    refreshAll, handleAck, handleUnignore, openIgnoreModal, onIgnored, onThresholdsSaved, onAutoFixPolicySaved, handleRunAutoFix, handleDismissRisk, handleOpenWorkspace, openIncidentDetail,
   }
 }

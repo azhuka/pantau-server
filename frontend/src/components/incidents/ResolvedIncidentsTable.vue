@@ -68,7 +68,8 @@
             <tr
               v-for="prob in paginatedProblems"
               :key="prob.id"
-              class="hover:bg-cyan-950/20 transition-colors group"
+              @click="$emit('open-detail', prob)"
+              class="hover:bg-cyan-950/20 transition-colors group cursor-pointer"
             >
               <td class="py-2.5 px-3 text-gray-400 whitespace-nowrap" :title="prob.resolved_at">
                 {{ formatIncidentTime(prob.resolved_at) }}
@@ -100,10 +101,18 @@
                 </span>
               </td>
               <td class="py-2.5 px-3 text-right whitespace-nowrap">
-                <div class="inline-flex items-center justify-end">
+                <div class="inline-flex items-center justify-end gap-1.5">
                   <button
-                    @click="$emit('open-workspace', { server_id: prob.server_id, problem: prob })"
-                    class="w-[26px] h-[26px] min-w-[26px] p-0 flex items-center justify-center rounded bg-gray-800/80 hover:bg-cyan-950 text-gray-300 hover:text-cyan-300 border border-gray-700/80 transition cursor-pointer"
+                    @click.stop="$emit('open-detail', prob)"
+                    class="w-[26px] h-[26px] min-w-[26px] p-0 flex items-center justify-center rounded-[4px] bg-cyan-950/80 hover:bg-cyan-800 text-cyan-300 hover:text-white border border-cyan-800/80 transition cursor-pointer"
+                    :title="t('pdm_title') || 'Incident Details'"
+                    :aria-label="t('pdm_title') || 'Incident Details'"
+                  >
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  </button>
+                  <button
+                    @click.stop="$emit('open-workspace', { server_id: prob.server_id, problem: prob })"
+                    class="w-[26px] h-[26px] min-w-[26px] p-0 flex items-center justify-center rounded-[4px] bg-gray-800/80 hover:bg-cyan-950 text-gray-300 hover:text-cyan-300 border border-gray-700/80 transition cursor-pointer"
                     :title="prob.network_device_id ? 'Network Device Details' : (prob.probe_id ? 'Endpoint History' : t('inc_btn_workspace'))"
                     :aria-label="prob.network_device_id ? 'Network Device Details' : (prob.probe_id ? 'Endpoint History' : t('inc_btn_workspace'))"
                   >
@@ -141,7 +150,7 @@ const props = defineProps({
   endDate: { type: String, default: '' },
 })
 
-const emit = defineEmits(['update:period', 'update:startDate', 'update:endDate', 'open-workspace'])
+const emit = defineEmits(['update:period', 'update:startDate', 'update:endDate', 'open-workspace', 'open-detail'])
 
 const selectedServerId = ref('')
 const severityFilter = ref('')

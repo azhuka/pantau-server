@@ -616,6 +616,13 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.2.3
+
+- **Global Incident Details Modal**: Centralized `ProblemDetailModal` and its action handlers (`Acknowledge`, `Ignore`, `Terminate SSH`, `Open Host Workspace`, `Endpoint History`) in `controlPlane` store and `App.vue`, eliminating duplicate modal state in `DashboardView.vue`.
+- **Incidents Page & Host Full Report Integration**: Added row-click and action triggers to `ActiveIncidentsTable.vue`, `ResolvedIncidentsTable.vue`, and `ServerReportIncidentsSection.vue` (backed by enriched incident fields in `report_service.py`) so both active and closed/resolved incidents open `Incident Details` directly.
+- **Closed Incident Context**: `ProblemDetailModal.vue` now displays `resolved_note` in the closed status banner and uses `z-[30000]` to layer cleanly above `ServerFullReportModal`.
+
+
 ### Versi v0.2.2
 
 - **AI Incident Advisor Prompt Hygiene:** Mengganti istilah 'host criticality' menjadi 'host environment' dan melarang frasa 'Production criticality' di `server/services/ai_advisor_service.py`.

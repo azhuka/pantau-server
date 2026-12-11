@@ -11,6 +11,9 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
   const themeModalOpen = ref(false)
   const initialFloatingTool = ref<string | null>(null)
   const probingNodeId = ref<number | null>(null)
+  const incidentDetailProblem = ref<ProblemItem | null>(null)
+  const incidentDetailInsideWorkspace = ref(false)
+  const incidentDetailOnRefresh = ref<(() => void) | null>(null)
 
   const authChecking = ref(true)
   const appVersion = ref('')
@@ -102,6 +105,22 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
   }
   const onWorkspaceSwitchServer = (sid: number) => { workspaceServerId.value = sid }
 
+  function openIncidentDetail(
+    problem: ProblemItem,
+    options?: { insideWorkspace?: boolean; onRefresh?: () => void },
+  ) {
+    if (!problem) return
+    incidentDetailProblem.value = problem
+    incidentDetailInsideWorkspace.value = Boolean(options?.insideWorkspace)
+    incidentDetailOnRefresh.value = options?.onRefresh || null
+  }
+
+  function closeIncidentDetail() {
+    incidentDetailProblem.value = null
+    incidentDetailInsideWorkspace.value = false
+    incidentDetailOnRefresh.value = null
+  }
+
   let fetchGen = 0
   let serversController: AbortController | null = null
   let problemsController: AbortController | null = null
@@ -167,6 +186,7 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
     servers.value = []
     problems.value = []
     closeWorkspace()
+    closeIncidentDetail()
     if (navigateTo) navigateTo('dashboard')
   }
 
@@ -219,10 +239,12 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
 
   return {
     workspaceServerId, isWorkspaceOpen, isWorkspaceMinimized, themeModalOpen,
-    initialFloatingTool, probingNodeId, authChecking, appVersion, currentUser, servers, problems,
+    initialFloatingTool, probingNodeId, incidentDetailProblem, incidentDetailInsideWorkspace, incidentDetailOnRefresh,
+    authChecking, appVersion, currentUser, servers, problems,
     activeProblemsCount, activeSSHCount, activeDangerIncidents, dangerBannerSummary, workspaceHost,
     canAccessTab, onServerUpdated, openWorkspace, minimizeWorkspace, restoreWorkspace, closeWorkspace,
-    onWorkspaceSwitchServer, fetchServers, fetchProblems, handleProbeNode, handleLogout, onLoggedIn,
+    onWorkspaceSwitchServer, openIncidentDetail, closeIncidentDetail,
+    fetchServers, fetchProblems, handleProbeNode, handleLogout, onLoggedIn,
     checkAuth, startPolling, stopPolling,
   }
 })

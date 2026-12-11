@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="isOpen && problem"
-    class="fixed inset-0 z-[20050] bg-black/85 flex items-center justify-center p-4 select-none"
+    class="fixed inset-0 z-[30050] bg-black/85 flex items-center justify-center p-4 select-none"
   >
     <div class="noc-panel rounded-lg max-w-md w-full p-5 space-y-4 shadow-lg border border-amber-500/50">
 

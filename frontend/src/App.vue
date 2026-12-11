@@ -107,17 +107,39 @@
     />
 
     <ThemeCustomizerModal :is-open="store.themeModalOpen" @close="store.themeModalOpen = false" />
+    <ProblemDetailModal
+      :is-open="Boolean(store.incidentDetailProblem)"
+      :problem="store.incidentDetailProblem"
+      :current-user="store.currentUser"
+      :inside-workspace="store.incidentDetailInsideWorkspace"
+      @close="store.closeIncidentDetail"
+      @open-server="handleIncidentOpenServer"
+      @open-endpoint-history="handleIncidentOpenEndpointHistory"
+      @ack-problem="handleIncidentAck"
+      @ignore-problem="handleIncidentOpenIgnore"
+      @terminate-ssh="handleIncidentTerminateSsh"
+    />
+    <IgnoreProblemModal
+      :is-open="Boolean(incidentToIgnore)"
+      :problem="incidentToIgnore"
+      :current-user="store.currentUser"
+      @close="incidentToIgnore = null"
+      @ignored="handleIncidentIgnored"
+    />
+    <EndpointHistoryModal :probe="incidentHistoryProbe" @close="incidentHistoryProbe = null" />
     <NocToastContainer />
     <NocConfirmModal />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, onUnmounted } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from './i18n'
 import { useControlPlaneStore } from './stores/controlPlane'
-import type { TabName, User } from './types/api'
+import { apiFetch } from './utils/api'
+import { confirmAction, useToast } from './utils/useToast'
+import type { ProblemItem, TabName, User } from './types/api'
 import Navbar from './components/Navbar.vue'
 import ThemeCustomizerModal from './components/common/ThemeCustomizerModal.vue'
 import NocToastContainer from './components/common/NocToastContainer.vue'
@@ -126,11 +148,18 @@ import WorkspaceShelfTray from './components/common/WorkspaceShelfTray.vue'
 import LoginModal from './components/LoginModal.vue'
 
 const ServerWorkspaceModal = defineAsyncComponent(() => import('./components/ServerWorkspaceModal.vue'))
+const ProblemDetailModal = defineAsyncComponent(() => import('./components/dashboard/ProblemDetailModal.vue'))
+const IgnoreProblemModal = defineAsyncComponent(() => import('./components/dashboard/IgnoreProblemModal.vue'))
+const EndpointHistoryModal = defineAsyncComponent(() => import('./components/assets/modals/EndpointHistoryModal.vue'))
 
 const { t } = useI18n()
 const store = useControlPlaneStore()
+const toast = useToast()
 const router = useRouter()
 const route = useRoute()
+
+const incidentToIgnore = ref<ProblemItem | null>(null)
+const incidentHistoryProbe = ref<{ id: number; name: string } | null>(null)
 
 const activeTab = computed<string>(() => String(route.name || 'dashboard'))
 
@@ -146,6 +175,85 @@ function handleLogout() {
 function onLoggedIn(user: User) {
   store.onLoggedIn(user)
   if (!store.canAccessTab(activeTab.value)) handleNav('dashboard')
+}
+
+function handleIncidentOpenServer(sid: number) {
+  store.closeIncidentDetail()
+  if (store.servers.length > 0 && !store.servers.some(s => s.id === sid)) {
+    toast.error(t('access_denied_node') || 'Access denied: You do not have permission for this asset.')
+    return
+  }
+  store.openWorkspace(sid)
+}
+
+function handleIncidentOpenEndpointHistory(p: ProblemItem) {
+  store.closeIncidentDetail()
+  if (p?.probe_id) {
+    incidentHistoryProbe.value = { id: Number(p.probe_id), name: String(p.probe_name || p.hostname || 'Endpoint') }
+  }
+}
+
+async function handleIncidentAck(pid: number) {
+  try {
+    const res = await apiFetch(`/api/problems/${pid}/ack`, { method: 'POST' })
+    const data = await res.json()
+    if (data.ok) {
+      if (store.incidentDetailProblem?.id === pid) {
+        store.incidentDetailProblem = {
+          ...store.incidentDetailProblem,
+          acknowledged_by: data.acknowledged_by,
+          acknowledged_at: data.acknowledged_at,
+        }
+      }
+      store.fetchProblems()
+      store.incidentDetailOnRefresh?.()
+    } else {
+      toast.error(data.detail || 'Failed to acknowledge incident')
+    }
+  } catch (err) {
+    console.error('Failed to acknowledge problem:', err)
+  }
+}
+
+function handleIncidentOpenIgnore(p: ProblemItem) {
+  incidentToIgnore.value = p
+}
+
+function handleIncidentIgnored(payload: any) {
+  if (store.incidentDetailProblem && payload && store.incidentDetailProblem.id === payload.id) {
+    store.incidentDetailProblem = {
+      ...store.incidentDetailProblem,
+      is_ignored: true,
+      ignored_until: payload.ignored_until || null,
+      ignored_reason: payload.ignored_reason ?? payload.reason ?? null,
+    }
+  }
+  store.fetchProblems()
+  store.incidentDetailOnRefresh?.()
+}
+
+async function handleIncidentTerminateSsh(prob: ProblemItem) {
+  const ok = await confirmAction({
+    title: 'Terminate SSH Session',
+    message: 'Force-terminate this active SSH session now?',
+    confirmText: 'Terminate',
+    variant: 'danger',
+  })
+  if (!ok) return
+  try {
+    const res = await apiFetch(`/api/problems/${prob.id}/terminate-ssh`, { method: 'POST' })
+    const data = await res.json()
+    if (data.ok) {
+      toast.success(data.message || 'SSH session termination signal sent.')
+      store.closeIncidentDetail()
+      store.fetchProblems()
+      store.incidentDetailOnRefresh?.()
+    } else {
+      toast.error(data.detail || 'Failed to terminate SSH session.')
+    }
+  } catch (err) {
+    console.error('Failed to terminate SSH session:', err)
+  }
 }
 
 function handleGlobalKeydown(e: KeyboardEvent) {

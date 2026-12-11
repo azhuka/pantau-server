@@ -64,18 +64,6 @@
       @ack-problem="handleProblemAck"
     />
 
-    <ProblemDetailModal
-      :is-open="showProblemDetailModal"
-      :problem="selectedProblem"
-      :current-user="currentUser"
-      @close="showProblemDetailModal = false"
-      @open-server="openHostFromModal"
-      @open-endpoint-history="openEndpointHistoryFromModal"
-      @ignore-problem="openIgnoreDialog"
-      @terminate-ssh="terminateSshSession"
-      @ack-problem="handleProblemAck"
-    />
-
     <EndpointHistoryModal :probe="historyProbe" @close="historyProbe = null" />
 
     <IgnoreProblemModal
@@ -97,7 +85,6 @@ import DashboardIncidentsPanel from './DashboardIncidentsPanel.vue'
 import DashboardAssetsToolbar from './DashboardAssetsToolbar.vue'
 import DashboardAssetGrid from './DashboardAssetGrid.vue'
 import DashboardAssetsTable from './DashboardAssetsTable.vue'
-import ProblemDetailModal from './ProblemDetailModal.vue'
 import IgnoreProblemModal from './IgnoreProblemModal.vue'
 import EndpointHistoryModal from '../assets/modals/EndpointHistoryModal.vue'
 import { extractGroupOptions, matchesGroupFilter, buildAssetSearchHaystack } from '../../utils/filterHelpers'
@@ -113,9 +100,9 @@ const emit = defineEmits(['inspect-node', 'nav', 'refresh-problems'])
 const { t } = useI18n()
 
 const {
-  showSevModal, activeSev, showProblemDetailModal, selectedProblem, historyProbe,
+  showSevModal, activeSev, historyProbe,
   showIgnoreModal, problemToIgnore, openSevModal, openProblemDetail, openIgnoreDialog,
-  handleProblemAck, unignoreProblem, terminateSshSession, handleIgnored,
+  handleProblemAck, unignoreProblem, handleIgnored,
   openEndpointHistoryFromModal, openHostFromModal
 } = useDashboardIncidents(props, emit, t)
 
@@ -134,7 +121,6 @@ function setSort(col) {
 function handleKeyDown(e) {
   if (e.key !== 'Escape') return
   if (showIgnoreModal.value) showIgnoreModal.value = false
-  else if (showProblemDetailModal.value) showProblemDetailModal.value = false
   else if (showSevModal.value) showSevModal.value = false
 }
 

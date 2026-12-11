@@ -45,7 +45,12 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-800/50">
-          <tr v-for="i in report.incidents" :key="i.id">
+          <tr
+            v-for="i in report.incidents"
+            :key="i.id"
+            @click="store.openIncidentDetail(i, { insideWorkspace: true })"
+            class="hover:bg-cyan-950/20 transition-colors cursor-pointer"
+          >
             <td class="py-1.5 px-3 text-gray-500">#{{ i.id }}</td>
             <td class="py-1.5 px-3 font-bold" :class="i.status === 'CLOSED' ? 'text-emerald-400' : 'text-rose-400'">{{ i.status }}</td>
             <td class="py-1.5 px-3 text-gray-300">{{ i.severity }}</td>
@@ -65,8 +70,10 @@
 import { parseUtcDate } from '../../utils/formatters'
 import { computed } from 'vue'
 import { useI18n } from '../../i18n'
+import { useControlPlaneStore } from '../../stores/controlPlane'
 
 const { t } = useI18n()
+const store = useControlPlaneStore()
 const props = defineProps({ report: { type: Object, required: true } })
 const summary = computed(() => props.report?.incident_summary || {})
 const sev = computed(() => summary.value?.severity || {})

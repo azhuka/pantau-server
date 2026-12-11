@@ -2,7 +2,7 @@
   <div
     v-if="isOpen && problem"
     id="problem-detail-modal"
-    class="fixed inset-0 z-[20000] bg-black/85 flex items-center justify-center p-4 select-none"
+    class="fixed inset-0 z-[30000] bg-black/85 flex items-center justify-center p-4 select-none"
   >
     <div class="noc-panel rounded-lg max-w-2xl w-full max-h-[90vh] flex flex-col shadow-lg border border-slate-700/80">
 
@@ -42,9 +42,12 @@
           <div class="text-[11px] text-gray-400 uppercase font-bold">{{ t('pdm_target_host') }}</div>
           <div class="text-sm font-bold text-cyan-300 mt-0.5">{{ problem.hostname || problem.probe_name || (problem.server_id ? `Server #${problem.server_id}` : 'Endpoint') }}</div>
           <div class="text-xs text-gray-200 mt-1 font-medium leading-relaxed">{{ formatIncidentMessage(problem, locale) }}</div>
-          <div v-if="isClosed" class="mt-2 px-2.5 py-1.5 rounded bg-emerald-950/40 border border-emerald-700/50 text-[11px] text-emerald-300 flex items-center justify-between flex-wrap gap-2">
-            <span class="font-bold">Incident Closed / Resolved</span>
-            <span class="text-emerald-400/90">Resolved at: {{ formatIncidentTime(problem.resolved_at) }}</span>
+          <div v-if="isClosed" class="mt-2 px-2.5 py-1.5 rounded bg-emerald-950/40 border border-emerald-700/50 text-[11px] text-emerald-300 space-y-1">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span class="font-bold">Incident Closed / Resolved</span>
+              <span class="text-emerald-400/90">Resolved at: {{ formatIncidentTime(problem.resolved_at) }}</span>
+            </div>
+            <div v-if="problem.resolved_note" class="text-[11px] text-emerald-200/80">{{ problem.resolved_note }}</div>
           </div>
         </div>
 

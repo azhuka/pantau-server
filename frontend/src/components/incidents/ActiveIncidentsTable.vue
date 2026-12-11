@@ -47,7 +47,7 @@
                 {{ problems.length === 0 ? t('inc_empty_active') : t('inc_empty_filtered') }}
               </td>
             </tr>
-            <tr v-for="prob in paginatedProblems" :key="prob.id" class="hover:bg-cyan-950/20 transition-colors group">
+            <tr v-for="prob in paginatedProblems" :key="prob.id" @click="$emit('open-detail', prob)" class="hover:bg-cyan-950/20 transition-colors group cursor-pointer">
               <!-- 1. Start Time -->
               <td class="py-2.5 px-3 text-gray-400 whitespace-nowrap" :title="prob.started_at || prob.created_at">
                 {{ formatIncidentTime(prob.started_at || prob.created_at) }}
@@ -92,10 +92,10 @@
                 <!-- Viewer: Single View Icon -->
                 <button
                   v-if="!canOperate"
-                  @click="$emit('open-workspace', { server_id: prob.server_id, problem: prob })"
+                  @click.stop="$emit('open-detail', prob)"
                   class="w-[26px] h-[26px] min-w-[26px] p-0 flex items-center justify-center rounded bg-gray-800/80 hover:bg-cyan-950 text-gray-300 hover:text-cyan-300 border border-gray-700/80 transition cursor-pointer"
-                  :title="prob.network_device_id ? 'Network Device Details' : (prob.probe_id ? 'Endpoint History' : t('inc_btn_workspace'))"
-                  :aria-label="prob.network_device_id ? 'Network Device Details' : (prob.probe_id ? 'Endpoint History' : t('inc_btn_workspace'))"
+                  :title="t('pdm_title') || 'Incident Details'"
+                  :aria-label="t('pdm_title') || 'Incident Details'"
                 >
                   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
@@ -125,7 +125,11 @@
           :style="actDropdownStyle"
           class="rounded-md bg-noc-surface border border-gray-700 shadow-lg py-1 z-[100005] text-xs font-mono"
         >
-          <button v-if="activeActProb.network_device_id" @click="$emit('open-workspace', { server_id: activeActProb.server_id, problem: activeActProb }); closeActDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer">
+          <button @click="$emit('open-detail', activeActProb); closeActDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>{{ t('pdm_title') || 'Incident Details' }}</span>
+          </button>
+          <button v-if="activeActProb.network_device_id" @click="$emit('open-workspace', { server_id: activeActProb.server_id, problem: activeActProb }); closeActDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             <span>Network Device Details</span>
           </button>
@@ -181,7 +185,7 @@ const props = defineProps({
   currentUser: { type: Object, default: null }
 })
 
-defineEmits(['ack', 'unignore', 'open-ignore-modal', 'run-auto-fix', 'open-workspace'])
+defineEmits(['ack', 'unignore', 'open-ignore-modal', 'run-auto-fix', 'open-workspace', 'open-detail'])
 
 const selectedServerId = ref('')
 const selectedGroup = ref('')

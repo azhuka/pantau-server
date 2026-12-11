@@ -520,11 +520,17 @@ def build_server_full_report_payload(
         "incidents": [
             {
                 "id": p.id,
+                "server_id": p.server_id,
+                "hostname": host.hostname,
+                "key": p.key or "",
                 "status": "CLOSED" if p.resolved_at else "ACTIVE",
                 "severity": ("CRITICAL" if (p.severity or "").lower() == "average" else (p.severity or "info")).upper(),
                 "message": p.message,
+                "tip": p.tip or "",
+                "context": p.context,
                 "started_at": p.started_at.isoformat() + "Z" if p.started_at else "",
                 "resolved_at": p.resolved_at.isoformat() + "Z" if p.resolved_at else "",
+                "resolved_note": p.resolved_note or "",
                 "acknowledged_by": ("System" if (p.acknowledged_by or "").lower() in master_names else p.acknowledged_by) if p.acknowledged_by else "",
                 "is_ignored": bool(p.is_ignored),
             }
