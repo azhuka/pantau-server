@@ -616,6 +616,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.2.2
+
+- **AI Incident Advisor Prompt Hygiene:** Mengganti istilah 'host criticality' menjadi 'host environment' dan melarang frasa 'Production criticality' di `server/services/ai_advisor_service.py`.
+
+
 ### Versi v0.2.1
 
 Menyaring daftar model AI berdasarkan model yang benar-benar didukung API penyedia secara otomatis saat Settings dibuka, serta menambahkan validasi urutan SemVer pada skrip rilis.
