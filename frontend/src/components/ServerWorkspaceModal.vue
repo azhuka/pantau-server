@@ -229,7 +229,7 @@ const {
   stopAptBgPoll, checkActiveAptTask, startAptTask, triggerOSUpdate, triggerOSUpgrade,
   openPackageLogs, refreshPackagesOnDemand, triggerClearPackageCache, triggerPackageUpgrade, onAptTaskCompleted
 } = useWorkspaceApt({ currentServerId, server, userPerms, isServerOnline, packagesList, loadServerData: () => loadServerData(checkActiveAptTask), emit })
-const refreshData = () => loadServerData(checkActiveAptTask)
+const refreshData = (opts) => loadServerData(checkActiveAptTask, opts)
 const {
   handleServiceAction, handleMonitoredUpdated, handleMonitorPort, handleFirewallPort,
   handleGenericAction, handleFimAck, handleFimUnack, handleFimAckAll, handleUserAction,

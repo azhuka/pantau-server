@@ -96,15 +96,17 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
   let activeAbortController = null
   let loadSeq = 0
 
-  async function loadServerData(onAfterLoad) {
+  async function loadServerData(onAfterLoad, opts = {}) {
+    const silent = Boolean(opts?.silent)
     if (!currentServerId.value) return
+    if (silent && loading.value) return
     if (activeAbortController) activeAbortController.abort()
     activeAbortController = new AbortController()
     const { signal } = activeAbortController
     const seq = ++loadSeq
     const sid = currentServerId.value
 
-    loading.value = true
+    if (!silent) loading.value = true
     try {
       const res = await apiFetch(`/api/servers/${sid}`, { signal })
       const data = await res.json().catch(() => ({}))

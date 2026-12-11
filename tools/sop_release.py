@@ -176,6 +176,20 @@ def main():
 
     print(f"[*] Versi target rilis: {new_ver}")
 
+    for label, text in (("--title", args.title), ("--commit-msg", args.commit_msg)):
+        if text:
+            found_vers = re.findall(r"\bv(\d+\.\d+\.\d+)\b", text)
+            mismatch = [v for v in found_vers if v != new_ver]
+            if mismatch:
+                print(
+                    f"[ERR] Versi pada {label} ({', '.join(mismatch)}) tidak cocok dengan versi target rilis ({new_ver}).",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
+
+    if args.notes:
+        args.notes = args.notes.replace("\\n", "\n")
+
     if args.dry_run:
         print("[*] Mode dry-run selesai. Tidak ada berkas yang diubah.")
         return

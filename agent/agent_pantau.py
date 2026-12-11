@@ -486,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.2.4"
+AGENT_VERSION = "0.2.5"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -8122,12 +8122,14 @@ def ensure_pantau_operator_account() -> bool:
                 except Exception:
                     pass
 
-        # Auto-rebaseline FIM untuk /etc/passwd, /etc/shadow, dan /etc/sudoers (jika acuan masih 'meta:')
+        # Auto-rebaseline FIM hanya jika akun baru dibuat atau acuan masih kosong/'meta:' (cegah menimpa anomali CHANGED)
         try:
-            _rebaseline_fim_path("/etc/passwd")
-            _rebaseline_fim_path("/etc/shadow")
-            b_sudo = _load_fim_baseline()
-            if b_sudo.get("/etc/sudoers", {}).get("sha256", "").startswith("meta:"):
+            b_fim = _load_fim_baseline()
+            for sys_p in ("/etc/passwd", "/etc/shadow"):
+                cur_sha = b_fim.get(sys_p, {}).get("sha256", "")
+                if (not user_exists) or (not cur_sha) or cur_sha.startswith("meta:"):
+                    _rebaseline_fim_path(sys_p)
+            if b_fim.get("/etc/sudoers", {}).get("sha256", "").startswith("meta:"):
                 _rebaseline_fim_path("/etc/sudoers")
             _fim_cache["at"] = 0.0
         except Exception:

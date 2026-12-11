@@ -88,13 +88,21 @@ export function useWorkspaceModalNav({
     else if (e.key === ']') navigateHost(1)
   }
 
+  let wsPollTimer = null
+
   onMounted(() => {
     window.addEventListener('keydown', handleKeyDown)
     if (props.serverId) refreshData()
+    wsPollTimer = setInterval(() => {
+      if (!props.isOpen || props.isMinimized || !currentServerId.value) return
+      if (typeof document !== 'undefined' && document.hidden) return
+      refreshData({ silent: true })
+    }, 10000)
   })
 
   onUnmounted(() => {
     window.removeEventListener('keydown', handleKeyDown)
+    if (wsPollTimer) { clearInterval(wsPollTimer); wsPollTimer = null }
     stopLeaseCountdown()
     stopFileManagerLeaseCountdown?.()
     stopAptBgPoll()
