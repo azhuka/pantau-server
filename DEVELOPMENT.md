@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.310
+
+Memperbaiki kegagalan simpan konfigurasi AI Advisor di MySQL akibat kolom system_settings.updated_at tidak memiliki default value, serta menambahkan parsing respons HTTP yang aman pada panel AI Advisor.
+
+
 ### Versi v0.1.309
 
 Menambahkan fitur AI Incident & Infrastructure Advisor (V1) secara terpusat dan 100% read-only di Pantau Server: pengaturan multi-provider terenkripsi (Gemini, OpenAI-compatible/Groq, Ollama lokal), penyusun konteks insiden dengan penyaringan rahasia, analisis terstruktur (Root Causes, Impacts, Ordered Solutions) di Incident Details, serta tanya jawab lanjutan.

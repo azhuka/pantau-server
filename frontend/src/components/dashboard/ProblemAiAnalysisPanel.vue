@@ -140,6 +140,15 @@ async function checkStatus() {
   } catch (_) {}
 }
 
+async function parseJsonSafe(res) {
+  const raw = await res.text()
+  try {
+    return JSON.parse(raw)
+  } catch (_) {
+    throw new Error(raw ? `HTTP ${res.status}: ${raw.slice(0, 140)}` : `HTTP ${res.status} error`)
+  }
+}
+
 async function runAnalysis(forceRefresh = false) {
   if (isActionDisabled.value) return
   loading.value = true
@@ -147,7 +156,7 @@ async function runAnalysis(forceRefresh = false) {
   try {
     const suffix = forceRefresh ? '?force_refresh=true' : ''
     const res = await apiFetch(`/api/problems/${props.problemId}/ai-analyze${suffix}`, { method: 'POST' })
-    const data = await res.json()
+    const data = await parseJsonSafe(res)
     if (!res.ok) throw new Error(data.detail || 'AI analysis failed')
     result.value = data.analysis
     metaLabel.value = `${data.provider}/${data.model}${data.cached ? ' • cached' : ''}`
@@ -168,7 +177,7 @@ async function askFollowUp() {
       method: 'POST',
       body: JSON.stringify({ question: q }),
     })
-    const data = await res.json()
+    const data = await parseJsonSafe(res)
     if (!res.ok) throw new Error(data.detail || 'Failed to get AI answer')
     answer.value = data.answer || ''
     question.value = ''

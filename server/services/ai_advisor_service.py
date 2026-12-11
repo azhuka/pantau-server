@@ -146,10 +146,12 @@ def save_ai_advisor_config(db: Session, payload: AiAdvisorConfigUpdate, actor_us
 
     row = db.query(SystemSetting).filter(SystemSetting.key == _SETTING_KEY).first()
     serialized = json.dumps(new_cfg)
+    now_utc = utcnow()
     if row:
         row.value = serialized
+        row.updated_at = now_utc
     else:
-        db.add(SystemSetting(key=_SETTING_KEY, value=serialized))
+        db.add(SystemSetting(key=_SETTING_KEY, value=serialized, updated_at=now_utc))
 
     db.add(AuditLog(
         username=actor_username,

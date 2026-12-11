@@ -194,6 +194,15 @@ async function loadConfig() {
   }
 }
 
+async function parseJsonSafe(res) {
+  const raw = await res.text()
+  try {
+    return JSON.parse(raw)
+  } catch (_) {
+    throw new Error(raw ? `HTTP ${res.status}: ${raw.slice(0, 140)}` : `HTTP ${res.status} error`)
+  }
+}
+
 async function handleTest() {
   testing.value = true
   statusMsg.value = ''
@@ -202,7 +211,7 @@ async function handleTest() {
       method: 'POST',
       body: JSON.stringify(form),
     })
-    const data = await res.json()
+    const data = await parseJsonSafe(res)
     statusOk.value = !!data.ok
     statusMsg.value = data.message || (data.ok ? 'Connection succeeded.' : 'Connection failed.')
   } catch (err) {
@@ -221,7 +230,7 @@ async function handleSave() {
       method: 'POST',
       body: JSON.stringify(form),
     })
-    const data = await res.json()
+    const data = await parseJsonSafe(res)
     if (!res.ok) throw new Error(data.detail || 'Failed to save AI settings')
     applyConfig(data.config)
     statusOk.value = true
