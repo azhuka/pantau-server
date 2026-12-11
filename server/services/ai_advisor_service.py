@@ -310,6 +310,61 @@ def test_ai_advisor_connection(db: Session, override: Optional[AiAdvisorConfigUp
         }
 
 
+def list_provider_models(db: Session, override: Optional[AiAdvisorConfigUpdate] = None) -> dict[str, Any]:
+    """Fetch available model IDs from the selected AI provider."""
+    saved = get_ai_advisor_config(db, include_secret=True)
+    if override is not None:
+        provider = override.provider
+        defaults = PROVIDER_DEFAULTS.get(provider, PROVIDER_DEFAULTS["gemini"])
+        endpoint_url = (override.endpoint_url or "").strip().rstrip("/") or defaults["endpoint_url"]
+        if override.clear_api_key:
+            api_key = ""
+        elif override.api_key and override.api_key.strip():
+            api_key = override.api_key.strip()
+        else:
+            api_key = saved.get("api_key") or ""
+    else:
+        provider = saved["provider"]
+        endpoint_url = saved["endpoint_url"]
+        api_key = saved.get("api_key") or ""
+
+    base = endpoint_url.rstrip("/")
+    if provider != "ollama" and not api_key:
+        return {"ok": False, "models": [], "message": "Enter an API key first to fetch available models."}
+
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            if provider == "gemini":
+                resp = client.get(f"{base}/models", headers={"x-goog-api-key": api_key})
+                _raise_for_provider_status(resp, "Gemini")
+                items = resp.json().get("models") or []
+                models = sorted({
+                    str(m.get("name") or "").removeprefix("models/")
+                    for m in items
+                    if "generateContent" in (m.get("supportedGenerationMethods") or [])
+                    and m.get("name")
+                })
+                return {"ok": True, "models": models, "message": f"Loaded {len(models)} models from Gemini."}
+
+            if provider == "openai_compatible":
+                resp = client.get(f"{base}/models", headers={"Authorization": f"Bearer {api_key}"})
+                _raise_for_provider_status(resp, "OpenAI-compatible")
+                items = resp.json().get("data") or []
+                models = sorted({str(m.get("id") or "") for m in items if m.get("id")})
+                return {"ok": True, "models": models, "message": f"Loaded {len(models)} models."}
+
+            if provider == "ollama":
+                resp = client.get(f"{base}/api/tags")
+                _raise_for_provider_status(resp, "Ollama")
+                items = resp.json().get("models") or []
+                models = sorted({str(m.get("name") or "") for m in items if m.get("name")})
+                return {"ok": True, "models": models, "message": f"Loaded {len(models)} local Ollama models."}
+    except Exception as exc:
+        return {"ok": False, "models": [], "message": str(exc)}
+
+    return {"ok": False, "models": [], "message": f"Unsupported provider: {provider}"}
+
+
 _ANALYSIS_CACHE: dict[int, tuple[float, dict[str, Any]]] = {}
 _CACHE_TTL_SECONDS = 600.0
 _USER_RATE_BUCKETS: dict[int, deque[float]] = defaultdict(deque)

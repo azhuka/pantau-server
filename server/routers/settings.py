@@ -21,6 +21,7 @@ from models.misc import SystemSetting, AuditLog
 from schemas.ai_advisor import AiAdvisorConfigUpdate
 from services.ai_advisor_service import (
     get_ai_advisor_config,
+    list_provider_models,
     save_ai_advisor_config,
     test_ai_advisor_connection,
 )
@@ -245,3 +246,15 @@ def api_test_ai_advisor_connection(
     if not user.is_master_admin:
         raise HTTPException(status_code=403, detail="Access denied: Master Admin only.")
     return test_ai_advisor_connection(db, override=payload)
+
+
+@router.post("/api/settings/ai-advisor/models")
+def api_list_ai_advisor_models(
+    payload: AiAdvisorConfigUpdate | None = Body(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Fetch available models from the selected AI provider (Master Admin only)."""
+    if not user.is_master_admin:
+        raise HTTPException(status_code=403, detail="Access denied: Master Admin only.")
+    return list_provider_models(db, override=payload)

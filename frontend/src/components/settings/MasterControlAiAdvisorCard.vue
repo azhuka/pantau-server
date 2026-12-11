@@ -41,12 +41,32 @@
       </div>
 
       <div>
-        <label class="block text-[11px] text-gray-400 uppercase font-bold mb-1">Model Name</label>
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-[11px] text-gray-400 uppercase font-bold">Model Name</label>
+          <button
+            type="button"
+            @click="handleFetchModels"
+            :disabled="fetchingModels || testing || saving"
+            title="Fetch available models from provider API"
+            class="text-[10px] text-cyan-400 hover:text-cyan-300 disabled:opacity-40 font-bold cursor-pointer"
+          >
+            {{ fetchingModels ? 'Fetching...' : 'Fetch Models' }}
+          </button>
+        </div>
+        <select
+          v-model="selectedModelOption"
+          @change="statusMsg = ''"
+          class="w-full px-3 py-2 rounded bg-noc-void border border-gray-800 text-gray-200 focus:border-cyan-500 focus:outline-none"
+        >
+          <option v-for="m in modelOptions" :key="m" :value="m">{{ m }}</option>
+          <option value="__custom__">Custom model ID...</option>
+        </select>
         <input
+          v-if="useCustomModel"
           v-model="form.model"
           type="text"
-          placeholder="e.g. gemini-2.5-flash"
-          class="w-full px-3 py-2 rounded bg-noc-void border border-gray-800 text-gray-200 focus:border-cyan-500 focus:outline-none"
+          placeholder="Enter custom model ID"
+          class="w-full mt-1.5 px-3 py-2 rounded bg-noc-void border border-gray-800 text-gray-200 focus:border-cyan-500 focus:outline-none"
         />
       </div>
 
@@ -127,121 +147,11 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { apiFetch } from '../../utils/api'
+import { useAiAdvisorConfig } from '../../utils/useAiAdvisorConfig'
 
-const defaultsMap = ref({
-  gemini: { endpoint_url: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-2.5-flash' },
-  openai_compatible: { endpoint_url: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
-  ollama: { endpoint_url: 'http://127.0.0.1:11434', model: 'llama3.1:8b' },
-})
-
-const form = reactive({
-  enabled: false,
-  provider: 'gemini',
-  endpoint_url: defaultsMap.value.gemini.endpoint_url,
-  model: defaultsMap.value.gemini.model,
-  api_key: '',
-  clear_api_key: false,
-  timeout_seconds: 25,
-})
-
-const hasApiKey = ref(false)
-const apiKeyMasked = ref('')
-const saving = ref(false)
-const testing = ref(false)
-const statusMsg = ref('')
-const statusOk = ref(true)
-
-function applyConfig(cfg) {
-  if (!cfg) return
-  if (cfg.provider_defaults) defaultsMap.value = cfg.provider_defaults
-  form.enabled = !!cfg.enabled
-  form.provider = cfg.provider || 'gemini'
-  form.endpoint_url = cfg.endpoint_url || ''
-  form.model = cfg.model || ''
-  form.timeout_seconds = cfg.timeout_seconds || 25
-  form.api_key = ''
-  form.clear_api_key = false
-  hasApiKey.value = !!cfg.has_api_key
-  apiKeyMasked.value = cfg.api_key_masked || ''
-}
-
-function onProviderChange() {
-  const def = defaultsMap.value[form.provider]
-  if (def) {
-    form.endpoint_url = def.endpoint_url
-    form.model = def.model
-  }
-  form.clear_api_key = false
-  statusMsg.value = ''
-}
-
-function toggleClearKey() {
-  form.clear_api_key = !form.clear_api_key
-  if (form.clear_api_key) form.api_key = ''
-}
-
-async function loadConfig() {
-  try {
-    const res = await apiFetch('/api/settings/ai-advisor')
-    if (res.ok) {
-      const data = await res.json()
-      applyConfig(data.config)
-    }
-  } catch (err) {
-    console.error('Failed to load AI Advisor settings:', err)
-  }
-}
-
-async function parseJsonSafe(res) {
-  const raw = await res.text()
-  try {
-    return JSON.parse(raw)
-  } catch (_) {
-    throw new Error(raw ? `HTTP ${res.status}: ${raw.slice(0, 140)}` : `HTTP ${res.status} error`)
-  }
-}
-
-async function handleTest() {
-  testing.value = true
-  statusMsg.value = ''
-  try {
-    const res = await apiFetch('/api/settings/ai-advisor/test', {
-      method: 'POST',
-      body: JSON.stringify(form),
-    })
-    const data = await parseJsonSafe(res)
-    statusOk.value = !!data.ok
-    statusMsg.value = data.message || (data.ok ? 'Connection succeeded.' : 'Connection failed.')
-  } catch (err) {
-    statusOk.value = false
-    statusMsg.value = err.message || 'Connection test failed.'
-  } finally {
-    testing.value = false
-  }
-}
-
-async function handleSave() {
-  saving.value = true
-  statusMsg.value = ''
-  try {
-    const res = await apiFetch('/api/settings/ai-advisor', {
-      method: 'POST',
-      body: JSON.stringify(form),
-    })
-    const data = await parseJsonSafe(res)
-    if (!res.ok) throw new Error(data.detail || 'Failed to save AI settings')
-    applyConfig(data.config)
-    statusOk.value = true
-    statusMsg.value = 'AI Incident Advisor settings saved.'
-  } catch (err) {
-    statusOk.value = false
-    statusMsg.value = err.message || 'Failed to save AI settings.'
-  } finally {
-    saving.value = false
-  }
-}
-
-onMounted(loadConfig)
+const {
+  form, hasApiKey, apiKeyMasked, saving, testing, fetchingModels,
+  useCustomModel, statusMsg, statusOk, modelOptions, selectedModelOption,
+  onProviderChange, toggleClearKey, handleFetchModels, handleTest, handleSave,
+} = useAiAdvisorConfig()
 </script>

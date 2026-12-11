@@ -630,6 +630,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.1.312
+
+Menambahkan dropdown pemilih model AI beserta tombol Fetch Models untuk mengambil daftar model langsung dari penyedia (Gemini, OpenAI-compatible/Groq, Ollama lokal).
+
+
 ### Versi v0.1.311
 
 Mengganti pengiriman field mentah tier (1/2/3) pada konteks AI Advisor menjadi label resmi Pantau Server (Production, Production Standard, Non-Production) agar AI tidak menyebut istilah tier.
