@@ -481,7 +481,7 @@ def analyze_incident(db: Session, problem_id: int, user: Any, force_refresh: boo
         )
     except Exception as exc:
         logger.warning("AI analyze failed for problem_id=%s: %s", problem_id, exc)
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise HTTPException(status_code=422, detail=str(exc))
 
     analysis = _parse_analysis_json(raw_reply)
     payload = {
@@ -536,7 +536,7 @@ def ask_incident_question(db: Session, problem_id: int, question: str, user: Any
         )
     except Exception as exc:
         logger.warning("AI ask failed for problem_id=%s: %s", problem_id, exc)
-        raise HTTPException(status_code=502, detail=str(exc))
+        raise HTTPException(status_code=422, detail=str(exc))
 
     db.add(AuditLog(
         username=user.username,
