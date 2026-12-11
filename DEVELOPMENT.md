@@ -616,6 +616,13 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.2.6
+
+### Perbaikan Batas Timeout & Pesan Error AI Advisor (v0.2.6)
+- **Backend (`server/schemas/ai_advisor.py`):** Menaikkan batas maksimal `timeout_seconds` pada `AiAdvisorConfigUpdate` dari 90 menjadi 300 detik agar inferensi AI lokal di CPU dengan `CPUQuota` terbatas tidak terputus.
+- **Frontend (`MasterControlAiAdvisorCard.vue`, `useAiAdvisorConfig.js`):** Menyesuaikan batas input `max="300"` dan menambahkan `formatDetailError()` agar error validasi HTTP 422 tampil jelas alih-alih `[object Object]`.
+
+
 ### Versi v0.2.5
 
 ### Auto-Refresh Host Workspace & Proteksi Baseline FIM (v0.2.2)\n- **Frontend (, , ):** Menambahkan polling latar belakang senyap setiap 10 detik saat modal  terbuka dan aktif agar daftar insiden, status FIM, dan metrik host selalu sinkron otomatis.\n- **Agen ():** Memperbaiki  agar hanya me-rebaseline  dan  ketika akun  baru dibuat atau belum memiliki hash SHA-256 baseline, sehingga status anomali  tidak tertimpa saat Web Terminal dibuka.

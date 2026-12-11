@@ -12,7 +12,7 @@ class AiAdvisorConfigUpdate(BaseModel):
     model: str = Field(default="gemini-2.5-flash", max_length=120)
     api_key: Optional[str] = Field(default=None, max_length=500)
     clear_api_key: bool = False
-    timeout_seconds: int = Field(default=25, ge=5, le=90)
+    timeout_seconds: int = Field(default=25, ge=5, le=300)
 
 
 class AiAdvisorRootCause(BaseModel):

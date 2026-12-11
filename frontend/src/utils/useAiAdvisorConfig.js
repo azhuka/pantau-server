@@ -7,6 +7,16 @@ const PRESET_MODELS = {
   ollama: ['llama3.1:8b', 'qwen2.5:7b', 'gemma2:9b'],
 }
 
+function formatDetailError(detail, fallback) {
+  if (!detail) return fallback
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    const msgs = detail.map(d => (d?.msg ? `${(d.loc || []).slice(-1)[0] || 'field'}: ${d.msg}` : JSON.stringify(d))).filter(Boolean)
+    return msgs.join('; ') || fallback
+  }
+  return detail.message || JSON.stringify(detail)
+}
+
 async function parseJsonSafe(res) {
   const raw = await res.text()
   try {
@@ -156,7 +166,7 @@ export function useAiAdvisorConfig() {
     try {
       const res = await apiFetch('/api/settings/ai-advisor', { method: 'POST', body: JSON.stringify(form) })
       const data = await parseJsonSafe(res)
-      if (!res.ok) throw new Error(data.detail || 'Failed to save AI settings')
+      if (!res.ok) throw new Error(formatDetailError(data.detail, 'Failed to save AI settings'))
       applyConfig(data.config)
       statusOk.value = true
       statusMsg.value = 'AI Incident Advisor settings saved.'
