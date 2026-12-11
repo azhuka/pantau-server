@@ -616,6 +616,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.2.4
+
+- **Label Consistency**: Renamed `Diagnose & Details` in `WorkspaceProblemActionMenu.vue` and its tooltip in `WorkspaceProblemsTab.vue` to `Incident Details`.
+
+
 ### Versi v0.2.3
 
 - **Global Incident Details Modal**: Centralized `ProblemDetailModal` and its action handlers (`Acknowledge`, `Ignore`, `Terminate SSH`, `Open Host Workspace`, `Endpoint History`) in `controlPlane` store and `App.vue`, eliminating duplicate modal state in `DashboardView.vue`.

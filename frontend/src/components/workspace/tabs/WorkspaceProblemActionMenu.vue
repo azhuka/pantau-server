@@ -36,7 +36,7 @@ const emit = defineEmits([
     >
       <button @click="emit('open-detail', activeActProb); emit('close')" class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 flex items-center gap-2 cursor-pointer">
         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <span>Diagnose & Details</span>
+        <span>Incident Details</span>
       </button>
 
       <button v-if="activeActProb.log_unit" @click="emit('switch-tab', 'logs'); emit('close')" class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-gray-200 flex items-center gap-2 cursor-pointer">

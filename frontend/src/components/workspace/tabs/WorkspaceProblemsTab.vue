@@ -103,7 +103,7 @@
                   type="button"
                   @click="openDetail(prob)"
                   class="w-[26px] h-[26px] min-w-[26px] p-0 inline-flex items-center justify-center rounded bg-gray-800/80 hover:bg-cyan-950 text-gray-300 hover:text-cyan-300 border border-gray-700/80 transition cursor-pointer"
-                  title="View Diagnostics & Details"
+                  title="Incident Details"
                 >
                   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
