@@ -1789,7 +1789,7 @@ def _remove_fim_baseline(target_path: str) -> None:
 def collect_fim(force: bool = False) -> dict:
     """Kumpulkan telemetri integritas file (FIM) dan deteksi modifikasi terhadap baseline."""
     now = time.monotonic()
-    if not force and _fim_cache["data"] is not None and (now - _fim_cache["at"] < 15):
+    if not force and _fim_cache["data"] is not None and (now - _fim_cache["at"] < 60):
         return _fim_cache["data"]
 
     all_specs = DEFAULT_FIM_PATHS + _load_fim_custom_paths()

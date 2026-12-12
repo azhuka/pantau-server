@@ -616,6 +616,12 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.2.16
+
+### Peredaman Spam Log Sudo Agen & Optimasi Cache FIM (v0.2.16)
+- **Agen (`agent/agent_pantau.py`, `05_security_fim_logs.py`, `06_kernel_and_diagnostics.py`):** Menambahkan `Defaults:pantau !requiretty, !syslog, !pam_session` pada pemeliharaan `/etc/sudoers.d/pantau-agent` (tetap mencatat penuh sesi `operator`/SSH) dan menaikkan TTL `_fim_cache` dari 15 detik ke 60 detik.
+
+
 ### Versi v0.2.15
 
 ### Perbaikan Tombol Copy pada Detail Insiden & AI Advisor (v0.2.15)

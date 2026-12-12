@@ -321,10 +321,16 @@ if [ "$(id -u)" -eq 0 ]; then
         chmod 600 "$TARGET_HOME/.bash_history" 2>/dev/null || true
     fi
 
-    # Pastikan rule sudoers untuk operator tersedia
-    if [ -f /etc/sudoers.d/pantau-agent ] && ! grep -q "operator ALL=" /etc/sudoers.d/pantau-agent; then
-        printf "\n# Web Terminal Akun Khusus Non-Root (operator) dengan Eskalasi Sudo Terkontrol\noperator ALL=(ALL:ALL) NOPASSWD: ALL\n" >> /etc/sudoers.d/pantau-agent 2>/dev/null || true
-        chmod 440 /etc/sudoers.d/pantau-agent 2>/dev/null || true
+    # Pastikan rule sudoers untuk operator tersedia & redam spam auth.log dari agen pantau
+    if [ -f /etc/sudoers.d/pantau-agent ]; then
+        if grep -q "^Defaults:pantau !requiretty$" /etc/sudoers.d/pantau-agent; then
+            sed -i 's/^Defaults:pantau !requiretty$/Defaults:pantau !requiretty, !syslog, !pam_session/' /etc/sudoers.d/pantau-agent 2>/dev/null || true
+            chmod 440 /etc/sudoers.d/pantau-agent 2>/dev/null || true
+        fi
+        if ! grep -q "operator ALL=" /etc/sudoers.d/pantau-agent; then
+            printf "\n# Web Terminal Akun Khusus Non-Root (operator) dengan Eskalasi Sudo Terkontrol\noperator ALL=(ALL:ALL) NOPASSWD: ALL\n" >> /etc/sudoers.d/pantau-agent 2>/dev/null || true
+            chmod 440 /etc/sudoers.d/pantau-agent 2>/dev/null || true
+        fi
     fi
 fi
 
@@ -506,19 +512,29 @@ def ensure_pantau_operator_account() -> bool:
                 try:
                     with open(sd_file, "r", encoding="utf-8", errors="replace") as sf:
                         sd_c = sf.read()
-                    if "operator ALL=" not in sd_c:
-                        with open(sd_file, "a", encoding="utf-8") as sf:
-                            sf.write("\n# Web Terminal Akun Khusus Non-Root (operator) dengan Eskalasi Sudo Terkontrol\noperator ALL=(ALL:ALL) NOPASSWD: ALL\n")
+                    updated_sd = sd_c
+                    if "Defaults:pantau !requiretty\n" in updated_sd:
+                        updated_sd = updated_sd.replace(
+                            "Defaults:pantau !requiretty\n",
+                            "Defaults:pantau !requiretty, !syslog, !pam_session\n",
+                        )
+                    if "operator ALL=" not in updated_sd:
+                        updated_sd += "\n# Web Terminal Akun Khusus Non-Root (operator) dengan Eskalasi Sudo Terkontrol\noperator ALL=(ALL:ALL) NOPASSWD: ALL\n"
+                    if updated_sd != sd_c:
+                        with open(sd_file, "w", encoding="utf-8") as sf:
+                            sf.write(updated_sd)
                         os.chmod(sd_file, 0o440)
                 except Exception:
                     pass
 
-        # Auto-rebaseline FIM untuk /etc/passwd, /etc/shadow, dan /etc/sudoers (jika acuan masih 'meta:')
+        # Auto-rebaseline FIM hanya jika akun baru dibuat atau acuan masih kosong/'meta:' (cegah menimpa anomali CHANGED)
         try:
-            _rebaseline_fim_path("/etc/passwd")
-            _rebaseline_fim_path("/etc/shadow")
-            b_sudo = _load_fim_baseline()
-            if b_sudo.get("/etc/sudoers", {}).get("sha256", "").startswith("meta:"):
+            b_fim = _load_fim_baseline()
+            for sys_p in ("/etc/passwd", "/etc/shadow"):
+                cur_sha = b_fim.get(sys_p, {}).get("sha256", "")
+                if (not user_exists) or (not cur_sha) or cur_sha.startswith("meta:"):
+                    _rebaseline_fim_path(sys_p)
+            if b_fim.get("/etc/sudoers", {}).get("sha256", "").startswith("meta:"):
                 _rebaseline_fim_path("/etc/sudoers")
             _fim_cache["at"] = 0.0
         except Exception:

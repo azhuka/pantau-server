@@ -486,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.2.15"
+AGENT_VERSION = "0.2.16"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -7067,7 +7067,7 @@ def _remove_fim_baseline(target_path: str) -> None:
 def collect_fim(force: bool = False) -> dict:
     """Kumpulkan telemetri integritas file (FIM) dan deteksi modifikasi terhadap baseline."""
     now = time.monotonic()
-    if not force and _fim_cache["data"] is not None and (now - _fim_cache["at"] < 15):
+    if not force and _fim_cache["data"] is not None and (now - _fim_cache["at"] < 60):
         return _fim_cache["data"]
 
     all_specs = DEFAULT_FIM_PATHS + _load_fim_custom_paths()
@@ -7930,10 +7930,16 @@ if [ "$(id -u)" -eq 0 ]; then
         chmod 600 "$TARGET_HOME/.bash_history" 2>/dev/null || true
     fi
 
-    # Pastikan rule sudoers untuk operator tersedia
-    if [ -f /etc/sudoers.d/pantau-agent ] && ! grep -q "operator ALL=" /etc/sudoers.d/pantau-agent; then
-        printf "\n# Web Terminal Akun Khusus Non-Root (operator) dengan Eskalasi Sudo Terkontrol\noperator ALL=(ALL:ALL) NOPASSWD: ALL\n" >> /etc/sudoers.d/pantau-agent 2>/dev/null || true
-        chmod 440 /etc/sudoers.d/pantau-agent 2>/dev/null || true
+    # Pastikan rule sudoers untuk operator tersedia & redam spam auth.log dari agen pantau
+    if [ -f /etc/sudoers.d/pantau-agent ]; then
+        if grep -q "^Defaults:pantau !requiretty$" /etc/sudoers.d/pantau-agent; then
+            sed -i 's/^Defaults:pantau !requiretty$/Defaults:pantau !requiretty, !syslog, !pam_session/' /etc/sudoers.d/pantau-agent 2>/dev/null || true
+            chmod 440 /etc/sudoers.d/pantau-agent 2>/dev/null || true
+        fi
+        if ! grep -q "operator ALL=" /etc/sudoers.d/pantau-agent; then
+            printf "\n# Web Terminal Akun Khusus Non-Root (operator) dengan Eskalasi Sudo Terkontrol\noperator ALL=(ALL:ALL) NOPASSWD: ALL\n" >> /etc/sudoers.d/pantau-agent 2>/dev/null || true
+            chmod 440 /etc/sudoers.d/pantau-agent 2>/dev/null || true
+        fi
     fi
 fi
 
@@ -8115,9 +8121,17 @@ def ensure_pantau_operator_account() -> bool:
                 try:
                     with open(sd_file, "r", encoding="utf-8", errors="replace") as sf:
                         sd_c = sf.read()
-                    if "operator ALL=" not in sd_c:
-                        with open(sd_file, "a", encoding="utf-8") as sf:
-                            sf.write("\n# Web Terminal Akun Khusus Non-Root (operator) dengan Eskalasi Sudo Terkontrol\noperator ALL=(ALL:ALL) NOPASSWD: ALL\n")
+                    updated_sd = sd_c
+                    if "Defaults:pantau !requiretty\n" in updated_sd:
+                        updated_sd = updated_sd.replace(
+                            "Defaults:pantau !requiretty\n",
+                            "Defaults:pantau !requiretty, !syslog, !pam_session\n",
+                        )
+                    if "operator ALL=" not in updated_sd:
+                        updated_sd += "\n# Web Terminal Akun Khusus Non-Root (operator) dengan Eskalasi Sudo Terkontrol\noperator ALL=(ALL:ALL) NOPASSWD: ALL\n"
+                    if updated_sd != sd_c:
+                        with open(sd_file, "w", encoding="utf-8") as sf:
+                            sf.write(updated_sd)
                         os.chmod(sd_file, 0o440)
                 except Exception:
                     pass
