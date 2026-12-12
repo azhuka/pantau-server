@@ -101,7 +101,7 @@ import { useModalEsc } from '../../utils/useModalEsc'
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
-  title: { type: String, default: 'AI Advisor (Read-Only)' },
+  title: { type: String, default: 'AI Advisor' },
   loading: { type: Boolean, default: false },
   errorMsg: { type: String, default: '' },
   analysis: { type: Object, default: null },

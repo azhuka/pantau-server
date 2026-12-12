@@ -616,6 +616,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.2.10
+
+### v0.2.10 - Penyederhanaan Judul Modal AI Advisor\n- **Frontend:** Menghapus akhiran `(Read-Only)` pada `IncidentView.vue` dan `AiAdvisoryModal.vue` agar judul modal lebih ringkas dan konsisten.
+
+
 ### Versi v0.2.9
 
 ### v0.2.9 - Perbaikan Batas Panjang Log & Pesan Error Modal AI Advisor\n- **Frontend:** Memperbaiki `useAiAdvisoryModal.js` agar mereset state `analysis`/`metaLabel` sebelum permintaan baru dan memformat error array Pydantic dengan jelas, serta membatasi `logText` di `WorkspaceLogsTab.vue` maksimal 11.500 karakter.

@@ -146,7 +146,7 @@
 
     <AiAdvisoryModal
       :is-open="aiOpen"
-      title="AI Assets Briefing (Read-Only)"
+      title="AI Assets Briefing"
       :loading="aiLoading"
       :error-msg="aiError"
       :analysis="aiAnalysis"
