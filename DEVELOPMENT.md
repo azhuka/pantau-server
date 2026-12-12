@@ -616,6 +616,12 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.2.12
+
+### Perbaikan Label & Deskripsi AI Advisor (v0.2.12)
+- **Frontend (`MasterControlAiAdvisorCard.vue`):** Mengganti teks deskripsi menjadi `For action recommendations and remediation guidance only` dan mengganti label checkbox yang sebelumnya berubah-ubah (`Disabled`/`Enabled`) menjadi label tetap `Enable AI Advisor`.
+
+
 ### Versi v0.2.11
 
 ### v0.2.11 - Standardisasi Label AI Advisor\n- **Frontend & Backend:** Mengganti seluruh label `AI Incident Advisor (Read-Only)` menjadi `AI Advisor` pada panel pengaturan Master Control, panel analisis insiden, dan pesan error API, serta memperluas batas detail error provider menjadi 500 karakter.

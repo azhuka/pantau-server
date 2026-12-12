@@ -10,7 +10,7 @@
           <span>AI Advisor</span>
         </h3>
         <p class="text-xs text-gray-400 font-mono mt-0.5">
-          Centralized AI explanation for incident root causes, impacts, and ordered operator solutions. Never executes commands.
+          For action recommendations and remediation guidance only
         </p>
       </div>
 
@@ -20,8 +20,8 @@
           type="checkbox"
           class="w-4 h-4 rounded border-gray-700 bg-noc-void text-cyan-500 focus:ring-cyan-500/40"
         />
-        <span :class="form.enabled ? 'text-emerald-300 font-bold' : 'text-gray-400'">
-          {{ form.enabled ? 'Enabled' : 'Disabled' }}
+        <span :class="form.enabled ? 'text-emerald-300 font-bold' : 'text-gray-300'">
+          Enable AI Advisor
         </span>
       </label>
     </div>
