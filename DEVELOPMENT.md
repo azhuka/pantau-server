@@ -616,6 +616,12 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.2.15
+
+### Perbaikan Tombol Copy pada Detail Insiden & AI Advisor (v0.2.15)
+- **Frontend (`utils/clipboard.js`, `ProblemDetailModal.vue`, `ProblemAiAnalysisPanel.vue`):** Mengekstrak helper bersama `copyToClipboard()` dengan fallback `textarea.focus()` + `setSelectionRange()` + `document.execCommand("copy")` agar tombol Copy di detail insiden maupun AI Advisor berfungsi penuh pada akses HTTP maupun HTTPS.
+
+
 ### Versi v0.2.14
 
 ### Perbaikan Tombol Copy pada AI Advisor (v0.2.14)

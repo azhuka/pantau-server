@@ -106,6 +106,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { apiFetch } from '../../utils/api'
+import { copyToClipboard } from '../../utils/clipboard'
 
 const props = defineProps({
   problemId: { type: Number, required: true },
@@ -189,27 +190,7 @@ async function askFollowUp() {
 }
 
 async function copyCmd(cmd, order) {
-  let ok = false
-  if (navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(cmd)
-      ok = true
-    } catch (_) {}
-  }
-  if (!ok) {
-    const ta = document.createElement('textarea')
-    ta.value = cmd
-    ta.setAttribute('readonly', '')
-    ta.style.position = 'fixed'
-    ta.style.opacity = '0'
-    document.body.appendChild(ta)
-    ta.select()
-    try {
-      ok = document.execCommand('copy')
-    } catch (_) {}
-    document.body.removeChild(ta)
-  }
-  if (ok) {
+  if (await copyToClipboard(cmd)) {
     copiedOrder.value = order
     setTimeout(() => { copiedOrder.value = null }, 1800)
   }

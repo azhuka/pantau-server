@@ -186,6 +186,7 @@
 
 <script setup>
 import { useModalEsc } from '../../utils/useModalEsc'
+import { copyToClipboard } from '../../utils/clipboard'
 import { ref, computed } from 'vue'
 import { useI18n } from '../../i18n'
 import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTip, formatIncidentTime, formatIncidentImpact, formatIncidentRecommendation, formatIncidentCli, parseIncidentContext, severityBadgeClass, isViewerUser } from '../../utils/formatters'
@@ -214,11 +215,12 @@ const impactText = computed(() => formatIncidentImpact(props.problem))
 const recommendationText = computed(() => formatIncidentRecommendation(props.problem))
 const cliCommand = computed(() => formatIncidentCli(props.problem))
 
-function copyCli() {
+async function copyCli() {
   if (!cliCommand.value) return
-  navigator.clipboard.writeText(cliCommand.value)
-  copied.value = true
-  setTimeout(() => { copied.value = false }, 2000)
+  if (await copyToClipboard(cliCommand.value)) {
+    copied.value = true
+    setTimeout(() => { copied.value = false }, 2000)
+  }
 }
 useModalEsc(() => props.isOpen && Boolean(props.problem), () => emit('close'))
 </script>
