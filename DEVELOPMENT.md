@@ -616,6 +616,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.2.9
+
+### v0.2.9 - Perbaikan Batas Panjang Log & Pesan Error Modal AI Advisor\n- **Frontend:** Memperbaiki `useAiAdvisoryModal.js` agar mereset state `analysis`/`metaLabel` sebelum permintaan baru dan memformat error array Pydantic dengan jelas, serta membatasi `logText` di `WorkspaceLogsTab.vue` maksimal 11.500 karakter.
+
+
 ### Versi v0.2.8
 
 ### v0.2.8 - Detail Error Provider AI Advisor\n- **Backend:** Memperbarui `_raise_for_provider_status` pada `ai_advisor_service.py` untuk menyertakan pesan error ter-redaksi dari provider pada respons `HTTP 429` dan `401/403`.

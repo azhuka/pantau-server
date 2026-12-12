@@ -236,7 +236,10 @@ const {
 
 function analyzeVisibleLogs() {
   if (props.isViewer || !props.serverId || filteredLines.value.length === 0) return
-  const logText = filteredLines.value.slice(-150).map(x => x.text).join('\n')
+  let logText = filteredLines.value.slice(-150).map(x => x.text).join('\n')
+  if (logText.length > 11500) {
+    logText = logText.slice(-11500)
+  }
   runAiRequest(`/api/servers/${props.serverId}/ai-log-analyze`, {
     source: selectedSource.value || 'system',
     log_text: logText,
