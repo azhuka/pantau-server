@@ -169,7 +169,7 @@ export function useAiAdvisorConfig() {
       if (!res.ok) throw new Error(formatDetailError(data.detail, 'Failed to save AI settings'))
       applyConfig(data.config)
       statusOk.value = true
-      statusMsg.value = 'AI Incident Advisor settings saved.'
+      statusMsg.value = 'AI Advisor settings saved.'
     } catch (err) {
       statusOk.value = false
       statusMsg.value = err.message || 'Failed to save AI settings.'

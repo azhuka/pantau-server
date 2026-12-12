@@ -616,6 +616,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.2.11
+
+### v0.2.11 - Standardisasi Label AI Advisor\n- **Frontend & Backend:** Mengganti seluruh label `AI Incident Advisor (Read-Only)` menjadi `AI Advisor` pada panel pengaturan Master Control, panel analisis insiden, dan pesan error API, serta memperluas batas detail error provider menjadi 500 karakter.
+
+
 ### Versi v0.2.10
 
 ### v0.2.10 - Penyederhanaan Judul Modal AI Advisor\n- **Frontend:** Menghapus akhiran `(Read-Only)` pada `IncidentView.vue` dan `AiAdvisoryModal.vue` agar judul modal lebih ringkas dan konsisten.

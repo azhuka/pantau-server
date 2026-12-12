@@ -93,7 +93,7 @@
           </div>
         </div>
 
-        <!-- AI Incident Advisor (Read-Only) -->
+        <!-- AI Advisor -->
         <ProblemAiAnalysisPanel v-if="problem.id" :problem-id="problem.id" :is-viewer="isViewer" />
 
         <!-- Technical Telemetry Snapshot -->

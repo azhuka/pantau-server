@@ -258,9 +258,9 @@ def _raise_for_provider_status(resp: httpx.Response, label: str) -> None:
         err = resp.json()
         if isinstance(err, dict):
             msg = (err.get("error") or {}).get("message") if isinstance(err.get("error"), dict) else err.get("error")
-            detail = redact_secrets(str(msg or ""))[:260]
+            detail = redact_secrets(str(msg or ""))[:500]
     except Exception:
-        detail = redact_secrets(resp.text)[:260]
+        detail = redact_secrets(resp.text)[:500]
     if resp.status_code in (401, 403):
         suffix = f" ({detail})" if detail else ""
         raise RuntimeError(f"{label} authentication failed (HTTP {resp.status_code}). Check your API key.{suffix}")
@@ -422,7 +422,7 @@ def _enforce_rate_limit(user_id: int) -> None:
 def _require_ready_config(db: Session) -> dict[str, Any]:
     cfg = get_ai_advisor_config(db, include_secret=True)
     if not cfg["enabled"]:
-        raise HTTPException(status_code=400, detail="AI Incident Advisor is disabled. Enable it in Master Control Settings.")
+        raise HTTPException(status_code=400, detail="AI Advisor is disabled. Enable it in Master Control Settings.")
     if cfg["provider"] != "ollama" and not cfg.get("api_key"):
         raise HTTPException(status_code=400, detail="AI provider API key is not configured in Master Control Settings.")
     return cfg

@@ -6,7 +6,7 @@
           <path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
           <circle cx="9.5" cy="11.5" r="1"/><circle cx="14.5" cy="11.5" r="1"/>
         </svg>
-        <span>AI Incident Advisor (Read-Only)</span>
+        <span>AI Advisor</span>
         <span v-if="metaLabel" class="text-[10px] font-normal text-gray-500 normal-case">({{ metaLabel }})</span>
       </div>
 

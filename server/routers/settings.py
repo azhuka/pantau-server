@@ -194,13 +194,13 @@ def api_master_control_optimize_db(
         raise HTTPException(status_code=500, detail=f"Database optimization failed: {exc}")
 
 
-# AI Incident Advisor Settings (Master Admin only for full config; status for all authenticated users)
+# AI Advisor Settings (Master Admin only for full config; status for all authenticated users)
 @router.get("/api/settings/ai-advisor/status")
 def api_get_ai_advisor_status(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Return whether AI Incident Advisor is enabled and ready (no secrets)."""
+    """Return whether AI Advisor is enabled and ready (no secrets)."""
     cfg = get_ai_advisor_config(db, include_secret=False)
     ready = bool(cfg["enabled"] and (cfg["provider"] == "ollama" or cfg["has_api_key"]))
     return {

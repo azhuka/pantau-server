@@ -7,7 +7,7 @@
             <path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
             <circle cx="9.5" cy="11.5" r="1"/><circle cx="14.5" cy="11.5" r="1"/>
           </svg>
-          <span>AI Incident Advisor (Read-Only)</span>
+          <span>AI Advisor</span>
         </h3>
         <p class="text-xs text-gray-400 font-mono mt-0.5">
           Centralized AI explanation for incident root causes, impacts, and ordered operator solutions. Never executes commands.
@@ -136,7 +136,7 @@
         type="button"
         @click="handleSave"
         :disabled="saving || testing"
-        title="Save AI Incident Advisor configuration"
+        title="Save AI Advisor configuration"
         class="px-3 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 disabled:opacity-40 text-white text-xs font-mono font-bold transition cursor-pointer flex items-center gap-1.5"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>

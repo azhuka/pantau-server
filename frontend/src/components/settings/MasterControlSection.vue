@@ -47,7 +47,7 @@
       @save="handleSaveThresholds"
     />
 
-    <!-- Section 2: AI Incident Advisor -->
+    <!-- Section 2: AI Advisor -->
     <MasterControlAiAdvisorCard />
 
     <!-- Section 3: MySQL Database Storage & Table Optimization -->
