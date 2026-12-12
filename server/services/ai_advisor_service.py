@@ -22,7 +22,12 @@ from config import settings
 from core.time_utils import utcnow
 from models.misc import AuditLog, SystemSetting
 from schemas.ai_advisor import AiAdvisorAnalysis, AiAdvisorConfigUpdate
-from services.ai_context_service import build_incident_context, redact_secrets
+from services.ai_context_service import (
+    build_assets_briefing_context,
+    build_host_health_context,
+    build_incident_context,
+    redact_secrets,
+)
 
 logger = logging.getLogger("pantau.ai_advisor")
 
@@ -369,7 +374,10 @@ def list_provider_models(db: Session, override: Optional[AiAdvisorConfigUpdate] 
 
 
 _ANALYSIS_CACHE: dict[int, tuple[float, dict[str, Any]]] = {}
+_HOST_HEALTH_CACHE: dict[int, tuple[float, dict[str, Any]]] = {}
+_BRIEFING_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 _CACHE_TTL_SECONDS = 600.0
+_SHORT_CACHE_TTL_SECONDS = 180.0
 _USER_RATE_BUCKETS: dict[int, deque[float]] = defaultdict(deque)
 _RATE_LIMIT_MAX = 10
 _RATE_LIMIT_WINDOW = 60.0
@@ -573,3 +581,147 @@ def ask_incident_question(db: Session, problem_id: int, question: str, user: Any
         "model": cfg["model"],
         "answer": answer,
     }
+
+
+def _run_structured_analysis(
+    db: Session,
+    user: Any,
+    system_prompt: str,
+    user_prompt: str,
+    audit_action: str,
+    audit_target: str,
+    server_id: Optional[int] = None,
+) -> dict[str, Any]:
+    """Execute a rate-limited, read-only structured AI call and record an AuditLog."""
+    if user.is_viewer:
+        raise HTTPException(status_code=403, detail="Access denied: Viewer accounts cannot trigger new AI analysis requests.")
+
+    cfg = _require_ready_config(db)
+    _enforce_rate_limit(user.id)
+
+    try:
+        raw_reply = _call_provider_text(
+            provider=cfg["provider"],
+            endpoint_url=cfg["endpoint_url"],
+            model=cfg["model"],
+            api_key=cfg.get("api_key") or "",
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            timeout_seconds=cfg["timeout_seconds"],
+            expect_json=True,
+        )
+        analysis = _parse_analysis_json(raw_reply)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.warning("%s failed for %s: %s", audit_action, audit_target, exc)
+        raise HTTPException(status_code=422, detail=str(exc))
+
+    payload = {
+        "ok": True,
+        "provider": cfg["provider"],
+        "model": cfg["model"],
+        "generated_at": utcnow().isoformat(),
+        "cached": False,
+        "analysis": analysis.model_dump(),
+    }
+
+    db.add(AuditLog(
+        username=user.username,
+        action=audit_action,
+        target=audit_target,
+        result=f"success ({cfg['provider']}/{cfg['model']})",
+        server_id=server_id,
+    ))
+    db.commit()
+    return payload
+
+
+def analyze_host_health(db: Session, server_id: int, user: Any, force_refresh: bool = False) -> dict[str, Any]:
+    """Run read-only AI health summary and diagnostics for a monitored host."""
+    now = time.monotonic()
+    cached = _HOST_HEALTH_CACHE.get(server_id)
+    if cached and not force_refresh and (now - cached[0]) < _SHORT_CACHE_TTL_SECONDS:
+        if not user.can_access_server(server_id):
+            raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this host.")
+        return {**cached[1], "cached": True}
+
+    srv, ctx = build_host_health_context(db, server_id, user)
+    user_prompt = (
+        "Summarize the overall health, key risks, and safe read-only verification steps for this Pantau Server host.\n"
+        "<TELEMETRY_DATA>\n"
+        f"{json.dumps(ctx, ensure_ascii=False, indent=2)}\n"
+        "</TELEMETRY_DATA>"
+    )
+    payload = _run_structured_analysis(
+        db=db,
+        user=user,
+        system_prompt=_ANALYZE_SYSTEM_PROMPT,
+        user_prompt=user_prompt,
+        audit_action="ai_host_health_summary",
+        audit_target=f"Host #{srv.id} ({srv.hostname})",
+        server_id=srv.id,
+    )
+    payload["server_id"] = srv.id
+    _HOST_HEALTH_CACHE[server_id] = (now, payload)
+    return payload
+
+
+def analyze_host_logs(db: Session, server_id: int, source: str, log_text: str, user: Any) -> dict[str, Any]:
+    """Analyze a redacted host log snippet and return root causes + safe verification commands."""
+    if not user.can_access_server(server_id):
+        raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this host.")
+    safe_source = redact_secrets((source or "system").strip())[:120]
+    trimmed = log_text.strip()
+    if len(trimmed) > 8000:
+        trimmed = "...[truncated]...\n" + trimmed[-8000:]
+    safe_logs = redact_secrets(trimmed)
+
+    user_prompt = (
+        f"Analyze this redacted Linux log snippet from source '{safe_source}' on host_id={server_id}.\n"
+        "Explain anomalies or errors and suggest safe read-only verification commands.\n"
+        "<TELEMETRY_DATA>\n"
+        f"{safe_logs}\n"
+        "</TELEMETRY_DATA>"
+    )
+    payload = _run_structured_analysis(
+        db=db,
+        user=user,
+        system_prompt=_ANALYZE_SYSTEM_PROMPT,
+        user_prompt=user_prompt,
+        audit_action="ai_analyze_logs",
+        audit_target=f"Host #{server_id} logs ({safe_source})",
+        server_id=server_id,
+    )
+    payload["server_id"] = server_id
+    payload["source"] = safe_source
+    return payload
+
+
+def generate_assets_briefing(db: Session, user: Any, force_refresh: bool = False) -> dict[str, Any]:
+    """Generate a read-only executive briefing across RBAC-visible assets and active incidents."""
+    scope_key = "all" if user.allowed_server_ids is None else ",".join(str(x) for x in sorted(user.allowed_server_ids))
+    now = time.monotonic()
+    cached = _BRIEFING_CACHE.get(scope_key)
+    if cached and not force_refresh and (now - cached[0]) < _SHORT_CACHE_TTL_SECONDS:
+        return {**cached[1], "cached": True}
+
+    ctx = build_assets_briefing_context(db, user)
+    user_prompt = (
+        "Provide an executive NOC briefing across all visible assets and active incidents, "
+        "highlighting offline hosts, highest-priority incidents, and recommended triage order.\n"
+        "<TELEMETRY_DATA>\n"
+        f"{json.dumps(ctx, ensure_ascii=False, indent=2)}\n"
+        "</TELEMETRY_DATA>"
+    )
+    payload = _run_structured_analysis(
+        db=db,
+        user=user,
+        system_prompt=_ANALYZE_SYSTEM_PROMPT,
+        user_prompt=user_prompt,
+        audit_action="ai_assets_briefing",
+        audit_target=f"Assets Briefing ({scope_key})",
+        server_id=None,
+    )
+    _BRIEFING_CACHE[scope_key] = (now, payload)
+    return payload

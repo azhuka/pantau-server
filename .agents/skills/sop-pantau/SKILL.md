@@ -24,8 +24,8 @@ npm run build --prefix /home/bos/pantau-server/frontend
 
 ## 2. Eksekusi Otomasi Rilis Satu Perintah (`tools/sop_release.py`)
 Setiap kali menyelesaikan perbaikan bug atau penambahan fitur, **wajib menggunakan skrip otomatisasi satu perintah [`tools/sop_release.py`](file:///home/bos/pantau-server/tools/sop_release.py)** dengan aturan SemVer berurutan:
-- **Perbaikan bug / penyesuaian kecil:** tanpa flag (`PATCH`: `X.Y.(Z+1)`).
-- **Penambahan fitur baru:** wajib `--minor` (`MINOR`: `X.(Y+1).0`).
+- **Perbaikan bug / penyempurnaan fitur yang sudah ada:** tanpa flag (`PATCH`: `X.Y.(Z+1)`), termasuk penambahan kapabilitas atau tab/endpoint turunan pada modul/fitur yang sudah ada (misalnya penyempurnaan modul AI Advisor).
+- **Penambahan fitur/modul baru yang berdiri sendiri:** wajib `--minor` (`MINOR`: `X.(Y+1).0`).
 - **Breaking change:** wajib `--major` (`MAJOR`: `(X+1).0.0`).
 - **Larangan:** Dilarang melompati nomor versi dan dilarang menulis pembahasan internal SemVer pada judul/catatan GitHub Release (hanya tulis perubahan produk).
 

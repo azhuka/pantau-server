@@ -616,6 +616,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.2.7
+
+### v0.2.7 - Penyempurnaan AI Advisor (Host Health, Log Analysis & Assets Briefing)\n- **Backend:** Menambahkan `POST /api/servers/{sid}/ai-health-summary`, `POST /api/servers/{sid}/ai-log-analyze`, dan `POST /api/problems/ai-briefing` pada `ai_advisor_service.py` dan `ai_context_service.py` dengan RBAC, secret redaction, caching, rate limiting, dan audit logging.\n- **Frontend:** Menambahkan komponen `AiAdvisoryModal.vue` dan `useAiAdvisoryModal.js`, serta tombol pemicu di `WorkspaceOverviewTab.vue`, `WorkspaceLogsTab.vue`, dan `IncidentView.vue`.\n- **SOP:** Memperjelas aturan SemVer di `.agents/skills/sop-pantau/SKILL.md` bahwa penyempurnaan fitur yang sudah ada menggunakan rilis patch.
+
+
 ### Versi v0.2.6
 
 ### Perbaikan Batas Timeout & Pesan Error AI Advisor (v0.2.6)

@@ -38,3 +38,8 @@ class AiAdvisorAnalysis(BaseModel):
 
 class AiAdvisorAskRequest(BaseModel):
     question: str = Field(..., min_length=2, max_length=600)
+
+
+class AiLogAnalyzeRequest(BaseModel):
+    source: str = Field(default="system", max_length=120)
+    log_text: str = Field(..., min_length=10, max_length=12000)

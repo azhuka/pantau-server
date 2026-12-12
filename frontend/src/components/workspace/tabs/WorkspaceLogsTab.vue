@@ -8,6 +8,20 @@
         <span v-if="pollStatus" class="text-[11px] text-amber-300">{{ pollStatus }}</span>
       </div>
       <div class="flex items-center gap-1.5">
+        <button
+          type="button"
+          @click="analyzeVisibleLogs"
+          :disabled="isViewer || filteredLines.length === 0"
+          :style="(isViewer || filteredLines.length === 0) ? 'opacity: 0.38; cursor: not-allowed;' : ''"
+          :title="isViewer ? 'Viewer accounts cannot trigger AI analysis' : (filteredLines.length === 0 ? 'Load logs first to analyze' : 'Analyze visible log lines with AI')"
+          class="px-2 h-[26px] flex items-center gap-1 rounded bg-cyan-900/50 hover:bg-cyan-800/70 border border-cyan-500/40 text-cyan-200 text-[10px] font-bold transition"
+          :class="(isViewer || filteredLines.length === 0) ? '' : 'cursor-pointer'"
+        >
+          <svg class="w-3 h-3 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
+          </svg>
+          <span>Analyze Logs</span>
+        </button>
         <button type="button" @click="fetchOnDemandLogs" :disabled="fetching || !serverOnline" class="w-[26px] h-[26px] p-0 flex items-center justify-center rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 text-gray-300 hover:text-cyan-300 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed" :title="serverOnline ? 'Refresh log output from agent' : 'Host is offline'">
           <svg class="w-3.5 h-3.5" :class="{ 'animate-spin': fetching }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
         </button>
@@ -77,6 +91,16 @@
         <div class="noc-log-line" :class="lineColorClass(entry.text)">{{ entry.text }}</div>
       </div>
     </div>
+    <AiAdvisoryModal
+      :is-open="aiOpen"
+      :title="`AI Log Analysis: ${selectedSource}`"
+      :loading="aiLoading"
+      :error-msg="aiError"
+      :analysis="aiAnalysis"
+      :meta-label="aiMeta"
+      :allow-refresh="false"
+      @close="closeAiModal"
+    />
   </div>
 </template>
 
@@ -85,12 +109,15 @@ import { apiFetch } from '../../../utils/api'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../../../i18n'
 import NocFilterPanel from '../../common/NocFilterPanel.vue'
+import AiAdvisoryModal from '../../common/AiAdvisoryModal.vue'
+import { useAiAdvisoryModal } from '../../../utils/useAiAdvisoryModal'
 
 const { t } = useI18n()
 
 const props = defineProps({
   serverId: { type: Number, default: null },
   serverOnline: { type: Boolean, default: false },
+  isViewer: { type: Boolean, default: false },
   logsList: { type: Array, default: () => [] },
   availableLogs: { type: Array, default: () => [] },
   initialSource: { type: String, default: '' },
@@ -196,4 +223,23 @@ function downloadLogs() {
 
 onMounted(() => { if (props.serverId && props.serverOnline && rawLines.value.length === 0) fetchOnDemandLogs() })
 onUnmounted(() => { pollCancelled = true })
+
+const {
+  isOpen: aiOpen,
+  loading: aiLoading,
+  errorMsg: aiError,
+  analysis: aiAnalysis,
+  metaLabel: aiMeta,
+  runRequest: runAiRequest,
+  closeModal: closeAiModal,
+} = useAiAdvisoryModal()
+
+function analyzeVisibleLogs() {
+  if (props.isViewer || !props.serverId || filteredLines.value.length === 0) return
+  const logText = filteredLines.value.slice(-150).map(x => x.text).join('\n')
+  runAiRequest(`/api/servers/${props.serverId}/ai-log-analyze`, {
+    source: selectedSource.value || 'system',
+    log_text: logText,
+  })
+}
 </script>

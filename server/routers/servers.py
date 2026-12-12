@@ -48,6 +48,8 @@ from services.server_workspace_inspect_service import (
     unignore_monitored_service_entry,
 )
 from services.workspace_service import get_server_perf_history_payload, get_server_services_payload
+from schemas.ai_advisor import AiLogAnalyzeRequest
+from services.ai_advisor_service import analyze_host_health, analyze_host_logs
 
 router = APIRouter(prefix="/api/servers", tags=["Servers"])
 
@@ -367,3 +369,33 @@ def get_server_perf_history(sid: int, range: str = "24h", user: User = Depends(g
     if payload is None:
         raise HTTPException(status_code=404, detail="Server not found")
     return payload
+
+
+@router.post("/{sid}/ai-health-summary")
+def ai_host_health_summary(
+    sid: int,
+    force_refresh: bool = False,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Run read-only AI health summary for a monitored host."""
+    check_server_access(user, sid)
+    return analyze_host_health(db=db, server_id=sid, user=user, force_refresh=force_refresh)
+
+
+@router.post("/{sid}/ai-log-analyze")
+def ai_host_log_analyze(
+    sid: int,
+    payload: AiLogAnalyzeRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Analyze a redacted log snippet from a monitored host."""
+    check_server_access(user, sid)
+    return analyze_host_logs(
+        db=db,
+        server_id=sid,
+        source=payload.source,
+        log_text=payload.log_text,
+        user=user,
+    )

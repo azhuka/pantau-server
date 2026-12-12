@@ -13,6 +13,20 @@
               HOST DESCRIPTION &amp; NOTES
             </h3>
             <div class="flex items-center gap-2">
+              <button
+                type="button"
+                @click="openHealthSummary(false)"
+                :disabled="isViewer || !server?.id"
+                :style="(isViewer || !server?.id) ? 'opacity: 0.38; cursor: not-allowed;' : ''"
+                :title="isViewer ? 'Viewer accounts cannot trigger AI analysis' : 'Generate read-only AI health summary for this host'"
+                class="px-2 py-1 rounded bg-cyan-900/50 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-800/70 text-[10px] font-bold transition flex items-center gap-1"
+                :class="(isViewer || !server?.id) ? '' : 'cursor-pointer'"
+              >
+                <svg class="w-3 h-3 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
+                </svg>
+                <span>AI Health Summary</span>
+              </button>
               <span class="text-[10px] text-gray-500">Notes</span>
               <button
                 v-if="canEditNotes"
@@ -126,6 +140,18 @@
       @close="noteModalOpen = false"
       @updated="onNoteUpdated"
     />
+
+    <AiAdvisoryModal
+      :is-open="aiOpen"
+      :title="`AI Health Summary: ${server?.hostname || 'Host'}`"
+      :loading="aiLoading"
+      :error-msg="aiError"
+      :analysis="aiAnalysis"
+      :meta-label="aiMeta"
+      :allow-refresh="!isViewer"
+      @close="closeAiModal"
+      @refresh="openHealthSummary(true)"
+    />
   </div>
 </template>
 
@@ -144,6 +170,8 @@ import WorkspaceNetworkCard from './WorkspaceNetworkCard.vue'
 import WorkspaceMetricsStrip from './WorkspaceMetricsStrip.vue'
 import StorageTriageModal from '../StorageTriageModal.vue'
 import EditNoteModal from '../../assets/modals/EditNoteModal.vue'
+import AiAdvisoryModal from '../../common/AiAdvisoryModal.vue'
+import { useAiAdvisoryModal } from '../../../utils/useAiAdvisoryModal'
 
 const { t } = useI18n()
 const toast = useToast()
@@ -151,6 +179,7 @@ const toast = useToast()
 const props = defineProps({
   server: { type: Object, default: () => ({}) },
   processesCount: { type: Number, default: 0 },
+  isViewer: { type: Boolean, default: false },
   canEditNotes: { type: Boolean, default: false },
 })
 
@@ -168,5 +197,21 @@ function openStorageAnalysis(mount) {
 function onNoteUpdated(msg) {
   toast.success(msg || 'Host notes saved')
   emit('note-updated')
+}
+
+const {
+  isOpen: aiOpen,
+  loading: aiLoading,
+  errorMsg: aiError,
+  analysis: aiAnalysis,
+  metaLabel: aiMeta,
+  runRequest: runAiRequest,
+  closeModal: closeAiModal,
+} = useAiAdvisoryModal()
+
+function openHealthSummary(forceRefresh = false) {
+  if (props.isViewer || !props.server?.id) return
+  const suffix = forceRefresh ? '?force_refresh=true' : ''
+  runAiRequest(`/api/servers/${props.server.id}/ai-health-summary${suffix}`)
 }
 </script>

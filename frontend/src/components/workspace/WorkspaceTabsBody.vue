@@ -4,6 +4,7 @@
       v-if="activeSubTab === 'overview'"
       :server="server"
       :processes-count="processesList.length"
+      :is-viewer="currentUser?.role === 'viewer'"
       :can-edit-notes="Boolean(currentUser?.is_master_admin || permissions.can_manage_servers || permissions.can_server_control)"
       @note-updated="$emit('refresh')"
     />
@@ -115,6 +116,7 @@
       v-else-if="activeSubTab === 'logs'"
       :server-id="serverId"
       :server-online="Boolean(server?.is_online)"
+      :is-viewer="currentUser?.role === 'viewer'"
       :logs-list="logsList"
       :available-logs="availableLogsList"
       :initial-source="initialLogSource"

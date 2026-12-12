@@ -12,6 +12,7 @@ from fastapi import HTTPException
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
+from core.time_utils import utcnow, is_agent_online
 from models.network_device import NetworkDevice
 from models.probe import ProbeTarget
 from models.problem import ServerProblem
@@ -254,3 +255,140 @@ def build_incident_context(db: Session, problem_id: int, user: User) -> tuple[Se
             }
 
     return problem, _redact_obj(ctx)
+
+
+def build_host_health_context(db: Session, server_id: int, user: User) -> tuple[Server, dict[str, Any]]:
+    """Assemble RBAC-checked, secret-redacted host health telemetry context."""
+    if not user.can_access_server(server_id):
+        raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this host.")
+
+    srv = db.query(Server).filter(Server.id == server_id).first()
+    if not srv:
+        raise HTTPException(status_code=404, detail="Server not found.")
+
+    snaps = (
+        db.query(SystemSnapshot)
+        .filter(SystemSnapshot.server_id == srv.id)
+        .order_by(desc(SystemSnapshot.timestamp))
+        .limit(6)
+        .all()
+    )
+    extras = db.query(ServerExtras).filter(ServerExtras.server_id == srv.id).first()
+    active_problems = (
+        db.query(ServerProblem)
+        .filter(ServerProblem.server_id == srv.id, ServerProblem.resolved_at.is_(None))
+        .order_by(desc(ServerProblem.started_at))
+        .limit(10)
+        .all()
+    )
+
+    now = utcnow()
+    ctx: dict[str, Any] = {
+        "host": {
+            "id": srv.id,
+            "hostname": srv.hostname,
+            "ip_address": srv.ip_address,
+            "group_name": srv.group_name,
+            "environment": _format_environment(srv.tier),
+            "is_online": is_agent_online(srv.last_seen, now),
+            "is_proxmox_ha": bool(srv.is_proxmox_ha),
+            "is_isolated_net": bool(srv.is_isolated_net),
+            "is_maintenance": bool(srv.is_maintenance),
+            "last_seen": _iso(srv.last_seen),
+        },
+        "recent_telemetry": [
+            {
+                "timestamp": _iso(s.timestamp),
+                "cpu_pct": s.cpu,
+                "load1": s.load1,
+                "load5": s.load5,
+                "mem_used_pct": round((s.mem_used / s.mem_total) * 100.0, 1) if s.mem_total and s.mem_used is not None else None,
+                "swap_used_pct": round((s.swap_used / s.swap_total) * 100.0, 1) if s.swap_total and s.swap_used is not None else None,
+                "procs": s.procs,
+                "uptime_secs": s.uptime_secs,
+                "disks": _safe_json_slice(s.disks, 500),
+            }
+            for s in snaps
+        ],
+        "active_incidents": [
+            {
+                "id": p.id,
+                "key": p.key,
+                "severity": p.severity,
+                "message": p.message,
+                "started_at": _iso(p.started_at),
+            }
+            for p in active_problems
+        ],
+    }
+
+    if extras:
+        ctx["host_extras"] = {
+            "os_label": extras.os_label,
+            "kernel": extras.kernel,
+            "arch": extras.arch,
+            "agent_version": extras.agent_version,
+            "systemd_units": _safe_json_slice(extras.systemd_units, 1600),
+            "listening_ports": _safe_json_slice(extras.listening_ports, 1000),
+            "top_procs": _safe_json_slice(extras.top_procs, 1200),
+            "backup_status": _safe_json_slice(extras.backup_status, 600),
+        }
+
+    return srv, _redact_obj(ctx)
+
+
+def build_assets_briefing_context(db: Session, user: User) -> dict[str, Any]:
+    """Assemble RBAC-filtered, secret-redacted macro summary across monitored assets."""
+    srv_q = db.query(Server)
+    prob_q = db.query(ServerProblem).filter(ServerProblem.resolved_at.is_(None))
+    if user.allowed_server_ids is not None:
+        if not user.allowed_server_ids:
+            return {
+                "assets_summary": {"total": 0, "online": 0, "offline": 0, "maintenance": 0},
+                "offline_hosts": [],
+                "active_incidents": [],
+            }
+        srv_q = srv_q.filter(Server.id.in_(user.allowed_server_ids))
+        prob_q = prob_q.filter(ServerProblem.server_id.in_(user.allowed_server_ids))
+
+    now = utcnow()
+    servers = srv_q.order_by(Server.id).all()
+    srv_map = {s.id: s for s in servers}
+    online_map = {s.id: is_agent_online(s.last_seen, now) for s in servers}
+    offline_hosts = [
+        {
+            "id": s.id,
+            "hostname": s.hostname,
+            "ip_address": s.ip_address,
+            "environment": _format_environment(s.tier),
+            "is_maintenance": bool(s.is_maintenance),
+            "last_seen": _iso(s.last_seen),
+        }
+        for s in servers
+        if not online_map[s.id]
+    ][:15]
+
+    problems = prob_q.order_by(desc(ServerProblem.started_at)).limit(25).all()
+    ctx = {
+        "assets_summary": {
+            "total": len(servers),
+            "online": sum(1 for s in servers if online_map[s.id]),
+            "offline": sum(1 for s in servers if not online_map[s.id]),
+            "maintenance": sum(1 for s in servers if s.is_maintenance),
+        },
+        "offline_hosts": offline_hosts,
+        "active_incidents": [
+            {
+                "id": p.id,
+                "server_id": p.server_id,
+                "hostname": srv_map[p.server_id].hostname if p.server_id in srv_map else None,
+                "environment": _format_environment(srv_map[p.server_id].tier) if p.server_id in srv_map else None,
+                "key": p.key,
+                "severity": p.severity,
+                "message": p.message,
+                "started_at": _iso(p.started_at),
+            }
+            for p in problems
+        ],
+    }
+    return _redact_obj(ctx)

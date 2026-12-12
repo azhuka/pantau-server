@@ -23,7 +23,7 @@ from services.auto_fix_service import (
     save_auto_fix_policy,
 )
 from schemas.ai_advisor import AiAdvisorAskRequest
-from services.ai_advisor_service import analyze_incident, ask_incident_question
+from services.ai_advisor_service import analyze_incident, ask_incident_question, generate_assets_briefing
 from services.problem_service import DEFAULT_THRESHOLDS, get_global_thresholds
 
 router = APIRouter(prefix="/api/problems", tags=["Problems & Alerts"])
@@ -160,6 +160,16 @@ def update_auto_fix_policy_endpoint(body: dict = Body(...), user: User = Depends
 @router.post("/{pid}/auto-fix")
 def run_manual_auto_fix_action(pid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return execute_manual_auto_fix(db, user, pid)
+
+
+@router.post("/ai-briefing")
+def ai_assets_briefing_action(
+    force_refresh: bool = False,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Generate a read-only AI executive briefing across visible assets and active incidents."""
+    return generate_assets_briefing(db=db, user=user, force_refresh=force_refresh)
 
 
 @router.post("/{pid}/ai-analyze")
