@@ -24,7 +24,7 @@ Setiap sesi baru dan setiap tugas wajib menjalankan urutan ini tanpa terkecuali:
 ---
 
 ## 2. Aturan Pemisahan Lapisan & Kemandirian Kode
-- **Layering Backend & Frontend:** `routers/` khusus transport (validasi Pydantic, sesi DB, HTTP status; dilarang kueri rumit/logika bisnis); `services/` untuk logika domain & triase; `models/` untuk skema relasional InnoDB; `frontend/components/` maksimal `<250` baris per file `.vue`.
+- **Layering Backend & Frontend:** `routers/` khusus transport (validasi Pydantic, sesi DB, HTTP status; dilarang kueri rumit/logika bisnis); `services/` untuk logika domain & triase; `models/` untuk skema relasional InnoDB; `frontend/components/` disarankan `<250` baris per file `.vue` (sebagai **batas peringatan lunak**, bukan batas mutlak—boleh sedikit terlewati bila masih kohesif dan wajar tanpa memaksakan pemecahan artifisial).
 - **Higienitas SQLAlchemy:** Dilarang mengakses atribut lazy-loaded setelah sesi DB ditutup (*DetachedInstanceError*); gunakan *eager loading* (`joinedload`/`selectinload`) atau petakan ke schema di dalam sesi aktif. Multi-step writes wajib transaksi atomik (`commit()`/`rollback()`).
 - **Kemandirian Agen Klien:** `agent/agent_pantau.py` wajib *zero external dependency* (hanya pustaka standar Python 3.10+).
 - **Zero-Workaround, Zero-Hack & Ponytail:** Dilarang memakai jalan pintas, SQLite, data dummy/palsu, placeholder/stub, atau label spekulatif. Hanya simpan dan tampilkan data terukur fisik dari kernel Linux. Jika membuat simplifikasi teknis yang disengaja, beri anotasi `# ponytail: <alasan>, <kapan harus di-upgrade>`.

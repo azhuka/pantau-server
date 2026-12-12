@@ -25,7 +25,7 @@ server/                 # Backend FastAPI
 frontend/               # Frontend Vue 3 SPA
   ├── src/
   │    ├── App.vue      # Root container, Global Terminal Dock, Workspace Modal
-  │    ├── components/  # Komponen modular (<250 baris per file)
+  │    ├── components/  # Komponen modular (target lunak <250 baris per file)
   │    │     ├── dashboard/   # Dasbor pasif makro
   │    │     ├── assets/      # Tabel inventaris aset
   │    │     ├── workspace/   # Floating Workspace Modal & tab inspeksi host
