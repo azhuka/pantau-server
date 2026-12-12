@@ -10,7 +10,7 @@
           <span>AI Advisor</span>
         </h3>
         <p class="text-xs text-gray-400 font-mono mt-0.5">
-          For action recommendations and remediation guidance only
+          • Advisory mode only — provides action suggestions and remediation steps.
         </p>
       </div>
 

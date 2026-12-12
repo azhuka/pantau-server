@@ -15,7 +15,7 @@
         @click="runAnalysis(!!result)"
         :disabled="isActionDisabled"
         :style="isActionDisabled ? 'opacity: 0.38; cursor: not-allowed;' : ''"
-        :title="disabledReason || (result ? 'Re-run AI analysis with latest telemetry' : 'Analyze incident telemetry with AI')"
+        :title="disabledReason || 'For action recommendations and remediation guidance only'"
         class="px-2.5 py-1 rounded bg-cyan-900/60 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-800/70 text-[11px] font-bold transition flex items-center gap-1.5"
         :class="isActionDisabled ? '' : 'cursor-pointer'"
       >

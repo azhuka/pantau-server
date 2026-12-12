@@ -616,6 +616,12 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.2.13
+
+### Pembaruan Teks & Tooltip AI Advisor (v0.2.13)
+- **Frontend (`MasterControlAiAdvisorCard.vue`, `ProblemAiAnalysisPanel.vue`):** Mengganti subjudul di Settings menjadi `• Advisory mode only — provides action suggestions and remediation steps.` dan memindahkan teks `For action recommendations and remediation guidance only` ke tooltip tombol `Analyze with AI`.
+
+
 ### Versi v0.2.12
 
 ### Perbaikan Label & Deskripsi AI Advisor (v0.2.12)
