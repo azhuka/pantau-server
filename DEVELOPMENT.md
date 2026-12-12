@@ -616,6 +616,12 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.2.14
+
+### Perbaikan Tombol Copy pada AI Advisor (v0.2.14)
+- **Frontend (`ProblemAiAnalysisPanel.vue`):** Menambahkan fallback `<textarea>` + `document.execCommand("copy")` pada `copyCmd()` ketika `navigator.clipboard` tidak tersedia (misalnya akses IP lokal via HTTP) atau gagal.
+
+
 ### Versi v0.2.13
 
 ### Pembaruan Teks & Tooltip AI Advisor (v0.2.13)

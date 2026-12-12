@@ -188,11 +188,31 @@ async function askFollowUp() {
   }
 }
 
-function copyCmd(cmd, order) {
-  navigator.clipboard.writeText(cmd).then(() => {
+async function copyCmd(cmd, order) {
+  let ok = false
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(cmd)
+      ok = true
+    } catch (_) {}
+  }
+  if (!ok) {
+    const ta = document.createElement('textarea')
+    ta.value = cmd
+    ta.setAttribute('readonly', '')
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    try {
+      ok = document.execCommand('copy')
+    } catch (_) {}
+    document.body.removeChild(ta)
+  }
+  if (ok) {
     copiedOrder.value = order
     setTimeout(() => { copiedOrder.value = null }, 1800)
-  }).catch(() => {})
+  }
 }
 
 function likelihoodClass(lvl) {
