@@ -253,18 +253,19 @@ def _call_provider_text(
 def _raise_for_provider_status(resp: httpx.Response, label: str) -> None:
     if resp.status_code < 400:
         return
-    if resp.status_code in (401, 403):
-        raise RuntimeError(f"{label} authentication failed (HTTP {resp.status_code}). Check your API key.")
-    if resp.status_code == 429:
-        raise RuntimeError(f"{label} rate limit or quota exceeded (HTTP 429). Please retry later.")
     detail = ""
     try:
         err = resp.json()
         if isinstance(err, dict):
             msg = (err.get("error") or {}).get("message") if isinstance(err.get("error"), dict) else err.get("error")
-            detail = str(msg or "")[:180]
+            detail = redact_secrets(str(msg or ""))[:260]
     except Exception:
-        detail = resp.text[:180]
+        detail = redact_secrets(resp.text)[:260]
+    if resp.status_code in (401, 403):
+        suffix = f" ({detail})" if detail else ""
+        raise RuntimeError(f"{label} authentication failed (HTTP {resp.status_code}). Check your API key.{suffix}")
+    if resp.status_code == 429:
+        raise RuntimeError(f"{label} rate limit or quota exceeded (HTTP 429). {detail or 'Please retry later.'}")
     raise RuntimeError(f"{label} returned HTTP {resp.status_code}: {detail or 'Request failed'}")
 
 
