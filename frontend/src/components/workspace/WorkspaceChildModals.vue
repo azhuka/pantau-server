@@ -83,6 +83,18 @@
       @close="showDeleteModal = false"
       @deleted="$emit('server-deleted')"
     />
+
+    <AiAdvisoryModal
+      :is-open="aiOpen"
+      :title="`AI Health Summary: ${server?.hostname || 'Host'}`"
+      :loading="aiLoading"
+      :error-msg="aiError"
+      :analysis="aiAnalysis"
+      :meta-label="aiMeta"
+      :allow-refresh="currentUser?.role !== 'viewer'"
+      @close="closeAiModal"
+      @refresh="openAiHealthModal(true)"
+    />
   </div>
 </template>
 
@@ -98,17 +110,24 @@ import PackageLogsModal from './tabs/PackageLogsModal.vue'
 import TerminalUnlockModal from '../terminal/TerminalUnlockModal.vue'
 import TerminalCloseConfirmModal from '../terminal/TerminalCloseConfirmModal.vue'
 import TerminalLockConfirmModal from '../terminal/TerminalLockConfirmModal.vue'
+import AiAdvisoryModal from '../common/AiAdvisoryModal.vue'
+import { useAiAdvisoryModal } from '../../utils/useAiAdvisoryModal'
 
 const showReportModal = ref(false)
 const showEditModal = ref(false)
 const showDeleteModal = ref(false)
-defineExpose({
-  openReportModal: () => { showReportModal.value = true },
-  openEditModal: () => { showEditModal.value = true },
-  openDeleteModal: () => { showDeleteModal.value = true },
-})
 
-defineProps({
+const {
+  isOpen: aiOpen,
+  loading: aiLoading,
+  errorMsg: aiError,
+  analysis: aiAnalysis,
+  metaLabel: aiMeta,
+  runRequest: runAiRequest,
+  closeModal: closeAiModal,
+} = useAiAdvisoryModal()
+
+const props = defineProps({
   serverId: { type: Number, default: null },
   server: { type: Object, default: null },
   currentUser: { type: Object, default: null },
@@ -125,6 +144,19 @@ defineProps({
   showTerminalCloseModal: { type: Boolean, default: false },
   showTerminalLockModal: { type: Boolean, default: false },
   pkgLogTarget: { type: String, default: '' }
+})
+
+function openAiHealthModal(forceRefresh = false) {
+  if (props.currentUser?.role === 'viewer' || !props.serverId) return
+  const suffix = forceRefresh ? '?force_refresh=true' : ''
+  runAiRequest(`/api/servers/${props.serverId}/ai-health-summary${suffix}`)
+}
+
+defineExpose({
+  openReportModal: () => { showReportModal.value = true },
+  openEditModal: () => { showEditModal.value = true },
+  openDeleteModal: () => { showDeleteModal.value = true },
+  openAiHealthModal,
 })
 
 defineEmits([

@@ -33,6 +33,8 @@
         :is-online="isServerOnline(server)"
         :is-terminal-open="isTerminalOpen"
         :apt-task-running="aptTaskRunning"
+        :is-viewer="currentUser?.role === 'viewer'"
+        @open-ai-health="childModalsRef?.openAiHealthModal(false)"
         @open-terminal="openTerminalModal"
         @open-file-manager="openFileManagerAtPath('')"
         @open-maintenance="showMaintenanceModal = true"

@@ -616,6 +616,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.6
+
+- Memindahkan tombol AI Health Summary ke sisi kiri bilah kontrol `WorkspaceCommandDeck.vue` serta memindahkan modal `AiAdvisoryModal` ke `WorkspaceChildModals.vue` agar dapat diakses dari seluruh tab dan membersihkan header kartu `HOST DESCRIPTION & NOTES`.
+
+
 ### Versi v0.4.5
 
 ### v0.4.5 — Dukungan Opsi This Session pada Tab Users & SSH
