@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta
 import ipaddress
 import json
+import re
 from typing import Optional
 
 from fastapi import HTTPException
@@ -153,6 +154,7 @@ def _serialize_rule(r: TrustedSshSource, server_map: dict[int, str], master_name
         "ssh_user": r.ssh_user,
         "source_ip": r.source_ip,
         "scope": r.scope,
+        "session_key": r.session_key,
         "expires_at": r.expires_at.isoformat() + "Z" if r.expires_at else None,
         "reason": r.reason or "",
         "created_by": creator,
@@ -324,11 +326,14 @@ def create_trusted_ssh_rule(db: Session, user: User, body: dict) -> dict:
 
     source_ip = _normalize_ip_or_cidr(str(body.get("source_ip") or ""))
     scope = str(body.get("scope") or "permanent").strip().lower()
-    if scope not in {"temporary", "permanent"}:
-        raise HTTPException(status_code=400, detail="Invalid scope. Must be temporary or permanent")
+    if scope not in {"session", "temporary", "permanent"}:
+        raise HTTPException(status_code=400, detail="Invalid scope. Must be session, temporary, or permanent")
+    if scope == "session" and server_id is None:
+        raise HTTPException(status_code=400, detail="Session-only approval requires a specific host")
 
     now = utcnow()
     expires_at = None
+    session_key = None
     if scope == "temporary":
         try:
             hours = int(body.get("duration_hours") or 24)
@@ -336,6 +341,12 @@ def create_trusted_ssh_rule(db: Session, user: User, body: dict) -> dict:
             hours = 24
         hours = max(1, min(hours, 24 * 365))
         expires_at = now + timedelta(hours=hours)
+    elif scope == "session":
+        raw_tty = str(body.get("tty") or "").strip()
+        clean_tty = raw_tty.replace("/", "_") if raw_tty else "ssh"
+        clean_from = re.sub(r"[^a-zA-Z0-9_.:-]", "_", source_ip)
+        session_key = f"ssh_active_session:{ssh_user}:{clean_tty}:{clean_from}"[:150]
+        expires_at = now + timedelta(hours=24)
 
     reason = str(body.get("reason") or "").strip()[:255] or None
     rule, updated = _upsert_trusted_ssh_rule(
@@ -344,7 +355,7 @@ def create_trusted_ssh_rule(db: Session, user: User, body: dict) -> dict:
         ssh_user=ssh_user,
         source_ip=source_ip,
         scope=scope,
-        session_key=None,
+        session_key=session_key,
         expires_at=expires_at,
         reason=reason,
         created_by=user.username,

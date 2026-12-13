@@ -616,6 +616,13 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.5
+
+### v0.4.5 — Dukungan Opsi This Session pada Tab Users & SSH
+- **Backend (`server/services/trusted_ssh_service.py`):** Mendukung `scope="session"` pada `create_trusted_ssh_rule` (`POST /api/trusted-ssh`) dengan pembentukan `session_key` otomatis berdasarkan `ssh_user`, `tty`, dan `source_ip`.
+- **Frontend (`ApproveSshModal.vue`, `WorkspaceAccountsTab.vue`):** Menampilkan tombol `This Session` ketika modal dibuka dari sesi SSH aktif di tab `Users & SSH`, serta pencocokan `session_key` pada indikator `Trusted`.
+
+
 ### Versi v0.4.4
 
 ### v0.4.4 — Pencegahan Duplikasi Persetujuan SSH & Indikator Trusted

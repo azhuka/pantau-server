@@ -50,9 +50,9 @@
       <!-- Approval Scope -->
       <div class="space-y-1.5 text-xs">
         <label class="text-gray-300 font-bold block">Approval Duration</label>
-        <div class="grid gap-2" :class="problem?.id ? 'grid-cols-3' : 'grid-cols-2'">
+        <div class="grid gap-2" :class="hasSessionContext ? 'grid-cols-3' : 'grid-cols-2'">
           <button
-            v-if="problem?.id"
+            v-if="hasSessionContext"
             type="button"
             @click="scope = 'session'"
             class="px-2 py-2 rounded border text-center font-bold transition cursor-pointer"
@@ -190,6 +190,7 @@ const parsedDetails = computed(() => {
 
 const parsedUser = computed(() => parsedDetails.value.user)
 const displayHost = computed(() => parsedDetails.value.host)
+const hasSessionContext = computed(() => Boolean(props.problem?.id || props.sshTarget?.tty))
 
 watch(() => props.isOpen, (open) => {
   if (open) {
@@ -226,11 +227,12 @@ async function submitApproval() {
       : await apiJson('/api/trusted-ssh', {
           method: 'POST',
           body: JSON.stringify({
-            server_id: globalScope.value ? null : props.sshTarget?.serverId,
+            server_id: scope.value !== 'session' && globalScope.value ? null : props.sshTarget?.serverId,
             ssh_user: parsedUser.value,
             source_ip: sourceIp.value.trim(),
-            scope: scope.value === 'permanent' ? 'permanent' : 'temporary',
-            duration_hours: scope.value === 'permanent' ? null : durationHours.value,
+            scope: scope.value,
+            tty: scope.value === 'session' ? props.sshTarget?.tty : null,
+            duration_hours: scope.value === 'temporary' ? durationHours.value : null,
             reason: reason.value.trim(),
           }),
         })

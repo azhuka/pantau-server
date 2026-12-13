@@ -274,8 +274,13 @@ const trustedRules = ref([])
 function isSessionTrusted(session) {
   const u = String(session?.user || '').trim()
   const ip = String(session?.from || '').trim()
+  const ttyClean = String(session?.tty || '').trim().replace(/\//g, '_') || 'ssh'
   if (!u || !ip) return false
   return trustedRules.value.some((r) => {
+    if (r.scope === 'session') {
+      const expectedPrefix = `ssh_active_session:${u}:${ttyClean}:`
+      return Boolean(r.session_key && r.session_key.startsWith(expectedPrefix))
+    }
     if (r.ssh_user !== '*' && r.ssh_user !== u) return false
     if (r.source_ip === ip) return true
     if (r.source_ip && r.source_ip.includes('/')) {
