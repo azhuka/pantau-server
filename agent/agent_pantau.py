@@ -486,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.4.6"
+AGENT_VERSION = "0.4.7"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -6100,13 +6100,48 @@ def _parse_auth_line_utc(line: str, now_local: datetime):
     return None
 
 
+def _collect_sshd_root_policy() -> str:
+    """Detect effective PermitRootLogin setting from sshd -T or sshd_config."""
+    res = _run_cmd(["sshd", "-T"], timeout=5)
+    if res and res.returncode == 0 and res.stdout:
+        for line in res.stdout.splitlines():
+            parts = line.strip().split(None, 1)
+            if len(parts) == 2 and parts[0].lower() == "permitrootlogin":
+                return parts[1].strip().lower()
+    val = "unknown"
+    conf_files = ["/etc/ssh/sshd_config"]
+    conf_d = "/etc/ssh/sshd_config.d"
+    if os.path.isdir(conf_d):
+        try:
+            for name in sorted(os.listdir(conf_d)):
+                if name.endswith(".conf"):
+                    conf_files.append(os.path.join(conf_d, name))
+        except OSError:
+            pass
+    for path in conf_files:
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, "r", encoding="utf-8", errors="replace") as f:
+                for raw in f:
+                    line = raw.split("#", 1)[0].strip()
+                    if not line:
+                        continue
+                    parts = line.split(None, 1)
+                    if len(parts) == 2 and parts[0].lower() == "permitrootlogin":
+                        val = parts[1].strip().lower()
+        except OSError:
+            pass
+    return val
+
+
 def collect_security() -> dict:
     """Ringkasan keamanan dari auth log / journalctl (sliding window 15 menit terakhir).
 
     Dipakai indikator 'status masalah' pada Dashboard (serangan/brute force).
     Dihitung maksimal sekali per 60 detik karena auth.log sering ditulis.
 
-    Kembalikan: {"failed", "invalid_users", "source_ips": {ip: n}, "window": [start,end]}
+    Kembalikan: {"failed", "invalid_users", "source_ips": {ip: n}, "accepted_logins", "permit_root_login", "window": [start,end]}
     """
     now = time.monotonic()
     if _security_cache["data"] is not None and now - _security_cache["at"] < 60:
@@ -6120,6 +6155,8 @@ def collect_security() -> dict:
         "failed": 0,
         "invalid_users": 0,
         "source_ips": {},
+        "accepted_logins": [],
+        "permit_root_login": _collect_sshd_root_policy(),
         "window": [
             cutoff_utc.strftime("%Y-%m-%dT%H:%M:%S"),
             now_utc.strftime("%Y-%m-%dT%H:%M:%S"),
@@ -6157,10 +6194,22 @@ def collect_security() -> dict:
         is_invalid = "Invalid user" in line
         is_failed = ("Failed password" in line
                      or "Maximum authentication attempts" in line)
-        if not (is_invalid or is_failed):
+        m_acc = re.search(
+            r"Accepted\s+(password|publickey|keyboard-interactive(?:/pam)?)\s+for\s+(\S+)\s+from\s+([\da-fA-F:.]+)",
+            line,
+        )
+        if not (is_invalid or is_failed or m_acc):
             continue
         line_dt = _parse_auth_line_utc(line, now_local)
         if line_dt is not None and line_dt < cutoff_utc:
+            continue
+        if m_acc:
+            out["accepted_logins"].append({
+                "method": m_acc.group(1),
+                "user": m_acc.group(2),
+                "ip": m_acc.group(3),
+                "time": line_dt.replace(tzinfo=None).isoformat(timespec="seconds") if line_dt else None,
+            })
             continue
         if is_failed:
             out["failed"] += 1
@@ -6171,6 +6220,7 @@ def collect_security() -> dict:
         out["source_ips"][ip] = out["source_ips"].get(ip, 0) + 1
         if line_dt is not None:
             last_dt = line_dt
+    out["accepted_logins"] = out["accepted_logins"][-20:]
     if last_dt is not None:
         out["last_seen"] = last_dt.replace(tzinfo=None).isoformat(timespec="seconds")
     out["source_ips"] = dict(

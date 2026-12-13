@@ -34,7 +34,7 @@ DEFAULT_THRESHOLDS = {
     "swap_average": 86.0,
     "swap_danger": 92.0,
     "ssh_fail_warn": 5,
-    "ssh_fail_danger": 10,
+    "ssh_fail_danger": 12,
 }
 
 _RETENTION_LIMITS = {

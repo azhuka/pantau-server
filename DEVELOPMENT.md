@@ -616,6 +616,14 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.7
+
+### v0.4.7 — Aturan Severity Insiden SSH (Failed, Breach, Root, & Restricted User)
+- **Agent (`agent/src/05_security_fim_logs.py`):** Menambahkan deteksi `PermitRootLogin` (`sshd -T` / `sshd_config`) dan `accepted_logins` dalam jendela 15 menit.
+- **Backend (`server/services/problem_service.py`, `server/services/problem_helpers.py`):** Menetapkan `failed_logins` hanya `warning` (5–12) dan `critical` (> 12), serta `danger` untuk brute-force tembus, login `root` saat `PermitRootLogin=no` (`critical` jika tidak di-disable), dan login SSH oleh akun terbatas/ilegal (`operator`, `UID < 1000`, atau shell `nologin`/`false`).
+- **Frontend (`IncidentThresholdModal.vue`, `MasterControlThresholdsCard.vue`, `useMasterControl.js`):** Memperbarui nilai default ambang `SSH Critical` menjadi `12` dan label UI menjadi `SSH Critical`.
+
+
 ### Versi v0.4.6
 
 - Memindahkan tombol AI Health Summary ke sisi kiri bilah kontrol `WorkspaceCommandDeck.vue` serta memindahkan modal `AiAdvisoryModal` ke `WorkspaceChildModals.vue` agar dapat diakses dari seluruh tab dan membersihkan header kartu `HOST DESCRIPTION & NOTES`.

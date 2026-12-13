@@ -110,7 +110,7 @@
               <input v-model.number="form.ssh_fail_warn" type="number" min="1" max="100" class="w-16 bg-gray-900 border border-gray-700 rounded px-1.5 py-0.5 text-right text-xs" />
             </div>
             <div class="flex items-center justify-between">
-              <span class="text-red-400 text-[11px]">SSH Danger:</span>
+              <span class="text-orange-400 text-[11px]">SSH Critical (&gt; N):</span>
               <input v-model.number="form.ssh_fail_danger" type="number" min="1" max="500" class="w-16 bg-gray-900 border border-gray-700 rounded px-1.5 py-0.5 text-right text-xs" />
             </div>
           </div>
@@ -170,7 +170,7 @@ const form = ref({
   swap_average: 86,
   swap_danger: 92,
   ssh_fail_warn: 5,
-  ssh_fail_danger: 10
+  ssh_fail_danger: 12
 })
 
 const saving = ref(false)

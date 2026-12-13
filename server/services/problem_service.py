@@ -480,6 +480,23 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             {"upgradable_count": apt_up},
         )
 
+    # Parse security summary early so session checks can inspect PermitRootLogin & brute-force IPs
+    sec_raw = report_dict.get("security") or getattr(extras, "security", None)
+    if isinstance(sec_raw, str):
+        try:
+            sec_raw = json.loads(sec_raw)
+        except Exception:
+            sec_raw = None
+    if not isinstance(sec_raw, dict):
+        sec_raw = {}
+    permit_root_login = str(sec_raw.get("permit_root_login") or "unknown").strip().lower()
+    sec_src_ips = sec_raw.get("source_ips") or {}
+    if not isinstance(sec_src_ips, dict):
+        sec_src_ips = {}
+    sec_failed = int(sec_raw.get("failed") or 0)
+    ssh_warn_th = int(th.get("ssh_fail_warn", 5))
+    ssh_crit_th = int(th.get("ssh_fail_danger", 12))
+
     # 3. Active Remote SSH Sessions (suppressed if matched by TrustedSshSource)
     from services.trusted_ssh_service import (
         cleanup_closed_session_trusts,
@@ -501,6 +518,17 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             u_name = str(acc.get("user") or "unknown").strip()
             if u_name == "pantau":
                 continue
+            raw_uid = acc.get("uid")
+            try:
+                acc_uid = int(raw_uid) if raw_uid is not None else None
+            except (TypeError, ValueError):
+                acc_uid = None
+            acc_shell = str(acc.get("shell") or "").strip().lower()
+            is_restricted_user = (
+                u_name == "operator"
+                or (u_name != "root" and acc_uid is not None and acc_uid < 1000)
+                or acc_shell in {"/usr/sbin/nologin", "/sbin/nologin", "/bin/false", "/bin/nologin"}
+            )
             for s in (acc.get("sessions") or []):
                 if not isinstance(s, dict):
                     continue
@@ -517,52 +545,88 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                         continue
                     tty_disp = f" ({r_tty})" if r_tty else ""
                     time_disp = f" since {r_time}" if r_time else ""
-                    sev = "info"
+                    if u_name == "root":
+                        if permit_root_login == "no":
+                            sev = "danger"
+                            diag = "Unauthorized Root SSH Session (PermitRootLogin=no Bypassed)"
+                            tip = f"CRITICAL BREACH: root logged in from {raw_from}{tty_disp} even though PermitRootLogin is disabled. Terminate immediately and audit sshd."
+                        else:
+                            sev = "critical"
+                            diag = "Active Root SSH Session (PermitRootLogin Not Disabled)"
+                            tip = f"Root SSH session active from {raw_from}{tty_disp}. Set PermitRootLogin no in sshd_config and terminate if unauthorized."
+                    elif is_restricted_user:
+                        sev = "danger"
+                        diag = "Unauthorized System/Restricted User SSH Session"
+                        tip = f"Restricted/system account '{u_name}' connected via SSH from {raw_from}{tty_disp}. Terminate immediately and audit system."
+                    elif raw_from in sec_src_ips:
+                        sev = "danger"
+                        diag = "SSH Login Succeeded After Failed Attempts"
+                        tip = f"Source IP {raw_from} had failed SSH attempts and now holds an active session as '{u_name}'. Terminate if unauthorized."
+                    else:
+                        sev = "info"
+                        diag = "Active Remote SSH Session in Progress"
+                        tip = f"Remote SSH session for '{u_name}' from {raw_from}{tty_disp}{time_disp}. Terminate if unauthorized."
                     _add(
                         sess_key,
                         sev,
                         f"Active remote SSH session: user '{u_name}' from {raw_from}{tty_disp}",
-                        f"Remote SSH session for '{u_name}' from {raw_from}{tty_disp}{time_disp}. Terminate if unauthorized.",
+                        tip,
                         {
-                            "diagnosa_en": "Active Remote SSH Session in Progress",
+                            "diagnosa_en": diag,
                             "penyebab_en": f"User '{u_name}' connected via remote SSH from {raw_from}{tty_disp}.",
                             "dampak_en": "Interactive administrative session active on target host.",
-                            "data_teknis": {"user": u_name, "source_ip": raw_from, "tty": r_tty, "login_time": r_time},
+                            "data_teknis": {"user": u_name, "source_ip": raw_from, "tty": r_tty, "login_time": r_time, "permit_root_login": permit_root_login},
                         },
                     )
     cleanup_closed_session_trusts(db, srv.id, active_ssh_session_keys)
 
-    # 4. SSH Brute-Force / Failed Logins (info / warning / danger)
-    sec_raw = report_dict.get("security") or getattr(extras, "security", None)
-    if isinstance(sec_raw, str):
-        try:
-            sec_raw = json.loads(sec_raw)
-        except Exception:
-            sec_raw = None
-    if isinstance(sec_raw, dict):
-        failed = int(sec_raw.get("failed") or 0)
+    # 4. SSH Failed Logins (warning up to threshold, critical above; never danger) & Confirmed Breaches (danger)
+    if sec_raw:
         invalid = int(sec_raw.get("invalid_users") or 0)
-        src_ips = sec_raw.get("source_ips") or {}
-        nips = len(src_ips) if isinstance(src_ips, dict) else 0
-        ssh_warn_th = int(th.get("ssh_fail_warn", 5))
-        ssh_danger_th = int(th.get("ssh_fail_danger", 10))
-        if invalid >= 4 or failed >= ssh_danger_th:
-            sev = "danger" if is_prod else "warning"
+        nips = len(sec_src_ips)
+        if sec_failed > ssh_crit_th:
             _add(
                 "failed_logins",
-                sev,
-                f"SSH brute-force suspected: {failed} failed logins, {invalid} invalid users from {nips} IP(s)",
+                "critical",
+                f"SSH brute-force suspected: {sec_failed} failed logins, {invalid} invalid users from {nips} IP(s) (> {ssh_crit_th})",
                 "Block offending source IPs via Firewall controls and verify SSH key-only authentication.",
-                {"failed": failed, "invalid_users": invalid, "source_ips": src_ips, "threshold": ssh_danger_th},
+                {"failed": sec_failed, "invalid_users": invalid, "source_ips": sec_src_ips, "threshold": ssh_crit_th},
             )
-        elif failed >= ssh_warn_th:
+        elif sec_failed >= ssh_warn_th:
             _add(
                 "failed_logins",
                 "warning",
-                f"{failed} failed SSH login attempts from {nips} IP(s) (threshold >= {ssh_warn_th})",
+                f"{sec_failed} failed SSH login attempts from {nips} IP(s) (threshold >= {ssh_warn_th})",
                 "Check auth logs and block repeat offender IPs in Firewall.",
-                {"failed": failed, "invalid_users": invalid, "source_ips": src_ips, "threshold": ssh_warn_th},
+                {"failed": sec_failed, "invalid_users": invalid, "source_ips": sec_src_ips, "threshold": ssh_warn_th},
             )
+
+        for acc_ev in (sec_raw.get("accepted_logins") or []):
+            if not isinstance(acc_ev, dict):
+                continue
+            acc_user = str(acc_ev.get("user") or "").strip()
+            acc_ip = str(acc_ev.get("ip") or "").strip()
+            acc_method = str(acc_ev.get("method") or "ssh").strip()
+            if not acc_user or not acc_ip:
+                continue
+            if find_matching_trusted_rule(trusted_ssh_rules, srv.id, acc_user, acc_ip):
+                continue
+            if acc_user == "root" and permit_root_login == "no":
+                _add(
+                    f"ssh_breach:root:{re.sub(r'[^a-zA-Z0-9_.:-]', '_', acc_ip)}"[:150],
+                    "danger",
+                    f"SSH security breach: 'root' logged in from {acc_ip} despite PermitRootLogin=no",
+                    "Root SSH login succeeded even though PermitRootLogin is disabled. Investigate immediately.",
+                    {"user": acc_user, "source_ip": acc_ip, "method": acc_method, "permit_root_login": permit_root_login},
+                )
+            elif acc_ip in sec_src_ips or (sec_failed >= ssh_warn_th and acc_method == "password"):
+                _add(
+                    f"ssh_breach:{acc_user}:{re.sub(r'[^a-zA-Z0-9_.:-]', '_', acc_ip)}"[:150],
+                    "danger",
+                    f"SSH brute-force breach: user '{acc_user}' logged in from {acc_ip} ({acc_method}) after failed attempts",
+                    "Brute-force attacker succeeded in authenticating. Terminate sessions, rotate credentials, and block the IP.",
+                    {"user": acc_user, "source_ip": acc_ip, "method": acc_method, "failed_attempts": sec_failed},
+                )
 
     # 5. Kernel Events (OOM Killer, Disk I/O Error, Kernel Panic, Segfault)
     oom_event_map: dict[str, dict] = {}

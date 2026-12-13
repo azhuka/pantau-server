@@ -132,7 +132,7 @@ const emit = defineEmits(['reset', 'save'])
             <input v-model.number="thForm.ssh_fail_warn" type="number" step="1" class="th-input" />
           </div>
           <div>
-            <label class="text-[10px] text-rose-400 block font-semibold">SSH Danger (Att)</label>
+            <label class="text-[10px] text-orange-400 block font-semibold">SSH Critical (&gt; Att)</label>
             <input v-model.number="thForm.ssh_fail_danger" type="number" step="1" class="th-input" />
           </div>
         </div>
