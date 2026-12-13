@@ -124,7 +124,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { apiFetch } from '../../utils/api'
+import { apiJson } from '../../utils/api'
 import { formatFullTime } from '../../utils/formatters'
 import { useToast } from '../../utils/useToast'
 import NocTablePagination from './NocTablePagination.vue'
@@ -162,10 +162,8 @@ async function fetchRules() {
   loading.value = true
   try {
     const qs = props.serverId ? `?server_id=${props.serverId}` : ''
-    const res = await apiFetch(`/api/trusted-ssh${qs}`)
-    if (res.ok) {
-      rules.value = res.rules || []
-    }
+    const res = await apiJson(`/api/trusted-ssh${qs}`)
+    rules.value = res.rules || []
   } catch {
     rules.value = []
   } finally {
@@ -178,26 +176,22 @@ async function submitNewRule() {
   try {
     const isPerm = form.value.scope === 'permanent'
     const hours = form.value.scope === 'temporary_168h' ? 168 : 24
-    const res = await apiFetch('/api/trusted-ssh', {
+    const res = await apiJson('/api/trusted-ssh', {
       method: 'POST',
-      body: {
+      body: JSON.stringify({
         server_id: props.serverId || null,
         ssh_user: form.value.ssh_user.trim(),
         source_ip: form.value.source_ip.trim(),
         scope: isPerm ? 'permanent' : 'temporary',
         duration_hours: isPerm ? null : hours,
         reason: form.value.reason.trim(),
-      },
+      }),
     })
-    if (res.ok) {
-      toast.success(res.message || 'Trusted SSH rule added.')
-      form.value = { ssh_user: '', source_ip: '', scope: 'temporary_24h', reason: '' }
-      showAddForm.value = false
-      await fetchRules()
-      emit('changed')
-    } else {
-      toast.error(res.detail || 'Failed to add trusted SSH rule.')
-    }
+    toast.success(res.message || 'Trusted SSH rule added.')
+    form.value = { ssh_user: '', source_ip: '', scope: 'temporary_24h', reason: '' }
+    showAddForm.value = false
+    await fetchRules()
+    emit('changed')
   } catch (err) {
     toast.error(err.message || 'Failed to add trusted SSH rule.')
   } finally {
@@ -207,14 +201,10 @@ async function submitNewRule() {
 
 async function revokeRule(rule) {
   try {
-    const res = await apiFetch(`/api/trusted-ssh/${rule.id}`, { method: 'DELETE' })
-    if (res.ok) {
-      toast.success(res.message || 'Trusted SSH rule revoked.')
-      await fetchRules()
-      emit('changed')
-    } else {
-      toast.error(res.detail || 'Failed to revoke rule.')
-    }
+    const res = await apiJson(`/api/trusted-ssh/${rule.id}`, { method: 'DELETE' })
+    toast.success(res.message || 'Trusted SSH rule revoked.')
+    await fetchRules()
+    emit('changed')
   } catch (err) {
     toast.error(err.message || 'Failed to revoke rule.')
   }

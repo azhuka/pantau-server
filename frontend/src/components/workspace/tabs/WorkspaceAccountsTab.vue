@@ -266,8 +266,10 @@ const approveSshTarget = ref(null)
 const trustedRefreshKey = ref(0)
 
 function openApproveSsh(session) {
+  const srv = (store.servers || []).find((s) => s.id === props.serverId)
   approveSshTarget.value = {
     serverId: props.serverId,
+    hostname: srv?.hostname || '',
     user: session.user,
     sourceIp: session.from,
     tty: session.tty,

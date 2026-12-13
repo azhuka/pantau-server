@@ -135,7 +135,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { apiFetch } from '../../../utils/api'
+import { apiJson } from '../../../utils/api'
 import { isViewerUser } from '../../../utils/formatters'
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { useToast } from '../../../utils/useToast'
@@ -213,34 +213,30 @@ async function submitApproval() {
   submitting.value = true
   try {
     const res = props.problem?.id
-      ? await apiFetch(`/api/problems/${props.problem.id}/approve-ssh`, {
+      ? await apiJson(`/api/problems/${props.problem.id}/approve-ssh`, {
           method: 'POST',
-          body: {
+          body: JSON.stringify({
             scope: scope.value,
             duration_hours: durationHours.value,
             global_scope: scope.value !== 'session' && globalScope.value,
             source_ip: sourceIp.value.trim(),
             reason: reason.value.trim(),
-          },
+          }),
         })
-      : await apiFetch('/api/trusted-ssh', {
+      : await apiJson('/api/trusted-ssh', {
           method: 'POST',
-          body: {
+          body: JSON.stringify({
             server_id: globalScope.value ? null : props.sshTarget?.serverId,
             ssh_user: parsedUser.value,
             source_ip: sourceIp.value.trim(),
             scope: scope.value === 'permanent' ? 'permanent' : 'temporary',
             duration_hours: scope.value === 'permanent' ? null : durationHours.value,
             reason: reason.value.trim(),
-          },
+          }),
         })
-    if (res.ok) {
-      toast.success(res.message || 'SSH access approved.')
-      emit('approved')
-      emit('close')
-    } else {
-      toast.error(res.detail || 'Failed to approve SSH access.')
-    }
+    toast.success(res.message || 'SSH access approved.')
+    emit('approved')
+    emit('close')
   } catch (err) {
     toast.error(err.message || 'Failed to approve SSH access.')
   } finally {

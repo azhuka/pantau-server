@@ -616,6 +616,12 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.3
+
+### v0.4.3 — Perbaikan Pengiriman Payload JSON pada Persetujuan SSH
+- **Frontend (`ApproveSshModal.vue`, `TrustedSshPanel.vue`, `WorkspaceAccountsTab.vue`):** Mengganti `apiFetch` dengan `apiJson` serta `JSON.stringify` pada body request `POST /api/trusted-ssh`, `POST /api/problems/{pid}/approve-ssh`, dan `DELETE /api/trusted-ssh/{id}` agar tidak gagal 422, serta menampilkan hostname asli host pada modal.
+
+
 ### Versi v0.4.2
 
 ### v0.4.2 — Penyempurnaan Penempatan & Hierarki Tombol Approve SSH
