@@ -1,0 +1,346 @@
+"""Domain service for managing approved/trusted remote SSH sources."""
+
+from datetime import datetime, timedelta
+import ipaddress
+import json
+from typing import Optional
+
+from fastapi import HTTPException
+from sqlalchemy import or_
+from sqlalchemy.orm import Session
+
+from core.time_utils import utcnow
+from models.misc import AuditLog
+from models.problem import ServerProblem, TrustedSshSource
+from models.server import Server
+from models.user import User
+
+
+def _normalize_ip_or_cidr(raw_ip: str) -> str:
+    """Validate and normalize an IP address or CIDR block (or non-empty hostname)."""
+    clean = (raw_ip or "").strip()
+    if not clean:
+        raise HTTPException(status_code=400, detail="Source IP or CIDR is required")
+    try:
+        if "/" in clean:
+            return str(ipaddress.ip_network(clean, strict=False))
+        return str(ipaddress.ip_address(clean))
+    except ValueError:
+        if len(clean) > 64 or any(c.isspace() for c in clean):
+            raise HTTPException(status_code=400, detail="Invalid IP address or CIDR format")
+        return clean
+
+
+def _ip_matches(rule_ip: str, target_ip: str) -> bool:
+    """Return True if target_ip matches rule_ip (exact IP, CIDR, or exact string)."""
+    r_clean = (rule_ip or "").strip()
+    t_clean = (target_ip or "").strip()
+    if not r_clean or not t_clean:
+        return False
+    if r_clean == t_clean:
+        return True
+    try:
+        net = ipaddress.ip_network(r_clean, strict=False)
+        addr = ipaddress.ip_address(t_clean)
+        return addr in net
+    except ValueError:
+        return False
+
+
+def get_active_trusted_ssh_rules(db: Session, server_id: int, now: Optional[datetime] = None) -> list[TrustedSshSource]:
+    """Fetch active (non-expired) trusted SSH rules applicable to a server."""
+    now_dt = now or utcnow()
+    return (
+        db.query(TrustedSshSource)
+        .filter(
+            or_(TrustedSshSource.server_id == server_id, TrustedSshSource.server_id.is_(None)),
+            or_(TrustedSshSource.expires_at.is_(None), TrustedSshSource.expires_at > now_dt),
+        )
+        .all()
+    )
+
+
+def find_matching_trusted_rule(
+    rules: list[TrustedSshSource],
+    server_id: int,
+    ssh_user: str,
+    source_ip: str,
+    session_key: Optional[str] = None,
+) -> Optional[TrustedSshSource]:
+    """Return the first matching trusted SSH rule for a remote session, if any."""
+    u_clean = (ssh_user or "").strip()
+    ip_clean = (source_ip or "").strip()
+    for r in rules:
+        if r.scope == "session":
+            if session_key and r.session_key == session_key:
+                return r
+            continue
+        if r.server_id is not None and r.server_id != server_id:
+            continue
+        if r.ssh_user != "*" and r.ssh_user != u_clean:
+            continue
+        if _ip_matches(r.source_ip, ip_clean):
+            return r
+    return None
+
+
+def cleanup_closed_session_trusts(db: Session, server_id: int, active_session_keys: set[str]) -> None:
+    """Delete one-time session trust rules once the corresponding SSH session closes."""
+    rows = (
+        db.query(TrustedSshSource)
+        .filter(TrustedSshSource.server_id == server_id, TrustedSshSource.scope == "session")
+        .all()
+    )
+    for row in rows:
+        if not row.session_key or row.session_key not in active_session_keys:
+            db.delete(row)
+
+
+def _extract_ssh_details_from_problem(prob: ServerProblem) -> tuple[str, str]:
+    """Extract (ssh_user, source_ip) from ServerProblem context or key."""
+    ctx = {}
+    if prob.context:
+        try:
+            ctx = json.loads(prob.context) if isinstance(prob.context, str) else prob.context
+        except Exception:
+            ctx = {}
+    tech = ctx.get("data_teknis") if isinstance(ctx, dict) else {}
+    if isinstance(tech, dict) and tech.get("user") and tech.get("source_ip"):
+        return str(tech["user"]).strip(), str(tech["source_ip"]).strip()
+    parts = (prob.key or "").split(":", 3)
+    if len(parts) >= 4:
+        return parts[1].strip(), parts[3].strip()
+    raise HTTPException(status_code=400, detail="Unable to extract SSH user and source IP from incident")
+
+
+def _resolve_matching_ssh_problems(
+    db: Session,
+    rule: TrustedSshSource,
+    now: datetime,
+) -> int:
+    """Resolve active ssh_active_session incidents that match a newly created trust rule."""
+    q = db.query(ServerProblem).filter(
+        ServerProblem.resolved_at.is_(None),
+        ServerProblem.key.like("ssh_active_session:%"),
+    )
+    if rule.server_id is not None:
+        q = q.filter(ServerProblem.server_id == rule.server_id)
+    resolved_count = 0
+    for prob in q.all():
+        try:
+            u_name, src_ip = _extract_ssh_details_from_problem(prob)
+        except HTTPException:
+            continue
+        if find_matching_trusted_rule([rule], prob.server_id or 0, u_name, src_ip, prob.key):
+            prob.resolved_at = now
+            prob.updated_at = now
+            prob.resolved_note = "trusted_ssh"
+            resolved_count += 1
+    return resolved_count
+
+
+def _can_manage_global(user: User) -> bool:
+    return bool(user.is_master_admin or (user.allowed_server_ids is None and user.has_perm("can_manage_servers")))
+
+
+def _serialize_rule(r: TrustedSshSource, server_map: dict[int, str], master_names: set[str]) -> dict:
+    creator = "System" if (r.created_by or "").lower() in master_names else r.created_by
+    return {
+        "id": r.id,
+        "server_id": r.server_id,
+        "hostname": server_map.get(r.server_id, f"Server #{r.server_id}") if r.server_id else "All Assets (Global)",
+        "is_global": r.server_id is None,
+        "ssh_user": r.ssh_user,
+        "source_ip": r.source_ip,
+        "scope": r.scope,
+        "expires_at": r.expires_at.isoformat() + "Z" if r.expires_at else None,
+        "reason": r.reason or "",
+        "created_by": creator,
+        "created_at": r.created_at.isoformat() + "Z" if r.created_at else None,
+    }
+
+
+def approve_ssh_from_problem(db: Session, user: User, pid: int, body: dict) -> dict:
+    """Approve an active remote SSH session incident and mark it as trusted."""
+    if user.is_viewer:
+        raise HTTPException(status_code=403, detail="Access denied: Viewer accounts cannot approve SSH access")
+    prob = db.query(ServerProblem).filter(ServerProblem.id == pid).first()
+    if not prob or not prob.is_active:
+        raise HTTPException(status_code=404, detail="Active problem not found")
+    if prob.server_id and not user.can_access_server(prob.server_id):
+        raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this server")
+    if not prob.key.startswith("ssh_active_session:"):
+        raise HTTPException(status_code=400, detail="Target incident is not an active SSH session")
+
+    ssh_user, detected_ip = _extract_ssh_details_from_problem(prob)
+    scope = str(body.get("scope") or "temporary").strip().lower()
+    if scope not in {"session", "temporary", "permanent"}:
+        raise HTTPException(status_code=400, detail="Invalid scope. Must be session, temporary, or permanent")
+
+    global_scope = bool(body.get("global_scope")) and scope != "session"
+    if global_scope and not _can_manage_global(user):
+        raise HTTPException(status_code=403, detail="Access denied: Global server management permission is required")
+
+    target_ip = _normalize_ip_or_cidr(str(body.get("source_ip") or detected_ip))
+    reason = str(body.get("reason") or "").strip()[:255] or None
+    now = utcnow()
+    expires_at = None
+    if scope == "temporary":
+        try:
+            hours = int(body.get("duration_hours") or 24)
+        except (TypeError, ValueError):
+            hours = 24
+        hours = max(1, min(hours, 24 * 365))
+        expires_at = now + timedelta(hours=hours)
+    elif scope == "session":
+        expires_at = now + timedelta(hours=24)
+
+    rule = TrustedSshSource(
+        server_id=None if global_scope else prob.server_id,
+        ssh_user=ssh_user,
+        source_ip=target_ip,
+        scope=scope,
+        session_key=prob.key if scope == "session" else None,
+        expires_at=expires_at,
+        reason=reason,
+        created_by=user.username,
+        created_at=now,
+    )
+    db.add(rule)
+    db.flush()
+
+    resolved_count = _resolve_matching_ssh_problems(db, rule, now)
+    scope_label = "Global" if global_scope else f"Server #{prob.server_id}"
+    db.add(AuditLog(
+        server_id=prob.server_id,
+        username=user.username,
+        action="approve_ssh_source",
+        target=f"{ssh_user}@{target_ip}",
+        result="success",
+        meta=f"{user.username} approved SSH source {ssh_user}@{target_ip} ({scope}, {scope_label}){f': {reason}' if reason else ''}",
+        created_at=now,
+    ))
+    db.commit()
+    return {
+        "ok": True,
+        "rule_id": rule.id,
+        "resolved_count": resolved_count,
+        "message": f"SSH access approved for {ssh_user} from {target_ip} ({scope})",
+    }
+
+
+def list_trusted_ssh_rules(db: Session, user: User, server_id: Optional[int] = None) -> list[dict]:
+    """List active trusted SSH rules filtered by server_id and user RBAC."""
+    if server_id is not None and not user.can_access_server(server_id):
+        raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this server")
+    now = utcnow()
+    q = db.query(TrustedSshSource).filter(
+        or_(TrustedSshSource.expires_at.is_(None), TrustedSshSource.expires_at > now)
+    )
+    if server_id is not None:
+        q = q.filter(or_(TrustedSshSource.server_id == server_id, TrustedSshSource.server_id.is_(None)))
+    rules = q.order_by(TrustedSshSource.id.desc()).all()
+
+    server_map = {s.id: s.hostname for s in db.query(Server.id, Server.hostname).all()}
+    master_names = {
+        u.username.lower()
+        for u in db.query(User.username).filter(User.role == "master_admin").all()
+        if u.username
+    }
+
+    out = []
+    for r in rules:
+        if r.server_id is not None and not user.can_access_server(r.server_id):
+            continue
+        if r.server_id is None and server_id is None and not _can_manage_global(user):
+            continue
+        out.append(_serialize_rule(r, server_map, master_names))
+    return out
+
+
+def create_trusted_ssh_rule(db: Session, user: User, body: dict) -> dict:
+    """Manually create a trusted SSH source rule from Host Workspace or Settings."""
+    if user.is_viewer:
+        raise HTTPException(status_code=403, detail="Access denied: Viewer accounts cannot add trusted SSH sources")
+
+    raw_sid = body.get("server_id")
+    server_id = int(raw_sid) if raw_sid not in (None, "", 0, "0") else None
+    if server_id is None:
+        if not _can_manage_global(user):
+            raise HTTPException(status_code=403, detail="Access denied: Global server management permission is required")
+    elif not user.can_access_server(server_id):
+        raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this server")
+
+    ssh_user = str(body.get("ssh_user") or "").strip()
+    if not ssh_user or len(ssh_user) > 100 or any(c.isspace() for c in ssh_user):
+        raise HTTPException(status_code=400, detail="Valid SSH username (or *) is required")
+
+    source_ip = _normalize_ip_or_cidr(str(body.get("source_ip") or ""))
+    scope = str(body.get("scope") or "permanent").strip().lower()
+    if scope not in {"temporary", "permanent"}:
+        raise HTTPException(status_code=400, detail="Invalid scope. Must be temporary or permanent")
+
+    now = utcnow()
+    expires_at = None
+    if scope == "temporary":
+        try:
+            hours = int(body.get("duration_hours") or 24)
+        except (TypeError, ValueError):
+            hours = 24
+        hours = max(1, min(hours, 24 * 365))
+        expires_at = now + timedelta(hours=hours)
+
+    reason = str(body.get("reason") or "").strip()[:255] or None
+    rule = TrustedSshSource(
+        server_id=server_id,
+        ssh_user=ssh_user,
+        source_ip=source_ip,
+        scope=scope,
+        expires_at=expires_at,
+        reason=reason,
+        created_by=user.username,
+        created_at=now,
+    )
+    db.add(rule)
+    db.flush()
+    resolved_count = _resolve_matching_ssh_problems(db, rule, now)
+    db.add(AuditLog(
+        server_id=server_id,
+        username=user.username,
+        action="approve_ssh_source",
+        target=f"{ssh_user}@{source_ip}",
+        result="success",
+        meta=f"{user.username} added trusted SSH rule {ssh_user}@{source_ip} ({scope}){f': {reason}' if reason else ''}",
+        created_at=now,
+    ))
+    db.commit()
+    return {"ok": True, "id": rule.id, "resolved_count": resolved_count, "message": f"Trusted SSH rule added for {ssh_user}@{source_ip}"}
+
+
+def revoke_trusted_ssh_rule(db: Session, user: User, tid: int) -> dict:
+    """Revoke (delete) a trusted SSH source rule."""
+    if user.is_viewer:
+        raise HTTPException(status_code=403, detail="Access denied: Viewer accounts cannot revoke trusted SSH rules")
+    rule = db.query(TrustedSshSource).filter(TrustedSshSource.id == tid).first()
+    if not rule:
+        raise HTTPException(status_code=404, detail="Trusted SSH rule not found")
+    if rule.server_id is None:
+        if not _can_manage_global(user):
+            raise HTTPException(status_code=403, detail="Access denied: Global server management permission is required")
+    elif not user.can_access_server(rule.server_id):
+        raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this server")
+
+    target = f"{rule.ssh_user}@{rule.source_ip}"
+    sid = rule.server_id
+    db.delete(rule)
+    db.add(AuditLog(
+        server_id=sid,
+        username=user.username,
+        action="revoke_ssh_source",
+        target=target,
+        result="success",
+        meta=f"{user.username} revoked trusted SSH rule {target}",
+        created_at=utcnow(),
+    ))
+    db.commit()
+    return {"ok": True, "message": f"Revoked trusted SSH rule for {target}"}

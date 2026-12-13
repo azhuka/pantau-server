@@ -164,6 +164,15 @@
 
           <button
             v-if="!isViewer && !isClosed && isSshProblem"
+            @click="$emit('approve-ssh', problem)"
+            class="px-3 py-1.5 rounded bg-emerald-900/60 border border-emerald-500/40 text-emerald-200 hover:bg-emerald-800/80 text-xs font-bold transition cursor-pointer"
+            title="Approve this SSH user and IP as trusted"
+          >
+            Approve SSH Access
+          </button>
+
+          <button
+            v-if="!isViewer && !isClosed && isSshProblem"
             @click="$emit('terminate-ssh', problem)"
             class="px-3 py-1.5 rounded bg-rose-900/60 border border-rose-500/40 text-rose-200 hover:bg-rose-800/80 text-xs font-bold transition cursor-pointer"
             title="Terminate this active SSH session"
@@ -201,7 +210,7 @@ const props = defineProps({
   insideWorkspace: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['close', 'open-server', 'open-endpoint-history', 'ack-problem', 'ignore-problem', 'terminate-ssh'])
+const emit = defineEmits(['close', 'open-server', 'open-endpoint-history', 'ack-problem', 'ignore-problem', 'approve-ssh', 'terminate-ssh'])
 
 const isViewer = computed(() => isViewerUser(props.currentUser))
 const isClosed = computed(() => Boolean(props.problem?.resolved_at))

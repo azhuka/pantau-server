@@ -141,6 +141,8 @@ AUDIT_ACTION_LABELS = {
     "terminate_session": "Terminate SSH Session",
     "cmd:terminate_session": "Terminate SSH Session",
     "putus_sesi_ssh": "Terminate SSH Session",
+    "approve_ssh_source": "Approve SSH Source",
+    "revoke_ssh_source": "Revoke SSH Source",
     "terminal_exec": "Terminal Command",
     "terminal_open": "Open Terminal",
     "terminal_close": "Close Terminal",

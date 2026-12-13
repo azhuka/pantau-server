@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from config import settings
 from core.database import SessionLocal
 from core.schema_sync import ensure_schema_columns
-from routers import api_agent, auth, servers, problems, terminal, files, users, audit, probes, maintenance, status_page, reports, network_devices, messages
+from routers import api_agent, auth, servers, problems, terminal, files, users, audit, probes, maintenance, status_page, reports, network_devices, messages, trusted_ssh
 from routers import settings as settings_router
 from services.operator_message_service import prune_operator_messages, sync_operator_messages
 from services.problem_service import check_all_servers_stale, run_retention_prune
@@ -152,6 +152,7 @@ app.include_router(status_page.router)
 app.include_router(reports.router)
 app.include_router(network_devices.router)
 app.include_router(messages.router)
+app.include_router(trusted_ssh.router)
 
 @app.get("/api/health")
 def healthcheck():

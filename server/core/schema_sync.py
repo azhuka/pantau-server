@@ -190,6 +190,27 @@ def ensure_schema_columns() -> None:
             " KEY ix_om_created_at (created_at)"
             ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
         ))
+        db.execute(text(
+            "CREATE TABLE IF NOT EXISTS trusted_ssh_sources ("
+            " id INT NOT NULL AUTO_INCREMENT,"
+            " server_id INT NULL,"
+            " ssh_user VARCHAR(100) NOT NULL,"
+            " source_ip VARCHAR(64) NOT NULL,"
+            " scope VARCHAR(16) NOT NULL DEFAULT 'permanent',"
+            " session_key VARCHAR(160) NULL,"
+            " expires_at DATETIME NULL,"
+            " reason VARCHAR(255) NULL,"
+            " created_by VARCHAR(100) NOT NULL,"
+            " created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"
+            " PRIMARY KEY (id),"
+            " KEY ix_tss_server_id (server_id),"
+            " KEY ix_tss_ssh_user (ssh_user),"
+            " KEY ix_tss_source_ip (source_ip),"
+            " KEY ix_tss_session_key (session_key),"
+            " KEY ix_tss_expires_at (expires_at),"
+            " CONSTRAINT fk_tss_server FOREIGN KEY (server_id) REFERENCES servers(id) ON DELETE CASCADE"
+            ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+        ))
         db.commit()
     except Exception:
         db.rollback()

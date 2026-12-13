@@ -142,6 +142,7 @@
       @switch-tab="emit('switch-tab', $event)"
       @restart-service="mitigateRestartService"
       @terminate-ssh="emit('terminate-ssh-problem', $event)"
+      @approve-ssh="openApproveSsh"
       @block-ips="mitigateBlockIps"
       @update-agent="mitigateUpdateAgent"
       @unack="unackProblem"
@@ -158,6 +159,7 @@
       @close="detailModalOpen = false"
       @ack-problem="emit('ack-problem', $event); detailModalOpen = false"
       @ignore-problem="openIgnore($event); detailModalOpen = false"
+      @approve-ssh="openApproveSsh($event); detailModalOpen = false"
       @terminate-ssh="emit('terminate-ssh-problem', $event); detailModalOpen = false"
       @open-server="detailModalOpen = false"
     />
@@ -170,11 +172,20 @@
       @ignored="onIgnored"
     />
 
+    <ApproveSshModal
+      :is-open="approveSshModalOpen"
+      :problem="approveSshProb"
+      :current-user="currentUser"
+      @close="approveSshModalOpen = false"
+      @approved="emit('refresh')"
+    />
+
     <WorkspaceActionHistoryTable :server-id="serverId" :refresh-key="actionRefreshKey" />
   </div>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useI18n } from '../../../i18n'
 import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTime, formatIncidentDuration, severityBadgeClass, severityDotClass } from '../../../utils/formatters'
 import { useWorkspaceProblems } from '../../../utils/useWorkspaceProblems'
@@ -182,6 +193,7 @@ import NocFilterPanel from '../../common/NocFilterPanel.vue'
 import NocTablePagination from '../../common/NocTablePagination.vue'
 import ProblemDetailModal from '../../dashboard/ProblemDetailModal.vue'
 import IgnoreIncidentModal from '../../incidents/modals/IgnoreIncidentModal.vue'
+import ApproveSshModal from '../../incidents/modals/ApproveSshModal.vue'
 import WorkspaceActionHistoryTable from './WorkspaceActionHistoryTable.vue'
 import WorkspaceProblemActionMenu from './WorkspaceProblemActionMenu.vue'
 
@@ -206,4 +218,11 @@ const {
   mitigateRestartService, mitigateBlockIps, mitigateUpdateAgent,
   unackProblem, unignoreProblem,
 } = useWorkspaceProblems({ props, emit })
+
+const approveSshModalOpen = ref(false)
+const approveSshProb = ref(null)
+function openApproveSsh(prob) {
+  approveSshProb.value = prob
+  approveSshModalOpen.value = true
+}
 </script>

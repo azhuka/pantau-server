@@ -34,6 +34,9 @@
       </div>
     </div>
 
+    <!-- Card 1b: Trusted SSH Sources -->
+    <TrustedSshPanel :server-id="serverId" :is-viewer="isViewer" />
+
     <!-- Card 2: Local User Accounts & System Groups -->
     <div class="noc-panel rounded-xl p-4 space-y-3">
       <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-cyan-500/20">
@@ -211,6 +214,7 @@
 import { useI18n } from '../../../i18n'
 import { useWorkspaceAccounts } from '../../../utils/useWorkspaceAccounts'
 import NocTablePagination from '../../common/NocTablePagination.vue'
+import TrustedSshPanel from '../../common/TrustedSshPanel.vue'
 import UserActivityModal from '../UserActivityModal.vue'
 import WorkspaceGroupsTable from './WorkspaceGroupsTable.vue'
 

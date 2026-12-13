@@ -153,6 +153,10 @@
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             <span>{{ t('inc_btn_run_autofix') }}</span>
           </button>
+          <button v-if="activeActProb.key?.startsWith('ssh_active_session:') && !activeActProb.resolved_at" @click="$emit('open-approve-ssh', activeActProb); closeActDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-emerald-950/50 text-emerald-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60 font-bold">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span>Approve SSH Access</span>
+          </button>
           <button v-if="activeActProb.is_ignored" @click="$emit('unignore', activeActProb.id); closeActDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-gray-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             <span>{{ t('inc_btn_unignore') }}</span>
@@ -185,7 +189,7 @@ const props = defineProps({
   currentUser: { type: Object, default: null }
 })
 
-defineEmits(['ack', 'unignore', 'open-ignore-modal', 'run-auto-fix', 'open-workspace', 'open-detail'])
+defineEmits(['ack', 'unignore', 'open-ignore-modal', 'open-approve-ssh', 'run-auto-fix', 'open-workspace', 'open-detail'])
 
 const selectedServerId = ref('')
 const selectedGroup = ref('')

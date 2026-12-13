@@ -480,7 +480,14 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             {"upgradable_count": apt_up},
         )
 
-    # 3. Active Remote SSH Sessions (warning for standard users, critical for root/tmp_*)
+    # 3. Active Remote SSH Sessions (suppressed if matched by TrustedSshSource)
+    from services.trusted_ssh_service import (
+        cleanup_closed_session_trusts,
+        find_matching_trusted_rule,
+        get_active_trusted_ssh_rules,
+    )
+    trusted_ssh_rules = get_active_trusted_ssh_rules(db, srv.id, now)
+    active_ssh_session_keys: set[str] = set()
     accounts = report_dict.get("accounts")
     if isinstance(accounts, str):
         try:
@@ -505,6 +512,9 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                     clean_tty = r_tty.replace("/", "_") if r_tty else "ssh"
                     clean_from = re.sub(r"[^a-zA-Z0-9_.:-]", "_", raw_from)
                     sess_key = f"ssh_active_session:{u_name}:{clean_tty}:{clean_from}"[:150]
+                    active_ssh_session_keys.add(sess_key)
+                    if find_matching_trusted_rule(trusted_ssh_rules, srv.id, u_name, raw_from, sess_key):
+                        continue
                     tty_disp = f" ({r_tty})" if r_tty else ""
                     time_disp = f" since {r_time}" if r_time else ""
                     sev = "info"
@@ -520,6 +530,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                             "data_teknis": {"user": u_name, "source_ip": raw_from, "tty": r_tty, "login_time": r_time},
                         },
                     )
+    cleanup_closed_session_trusts(db, srv.id, active_ssh_session_keys)
 
     # 4. SSH Brute-Force / Failed Logins (info / warning / danger)
     sec_raw = report_dict.get("security") or getattr(extras, "security", None)

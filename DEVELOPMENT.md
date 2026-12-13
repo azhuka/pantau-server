@@ -616,6 +616,14 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.0
+
+### v0.4.0 — Fitur Persetujuan Sesi SSH Legal (Trusted SSH Sources)
+- **Database & Backend (`server/models/problem.py`, `server/core/schema_sync.py`, `server/services/trusted_ssh_service.py`):** Menambahkan tabel `trusted_ssh_sources` (mendukung IP tunggal & CIDR, cakupan `session`/`temporary`/`permanent`, serta per-host atau global) dan integrasi pengecualian otomatis pada `problem_service.py`.
+- **API (`server/routers/problems.py`, `server/routers/trusted_ssh.py`):** Menambahkan endpoint `POST /api/problems/{pid}/approve-ssh` serta `GET/POST/DELETE /api/trusted-ssh` lengkap dengan pencatatan Audit Trail.
+- **Frontend (`ApproveSshModal.vue`, `TrustedSshPanel.vue`, `ActiveIncidentsTable.vue`, `ProblemDetailModal.vue`, `WorkspaceAccountsTab.vue`, `SettingsView.vue`):** Menambahkan aksi `Approve SSH Access` pada insiden SSH aktif serta panel manajemen `Trusted SSH Sources` di tab Accounts dan Settings.
+
+
 ### Versi v0.3.5
 
 - **Perbaikan Universal Tombol Copy Clipboard:** Mengganti seluruh pemanggilan langsung `navigator.clipboard.writeText` di 12 komponen dan composable (Dashboard, Host Modal, 2FA/Recovery Codes, AI Advisory, FIM, Firewall, Service/Package Logs, File Manager, Terminal) ke `copyToClipboard()` dengan fallback `document.execCommand('copy')` agar berfungsi di akses HTTP maupun HTTPS tanpa menggeser scroll atau mencuri fokus.

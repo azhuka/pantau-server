@@ -30,6 +30,7 @@
     <div v-if="activeTab === 'rbac'" class="space-y-6">
       <SettingsProfile2FaGrid :profile="profile" :format-time="formatTime" @edit-self="showEditSelfModal = true" @setup-2fa="showSetup2faModal = true" @regenerate-recovery="handleRegenerateRecoveryCodes" @disable-2fa="handleDisableOwn2fa" @logout-all="handleLogoutAllDevices" />
       <SettingsUsersDirectory :users="users" :filtered-users="filteredUsers" :profile="profile" v-model:role-filter="userRoleFilter" v-model:status-filter="userStatusFilter" v-model:search-query="userSearchQuery" :can-act-on-user="canActOnUser" :format-time="formatTime" @add-user="showAddModal = true" @reset-filters="userRoleFilter = ''; userStatusFilter = ''; userSearchQuery = ''" @toggle-dropdown="toggleActionDropdown" />
+      <TrustedSshPanel v-if="profile?.is_master_admin || (profile?.allowed_server_ids == null && profile?.permissions?.can_manage_servers)" :is-viewer="profile?.role === 'viewer'" />
     </div>
     <div v-else-if="activeTab === 'master_control'"><MasterControlSection /></div>
 
@@ -63,6 +64,7 @@ import SettingsProfile2FaGrid from './SettingsProfile2FaGrid.vue'
 import SettingsUsersDirectory from './SettingsUsersDirectory.vue'
 import SettingsUserActionDropdown from './SettingsUserActionDropdown.vue'
 import MasterControlSection from './MasterControlSection.vue'
+import TrustedSshPanel from '../common/TrustedSshPanel.vue'
 import AddUserModal from './modals/AddUserModal.vue'
 import EditSelfModal from './modals/EditSelfModal.vue'
 import EditPermsModal from './modals/EditPermsModal.vue'

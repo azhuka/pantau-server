@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, SmallInteger, func
+from sqlalchemy import Column, Integer, String, Text, DateTime, SmallInteger, ForeignKey, func
 from core.database import Base
 
 class ServerProblem(Base):
@@ -66,3 +66,18 @@ class OperatorMessage(Base):
     is_deleted = Column(SmallInteger, nullable=False, default=0, index=True)
     created_at = Column(DateTime, nullable=False, default=func.now(), index=True)
     updated_at = Column(DateTime, nullable=False, default=func.now(), onupdate=func.now())
+
+
+class TrustedSshSource(Base):
+    __tablename__ = "trusted_ssh_sources"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    server_id = Column(Integer, ForeignKey("servers.id", ondelete="CASCADE"), nullable=True, index=True)
+    ssh_user = Column(String(100), nullable=False, index=True)
+    source_ip = Column(String(64), nullable=False, index=True)
+    scope = Column(String(16), nullable=False, default="permanent")  # session | temporary | permanent
+    session_key = Column(String(160), nullable=True, index=True)
+    expires_at = Column(DateTime, nullable=True, index=True)
+    reason = Column(String(255), nullable=True)
+    created_by = Column(String(100), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=func.now())

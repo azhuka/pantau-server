@@ -142,6 +142,18 @@ def terminate_ssh_session_action(pid: int, user: User = Depends(get_current_user
     return terminate_ssh_session_entry(db, user, pid)
 
 
+@router.post("/{pid}/approve-ssh")
+def approve_ssh_session_action(
+    pid: int,
+    body: dict = Body(default={}),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from services.trusted_ssh_service import approve_ssh_from_problem
+
+    return approve_ssh_from_problem(db, user, pid, body)
+
+
 @router.get("/auto-fix-policy")
 def get_auto_fix_policy_endpoint(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return {"ok": True, "policy": get_auto_fix_policy(db), "defaults": DEFAULT_AUTO_FIX_POLICY}

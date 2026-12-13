@@ -17,6 +17,7 @@ const emit = defineEmits([
   'switch-tab',
   'restart-service',
   'terminate-ssh',
+  'approve-ssh',
   'block-ips',
   'update-agent',
   'unack',
@@ -46,6 +47,15 @@ const emit = defineEmits([
 
       <!-- Direct Context-Aware Mitigation -->
       <template v-if="!activeActProb.resolved_at">
+        <button
+          v-if="activeActProb.key?.startsWith('ssh_active_session:')"
+          @click="emit('approve-ssh', activeActProb); emit('close')"
+          class="w-full text-left px-3 py-1.5 hover:bg-emerald-950/60 text-emerald-300 flex items-center gap-2 cursor-pointer border-t border-gray-800/60 font-bold"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Approve SSH Access</span>
+        </button>
+
         <button
           v-if="activeActProb.action === 'restart_service' && hasPerm('can_services')"
           @click="emit('restart-service', activeActProb); emit('close')"

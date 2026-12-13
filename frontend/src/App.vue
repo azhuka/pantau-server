@@ -119,6 +119,7 @@
       @open-endpoint-history="handleIncidentOpenEndpointHistory"
       @ack-problem="handleIncidentAck"
       @ignore-problem="handleIncidentOpenIgnore"
+      @approve-ssh="handleIncidentOpenApproveSsh"
       @terminate-ssh="handleIncidentTerminateSsh"
     />
     <IgnoreProblemModal
@@ -127,6 +128,13 @@
       :current-user="store.currentUser"
       @close="incidentToIgnore = null"
       @ignored="handleIncidentIgnored"
+    />
+    <ApproveSshModal
+      :is-open="Boolean(incidentToApproveSsh)"
+      :problem="incidentToApproveSsh"
+      :current-user="store.currentUser"
+      @close="incidentToApproveSsh = null"
+      @approved="store.fetchServers(); store.fetchProblems()"
     />
     <EndpointHistoryModal :probe="incidentHistoryProbe" @close="incidentHistoryProbe = null" />
     <MessageBoxModal
@@ -160,6 +168,7 @@ import LoginModal from './components/LoginModal.vue'
 const ServerWorkspaceModal = defineAsyncComponent(() => import('./components/ServerWorkspaceModal.vue'))
 const ProblemDetailModal = defineAsyncComponent(() => import('./components/dashboard/ProblemDetailModal.vue'))
 const IgnoreProblemModal = defineAsyncComponent(() => import('./components/dashboard/IgnoreProblemModal.vue'))
+const ApproveSshModal = defineAsyncComponent(() => import('./components/incidents/modals/ApproveSshModal.vue'))
 const EndpointHistoryModal = defineAsyncComponent(() => import('./components/assets/modals/EndpointHistoryModal.vue'))
 
 const { t } = useI18n()
@@ -169,6 +178,7 @@ const router = useRouter()
 const route = useRoute()
 
 const incidentToIgnore = ref<ProblemItem | null>(null)
+const incidentToApproveSsh = ref<ProblemItem | null>(null)
 const incidentHistoryProbe = ref<{ id: number; name: string } | null>(null)
 
 const activeTab = computed<string>(() => String(route.name || 'dashboard'))
@@ -185,6 +195,11 @@ function handleLogout() {
 function onLoggedIn(user: User) {
   store.onLoggedIn(user)
   if (!store.canAccessTab(activeTab.value)) handleNav('dashboard')
+}
+
+function handleIncidentOpenApproveSsh(prob: ProblemItem) {
+  store.closeIncidentDetail()
+  incidentToApproveSsh.value = prob
 }
 
 function handleIncidentOpenServer(sid: number) {
