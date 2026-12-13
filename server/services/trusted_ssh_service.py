@@ -160,6 +160,52 @@ def _serialize_rule(r: TrustedSshSource, server_map: dict[int, str], master_name
     }
 
 
+def _upsert_trusted_ssh_rule(
+    db: Session,
+    *,
+    server_id: Optional[int],
+    ssh_user: str,
+    source_ip: str,
+    scope: str,
+    session_key: Optional[str],
+    expires_at: Optional[datetime],
+    reason: Optional[str],
+    created_by: str,
+    now: datetime,
+) -> tuple[TrustedSshSource, bool]:
+    """Update an existing active rule for the same (server_id, ssh_user, source_ip) or insert a new one."""
+    q = db.query(TrustedSshSource).filter(
+        TrustedSshSource.ssh_user == ssh_user,
+        TrustedSshSource.source_ip == source_ip,
+        or_(TrustedSshSource.expires_at.is_(None), TrustedSshSource.expires_at > now),
+    )
+    q = q.filter(TrustedSshSource.server_id.is_(None)) if server_id is None else q.filter(TrustedSshSource.server_id == server_id)
+    existing = q.order_by(TrustedSshSource.id.desc()).first()
+    if existing:
+        existing.scope = scope
+        existing.session_key = session_key
+        existing.expires_at = expires_at
+        if reason is not None:
+            existing.reason = reason
+        existing.created_by = created_by
+        existing.created_at = now
+        return existing, True
+
+    rule = TrustedSshSource(
+        server_id=server_id,
+        ssh_user=ssh_user,
+        source_ip=source_ip,
+        scope=scope,
+        session_key=session_key,
+        expires_at=expires_at,
+        reason=reason,
+        created_by=created_by,
+        created_at=now,
+    )
+    db.add(rule)
+    return rule, False
+
+
 def approve_ssh_from_problem(db: Session, user: User, pid: int, body: dict) -> dict:
     """Approve an active remote SSH session incident and mark it as trusted."""
     if user.is_viewer:
@@ -195,7 +241,8 @@ def approve_ssh_from_problem(db: Session, user: User, pid: int, body: dict) -> d
     elif scope == "session":
         expires_at = now + timedelta(hours=24)
 
-    rule = TrustedSshSource(
+    rule, updated = _upsert_trusted_ssh_rule(
+        db,
         server_id=None if global_scope else prob.server_id,
         ssh_user=ssh_user,
         source_ip=target_ip,
@@ -204,20 +251,20 @@ def approve_ssh_from_problem(db: Session, user: User, pid: int, body: dict) -> d
         expires_at=expires_at,
         reason=reason,
         created_by=user.username,
-        created_at=now,
+        now=now,
     )
-    db.add(rule)
     db.flush()
 
     resolved_count = _resolve_matching_ssh_problems(db, rule, now)
     scope_label = "Global" if global_scope else f"Server #{prob.server_id}"
+    verb = "updated" if updated else "approved"
     db.add(AuditLog(
         server_id=prob.server_id,
         username=user.username,
         action="approve_ssh_source",
         target=f"{ssh_user}@{target_ip}",
         result="success",
-        meta=f"{user.username} approved SSH source {ssh_user}@{target_ip} ({scope}, {scope_label}){f': {reason}' if reason else ''}",
+        meta=f"{user.username} {verb} SSH source {ssh_user}@{target_ip} ({scope}, {scope_label}){f': {reason}' if reason else ''}",
         created_at=now,
     ))
     db.commit()
@@ -225,7 +272,7 @@ def approve_ssh_from_problem(db: Session, user: User, pid: int, body: dict) -> d
         "ok": True,
         "rule_id": rule.id,
         "resolved_count": resolved_count,
-        "message": f"SSH access approved for {ssh_user} from {target_ip} ({scope})",
+        "message": f"SSH access {verb} for {ssh_user} from {target_ip} ({scope})",
     }
 
 
@@ -291,30 +338,32 @@ def create_trusted_ssh_rule(db: Session, user: User, body: dict) -> dict:
         expires_at = now + timedelta(hours=hours)
 
     reason = str(body.get("reason") or "").strip()[:255] or None
-    rule = TrustedSshSource(
+    rule, updated = _upsert_trusted_ssh_rule(
+        db,
         server_id=server_id,
         ssh_user=ssh_user,
         source_ip=source_ip,
         scope=scope,
+        session_key=None,
         expires_at=expires_at,
         reason=reason,
         created_by=user.username,
-        created_at=now,
+        now=now,
     )
-    db.add(rule)
     db.flush()
     resolved_count = _resolve_matching_ssh_problems(db, rule, now)
+    verb = "updated" if updated else "added"
     db.add(AuditLog(
         server_id=server_id,
         username=user.username,
         action="approve_ssh_source",
         target=f"{ssh_user}@{source_ip}",
         result="success",
-        meta=f"{user.username} added trusted SSH rule {ssh_user}@{source_ip} ({scope}){f': {reason}' if reason else ''}",
+        meta=f"{user.username} {verb} trusted SSH rule {ssh_user}@{source_ip} ({scope}){f': {reason}' if reason else ''}",
         created_at=now,
     ))
     db.commit()
-    return {"ok": True, "id": rule.id, "resolved_count": resolved_count, "message": f"Trusted SSH rule added for {ssh_user}@{source_ip}"}
+    return {"ok": True, "id": rule.id, "resolved_count": resolved_count, "message": f"Trusted SSH rule {verb} for {ssh_user}@{source_ip}"}
 
 
 def revoke_trusted_ssh_rule(db: Session, user: User, tid: int) -> dict:

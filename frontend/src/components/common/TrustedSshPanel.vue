@@ -137,7 +137,7 @@ const props = defineProps({
   refreshKey: { type: Number, default: 0 },
 })
 
-const emit = defineEmits(['changed'])
+const emit = defineEmits(['changed', 'loaded'])
 
 const rules = ref([])
 const loading = ref(false)
@@ -164,8 +164,10 @@ async function fetchRules() {
     const qs = props.serverId ? `?server_id=${props.serverId}` : ''
     const res = await apiJson(`/api/trusted-ssh${qs}`)
     rules.value = res.rules || []
+    emit('loaded', rules.value)
   } catch {
     rules.value = []
+    emit('loaded', [])
   } finally {
     loading.value = false
   }

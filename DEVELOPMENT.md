@@ -616,6 +616,13 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.4
+
+### v0.4.4 — Pencegahan Duplikasi Persetujuan SSH & Indikator Trusted
+- **Backend (`server/services/trusted_ssh_service.py`):** Menambahkan helper `_upsert_trusted_ssh_rule` agar persetujuan berulang untuk `(server_id, ssh_user, source_ip)` yang sama memperbarui aturan aktif daripada membuat baris duplikat.
+- **Frontend (`WorkspaceAccountsTab.vue`, `TrustedSshPanel.vue`):** Menampilkan lencana `Trusted` pada sesi SSH aktif yang sudah tercakup aturan (termasuk CIDR) dan menonaktifkan tombol `Approved` (`opacity: 0.38`, `cursor: not-allowed`).
+
+
 ### Versi v0.4.3
 
 ### v0.4.3 — Perbaikan Pengiriman Payload JSON pada Persetujuan SSH

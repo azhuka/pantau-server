@@ -12,23 +12,28 @@
         {{ t('ws_ssh_empty') }}
       </div>
       <div v-else class="space-y-2">
-        <div v-for="(s, idx) in activeSSHSessions" :key="idx" class="p-3 bg-amber-950/20 border border-amber-700/60 rounded-lg flex items-center justify-between gap-2 flex-wrap">
+        <div v-for="(s, idx) in activeSSHSessions" :key="idx" class="p-3 rounded-lg flex items-center justify-between gap-2 flex-wrap border" :class="isSessionTrusted(s) ? 'bg-emerald-950/15 border-emerald-700/50' : 'bg-amber-950/20 border-amber-700/60'">
           <div class="flex items-center gap-3">
-            <svg class="w-5 h-5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 2-2 2m-1.5 1.5L14 9l-2-2-4 4 2 2-3 3-2-2-3 3v4h4l3-3-2-2 3-3 2 2 4-4-2-2 3.5-3.5Z"/></svg>
+            <svg class="w-5 h-5 shrink-0" :class="isSessionTrusted(s) ? 'text-emerald-400' : 'text-amber-400'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 2-2 2m-1.5 1.5L14 9l-2-2-4 4 2 2-3 3-2-2-3 3v4h4l3-3-2-2 3-3 2 2 4-4-2-2 3.5-3.5Z"/></svg>
             <div>
-              <div class="text-xs font-bold text-amber-300">{{ s.user }} <span class="text-gray-400 font-normal">{{ t('ws_connected_from') }}</span> {{ s.from }}</div>
+              <div class="text-xs font-bold flex items-center gap-2 flex-wrap" :class="isSessionTrusted(s) ? 'text-emerald-300' : 'text-amber-300'">
+                <span>{{ s.user }} <span class="text-gray-400 font-normal">{{ t('ws_connected_from') }}</span> {{ s.from }}</span>
+                <span v-if="isSessionTrusted(s)" class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-950 text-emerald-300 border border-emerald-700/70">Trusted</span>
+              </div>
               <div class="text-xs text-gray-400 mt-0.5">TTY: {{ s.tty }} · {{ t('dash_col_time') }}: {{ s.time || '-' }}</div>
             </div>
           </div>
           <div v-if="!isViewer" class="flex items-center gap-2 flex-wrap">
             <button
               type="button"
-              @click="openApproveSsh(s)"
-              class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-600/60 hover:bg-emerald-800/80 hover:text-white font-bold text-xs transition cursor-pointer"
-              :title="`Approve SSH access for ${s.user} from ${s.from} as trusted`"
+              :disabled="isSessionTrusted(s)"
+              @click="!isSessionTrusted(s) && openApproveSsh(s)"
+              class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 rounded font-bold text-xs transition border"
+              :class="isSessionTrusted(s) ? 'bg-emerald-950/30 text-emerald-400 border-emerald-800/40 opacity-[0.38] cursor-not-allowed' : 'bg-emerald-950/70 text-emerald-300 border-emerald-600/60 hover:bg-emerald-800/80 hover:text-white cursor-pointer'"
+              :title="isSessionTrusted(s) ? 'Already approved in Trusted SSH Sources' : `Approve SSH access for ${s.user} from ${s.from} as trusted`"
             >
               <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-              <span>Approve SSH</span>
+              <span>{{ isSessionTrusted(s) ? 'Approved' : 'Approve SSH' }}</span>
             </button>
             <button
               type="button"
@@ -46,7 +51,7 @@
     </div>
 
     <!-- Card 1b: Trusted SSH Sources -->
-    <TrustedSshPanel :server-id="serverId" :is-viewer="isViewer" :refresh-key="trustedRefreshKey" />
+    <TrustedSshPanel :server-id="serverId" :is-viewer="isViewer" :refresh-key="trustedRefreshKey" @loaded="trustedRules = $event" />
 
     <ApproveSshModal
       :is-open="approveSshOpen"
@@ -264,6 +269,33 @@ const store = useControlPlaneStore()
 const approveSshOpen = ref(false)
 const approveSshTarget = ref(null)
 const trustedRefreshKey = ref(0)
+const trustedRules = ref([])
+
+function isSessionTrusted(session) {
+  const u = String(session?.user || '').trim()
+  const ip = String(session?.from || '').trim()
+  if (!u || !ip) return false
+  return trustedRules.value.some((r) => {
+    if (r.ssh_user !== '*' && r.ssh_user !== u) return false
+    if (r.source_ip === ip) return true
+    if (r.source_ip && r.source_ip.includes('/')) {
+      const [net, bitsStr] = r.source_ip.split('/')
+      const bits = Number(bitsStr)
+      if (!Number.isInteger(bits) || bits < 0 || bits > 32) return false
+      const toInt = (addr) => {
+        const parts = addr.split('.').map(Number)
+        if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return null
+        return ((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) >>> 0
+      }
+      const a = toInt(ip)
+      const b = toInt(net)
+      if (a === null || b === null) return false
+      const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0
+      return (a & mask) === (b & mask)
+    }
+    return false
+  })
+}
 
 function openApproveSsh(session) {
   const srv = (store.servers || []).find((s) => s.id === props.serverId)
