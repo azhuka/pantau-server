@@ -486,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.3.0"
+AGENT_VERSION = "0.3.1"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -3778,16 +3778,45 @@ def _last_apt_update_iso() -> str | None:
     return datetime.fromtimestamp(latest).isoformat(timespec="seconds")
 
 
+def _collect_reboot_required() -> tuple[bool, list[str]]:
+    """Cek apakah host memerlukan reboot pasca-update paket OS (Debian/Ubuntu)."""
+    flag_paths = ("/var/run/reboot-required", "/run/reboot-required")
+    pkg_paths = ("/var/run/reboot-required.pkgs", "/run/reboot-required.pkgs")
+    required = any(os.path.exists(p) for p in flag_paths)
+    pkgs: list[str] = []
+    if required:
+        for p in pkg_paths:
+            if not os.path.exists(p):
+                continue
+            try:
+                with open(p, "r", encoding="utf-8", errors="ignore") as f:
+                    seen: set[str] = set()
+                    for line in f:
+                        name = line.strip()
+                        if name and name not in seen:
+                            seen.add(name)
+                            pkgs.append(name)
+                            if len(pkgs) >= 20:
+                                break
+                break
+            except OSError:
+                pass
+    return required, pkgs
+
+
 def collect_apt() -> dict | None:
     """Jumlah paket OS yang bisa di-upgrade (Debian/Ubuntu via apt, RHEL/CentOS/Rocky via dnf/yum, Arch via checkupdates).
 
-    Mengembalikan {"upgradable": N, "packages": [...], "last_update": "<ISO>"},
+    Mengembalikan {"upgradable": N, "packages": [...], "last_update": "<ISO>", "reboot_required": bool, "reboot_pkgs": [...]},
     atau None bila tidak ada manajer paket yang didukung.
     """
+    reboot_required, reboot_pkgs = _collect_reboot_required()
     apt = {
         "upgradable": 0,
         "packages": [],
         "last_update": _last_apt_update_iso(),
+        "reboot_required": reboot_required,
+        "reboot_pkgs": reboot_pkgs,
     }
 
     # 1. Debian / Ubuntu via apt / apt-get

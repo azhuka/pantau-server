@@ -53,12 +53,14 @@
         :task-unit="aptTaskUnit"
         :task-detail="aptTaskDetail"
         :started-at="aptTaskStartedAt"
+        :can-server-control="Boolean(userPerms.can_server_control)"
         @minimize="aptRunnerMinimized = true"
         @maximize="aptRunnerMinimized = false"
         @close="aptRunnerOpen = false; aptRunnerMinimized = false"
         @completed="onAptTaskCompleted"
         @trigger-upgrade="triggerOSUpgrade"
         @trigger-fix="startAptTask('APT_FIX')"
+        @trigger-reboot="aptRunnerOpen = false; aptRunnerMinimized = false; openGuardrailConfirm('reboot')"
       />
       <WorkspaceAptBanners :server="server" :apt-task-running="aptTaskRunning" :apt-runner-open="aptRunnerOpen" :apt-task-label="aptTaskLabel" :apt-elapsed-formatted="aptElapsedFormatted" @view-output="aptRunnerOpen = true" @view-packages="activeSubTab = 'packages'" />
       <WorkspaceSubTabsBar :sub-tabs="subTabs" v-model:active-sub-tab="activeSubTab" />

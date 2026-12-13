@@ -13,6 +13,8 @@ export function useAptTaskRunner({ props, emit }) {
   const footerNote = ref('Dispatching command to remote agent...')
   const upgradableCount = ref(0)
   const canSuggestFix = ref(false)
+  const rebootRequired = ref(false)
+  const rebootPkgs = ref([])
   const elapsedSec = ref(0)
 
   let term = null
@@ -101,14 +103,23 @@ export function useAptTaskRunner({ props, emit }) {
 
       if (data.status === 'success') {
         upgradableCount.value = Number(parsed?.apt?.upgradable || 0)
+        rebootRequired.value = Boolean(parsed?.apt?.reboot_required)
+        rebootPkgs.value = Array.isArray(parsed?.apt?.reboot_pkgs) ? parsed.apt.reboot_pkgs : []
         if (parsed?.warning || parsed?.has_fetch_err) {
           status.value = 'warning'
           footerNote.value = parsed.warning || parsed.fetch_err_reason || 'Completed with repository warnings.'
         } else {
           status.value = 'success'
-          footerNote.value = props.taskUnit === 'APT_UPDATE'
-            ? (upgradableCount.value > 0 ? `${upgradableCount.value} package(s) available for upgrade.` : 'All OS packages are up-to-date.')
-            : 'OS package operation completed successfully.'
+          if (rebootRequired.value) {
+            const pkgList = rebootPkgs.value.length
+              ? ` (${rebootPkgs.value.slice(0, 3).join(', ')}${rebootPkgs.value.length > 3 ? ', ...' : ''})`
+              : ''
+            footerNote.value = `Reboot required to apply updated packages${pkgList}.`
+          } else {
+            footerNote.value = props.taskUnit === 'APT_UPDATE'
+              ? (upgradableCount.value > 0 ? `${upgradableCount.value} package(s) available for upgrade.` : 'All OS packages are up-to-date.')
+              : 'OS package operation completed successfully.'
+          }
         }
         emit('completed', { ok: true, unit: props.taskUnit, apt: parsed?.apt || null })
       } else {
@@ -143,6 +154,8 @@ export function useAptTaskRunner({ props, emit }) {
         status.value = 'running'
         upgradableCount.value = 0
         canSuggestFix.value = false
+        rebootRequired.value = false
+        rebootPkgs.value = []
         elapsedSec.value = computeElapsed()
         lastRendered = ''
         footerNote.value = 'Dispatching command to remote agent...'
@@ -173,6 +186,6 @@ export function useAptTaskRunner({ props, emit }) {
 
   return {
     termContainerRef, status, isRunning, footerNote, upgradableCount,
-    canSuggestFix, modalTitle, statusLabel, badgeClass, elapsedFormatted,
+    canSuggestFix, rebootRequired, rebootPkgs, modalTitle, statusLabel, badgeClass, elapsedFormatted,
   }
 }

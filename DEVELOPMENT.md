@@ -616,6 +616,39 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.3.1
+
+### v0.3.1\n- **Post-Upgrade Reboot Indicator (, ):** Agen mengecek  (serta ) saat mengumpulkan status apt 2.8.4 (amd64)
+Usage: apt [options] command
+
+apt is a commandline package manager and provides commands for
+searching and managing as well as querying information about packages.
+It provides the same functionality as the specialized APT tools,
+like apt-get and apt-cache, but enables options more suitable for
+interactive use by default.
+
+Most used commands:
+  list - list packages based on package names
+  search - search in package descriptions
+  show - show package details
+  install - install packages
+  reinstall - reinstall packages
+  remove - remove packages
+  autoremove - automatically remove all unused packages
+  update - update list of available packages
+  upgrade - upgrade the system by installing/upgrading packages
+  full-upgrade - upgrade the system by removing/installing/upgrading packages
+  edit-sources - edit the source information file
+  satisfy - satisfy dependency strings
+
+See apt(8) for more information about the available commands.
+Configuration options and syntax is detailed in apt.conf(5).
+Information about how to configure sources can be found in sources.list(5).
+Package and version choices can be expressed via apt_preferences(5).
+Security details are available in apt-secure(8).
+                                        This APT has Super Cow Powers.. Modal *Upgrade OS* selalu menampilkan tombol  di *footer* (non-aktif saat belum diperlukan, dan aktif dengan catatan paket pemicu ketika reboot dibutuhkan, terhubung ke modal konfirmasi ).
+
+
 ### Versi v0.3.0
 
 ### v0.3.0 — Operator Message Box & Notification Popups
