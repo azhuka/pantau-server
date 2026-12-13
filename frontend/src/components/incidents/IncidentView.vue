@@ -93,7 +93,6 @@
       @ack="handleAck"
       @unignore="handleUnignore"
       @open-ignore-modal="openIgnoreModal"
-      @open-approve-ssh="openApproveSshModal"
       @run-auto-fix="handleRunAutoFix"
       @open-workspace="handleOpenWorkspace"
       @open-detail="openIncidentDetail"
@@ -118,15 +117,6 @@
       :current-user="currentUser"
       @close="showIgnoreModal = false"
       @ignored="onIgnored"
-    />
-
-    <!-- Modal 1b: Approve SSH Access Modal -->
-    <ApproveSshModal
-      :is-open="showApproveSshModal"
-      :problem="approveSshProblem"
-      :current-user="currentUser"
-      @close="showApproveSshModal = false"
-      @approved="refreshAll"
     />
 
     <!-- Modal 2: Global Alert Thresholds Modal -->
@@ -177,13 +167,12 @@ import ActiveIncidentsTable from './ActiveIncidentsTable.vue'
 import PotentialRisksPanel from './PotentialRisksPanel.vue'
 import ResolvedIncidentsTable from './ResolvedIncidentsTable.vue'
 import IgnoreIncidentModal from './modals/IgnoreIncidentModal.vue'
-import ApproveSshModal from './modals/ApproveSshModal.vue'
 import IncidentThresholdModal from './modals/IncidentThresholdModal.vue'
 import AutoFixPolicyModal from './modals/AutoFixPolicyModal.vue'
 import EndpointHistoryModal from '../assets/modals/EndpointHistoryModal.vue'
 import NetworkDeviceDetailModal from '../assets/modals/NetworkDeviceDetailModal.vue'
 import AiAdvisoryModal from '../common/AiAdvisoryModal.vue'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useAiAdvisoryModal } from '../../utils/useAiAdvisoryModal'
 
 const { t, locale } = useI18n()
@@ -209,13 +198,6 @@ function openAssetsBriefing(forceRefresh = false) {
   if (isViewer.value) return
   const suffix = forceRefresh ? '?force_refresh=true' : ''
   runAiRequest(`/api/problems/ai-briefing${suffix}`)
-}
-
-const showApproveSshModal = ref(false)
-const approveSshProblem = ref(null)
-function openApproveSshModal(prob) {
-  approveSshProblem.value = prob
-  showApproveSshModal.value = true
 }
 
 const {

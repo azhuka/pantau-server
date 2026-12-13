@@ -20,22 +20,41 @@
               <div class="text-xs text-gray-400 mt-0.5">TTY: {{ s.tty }} · {{ t('dash_col_time') }}: {{ s.time || '-' }}</div>
             </div>
           </div>
-          <button
-            v-if="!isViewer"
-            type="button"
-            :disabled="!isOnline"
-            @click="$emit('terminate-ssh', s.user, s.tty)"
-            class="px-3 py-1 rounded bg-rose-950 text-rose-300 border border-rose-700 hover:bg-rose-700 hover:text-white font-bold text-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            :title="isOnline ? `Terminate active SSH session for ${s.user} on ${s.tty}` : 'Server offline: action disabled'"
-          >
-            {{ t('ws_sever_ssh_btn') }}
-          </button>
+          <div v-if="!isViewer" class="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              @click="openApproveSsh(s)"
+              class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-600/60 hover:bg-emerald-800/80 hover:text-white font-bold text-xs transition cursor-pointer"
+              :title="`Approve SSH access for ${s.user} from ${s.from} as trusted`"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span>Approve SSH</span>
+            </button>
+            <button
+              type="button"
+              :disabled="!isOnline"
+              @click="$emit('terminate-ssh', s.user, s.tty)"
+              class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 rounded bg-rose-950 text-rose-300 border border-rose-700 hover:bg-rose-700 hover:text-white font-bold text-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              :title="isOnline ? `Immediately kill active SSH session for ${s.user} on ${s.tty}` : 'Server offline: action disabled'"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span>{{ t('ws_sever_ssh_btn') }}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- Card 1b: Trusted SSH Sources -->
-    <TrustedSshPanel :server-id="serverId" :is-viewer="isViewer" />
+    <TrustedSshPanel :server-id="serverId" :is-viewer="isViewer" :refresh-key="trustedRefreshKey" />
+
+    <ApproveSshModal
+      :is-open="approveSshOpen"
+      :ssh-target="approveSshTarget"
+      :current-user="store.currentUser"
+      @close="approveSshOpen = false"
+      @approved="onSshApproved"
+    />
 
     <!-- Card 2: Local User Accounts & System Groups -->
     <div class="noc-panel rounded-xl p-4 space-y-3">
@@ -211,10 +230,13 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useI18n } from '../../../i18n'
+import { useControlPlaneStore } from '../../../stores/controlPlane'
 import { useWorkspaceAccounts } from '../../../utils/useWorkspaceAccounts'
 import NocTablePagination from '../../common/NocTablePagination.vue'
 import TrustedSshPanel from '../../common/TrustedSshPanel.vue'
+import ApproveSshModal from '../../incidents/modals/ApproveSshModal.vue'
 import UserActivityModal from '../UserActivityModal.vue'
 import WorkspaceGroupsTable from './WorkspaceGroupsTable.vue'
 
@@ -237,4 +259,24 @@ const {
   isInteractiveShell, isProtectedUser, openMenu, openUserActivity,
   emitUserAction, submitCreateUser,
 } = useWorkspaceAccounts({ props, emit })
+
+const store = useControlPlaneStore()
+const approveSshOpen = ref(false)
+const approveSshTarget = ref(null)
+const trustedRefreshKey = ref(0)
+
+function openApproveSsh(session) {
+  approveSshTarget.value = {
+    serverId: props.serverId,
+    user: session.user,
+    sourceIp: session.from,
+    tty: session.tty,
+  }
+  approveSshOpen.value = true
+}
+
+function onSshApproved() {
+  trustedRefreshKey.value += 1
+  store.fetchProblems()
+}
 </script>

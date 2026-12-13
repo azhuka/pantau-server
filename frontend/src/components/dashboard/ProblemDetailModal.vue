@@ -138,56 +138,65 @@
           <button
             v-else-if="problem.server_id && !insideWorkspace"
             @click="$emit('open-server', problem.server_id)"
-            class="px-3 py-1.5 rounded bg-gray-800 text-gray-200 hover:bg-gray-700 hover:text-white text-xs font-bold transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded bg-gray-800 border border-gray-700 text-gray-200 hover:bg-gray-700 hover:text-white text-xs font-bold transition cursor-pointer"
             :title="t('pdm_btn_open_workspace_tooltip')"
           >
-            {{ t('pdm_btn_open_workspace') }}
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            <span>{{ t('pdm_btn_open_workspace') }}</span>
           </button>
 
           <button
             v-if="!isViewer && !isClosed && !problem.acknowledged_by && !problem.is_ignored"
             @click="$emit('ack-problem', problem.id)"
-            class="px-3 py-1.5 rounded bg-emerald-900/60 border border-emerald-500/40 text-emerald-200 hover:bg-emerald-800/80 text-xs font-bold transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/70 text-xs font-bold transition cursor-pointer"
             title="Acknowledge this incident"
           >
-            Acknowledge
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Acknowledge</span>
           </button>
 
           <button
             v-if="!isViewer && !isClosed && !problem.is_ignored"
             @click="$emit('ignore-problem', problem)"
-            class="px-3 py-1.5 rounded bg-amber-900/50 border border-amber-500/40 text-amber-200 hover:bg-amber-800/70 text-xs font-bold transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded bg-amber-950/50 border border-amber-500/40 text-amber-300 hover:bg-amber-900/70 text-xs font-bold transition cursor-pointer"
             title="Ignore this incident temporarily or permanently"
           >
-            Ignore Incident
-          </button>
-
-          <button
-            v-if="!isViewer && !isClosed && isSshProblem"
-            @click="$emit('approve-ssh', problem)"
-            class="px-3 py-1.5 rounded bg-emerald-900/60 border border-emerald-500/40 text-emerald-200 hover:bg-emerald-800/80 text-xs font-bold transition cursor-pointer"
-            title="Approve this SSH user and IP as trusted"
-          >
-            Approve SSH Access
-          </button>
-
-          <button
-            v-if="!isViewer && !isClosed && isSshProblem"
-            @click="$emit('terminate-ssh', problem)"
-            class="px-3 py-1.5 rounded bg-rose-900/60 border border-rose-500/40 text-rose-200 hover:bg-rose-800/80 text-xs font-bold transition cursor-pointer"
-            title="Terminate this active SSH session"
-          >
-            Terminate SSH Session
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+            <span>Ignore Incident</span>
           </button>
         </div>
 
-        <button
-          @click="$emit('close')"
-          class="px-4 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-bold transition cursor-pointer"
-          :title="t('pdm_btn_close_tooltip')"
-        >
-          {{ t('pdm_btn_close') }}
-        </button>
+        <div class="flex items-center gap-2 flex-wrap">
+          <template v-if="!isViewer && !isClosed && isSshProblem">
+            <button
+              @click="$emit('approve-ssh', problem)"
+              class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded bg-emerald-950/70 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-800/80 hover:text-white text-xs font-bold transition cursor-pointer"
+              title="Approve this SSH user and IP as trusted so it no longer triggers incidents"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span>Approve SSH</span>
+            </button>
+
+            <button
+              @click="$emit('terminate-ssh', problem)"
+              class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded bg-rose-950/70 border border-rose-500/50 text-rose-300 hover:bg-rose-800/80 hover:text-white text-xs font-bold transition cursor-pointer"
+              title="Immediately kill this remote SSH session (terminates user connection)"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span>Terminate Session</span>
+            </button>
+
+            <span class="h-5 w-px bg-gray-800 mx-0.5 hidden sm:inline-block"></span>
+          </template>
+
+          <button
+            @click="$emit('close')"
+            class="px-4 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-bold transition cursor-pointer"
+            :title="t('pdm_btn_close_tooltip')"
+          >
+            {{ t('pdm_btn_close') }}
+          </button>
+        </div>
       </div>
     </div>
   </div>

@@ -1,6 +1,6 @@
 <template>
   <div
-    v-if="isOpen && problem"
+    v-if="isOpen && (problem || sshTarget)"
     class="fixed inset-0 z-[100020] bg-black/85 flex items-center justify-center p-4 select-none"
   >
     <div class="noc-panel rounded-xl max-w-md w-full p-5 space-y-4 shadow-lg border border-emerald-500/50 bg-noc-surface text-gray-200 font-mono">
@@ -28,7 +28,7 @@
       <div class="bg-noc-void p-3 rounded border border-gray-800 space-y-1.5 text-xs">
         <div class="flex items-center justify-between">
           <span class="text-gray-400">Host:</span>
-          <span class="font-bold text-cyan-300">{{ problem.hostname || (problem.server_id ? `Server #${problem.server_id}` : 'Host') }}</span>
+          <span class="font-bold text-cyan-300">{{ displayHost }}</span>
         </div>
         <div class="flex items-center justify-between">
           <span class="text-gray-400">SSH User:</span>
@@ -50,8 +50,9 @@
       <!-- Approval Scope -->
       <div class="space-y-1.5 text-xs">
         <label class="text-gray-300 font-bold block">Approval Duration</label>
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid gap-2" :class="problem?.id ? 'grid-cols-3' : 'grid-cols-2'">
           <button
+            v-if="problem?.id"
             type="button"
             @click="scope = 'session'"
             class="px-2 py-2 rounded border text-center font-bold transition cursor-pointer"
@@ -144,6 +145,7 @@ const toast = useToast()
 const props = defineProps({
   isOpen: Boolean,
   problem: { type: Object, default: null },
+  sshTarget: { type: Object, default: null },
   currentUser: { type: Object, default: null },
 })
 
@@ -164,21 +166,30 @@ const canManageGlobal = computed(() => {
 })
 
 const parsedDetails = computed(() => {
+  if (props.sshTarget) {
+    return {
+      user: props.sshTarget.user || '',
+      ip: props.sshTarget.sourceIp || '',
+      host: props.sshTarget.hostname || (props.sshTarget.serverId ? `Server #${props.sshTarget.serverId}` : 'Host'),
+    }
+  }
   const p = props.problem
-  if (!p) return { user: '', ip: '' }
+  if (!p) return { user: '', ip: '', host: 'Host' }
+  const host = p.hostname || (p.server_id ? `Server #${p.server_id}` : 'Host')
   let ctx = p.context
   if (typeof ctx === 'string') {
     try { ctx = JSON.parse(ctx) } catch { ctx = {} }
   }
   const tech = ctx?.data_teknis || {}
   if (tech.user || tech.source_ip) {
-    return { user: tech.user || '', ip: tech.source_ip || '' }
+    return { user: tech.user || '', ip: tech.source_ip || '', host }
   }
   const parts = String(p.key || '').split(':')
-  return { user: parts[1] || '', ip: parts.slice(3).join(':') || '' }
+  return { user: parts[1] || '', ip: parts.slice(3).join(':') || '', host }
 })
 
 const parsedUser = computed(() => parsedDetails.value.user)
+const displayHost = computed(() => parsedDetails.value.host)
 
 watch(() => props.isOpen, (open) => {
   if (open) {
@@ -193,7 +204,7 @@ watch(() => props.isOpen, (open) => {
 useModalEsc(() => props.isOpen, () => emit('close'))
 
 async function submitApproval() {
-  if (!props.problem) return
+  if (!props.problem && !props.sshTarget) return
   if (isViewerUser(props.currentUser)) {
     toast.error('Access denied: Viewer accounts cannot approve SSH access.')
     emit('close')
@@ -201,16 +212,28 @@ async function submitApproval() {
   }
   submitting.value = true
   try {
-    const res = await apiFetch(`/api/problems/${props.problem.id}/approve-ssh`, {
-      method: 'POST',
-      body: {
-        scope: scope.value,
-        duration_hours: durationHours.value,
-        global_scope: scope.value !== 'session' && globalScope.value,
-        source_ip: sourceIp.value.trim(),
-        reason: reason.value.trim(),
-      },
-    })
+    const res = props.problem?.id
+      ? await apiFetch(`/api/problems/${props.problem.id}/approve-ssh`, {
+          method: 'POST',
+          body: {
+            scope: scope.value,
+            duration_hours: durationHours.value,
+            global_scope: scope.value !== 'session' && globalScope.value,
+            source_ip: sourceIp.value.trim(),
+            reason: reason.value.trim(),
+          },
+        })
+      : await apiFetch('/api/trusted-ssh', {
+          method: 'POST',
+          body: {
+            server_id: globalScope.value ? null : props.sshTarget?.serverId,
+            ssh_user: parsedUser.value,
+            source_ip: sourceIp.value.trim(),
+            scope: scope.value === 'permanent' ? 'permanent' : 'temporary',
+            duration_hours: scope.value === 'permanent' ? null : durationHours.value,
+            reason: reason.value.trim(),
+          },
+        })
     if (res.ok) {
       toast.success(res.message || 'SSH access approved.')
       emit('approved')

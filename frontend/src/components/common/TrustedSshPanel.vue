@@ -134,6 +134,7 @@ const toast = useToast()
 const props = defineProps({
   serverId: { type: Number, default: null },
   isViewer: { type: Boolean, default: false },
+  refreshKey: { type: Number, default: 0 },
 })
 
 const emit = defineEmits(['changed'])
@@ -219,7 +220,7 @@ async function revokeRule(rule) {
   }
 }
 
-watch(() => props.serverId, () => {
+watch(() => [props.serverId, props.refreshKey], () => {
   currentPage.value = 1
   fetchRules()
 })

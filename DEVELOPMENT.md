@@ -616,6 +616,14 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.2
+
+### v0.4.2 — Penyempurnaan Penempatan & Hierarki Tombol Approve SSH
+- **Active Incidents (`ActiveIncidentsTable.vue`, `IncidentView.vue`):** Menghapus opsi `Approve SSH Access` dari menu dropdown aksi agar tetap fokus pada navigasi dan `Ignore Incident`.
+- **Incident Details (`ProblemDetailModal.vue`):** Menata ulang tombol footer dengan pengelompokan kiri (navigasi/triase) dan kanan (aksi SSH + pemisah + `Close`), lengkap dengan ikon SVG Tier 2/Tier 4 dan tooltip konsekuensi.
+- **Users & SSH (`WorkspaceAccountsTab.vue`, `ApproveSshModal.vue`):** Menambahkan tombol `Approve SSH` di samping `Terminate SSH Session` pada panel `ACTIVE SSH SESSIONS`.
+
+
 ### Versi v0.4.1
 
 ### v0.4.1 — Perbaikan Sinkronisasi Tabel Trusted SSH Sources
