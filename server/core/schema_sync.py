@@ -159,6 +159,37 @@ def ensure_schema_columns() -> None:
             " KEY ix_nm_recorded_at (recorded_at)"
             ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
         ))
+        db.execute(text(
+            "CREATE TABLE IF NOT EXISTS operator_messages ("
+            " id INT NOT NULL AUTO_INCREMENT,"
+            " source_type VARCHAR(24) NOT NULL,"
+            " priority VARCHAR(16) NOT NULL DEFAULT 'normal',"
+            " asset_type VARCHAR(24) NOT NULL DEFAULT 'server',"
+            " asset_id INT NULL,"
+            " asset_name VARCHAR(160) NOT NULL,"
+            " dedup_key VARCHAR(200) NOT NULL,"
+            " title VARCHAR(255) NOT NULL,"
+            " summary VARCHAR(500) NOT NULL,"
+            " recommendation VARCHAR(500) NULL,"
+            " workspace_tab VARCHAR(32) NULL,"
+            " status VARCHAR(24) NOT NULL DEFAULT 'active',"
+            " is_read SMALLINT NOT NULL DEFAULT 0,"
+            " read_by VARCHAR(100) NULL,"
+            " read_at DATETIME NULL,"
+            " is_deleted SMALLINT NOT NULL DEFAULT 0,"
+            " created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"
+            " updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,"
+            " PRIMARY KEY (id),"
+            " KEY ix_om_source_type (source_type),"
+            " KEY ix_om_priority (priority),"
+            " KEY ix_om_asset_id (asset_id),"
+            " KEY ix_om_dedup_key (dedup_key),"
+            " KEY ix_om_status (status),"
+            " KEY ix_om_is_read (is_read),"
+            " KEY ix_om_is_deleted (is_deleted),"
+            " KEY ix_om_created_at (created_at)"
+            ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+        ))
         db.commit()
     except Exception:
         db.rollback()

@@ -43,3 +43,26 @@ class EarlyWarningDismissal(Base):
     reason = Column(String(255), nullable=True)
     dismissed_at = Column(DateTime, nullable=False, default=func.now())
     expires_at = Column(DateTime, nullable=False, index=True)
+
+
+class OperatorMessage(Base):
+    __tablename__ = "operator_messages"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    source_type = Column(String(24), nullable=False, index=True)  # early_warning, incident
+    priority = Column(String(16), nullable=False, default="normal", index=True)  # important, normal
+    asset_type = Column(String(24), nullable=False, default="server")  # server, endpoint, network_device
+    asset_id = Column(Integer, nullable=True, index=True)
+    asset_name = Column(String(160), nullable=False)
+    dedup_key = Column(String(200), nullable=False, index=True)
+    title = Column(String(255), nullable=False)
+    summary = Column(String(500), nullable=False)
+    recommendation = Column(String(500), nullable=True)
+    workspace_tab = Column(String(32), nullable=True)
+    status = Column(String(24), nullable=False, default="active", index=True)  # active, dismissed, resolved
+    is_read = Column(SmallInteger, nullable=False, default=0, index=True)
+    read_by = Column(String(100), nullable=True)
+    read_at = Column(DateTime, nullable=True)
+    is_deleted = Column(SmallInteger, nullable=False, default=0, index=True)
+    created_at = Column(DateTime, nullable=False, default=func.now(), index=True)
+    updated_at = Column(DateTime, nullable=False, default=func.now(), onupdate=func.now())

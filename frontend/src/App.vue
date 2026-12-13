@@ -24,10 +24,12 @@
       :server-count="store.servers.length"
       :problem-count="store.activeProblemsCount"
       :ssh-alert-count="store.activeSSHCount"
+      :unread-message-count="store.unreadMessagesCount"
       :user="store.currentUser"
       @nav="handleNav"
       @logout="handleLogout"
       @open-theme="store.themeModalOpen = true"
+      @open-messages="store.messageBoxOpen = true"
     />
 
     <!-- GLOBAL DANGER ALERT BANNER -->
@@ -127,6 +129,12 @@
       @ignored="handleIncidentIgnored"
     />
     <EndpointHistoryModal :probe="incidentHistoryProbe" @close="incidentHistoryProbe = null" />
+    <MessageBoxModal
+      :is-open="store.messageBoxOpen"
+      @close="store.messageBoxOpen = false"
+      @open-asset="handleOpenMessageAsset"
+    />
+    <MessageNotificationPopup />
     <NocToastContainer />
     <NocConfirmModal />
   </div>
@@ -139,9 +147,11 @@ import { useI18n } from './i18n'
 import { useControlPlaneStore } from './stores/controlPlane'
 import { apiFetch } from './utils/api'
 import { confirmAction, useToast } from './utils/useToast'
-import type { ProblemItem, TabName, User } from './types/api'
+import type { OperatorMessageItem, ProblemItem, TabName, User } from './types/api'
 import Navbar from './components/Navbar.vue'
 import ThemeCustomizerModal from './components/common/ThemeCustomizerModal.vue'
+import MessageBoxModal from './components/common/MessageBoxModal.vue'
+import MessageNotificationPopup from './components/common/MessageNotificationPopup.vue'
 import NocToastContainer from './components/common/NocToastContainer.vue'
 import NocConfirmModal from './components/common/NocConfirmModal.vue'
 import WorkspaceShelfTray from './components/common/WorkspaceShelfTray.vue'
@@ -184,6 +194,28 @@ function handleIncidentOpenServer(sid: number) {
     return
   }
   store.openWorkspace(sid)
+}
+
+function handleOpenMessageAsset(msg: OperatorMessageItem) {
+  if (msg.asset_type === 'endpoint') {
+    store.requestedAssetCategory = 'endpoints'
+    handleNav('assets')
+    return
+  }
+  if (msg.asset_type === 'network_device') {
+    store.requestedAssetCategory = 'network'
+    handleNav('assets')
+    return
+  }
+  if (msg.asset_id) {
+    if (store.servers.length > 0 && !store.servers.some(s => s.id === msg.asset_id)) {
+      toast.error(t('access_denied_node') || 'Access denied: You do not have permission for this asset.')
+      return
+    }
+    store.openWorkspace(msg.asset_id, msg.workspace_tab || 'overview')
+  } else {
+    handleNav('incidents')
+  }
 }
 
 function handleIncidentOpenEndpointHistory(p: ProblemItem) {

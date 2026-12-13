@@ -119,6 +119,7 @@ import { isViewerUser } from '../../utils/formatters'
 import { useToast } from '../../utils/useToast'
 import { useAssetColumns, computeDropdownStyle } from '../../utils/useAssetColumns'
 import { useAssetTableFilters } from '../../utils/useAssetTableFilters'
+import { useControlPlaneStore } from '../../stores/controlPlane'
 import EditHostModal from './modals/EditHostModal.vue'
 import AddHostModal from './modals/AddHostModal.vue'
 import EndpointFormModal from './modals/EndpointFormModal.vue'
@@ -144,9 +145,17 @@ const props = defineProps({
 const emit = defineEmits(['open-workspace', 'probe-node', 'server-updated'])
 const { t } = useI18n()
 const toast = useToast()
+const store = useControlPlaneStore()
 const { columnsConfig, visibleColumnsCount, isColVisible, toggleColumn, applyColumnPreset, resetColumns } = useAssetColumns(t)
 
-const assetCategory = ref(sessionStorage.getItem('pantau_assets_subtab') || 'servers')
+const assetCategory = ref(store.requestedAssetCategory || sessionStorage.getItem('pantau_assets_subtab') || 'servers')
+if (store.requestedAssetCategory) store.requestedAssetCategory = null
+watch(() => store.requestedAssetCategory, (val) => {
+  if (val) {
+    assetCategory.value = val
+    store.requestedAssetCategory = null
+  }
+})
 watch(assetCategory, (val) => { try { sessionStorage.setItem('pantau_assets_subtab', val) } catch {} })
 
 const isScopedOperator = computed(() => Boolean(props.currentUser && !props.currentUser.is_master_admin && props.currentUser.allowed_server_ids !== null && props.currentUser.allowed_server_ids !== undefined))

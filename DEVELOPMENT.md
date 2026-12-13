@@ -616,6 +616,13 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.3.0
+
+### v0.3.0 — Operator Message Box & Notification Popups
+- **Backend:** Added `operator_messages` InnoDB table, `OperatorMessage` model, `operator_message_service.py` (automatic sync from early warnings and critical/danger incidents, deduplication, 30-day/150-message retention), and `/api/messages` RBAC-enforced endpoints.
+- **Frontend:** Added top-right `MessageNotificationPopup.vue` (2-tier important/standard alerts, 60s auto-dismiss, `[×]` close only) and `MessageBoxModal.vue` in `Navbar.vue` (truncated preview expanding on click with `Open`, `Delete`, `Mark All Read`, `Clear All`, and live `Active`/`Dismissed`/`Resolved` status badges).
+
+
 ### Versi v0.2.16
 
 ### Peredaman Spam Log Sudo Agen & Optimasi Cache FIM (v0.2.16)

@@ -48,3 +48,26 @@ export interface WorkspaceOpenPayload {
   tab?: string
   problem?: ProblemItem
 }
+
+export interface OperatorMessageItem {
+  id: number
+  source_type: 'early_warning' | 'incident' | string
+  priority: 'important' | 'normal' | string
+  asset_type: 'server' | 'endpoint' | 'network_device' | string
+  asset_id: number | null
+  asset_name: string
+  title: string
+  summary: string
+  recommendation?: string | null
+  workspace_tab?: string | null
+  status: 'active' | 'dismissed' | 'resolved' | string
+  is_read: boolean
+  read_by?: string | null
+  created_at?: string | null
+}
+
+export interface MessagePopupItem {
+  id: number
+  priority: 'important' | 'normal'
+  label: string
+}

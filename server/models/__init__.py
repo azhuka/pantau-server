@@ -1,7 +1,7 @@
 from core.database import Base
 from models.user import User, LoginAttempt, AppSession
 from models.server import Server, ServerExtras, Service, SystemSnapshot, SysSnapshotHour, Metric
-from models.problem import ServerProblem
+from models.problem import EarlyWarningDismissal, OperatorMessage, ServerProblem
 from models.command import Command, LogRequest
 from models.fim import FIMPath, FIMEvent
 from models.probe import ProbeTarget, ProbeLog
@@ -20,6 +20,8 @@ __all__ = [
     "SysSnapshotHour",
     "Metric",
     "ServerProblem",
+    "EarlyWarningDismissal",
+    "OperatorMessage",
     "Command",
     "LogRequest",
     "FIMPath",

@@ -116,6 +116,23 @@
         <span class="tracking-wider text-[11px]">LIVE</span>
       </div>
 
+      <!-- Message Box Button -->
+      <button
+        type="button"
+        @click="$emit('open-messages')"
+        class="relative w-[28px] h-[28px] rounded border border-noc-border bg-noc-void text-noc-sub hover:text-noc-text hover:border-noc-border-strong transition cursor-pointer inline-flex items-center justify-center shrink-0"
+        title="Message Box"
+        aria-label="Message Box"
+      >
+        <Mail :size="14" :stroke-width="2" />
+        <span
+          v-if="unreadMessageCount > 0"
+          class="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center leading-none"
+        >
+          {{ unreadMessageCount > 99 ? '99+' : unreadMessageCount }}
+        </span>
+      </button>
+
       <!-- NOC Wallboard Fullscreen Toggle (Dashboard) -->
       <button
         v-if="activeTab === 'dashboard'"
@@ -180,6 +197,7 @@
 
 <script setup>
 import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { Mail } from 'lucide-vue-next'
 import { useI18n } from '../i18n'
 import { useControlPlaneStore } from '../stores/controlPlane'
 import NavbarUserMenu from './NavbarUserMenu.vue'
@@ -189,10 +207,11 @@ const props = defineProps({
   serverCount: Number,
   problemCount: Number,
   sshAlertCount: Number,
+  unreadMessageCount: Number,
   user: Object,
 })
 
-defineEmits(['nav', 'logout', 'login-click', 'open-theme'])
+defineEmits(['nav', 'logout', 'login-click', 'open-theme', 'open-messages'])
 
 const { t } = useI18n()
 const controlPlane = useControlPlaneStore()

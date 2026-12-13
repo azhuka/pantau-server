@@ -12,8 +12,9 @@ from fastapi.responses import FileResponse, JSONResponse
 from config import settings
 from core.database import SessionLocal
 from core.schema_sync import ensure_schema_columns
-from routers import api_agent, auth, servers, problems, terminal, files, users, audit, probes, maintenance, status_page, reports, network_devices
+from routers import api_agent, auth, servers, problems, terminal, files, users, audit, probes, maintenance, status_page, reports, network_devices, messages
 from routers import settings as settings_router
+from services.operator_message_service import prune_operator_messages, sync_operator_messages
 from services.problem_service import check_all_servers_stale, run_retention_prune
 from services.probe_service import run_due_probes
 from services.snmp_service import run_due_network_devices
@@ -26,6 +27,7 @@ def _run_stale_and_maintenance_tick() -> None:
     try:
         check_all_servers_stale(db)
         evaluate_maintenance_windows(db)
+        sync_operator_messages(db)
     except Exception as exc:
         db.rollback()
         logging.getLogger("pantau").warning("Stale/maintenance tick failed: %s", exc)
@@ -38,6 +40,7 @@ def _run_retention_tick() -> None:
     db = SessionLocal()
     try:
         run_retention_prune(db)
+        prune_operator_messages(db)
     except Exception as exc:
         db.rollback()
         logging.getLogger("pantau").warning("Retention tick failed: %s", exc)
@@ -148,6 +151,7 @@ app.include_router(maintenance.router)
 app.include_router(status_page.router)
 app.include_router(reports.router)
 app.include_router(network_devices.router)
+app.include_router(messages.router)
 
 @app.get("/api/health")
 def healthcheck():

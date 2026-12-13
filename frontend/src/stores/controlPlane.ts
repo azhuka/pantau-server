@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { apiFetch } from '../utils/api'
 import { formatIncidentMessage } from '../utils/formatters'
-import type { ProblemItem, ServerItem, TabName, User, WorkspaceOpenPayload } from '../types/api'
+import type { MessagePopupItem, OperatorMessageItem, ProblemItem, ServerItem, TabName, User, WorkspaceOpenPayload } from '../types/api'
 
 export const useControlPlaneStore = defineStore('controlPlane', () => {
   const workspaceServerId = ref<number | null>(null)
@@ -20,12 +20,22 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
   const currentUser = ref<User | null>(null)
   const servers = ref<ServerItem[]>([])
   const problems = ref<ProblemItem[]>([])
+  const messages = ref<OperatorMessageItem[]>([])
+  const messageBoxOpen = ref(false)
+  const messagePopups = ref<MessagePopupItem[]>([])
+  const requestedAssetCategory = ref<'servers' | 'endpoints' | 'network' | null>(null)
 
   let pollTimer: ReturnType<typeof setInterval> | null = null
   let versionTimer: ReturnType<typeof setInterval> | null = null
   let probeClearTimer: ReturnType<typeof setTimeout> | null = null
   let knownAppVersion = ''
   let pendingAppReload = false
+  let messagesInitialized = false
+  let lastSeenMessageId = 0
+  let nextPopupSeq = 1
+  const popupTimers = new Map<number, ReturnType<typeof setTimeout>>()
+
+  const unreadMessagesCount = computed(() => messages.value.filter(m => !m.is_read).length)
 
   const activeProblemsCount = computed(() => problems.value.filter(p => p.is_active && !p.is_ignored).length)
   const activeSSHCount = computed(() => problems.value.filter(p => p.is_active && !p.is_ignored && p.key.startsWith('ssh_active_session:')).length)
@@ -124,6 +134,7 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
   let fetchGen = 0
   let serversController: AbortController | null = null
   let problemsController: AbortController | null = null
+  let messagesController: AbortController | null = null
 
   async function fetchServers() {
     if (!currentUser.value) return
@@ -165,6 +176,90 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
     }
   }
 
+  function dismissMessagePopup(popupId: number) {
+    const timer = popupTimers.get(popupId)
+    if (timer) {
+      clearTimeout(timer)
+      popupTimers.delete(popupId)
+    }
+    messagePopups.value = messagePopups.value.filter(p => p.id !== popupId)
+  }
+
+  function clearAllMessagePopups() {
+    for (const timer of popupTimers.values()) clearTimeout(timer)
+    popupTimers.clear()
+    messagePopups.value = []
+  }
+
+  function pushMessagePopup(priority: 'important' | 'normal') {
+    if (messagePopups.value.some(p => p.priority === priority)) return
+    const popupId = nextPopupSeq++
+    const label = priority === 'important'
+      ? 'Urgent message received. Check your message box immediately.'
+      : 'New message received. Please check your message box.'
+    messagePopups.value.push({ id: popupId, priority, label })
+    const timer = setTimeout(() => dismissMessagePopup(popupId), 60000)
+    popupTimers.set(popupId, timer)
+  }
+
+  async function fetchMessages() {
+    if (!currentUser.value) return
+    const gen = fetchGen
+    if (messagesController) messagesController.abort()
+    messagesController = new AbortController()
+    try {
+      const res = await apiFetch('/api/messages', { signal: messagesController.signal })
+      if (res.status === 401 || res.status === 403) return
+      if (res.ok && gen === fetchGen && currentUser.value) {
+        const data = await res.json()
+        const list: OperatorMessageItem[] = data.messages || []
+        messages.value = list
+        const maxId = list.reduce((acc, m) => (m.id > acc ? m.id : acc), 0)
+        if (!messagesInitialized) {
+          messagesInitialized = true
+          lastSeenMessageId = maxId
+          return
+        }
+        const newUnread = list.filter(m => m.id > lastSeenMessageId && !m.is_read)
+        if (maxId > lastSeenMessageId) lastSeenMessageId = maxId
+        if (newUnread.some(m => m.priority === 'important')) pushMessagePopup('important')
+        if (newUnread.some(m => m.priority !== 'important')) pushMessagePopup('normal')
+      }
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') console.error('Fetch messages error:', err)
+    }
+  }
+
+  async function markMessageRead(id: number) {
+    const target = messages.value.find(m => m.id === id)
+    if (!target || target.is_read || currentUser.value?.is_viewer) return
+    target.is_read = true
+    try {
+      const res = await apiFetch(`/api/messages/${id}/read`, { method: 'POST' })
+      if (!res.ok) await fetchMessages()
+    } catch {
+      await fetchMessages()
+    }
+  }
+
+  async function markAllMessagesRead() {
+    if (currentUser.value?.is_viewer) return
+    const res = await apiFetch('/api/messages/read-all', { method: 'POST' })
+    if (res.ok) messages.value = messages.value.map(m => ({ ...m, is_read: true }))
+  }
+
+  async function deleteMessage(id: number) {
+    if (currentUser.value?.is_viewer) return
+    const res = await apiFetch(`/api/messages/${id}`, { method: 'DELETE' })
+    if (res.ok) messages.value = messages.value.filter(m => m.id !== id)
+  }
+
+  async function clearAllMessages() {
+    if (currentUser.value?.is_viewer) return
+    const res = await apiFetch('/api/messages/clear', { method: 'DELETE' })
+    if (res.ok) messages.value = []
+  }
+
   async function handleProbeNode(sid: number) {
     probingNodeId.value = sid
     try {
@@ -181,10 +276,16 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
     fetchGen++
     if (serversController) { serversController.abort(); serversController = null }
     if (problemsController) { problemsController.abort(); problemsController = null }
+    if (messagesController) { messagesController.abort(); messagesController = null }
     try { await apiFetch('/api/auth/logout', { method: 'POST' }) } catch {}
     currentUser.value = null
     servers.value = []
     problems.value = []
+    messages.value = []
+    messageBoxOpen.value = false
+    messagesInitialized = false
+    lastSeenMessageId = 0
+    clearAllMessagePopups()
     closeWorkspace()
     closeIncidentDetail()
     if (navigateTo) navigateTo('dashboard')
@@ -194,6 +295,7 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
     currentUser.value = user
     fetchServers()
     fetchProblems()
+    fetchMessages()
   }
 
   function checkUrlStandalone() {
@@ -211,6 +313,7 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
         currentUser.value = await res.json()
         fetchServers()
         fetchProblems()
+        fetchMessages()
         checkUrlStandalone()
       } else if (res.status === 401 || res.status === 403) {
         currentUser.value = null
@@ -225,7 +328,7 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
   function startPolling() {
     stopPolling()
     pollTimer = setInterval(() => {
-      if (currentUser.value) { fetchServers(); fetchProblems() }
+      if (currentUser.value) { fetchServers(); fetchProblems(); fetchMessages() }
     }, 3000)
     checkAppVersionSync()
     versionTimer = setInterval(checkAppVersionSync, 20000)
@@ -235,16 +338,19 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null }
     if (versionTimer) { clearInterval(versionTimer); versionTimer = null }
     if (probeClearTimer) { clearTimeout(probeClearTimer); probeClearTimer = null }
+    clearAllMessagePopups()
   }
 
   return {
     workspaceServerId, isWorkspaceOpen, isWorkspaceMinimized, themeModalOpen,
     initialFloatingTool, probingNodeId, incidentDetailProblem, incidentDetailInsideWorkspace, incidentDetailOnRefresh,
-    authChecking, appVersion, currentUser, servers, problems,
+    authChecking, appVersion, currentUser, servers, problems, messages, unreadMessagesCount,
+    messageBoxOpen, messagePopups, requestedAssetCategory,
     activeProblemsCount, activeSSHCount, activeDangerIncidents, dangerBannerSummary, workspaceHost,
     canAccessTab, onServerUpdated, openWorkspace, minimizeWorkspace, restoreWorkspace, closeWorkspace,
     onWorkspaceSwitchServer, openIncidentDetail, closeIncidentDetail,
-    fetchServers, fetchProblems, handleProbeNode, handleLogout, onLoggedIn,
+    fetchServers, fetchProblems, fetchMessages, markMessageRead, markAllMessagesRead, deleteMessage, clearAllMessages,
+    dismissMessagePopup, handleProbeNode, handleLogout, onLoggedIn,
     checkAuth, startPolling, stopPolling,
   }
 })

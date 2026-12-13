@@ -9,7 +9,7 @@ from sqlalchemy import desc
 from sqlalchemy.orm import Session
 from models.command import Command
 from models.misc import AuditLog
-from models.problem import EarlyWarningDismissal, ServerProblem
+from models.problem import EarlyWarningDismissal, OperatorMessage, ServerProblem
 from models.probe import ProbeTarget
 from models.network_device import NetworkDevice
 from models.server import Server, ServerExtras, SystemSnapshot
@@ -470,14 +470,14 @@ def terminate_ssh_session_entry(db: Session, user: User, pid: int) -> dict:
     return {"ok": True, "message": f"SSH session termination queued for {user_name} ({tty_name})"}
 
 
-def get_potential_risks_payload(db: Session, user: User) -> dict:
+def get_potential_risks_payload(db: Session, user: User | None = None) -> dict:
     """Detect early-warning operational risks from measured telemetry, SSL certs, and 24h stability."""
     now = utcnow()
     cutoff_24h = now - timedelta(hours=24)
 
     servers = [
         s for s in db.query(Server).filter(Server.is_active == 1, Server.is_maintenance == 0).order_by(Server.hostname.asc()).all()
-        if user.can_access_server(s.id)
+        if user is None or user.can_access_server(s.id)
     ]
     if not servers:
         return {"ok": True, "risks": [], "total": 0}
@@ -743,6 +743,10 @@ def dismiss_early_warning_entry(
         meta=f"{srv.hostname}: early warning '{clean_key}' snoozed for {ttl_hours}h by {user.username}",
         created_at=now,
     ))
+    db.query(OperatorMessage).filter(
+        OperatorMessage.dedup_key == f"ew:{server_id}:{clean_key}"[:200],
+        OperatorMessage.status != "resolved",
+    ).update({"status": "dismissed"}, synchronize_session=False)
     db.commit()
     return {
         "ok": True,
