@@ -72,7 +72,7 @@ class TrustedSshSource(Base):
     __tablename__ = "trusted_ssh_sources"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    server_id = Column(Integer, ForeignKey("servers.id", ondelete="CASCADE"), nullable=True, index=True)
+    server_id = Column(Integer, nullable=True, index=True)
     ssh_user = Column(String(100), nullable=False, index=True)
     source_ip = Column(String(64), nullable=False, index=True)
     scope = Column(String(16), nullable=False, default="permanent")  # session | temporary | permanent

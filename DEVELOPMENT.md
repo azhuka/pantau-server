@@ -616,6 +616,12 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.1
+
+### v0.4.1 — Perbaikan Sinkronisasi Tabel Trusted SSH Sources
+- **Database (`server/core/schema_sync.py`, `server/models/problem.py`):** Menghapus constraint `fk_tss_server` pada `trusted_ssh_sources` agar pembuatan tabel otomatis berjalan mulus pada MariaDB/MySQL yang ada.
+
+
 ### Versi v0.4.0
 
 ### v0.4.0 — Fitur Persetujuan Sesi SSH Legal (Trusted SSH Sources)

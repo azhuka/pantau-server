@@ -207,8 +207,7 @@ def ensure_schema_columns() -> None:
             " KEY ix_tss_ssh_user (ssh_user),"
             " KEY ix_tss_source_ip (source_ip),"
             " KEY ix_tss_session_key (session_key),"
-            " KEY ix_tss_expires_at (expires_at),"
-            " CONSTRAINT fk_tss_server FOREIGN KEY (server_id) REFERENCES servers(id) ON DELETE CASCADE"
+            " KEY ix_tss_expires_at (expires_at)"
             ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
         ))
         db.commit()
