@@ -90,7 +90,7 @@
               <span>Upgrade OS</span>
             </button>
             <button
-              v-if="isUpgradeTask || rebootRequired"
+              v-if="isUpgradeTask"
               type="button"
               :disabled="!canTriggerReboot"
               @click="canTriggerReboot && $emit('trigger-reboot')"
@@ -142,7 +142,7 @@ const {
 } = useAptTaskRunner({ props, emit })
 
 const isUpgradeTask = computed(() => ['APT_UPGRADE', 'APT_UPGRADE_INTERACT', 'APT_DIST_UPGRADE', 'PKG_UPGRADE'].includes(props.taskUnit))
-const canTriggerReboot = computed(() => !isRunning.value && status.value === 'success' && rebootRequired.value && props.canServerControl)
+const canTriggerReboot = computed(() => isUpgradeTask.value && !isRunning.value && status.value === 'success' && rebootRequired.value && props.canServerControl)
 const rebootBtnTitle = computed(() => {
   if (isRunning.value) return 'Task still running'
   if (!props.canServerControl) return 'Insufficient permission (requires server control)'

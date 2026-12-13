@@ -616,6 +616,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.3.2
+
+### v0.3.2\n- **Fix Modal Upgrade OS (, ):** Menghapus kondisi `rebootRequired` dari `v-if` tombol `Reboot Host` dan mewajibkan `isUpgradeTask` pada `canTriggerReboot` serta catatan footer agar tombol tidak muncul saat `APT_UPDATE`.
+
+
 ### Versi v0.3.1
 
 ### v0.3.1\n- **Post-Upgrade Reboot Indicator (, ):** Agen mengecek  (serta ) saat mengumpulkan status apt 2.8.4 (amd64)

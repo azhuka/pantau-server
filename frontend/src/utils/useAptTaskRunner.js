@@ -110,7 +110,8 @@ export function useAptTaskRunner({ props, emit }) {
           footerNote.value = parsed.warning || parsed.fetch_err_reason || 'Completed with repository warnings.'
         } else {
           status.value = 'success'
-          if (rebootRequired.value) {
+          const isUpgrade = ['APT_UPGRADE', 'APT_UPGRADE_INTERACT', 'APT_DIST_UPGRADE', 'PKG_UPGRADE'].includes(props.taskUnit)
+          if (isUpgrade && rebootRequired.value) {
             const pkgList = rebootPkgs.value.length
               ? ` (${rebootPkgs.value.slice(0, 3).join(', ')}${rebootPkgs.value.length > 3 ? ', ...' : ''})`
               : ''
