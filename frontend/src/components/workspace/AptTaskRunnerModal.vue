@@ -90,13 +90,11 @@
               <span>Upgrade OS</span>
             </button>
             <button
-              v-if="isUpgradeTask"
+              v-if="canTriggerReboot"
               type="button"
-              :disabled="!canTriggerReboot"
-              @click="canTriggerReboot && $emit('trigger-reboot')"
-              class="px-3 py-1.5 rounded font-bold text-xs transition flex items-center gap-1.5"
-              :class="canTriggerReboot ? 'bg-amber-600 hover:bg-amber-500 text-white cursor-pointer' : 'bg-gray-800 text-gray-500 opacity-38 cursor-not-allowed'"
-              :title="rebootBtnTitle"
+              @click="$emit('trigger-reboot')"
+              class="px-3 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs cursor-pointer transition flex items-center gap-1.5"
+              title="Reboot host to apply updated packages"
             >
               <span>Reboot Host</span>
             </button>
@@ -143,13 +141,6 @@ const {
 
 const isUpgradeTask = computed(() => ['APT_UPGRADE', 'APT_UPGRADE_INTERACT', 'APT_DIST_UPGRADE', 'PKG_UPGRADE'].includes(props.taskUnit))
 const canTriggerReboot = computed(() => isUpgradeTask.value && !isRunning.value && status.value === 'success' && rebootRequired.value && props.canServerControl)
-const rebootBtnTitle = computed(() => {
-  if (isRunning.value) return 'Task still running'
-  if (!props.canServerControl) return 'Insufficient permission (requires server control)'
-  if (status.value !== 'success') return 'Upgrade did not complete successfully'
-  if (!rebootRequired.value) return 'Reboot is not required'
-  return 'Reboot host to apply updated packages'
-})
 
 useModalEsc(() => props.isOpen && !props.minimized && !isRunning.value, () => emit('close'))
 </script>

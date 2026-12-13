@@ -616,6 +616,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.3.3
+
+### v0.3.3\n- **UX Modal Upgrade OS ():** Mengubah tombol `Reboot Host` agar hanya dirender dan aktif ketika `isUpgradeTask`, `status === 'success'`, `rebootRequired === true`, dan pengguna memiliki izin `can_server_control` (menghilangkan tombol non-aktif yang tidak perlu).
+
+
 ### Versi v0.3.2
 
 ### v0.3.2\n- **Fix Modal Upgrade OS (, ):** Menghapus kondisi `rebootRequired` dari `v-if` tombol `Reboot Host` dan mewajibkan `isUpgradeTask` pada `canTriggerReboot` serta catatan footer agar tombol tidak muncul saat `APT_UPDATE`.
