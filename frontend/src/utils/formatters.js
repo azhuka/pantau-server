@@ -207,7 +207,11 @@ export function formatIncidentMessage(prob) {
   }
 
   if (key === 'failed_logins' && ctx.failed) {
-    const ips = Array.isArray(ctx.source_ips) ? ctx.source_ips.length : (rawMsg.match(/from\s+(\d+)\s+IP/i)?.[1] || '?')
+    const ips = Array.isArray(ctx.source_ips)
+      ? ctx.source_ips.length
+      : (ctx.source_ips && typeof ctx.source_ips === 'object'
+          ? Object.keys(ctx.source_ips).length
+          : (rawMsg.match(/from\s+(\d+)\s+IP/i)?.[1] || '?'))
     const isBrute = ctx.threshold && ctx.failed >= ctx.threshold
     return `${isBrute ? 'SSH brute-force' : 'Failed SSH logins'}: ${ctx.failed} attempts from ${ips} IP(s)`
   }

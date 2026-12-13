@@ -57,7 +57,7 @@ import traceback
 import urllib.request
 import urllib.error
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 IS_ROOT = os.geteuid() == 0
@@ -486,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.3.3"
+AGENT_VERSION = "0.3.4"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -683,7 +683,7 @@ def execute_command(cfg: dict, command: dict) -> dict:
         result = _exec_cron_action(action, command)
     elif action in ("ssl_path_add", "ssl_path_remove"):
         result = _exec_ssl_action(action, command)
-    elif action in ("fim_path_add", "fim_path_remove", "fim_scan", "fim_rebaseline"):
+    elif action in ("fim_path_add", "fim_path_update", "fim_path_remove", "fim_scan", "fim_rebaseline"):
         result = _exec_fim_action(action, command)
     elif action == "restart_agent":
         result = _exec_restart_agent()
@@ -1458,14 +1458,34 @@ def _exec_fim_action(action: str, command: dict) -> dict:
         if not target_path:
             return {"ok": False, "output": "File/directory path is required."}
         scope = str(params.get("scope", "single_file"))
+        excludes = _normalize_fim_excludes(params.get("excludes"))
         custom_paths = _load_fim_custom_paths()
-        exists = any(p["path"] == target_path for p in custom_paths)
-        if not exists:
-            custom_paths.append({"path": target_path, "scope": scope, "category": "custom"})
+        existing_item = next((p for p in custom_paths if p["path"] == target_path), None)
+        if not existing_item:
+            custom_paths.append({"path": target_path, "scope": scope, "category": "custom", "excludes": excludes})
             _save_fim_custom_paths(custom_paths)
+        elif excludes != _normalize_fim_excludes(existing_item.get("excludes")):
+            existing_item["excludes"] = excludes
+            _save_fim_custom_paths(custom_paths)
+            _rebaseline_fim_path(target_path)
         _fim_cache["at"] = 0.0
         collect_fim(force=True)
         return {"ok": True, "output": f"Path '{target_path}' added to FIM monitoring."}
+
+    elif action == "fim_path_update":
+        if not target_path:
+            return {"ok": False, "output": "File/directory path is required."}
+        excludes = _normalize_fim_excludes(params.get("excludes"))
+        custom_paths = _load_fim_custom_paths()
+        existing_item = next((p for p in custom_paths if p["path"] == target_path), None)
+        if not existing_item:
+            return {"ok": False, "output": f"Custom path '{target_path}' not found."}
+        existing_item["excludes"] = excludes
+        _save_fim_custom_paths(custom_paths)
+        _fim_cache["at"] = 0.0
+        _rebaseline_fim_path(target_path)
+        collect_fim(force=True)
+        return {"ok": True, "output": f"Exclusions updated and baseline refreshed for '{target_path}'."}
 
     elif action == "fim_path_remove":
         if not target_path:
@@ -1536,25 +1556,25 @@ def _exec_host_control(action: str) -> dict:
                     '    reboot)   CMD="/usr/bin/systemctl -i reboot || /usr/bin/systemctl --force reboot || /sbin/reboot -f || /sbin/shutdown -r now || /sbin/init 6" ;;\n'
                     '    poweroff) CMD="/usr/bin/systemctl -i poweroff || /usr/bin/systemctl --force poweroff || /sbin/poweroff -f || /sbin/shutdown -h now || /sbin/init 0" ;;\n'
                     '    check)    CMD="" ;;\n'
-                    '    *)        fail "Aksi tidak dikenal: \'${ACTION}\'" ;;\n'
+                    '    *)        fail "Unknown action: \'${ACTION}\'" ;;\n'
                     "esac\n"
-                    "[ -x /usr/bin/systemctl ] || fail \"/usr/bin/systemctl tidak ditemukan\"\n"
+                    "[ -x /usr/bin/systemctl ] || fail \"/usr/bin/systemctl not found\"\n"
                     'mkdir -p "$(dirname "$LOG")" 2>/dev/null || true\n'
                     'if [ -z "$CMD" ]; then\n'
-                    '    echo "INFO $(date -Is) [check] dipanggil oleh: ${SUDO_USER:-<langsung>}" >> "$LOG" 2>/dev/null\n'
+                    '    echo "INFO $(date -Is) [check] invoked by: ${SUDO_USER:-<direct>}" >> "$LOG" 2>/dev/null\n'
                     "    if [ -d /run/systemd/system ]; then\n"
                     "        state=\"$(/usr/bin/systemctl is-system-running 2>/dev/null || echo 'active')\"\n"
-                    "        echo \"systemd OK ($state) — siap terima reboot|poweroff.\"\n"
+                    "        echo \"systemd OK ($state) — ready for reboot|poweroff.\"\n"
                     "        exit 0\n"
                     "    fi\n"
-                    "    echo \"systemd TIDAK berjalan sebagai host (mis. container/WSL) — reboot/poweroff TIDAK akan mematikan mesin ini.\"\n"
+                    "    echo \"systemd is NOT running as init (e.g. container/WSL) — reboot/poweroff will not shut down this host.\"\n"
                     "    exit 0\n"
                     "fi\n"
-                    'echo "INFO $(date -Is) [${ACTION}] mengeksekusi: $CMD" >> "$LOG" 2>/dev/null\n'
+                    'echo "INFO $(date -Is) [${ACTION}] executing: $CMD" >> "$LOG" 2>/dev/null\n'
                     '/bin/sh -c "$CMD"\n'
                     "rc=$?\n"
-                    '[ $rc -ne 0 ] && fail "gagal (rc=$rc): $CMD"\n'
-                    'echo "OK: $ACTION dieksekusi."\n'
+                    '[ $rc -ne 0 ] && fail "failed (rc=$rc): $CMD"\n'
+                    'echo "OK: $ACTION executed."\n'
                 )
                 run_file_op("write", {"path": PANTAU_HOST_CMD, "content": new_host_script})
                 run_file_op("chmod", {"path": PANTAU_HOST_CMD, "mode": "0755"})
@@ -2945,16 +2965,14 @@ def collect_disks() -> list[dict]:
                         continue
                     reads = int(parts[3])
                     sec_read = int(parts[5])
-                    read_ms = int(parts[6])
                     writes = int(parts[7])
                     sec_write = int(parts[9])
-                    write_ms = int(parts[10])
                     io_active = int(parts[11])
                     io_ms = int(parts[12])
 
                     curr_io[dev] = {
-                        "reads": reads, "sec_read": sec_read, "read_ms": read_ms,
-                        "writes": writes, "sec_write": sec_write, "write_ms": write_ms,
+                        "reads": reads, "sec_read": sec_read,
+                        "writes": writes, "sec_write": sec_write,
                         "io_ms": io_ms,
                     }
                     r_kb_s = 0.0
@@ -2962,7 +2980,6 @@ def collect_disks() -> list[dict]:
                     r_iops = 0.0
                     w_iops = 0.0
                     util_pct = 0.0
-                    await_ms = 0.0
                     if dev in _disk_prev and dt > 0:
                         prev = _disk_prev[dev]
                         r_kb_s = max(0.0, ((sec_read - prev["sec_read"]) * 512 / 1024.0) / dt)
@@ -2970,10 +2987,6 @@ def collect_disks() -> list[dict]:
                         r_iops = max(0.0, (reads - prev["reads"]) / dt)
                         w_iops = max(0.0, (writes - prev["writes"]) / dt)
                         util_pct = min(100.0, max(0.0, ((io_ms - prev["io_ms"]) / (dt * 1000.0)) * 100.0))
-                        d_ios = max(0, (reads - prev["reads"]) + (writes - prev["writes"]))
-                        d_ms = max(0, (read_ms - prev.get("read_ms", read_ms)) + (write_ms - prev.get("write_ms", write_ms)))
-                        if d_ios > 0:
-                            await_ms = d_ms / d_ios
 
                     io_rates[dev] = {
                         "read_kb_s": round(r_kb_s, 1),
@@ -2981,7 +2994,6 @@ def collect_disks() -> list[dict]:
                         "read_iops": round(r_iops, 1),
                         "write_iops": round(w_iops, 1),
                         "util_pct": round(util_pct, 1),
-                        "await_ms": round(await_ms, 1),
                     }
     except OSError:
         pass
@@ -3045,7 +3057,6 @@ def collect_disks() -> list[dict]:
             item["read_iops"] = rates["read_iops"]
             item["write_iops"] = rates["write_iops"]
             item["io_util"] = rates["util_pct"]
-            item["await_ms"] = rates["await_ms"]
 
         out.append(item)
     return out
@@ -3718,7 +3729,7 @@ def collect_systemd_units(limit: int = 2000) -> list[dict]:
     # Kumpulkan telemetri PID, RAM, & Thread untuk unit yang aktif running
     if running_names:
         p_show = _run_cmd(
-            ["/usr/bin/systemctl", "show", "-p", "Id,MainPID,MemoryCurrent,TasksCurrent,NRestarts", *running_names[:200]],
+            ["/usr/bin/systemctl", "show", "-p", "Id,MainPID,MemoryCurrent,TasksCurrent", *running_names[:200]],
             timeout=10,
         )
         if p_show and p_show.stdout:
@@ -3745,9 +3756,6 @@ def collect_systemd_units(limit: int = 2000) -> list[dict]:
                     tasks = pr.get("TasksCurrent")
                     if tasks and tasks.isdigit() and int(tasks) > 0:
                         u["tasks"] = int(tasks)
-                    restarts = pr.get("NRestarts")
-                    if restarts and restarts.isdigit():
-                        u["n_restarts"] = int(restarts)
 
     return units
 
@@ -3778,45 +3786,16 @@ def _last_apt_update_iso() -> str | None:
     return datetime.fromtimestamp(latest).isoformat(timespec="seconds")
 
 
-def _collect_reboot_required() -> tuple[bool, list[str]]:
-    """Cek apakah host memerlukan reboot pasca-update paket OS (Debian/Ubuntu)."""
-    flag_paths = ("/var/run/reboot-required", "/run/reboot-required")
-    pkg_paths = ("/var/run/reboot-required.pkgs", "/run/reboot-required.pkgs")
-    required = any(os.path.exists(p) for p in flag_paths)
-    pkgs: list[str] = []
-    if required:
-        for p in pkg_paths:
-            if not os.path.exists(p):
-                continue
-            try:
-                with open(p, "r", encoding="utf-8", errors="ignore") as f:
-                    seen: set[str] = set()
-                    for line in f:
-                        name = line.strip()
-                        if name and name not in seen:
-                            seen.add(name)
-                            pkgs.append(name)
-                            if len(pkgs) >= 20:
-                                break
-                break
-            except OSError:
-                pass
-    return required, pkgs
-
-
 def collect_apt() -> dict | None:
     """Jumlah paket OS yang bisa di-upgrade (Debian/Ubuntu via apt, RHEL/CentOS/Rocky via dnf/yum, Arch via checkupdates).
 
-    Mengembalikan {"upgradable": N, "packages": [...], "last_update": "<ISO>", "reboot_required": bool, "reboot_pkgs": [...]},
+    Mengembalikan {"upgradable": N, "packages": [...], "last_update": "<ISO>"},
     atau None bila tidak ada manajer paket yang didukung.
     """
-    reboot_required, reboot_pkgs = _collect_reboot_required()
     apt = {
         "upgradable": 0,
         "packages": [],
         "last_update": _last_apt_update_iso(),
-        "reboot_required": reboot_required,
-        "reboot_pkgs": reboot_pkgs,
     }
 
     # 1. Debian / Ubuntu via apt / apt-get
@@ -5015,16 +4994,16 @@ def _shell_sudo_denied_hint(err: str) -> str:
     low_err = (err or "").lower()
     if "no new privileges" in low_err:
         return (
-            "[terminal tidak dapat dibuka] Konfigurasi systemd agen pada host/container ini "
-            "mengaktifkan flag 'NoNewPrivileges' atau isolasi namespace, sehingga kernel menolak eskalasi sudo.\n"
-            "Perbaiki (sebagai root di host ini):\n"
+            "[Terminal unavailable] The systemd unit configuration on this host/container "
+            "enables 'NoNewPrivileges' or namespace isolation, blocking sudo escalation.\n"
+            "Fix as root on this host:\n"
             "  sudo sed -i 's/^PrivateTmp=yes/PrivateTmp=no/' /etc/systemd/system/agent_pantau.service\n"
             "  sudo sed -i 's/^ProtectKernelTunables=yes/ProtectKernelTunables=no/' /etc/systemd/system/agent_pantau.service\n"
             "  sudo sed -i 's/^ProtectControlGroups=yes/ProtectControlGroups=no/' /etc/systemd/system/agent_pantau.service\n"
             "  sudo sed -i 's/^ProtectClock=yes/ProtectClock=no/' /etc/systemd/system/agent_pantau.service\n"
             "  echo 'NoNewPrivileges=no' | sudo tee -a /etc/systemd/system/agent_pantau.service\n"
             "  sudo systemctl daemon-reload && sudo systemctl restart agent_pantau.service\n"
-            "Rincian teknis:\n" + (err or "")
+            "Technical details:\n" + (err or "")
         )
     return (
         "[terminal unavailable] sudo privilege for agent 'pantau' wrapper "
@@ -5456,11 +5435,11 @@ def collect_user_logins(max_events: int = 100, target_user: str | None = None) -
                                     "ts": now_ts,
                                     "user": puser,
                                     "type": "shell",
-                                    "from": "(lokal)",
+                                    "from": "(local)",
                                     "tty": clean_tty,
                                     "pwd": "—",
                                     "target_user": puser,
-                                    "alert": "Sedang Berjalan",
+                                    "alert": "Active Session",
                                     "method": pargs,
                                     "active": True,
                                 })
@@ -5970,11 +5949,11 @@ def collect_user_logins(max_events: int = 100, target_user: str | None = None) -
                             "ts": proc_ts,
                             "user": target_user,
                             "type": "proses",
-                            "from": "(proses)",
+                            "from": "(process)",
                             "tty": f"PID {pid_str}",
                             "pwd": cwd_path,
                             "target_user": target_user,
-                            "alert": f"Proses Layanan Aktif ({stat_str})",
+                            "alert": f"Active Service Process ({stat_str})",
                             "method": cmd_clean,
                             "active": True,
                         })
@@ -6086,10 +6065,43 @@ def collect_user_logins(max_events: int = 100, target_user: str | None = None) -
 
 
 _security_cache: dict = {"at": 0.0, "data": None}
+_SECURITY_WINDOW_SECS = 900
+
+
+def _parse_auth_line_utc(line: str, now_local: datetime):
+    """Parse ISO-8601 or syslog timestamp prefix into an aware UTC datetime."""
+    m_iso = re.match(
+        r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)",
+        line,
+    )
+    if m_iso:
+        ts_str = m_iso.group(1)
+        if ts_str.endswith("Z"):
+            ts_str = ts_str[:-1] + "+00:00"
+        try:
+            dt = datetime.fromisoformat(ts_str)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=now_local.tzinfo)
+            return dt.astimezone(timezone.utc)
+        except ValueError:
+            return None
+
+    m_sys = re.match(r"^([A-Za-z]{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})", line)
+    if m_sys:
+        clean = " ".join(m_sys.group(1).split())
+        try:
+            dt = datetime.strptime(f"{clean} {now_local.year}", "%b %d %H:%M:%S %Y")
+            dt = dt.replace(tzinfo=now_local.tzinfo)
+            if dt - now_local > timedelta(days=1):
+                dt = dt.replace(year=now_local.year - 1)
+            return dt.astimezone(timezone.utc)
+        except ValueError:
+            return None
+    return None
 
 
 def collect_security() -> dict:
-    """Ringkasan keamanan dari auth log / journalctl (window ±4 MB terakhir).
+    """Ringkasan keamanan dari auth log / journalctl (sliding window 15 menit terakhir).
 
     Dipakai indikator 'status masalah' pada Dashboard (serangan/brute force).
     Dihitung maksimal sekali per 60 detik karena auth.log sering ditulis.
@@ -6100,7 +6112,19 @@ def collect_security() -> dict:
     if _security_cache["data"] is not None and now - _security_cache["at"] < 60:
         return _security_cache["data"]
 
-    out: dict = {"failed": 0, "invalid_users": 0, "source_ips": {}, "window": []}
+    now_utc = datetime.now(timezone.utc)
+    cutoff_utc = now_utc - timedelta(seconds=_SECURITY_WINDOW_SECS)
+    now_local = datetime.now().astimezone()
+
+    out: dict = {
+        "failed": 0,
+        "invalid_users": 0,
+        "source_ips": {},
+        "window": [
+            cutoff_utc.strftime("%Y-%m-%dT%H:%M:%S"),
+            now_utc.strftime("%Y-%m-%dT%H:%M:%S"),
+        ],
+    }
     data = ""
     for cand in (AUTH_FILE, "/var/log/secure"):
         if os.path.isfile(cand):
@@ -6119,16 +6143,14 @@ def collect_security() -> dict:
     if not data:
         # Fallback journalctl untuk host tanpa file auth fisik
         res_j = _run_cmd(
-            ["journalctl", "-u", "ssh", "-u", "sshd", "-n", "300", "--no-pager"],
+            ["journalctl", "-u", "ssh", "-u", "sshd", "--since", "15 minutes ago", "-n", "300", "--no-pager"],
             timeout=8,
         )
         if res_j and res_j.stdout:
             data = res_j.stdout
 
     lines = data.splitlines() if data else []
-    if lines:
-        out["window"] = [lines[0][:19], lines[-1][:19]]
-    last_ts = None
+    last_dt = None
     for line in lines:
         # "Invalid user" hanya baris info; upaya nyata dihitung dari baris
         # "Failed password"/"Maximum authentication" agar tidak dobel.
@@ -6137,6 +6159,9 @@ def collect_security() -> dict:
                      or "Maximum authentication attempts" in line)
         if not (is_invalid or is_failed):
             continue
+        line_dt = _parse_auth_line_utc(line, now_local)
+        if line_dt is not None and line_dt < cutoff_utc:
+            continue
         if is_failed:
             out["failed"] += 1
         if is_invalid:
@@ -6144,23 +6169,10 @@ def collect_security() -> dict:
         m = re.search(r"from ([\da-fA-F:.]+)", line)
         ip = m.group(1) if m else "?"
         out["source_ips"][ip] = out["source_ips"].get(ip, 0) + 1
-        mts = re.match(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})", line) \
-            or re.match(r"^(\w{3}\s+\d{1,2} \d{2}:\d{2}:\d{2})", line)
-        if mts:
-            last_ts = mts.group(1)
-    if last_ts:
-        try:
-            if "T" in last_ts:
-                _dt = datetime.fromisoformat(last_ts)
-            else:
-                _dt = datetime.strptime(
-                    last_ts + " " + str(datetime.now().year), "%b %d %H:%M:%S %Y")
-            # Normalisasi ke UTC agar terbaca absen-tenang yang benar di server
-            # yang membandingkan dengan datetime.utcnow() (zona host klien apa pun).
-            _dt = _dt.astimezone(timezone.utc).replace(tzinfo=None)
-            out["last_seen"] = _dt.isoformat(timespec="seconds")
-        except ValueError:
-            out.pop("last_seen", None)
+        if line_dt is not None:
+            last_dt = line_dt
+    if last_dt is not None:
+        out["last_seen"] = last_dt.replace(tzinfo=None).isoformat(timespec="seconds")
     out["source_ips"] = dict(
         sorted(out["source_ips"].items(), key=lambda kv: -kv[1])[:15])
     _security_cache["data"] = out
@@ -6785,7 +6797,36 @@ def _is_volatile_fim_file(rel_path: str, filename: str) -> bool:
     return False
 
 
-def _scan_dir_tree(dir_path: str, max_depth: int = 10, max_files: int = 5000) -> dict:
+def _normalize_fim_excludes(excludes) -> list[str]:
+    """Normalize comma-separated or list exclusion patterns for FIM directory scans."""
+    if not excludes:
+        return []
+    raw = excludes.split(",") if isinstance(excludes, str) else list(excludes)
+    cleaned: list[str] = []
+    for item in raw:
+        pat = str(item or "").strip().strip("/").replace("\\", "/")
+        if pat and pat not in cleaned:
+            cleaned.append(pat)
+    return cleaned[:50]
+
+
+def _is_fim_excluded(rel_path: str, name: str, excludes: list[str]) -> bool:
+    """Return True if a relative path or filename matches any user-configured exclusion pattern."""
+    if not excludes:
+        return False
+    import fnmatch
+    rel_norm = (rel_path or "").strip("/").replace("\\", "/")
+    if rel_norm == ".":
+        rel_norm = ""
+    for pat in excludes:
+        if fnmatch.fnmatch(name, pat) or (rel_norm and fnmatch.fnmatch(rel_norm, pat)):
+            return True
+        if rel_norm and (rel_norm == pat or rel_norm.startswith(pat + "/")):
+            return True
+    return False
+
+
+def _scan_dir_tree(dir_path: str, max_depth: int = 10, max_files: int = 5000, excludes: list[str] | None = None) -> dict:
     """
     Pemindaian pohon direktori secara rekursif hingga kedalaman tertentu (maksimal max_depth subfolder).
     Mengumpulkan peta file spesifik (ukuran, mtime, permissions, user/owner, sha256) untuk
@@ -6829,11 +6870,18 @@ def _scan_dir_tree(dir_path: str, max_depth: int = 10, max_files: int = 5000) ->
     total_size = 0
 
     ignored_dirs = {".git", ".svn", ".cache", "node_modules", "__pycache__", ".idea", ".vscode"}
+    excl_list = _normalize_fim_excludes(excludes)
 
     try:
         for root, dirs, files in os.walk(dir_path_clean, topdown=True, followlinks=False):
-            dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ignored_dirs]
             rel_root = os.path.relpath(root, dir_path_clean)
+            rel_prefix = "" if rel_root == "." else rel_root.replace("\\", "/")
+            dirs[:] = [
+                d for d in dirs
+                if not d.startswith(".")
+                and d not in ignored_dirs
+                and not _is_fim_excluded(f"{rel_prefix}/{d}".strip("/"), d, excl_list)
+            ]
             depth = 0 if rel_root == "." else len(rel_root.split(os.sep))
             if depth >= max_depth:
                 dirs.clear()
@@ -6848,6 +6896,8 @@ def _scan_dir_tree(dir_path: str, max_depth: int = 10, max_files: int = 5000) ->
                     break
                 full_path = os.path.join(root, f)
                 rel_file = os.path.relpath(full_path, dir_path_clean)
+                if _is_fim_excluded(rel_file, f, excl_list):
+                    continue
                 is_vol = _is_volatile_fim_file(rel_file, f)
 
                 try:
@@ -6930,7 +6980,7 @@ def _scan_dir_tree(dir_path: str, max_depth: int = 10, max_files: int = 5000) ->
     }
 
 
-def _inspect_fim_target(path: str) -> dict:
+def _inspect_fim_target(path: str, excludes: list[str] | None = None) -> dict:
     """Inspeksi status, ukuran, hak akses, dan SHA-256 hash dari target path.
     Mempertahankan prinsip zero-external dependency dan toleransi terhadap boundary hak akses.
     """
@@ -6974,7 +7024,7 @@ def _inspect_fim_target(path: str) -> dict:
             group = str(st.st_gid)
 
         if is_dir:
-            return _scan_dir_tree(path)
+            return _scan_dir_tree(path, excludes=excludes)
 
         # Target adalah file reguler: hitung hash SHA-256
         cur_hash = ""
@@ -7047,15 +7097,17 @@ def _format_size_human(size_bytes: int, is_dir: bool, count: int = 0) -> str:
 def _rebaseline_fim_path(target_path: str = "") -> None:
     baseline = _load_fim_baseline()
     last_state = _load_fim_last_state()
+    custom_specs = _load_fim_custom_paths()
+    excl_map = {s["path"]: s.get("excludes") for s in custom_specs if isinstance(s, dict) and s.get("path")}
     paths_to_check = []
     if target_path:
         paths_to_check.append(target_path)
     else:
-        all_specs = DEFAULT_FIM_PATHS + _load_fim_custom_paths()
+        all_specs = DEFAULT_FIM_PATHS + custom_specs
         paths_to_check = [s["path"] for s in all_specs]
 
     for p in paths_to_check:
-        info = _inspect_fim_target(p)
+        info = _inspect_fim_target(p, excludes=excl_map.get(p))
         if info.get("exists"):
             data_p = {
                 "sha256": info.get("sha256", ""),
@@ -7177,8 +7229,9 @@ def collect_fim(force: bool = False) -> dict:
         p = item["path"]
         cat = item.get("category", "custom")
         sc = item.get("scope", "single_file")
+        item_excludes = _normalize_fim_excludes(item.get("excludes"))
 
-        info = _inspect_fim_target(p)
+        info = _inspect_fim_target(p, excludes=item_excludes)
         exists = info.get("exists", False)
         is_dir = info.get("is_dir", False)
         size_b = info.get("size", 0)
@@ -7457,6 +7510,7 @@ def collect_fim(force: bool = False) -> dict:
             "last_sha256_hash": cur_hash,
             "permissions": cur_perm,
             "owner_group": cur_og,
+            "excludes": item_excludes,
             "last_checked_at": now_iso,
         })
 

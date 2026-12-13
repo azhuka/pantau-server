@@ -57,7 +57,7 @@ import traceback
 import urllib.request
 import urllib.error
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 IS_ROOT = os.geteuid() == 0
@@ -486,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.3.3"
+AGENT_VERSION = "0.3.4"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:

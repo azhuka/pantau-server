@@ -739,10 +739,43 @@ def collect_user_logins(max_events: int = 100, target_user: str | None = None) -
 
 
 _security_cache: dict = {"at": 0.0, "data": None}
+_SECURITY_WINDOW_SECS = 900
+
+
+def _parse_auth_line_utc(line: str, now_local: datetime):
+    """Parse ISO-8601 or syslog timestamp prefix into an aware UTC datetime."""
+    m_iso = re.match(
+        r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)",
+        line,
+    )
+    if m_iso:
+        ts_str = m_iso.group(1)
+        if ts_str.endswith("Z"):
+            ts_str = ts_str[:-1] + "+00:00"
+        try:
+            dt = datetime.fromisoformat(ts_str)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=now_local.tzinfo)
+            return dt.astimezone(timezone.utc)
+        except ValueError:
+            return None
+
+    m_sys = re.match(r"^([A-Za-z]{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})", line)
+    if m_sys:
+        clean = " ".join(m_sys.group(1).split())
+        try:
+            dt = datetime.strptime(f"{clean} {now_local.year}", "%b %d %H:%M:%S %Y")
+            dt = dt.replace(tzinfo=now_local.tzinfo)
+            if dt - now_local > timedelta(days=1):
+                dt = dt.replace(year=now_local.year - 1)
+            return dt.astimezone(timezone.utc)
+        except ValueError:
+            return None
+    return None
 
 
 def collect_security() -> dict:
-    """Ringkasan keamanan dari auth log / journalctl (window ±4 MB terakhir).
+    """Ringkasan keamanan dari auth log / journalctl (sliding window 15 menit terakhir).
 
     Dipakai indikator 'status masalah' pada Dashboard (serangan/brute force).
     Dihitung maksimal sekali per 60 detik karena auth.log sering ditulis.
@@ -753,7 +786,19 @@ def collect_security() -> dict:
     if _security_cache["data"] is not None and now - _security_cache["at"] < 60:
         return _security_cache["data"]
 
-    out: dict = {"failed": 0, "invalid_users": 0, "source_ips": {}, "window": []}
+    now_utc = datetime.now(timezone.utc)
+    cutoff_utc = now_utc - timedelta(seconds=_SECURITY_WINDOW_SECS)
+    now_local = datetime.now().astimezone()
+
+    out: dict = {
+        "failed": 0,
+        "invalid_users": 0,
+        "source_ips": {},
+        "window": [
+            cutoff_utc.strftime("%Y-%m-%dT%H:%M:%S"),
+            now_utc.strftime("%Y-%m-%dT%H:%M:%S"),
+        ],
+    }
     data = ""
     for cand in (AUTH_FILE, "/var/log/secure"):
         if os.path.isfile(cand):
@@ -772,16 +817,14 @@ def collect_security() -> dict:
     if not data:
         # Fallback journalctl untuk host tanpa file auth fisik
         res_j = _run_cmd(
-            ["journalctl", "-u", "ssh", "-u", "sshd", "-n", "300", "--no-pager"],
+            ["journalctl", "-u", "ssh", "-u", "sshd", "--since", "15 minutes ago", "-n", "300", "--no-pager"],
             timeout=8,
         )
         if res_j and res_j.stdout:
             data = res_j.stdout
 
     lines = data.splitlines() if data else []
-    if lines:
-        out["window"] = [lines[0][:19], lines[-1][:19]]
-    last_ts = None
+    last_dt = None
     for line in lines:
         # "Invalid user" hanya baris info; upaya nyata dihitung dari baris
         # "Failed password"/"Maximum authentication" agar tidak dobel.
@@ -790,6 +833,9 @@ def collect_security() -> dict:
                      or "Maximum authentication attempts" in line)
         if not (is_invalid or is_failed):
             continue
+        line_dt = _parse_auth_line_utc(line, now_local)
+        if line_dt is not None and line_dt < cutoff_utc:
+            continue
         if is_failed:
             out["failed"] += 1
         if is_invalid:
@@ -797,23 +843,10 @@ def collect_security() -> dict:
         m = re.search(r"from ([\da-fA-F:.]+)", line)
         ip = m.group(1) if m else "?"
         out["source_ips"][ip] = out["source_ips"].get(ip, 0) + 1
-        mts = re.match(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})", line) \
-            or re.match(r"^(\w{3}\s+\d{1,2} \d{2}:\d{2}:\d{2})", line)
-        if mts:
-            last_ts = mts.group(1)
-    if last_ts:
-        try:
-            if "T" in last_ts:
-                _dt = datetime.fromisoformat(last_ts)
-            else:
-                _dt = datetime.strptime(
-                    last_ts + " " + str(datetime.now().year), "%b %d %H:%M:%S %Y")
-            # Normalisasi ke UTC agar terbaca absen-tenang yang benar di server
-            # yang membandingkan dengan datetime.utcnow() (zona host klien apa pun).
-            _dt = _dt.astimezone(timezone.utc).replace(tzinfo=None)
-            out["last_seen"] = _dt.isoformat(timespec="seconds")
-        except ValueError:
-            out.pop("last_seen", None)
+        if line_dt is not None:
+            last_dt = line_dt
+    if last_dt is not None:
+        out["last_seen"] = last_dt.replace(tzinfo=None).isoformat(timespec="seconds")
     out["source_ips"] = dict(
         sorted(out["source_ips"].items(), key=lambda kv: -kv[1])[:15])
     _security_cache["data"] = out

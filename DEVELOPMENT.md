@@ -616,6 +616,14 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.3.4
+
+### v0.3.4 — Perbaikan Jendela Waktu & Ambang Batas Gagal Login SSH
+- **Agent (`agent/src/05_security_fim_logs.py`):** Menerapkan *sliding window* 15 menit (900 detik) pada `collect_security()` untuk `auth.log`, `/var/log/secure`, dan `journalctl --since "15 minutes ago"` agar peristiwa lama tidak terus memicu insiden hingga rotasi log.
+- **Backend (`server/services/problem_service.py`):** Menghapus pembukaan insiden `info` untuk 1–4 kali gagal login SSH; insiden baru dibuka saat mencapai ambang `ssh_fail_warn` atau `ssh_fail_danger`.
+- **Frontend (`frontend/src/utils/formatters.js`):** Memperbaiki pembacaan jumlah IP dari objek `source_ips` agar tidak tampil sebagai `? IP(s)`.
+
+
 ### Versi v0.3.3
 
 ### v0.3.3\n- **UX Modal Upgrade OS ():** Mengubah tombol `Reboot Host` agar hanya dirender dan aktif ketika `isUpgradeTask`, `status === 'success'`, `rebootRequired === true`, dan pengguna memiliki izin `can_server_control` (menghilangkan tombol non-aktif yang tidak perlu).

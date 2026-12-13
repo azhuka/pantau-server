@@ -552,14 +552,6 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 "Check auth logs and block repeat offender IPs in Firewall.",
                 {"failed": failed, "invalid_users": invalid, "source_ips": src_ips, "threshold": ssh_warn_th},
             )
-        elif failed >= 1:
-            _add(
-                "failed_logins",
-                "info",
-                f"{failed} failed SSH login attempt(s) detected",
-                "Low-volume authentication failure observed in SSH logs.",
-                {"failed": failed, "invalid_users": invalid, "source_ips": src_ips},
-            )
 
     # 5. Kernel Events (OOM Killer, Disk I/O Error, Kernel Panic, Segfault)
     oom_event_map: dict[str, dict] = {}
