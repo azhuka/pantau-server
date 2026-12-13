@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue'
 import { confirmAction } from './useToast'
+import { copyToClipboard } from './clipboard'
 
 /**
  * Manages UFW firewall status, port rules, and iptables DROP blacklist pagination & actions.
@@ -96,11 +97,11 @@ export function useWorkspaceFirewall({ props, emit }) {
   }
 
   async function copyIp(ip) {
-    try {
-      await navigator.clipboard.writeText(ip)
+    if (!ip) return
+    if (await copyToClipboard(ip)) {
       copiedIp.value = ip
       setTimeout(() => { copiedIp.value = '' }, 1800)
-    } catch (e) {}
+    }
   }
 
   return {

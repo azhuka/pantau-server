@@ -76,6 +76,7 @@
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref } from 'vue'
 import { useI18n } from '../../../i18n'
+import { copyToClipboard } from '../../../utils/clipboard'
 
 const props = defineProps({
   codes: { type: Array, default: () => [] }
@@ -86,12 +87,12 @@ const { t } = useI18n()
 
 const copied = ref(false)
 
-function copyAllCodes() {
+async function copyAllCodes() {
   const text = (props.codes || []).join('\n')
-  navigator.clipboard.writeText(text).then(() => {
+  if (await copyToClipboard(text)) {
     copied.value = true
     setTimeout(() => { copied.value = false }, 3000)
-  })
+  }
 }
 
 function downloadCodes() {

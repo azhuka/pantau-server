@@ -12,6 +12,8 @@ export async function copyToClipboard(text) {
     } catch (_) {}
   }
 
+  const prevFocus = document.activeElement
+  const container = prevFocus?.closest?.('dialog') || document.body
   const ta = document.createElement('textarea')
   ta.value = val
   ta.setAttribute('readonly', '')
@@ -19,14 +21,17 @@ export async function copyToClipboard(text) {
   ta.style.top = '0'
   ta.style.left = '0'
   ta.style.opacity = '0'
-  document.body.appendChild(ta)
-  ta.focus()
+  container.appendChild(ta)
+  ta.focus({ preventScroll: true })
   ta.select()
   ta.setSelectionRange(0, val.length)
   let ok = false
   try {
     ok = document.execCommand('copy')
   } catch (_) {}
-  document.body.removeChild(ta)
+  container.removeChild(ta)
+  if (prevFocus && typeof prevFocus.focus === 'function') {
+    try { prevFocus.focus({ preventScroll: true }) } catch (_) {}
+  }
   return ok
 }

@@ -155,6 +155,7 @@
 import { apiFetch } from '../../../utils/api'
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref, onMounted } from 'vue'
+import { copyToClipboard } from '../../../utils/clipboard'
 
 const emit = defineEmits(['close', 'enabled'])
 
@@ -183,12 +184,13 @@ onMounted(async () => {
   }
 })
 
-function copySecret() {
+async function copySecret() {
   const secret = initData.value?.raw_secret || ''
   if (!secret) return
-  navigator.clipboard.writeText(secret)
-  copied.value = true
-  setTimeout(() => { copied.value = false }, 3000)
+  if (await copyToClipboard(secret)) {
+    copied.value = true
+    setTimeout(() => { copied.value = false }, 3000)
+  }
 }
 
 async function handleConfirm() {
@@ -220,12 +222,13 @@ async function handleConfirm() {
   }
 }
 
-function copyAllCodes() {
+async function copyAllCodes() {
   if (!confirmedCodes.value) return
   const text = confirmedCodes.value.join('\n')
-  navigator.clipboard.writeText(text)
-  copiedCodes.value = true
-  setTimeout(() => { copiedCodes.value = false }, 3000)
+  if (await copyToClipboard(text)) {
+    copiedCodes.value = true
+    setTimeout(() => { copiedCodes.value = false }, 3000)
+  }
 }
 
 function downloadCodes() {

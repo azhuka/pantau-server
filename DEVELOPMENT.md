@@ -616,6 +616,11 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.3.5
+
+- **Perbaikan Universal Tombol Copy Clipboard:** Mengganti seluruh pemanggilan langsung `navigator.clipboard.writeText` di 12 komponen dan composable (Dashboard, Host Modal, 2FA/Recovery Codes, AI Advisory, FIM, Firewall, Service/Package Logs, File Manager, Terminal) ke `copyToClipboard()` dengan fallback `document.execCommand('copy')` agar berfungsi di akses HTTP maupun HTTPS tanpa menggeser scroll atau mencuri fokus.
+
+
 ### Versi v0.3.4
 
 ### v0.3.4 — Perbaikan Jendela Waktu & Ambang Batas Gagal Login SSH

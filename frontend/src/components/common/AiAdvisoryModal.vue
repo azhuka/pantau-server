@@ -98,6 +98,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useModalEsc } from '../../utils/useModalEsc'
+import { copyToClipboard } from '../../utils/clipboard'
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
@@ -126,12 +127,12 @@ function riskClass(risk) {
   return 'bg-emerald-950 text-emerald-300 border border-emerald-700/50'
 }
 
-function copyCmd(cmd, order) {
-  navigator.clipboard?.writeText(cmd).then(() => {
+async function copyCmd(cmd, order) {
+  if (await copyToClipboard(cmd)) {
     copiedOrder.value = order
     setTimeout(() => {
       if (copiedOrder.value === order) copiedOrder.value = null
     }, 1500)
-  }).catch(() => {})
+  }
 }
 </script>

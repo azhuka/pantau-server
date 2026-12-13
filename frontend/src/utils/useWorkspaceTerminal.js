@@ -3,22 +3,7 @@ import { Terminal } from 'xterm'
 import { FitAddon } from 'xterm-addon-fit'
 import { useI18n } from '../i18n'
 import { useToast } from './useToast'
-
-function copyTextToClipboard(text) {
-  if (!text) return
-  if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(text).catch(() => {})
-    return
-  }
-  const ta = document.createElement('textarea')
-  ta.value = text
-  ta.style.position = 'fixed'
-  ta.style.opacity = '0'
-  document.body.appendChild(ta)
-  ta.select()
-  try { document.execCommand('copy') } catch (e) {}
-  document.body.removeChild(ta)
-}
+import { copyToClipboard } from './clipboard'
 
 /**
  * Manages an xterm.js terminal instance, WebSocket PTY bridge, clipboard handling, and resize/fullscreen state.
@@ -202,7 +187,7 @@ export function useWorkspaceTerminal(props, emit = null) {
     term.attachCustomKeyEventHandler(e => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
         if (term.hasSelection()) {
-          if (e.type === 'keydown') copyTextToClipboard(term.getSelection())
+          if (e.type === 'keydown') copyToClipboard(term.getSelection())
           return false
         }
         return true
@@ -219,7 +204,7 @@ export function useWorkspaceTerminal(props, emit = null) {
       onContextMenuHandler = (e) => {
         e.preventDefault()
         if (term && term.hasSelection()) {
-          copyTextToClipboard(term.getSelection())
+          copyToClipboard(term.getSelection())
           term.clearSelection()
         } else if (navigator.clipboard?.readText) {
           navigator.clipboard.readText().then(text => {

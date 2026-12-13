@@ -54,6 +54,7 @@
 import { apiFetch } from '../../../utils/api'
 import { ref, watch } from 'vue'
 import { useModalEsc } from '../../../utils/useModalEsc'
+import { copyToClipboard } from '../../../utils/clipboard'
 
 const props = defineProps({
   serverId: { type: Number, default: null },
@@ -106,11 +107,10 @@ async function fetchLogs() {
 
 async function copyLogs() {
   if (!logText.value) return
-  try {
-    await navigator.clipboard.writeText(logText.value)
+  if (await copyToClipboard(logText.value)) {
     copied.value = true
     setTimeout(() => { copied.value = false }, 1500)
-  } catch {}
+  }
 }
 
 watch(() => props.pkgName, (val) => {

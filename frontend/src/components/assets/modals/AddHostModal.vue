@@ -141,6 +141,7 @@ import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref, computed } from 'vue'
 import { apiFetch, extractErrorMessage } from '../../../utils/api'
 import { useToast } from '../../../utils/useToast'
+import { copyToClipboard } from '../../../utils/clipboard'
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
@@ -198,9 +199,12 @@ async function submit() {
   }
 }
 
-function copyText(txt) {
-  navigator.clipboard?.writeText(txt)
-  toast.success('Copied to clipboard')
+async function copyText(txt) {
+  if (await copyToClipboard(txt)) {
+    toast.success('Copied to clipboard')
+  } else {
+    toast.error('Failed to copy to clipboard')
+  }
 }
 
 function closeModal() {

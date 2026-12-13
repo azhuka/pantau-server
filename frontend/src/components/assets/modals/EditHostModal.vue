@@ -161,6 +161,7 @@ import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref, watch } from 'vue'
 import { useI18n } from '../../../i18n'
 import { confirmAction, useToast } from '../../../utils/useToast'
+import { copyToClipboard } from '../../../utils/clipboard'
 
 const toast = useToast()
 
@@ -243,9 +244,13 @@ async function regenerateKey() {
   }
 }
 
-function copyNewKey() {
+async function copyNewKey() {
   if (!newApiKey.value) return
-  navigator.clipboard.writeText(newApiKey.value).then(() => toast.success('API key copied to clipboard'))
+  if (await copyToClipboard(newApiKey.value)) {
+    toast.success('API key copied to clipboard')
+  } else {
+    toast.error('Failed to copy API key')
+  }
 }
 useModalEsc(() => props.isOpen, () => emit('close'))
 </script>

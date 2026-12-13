@@ -167,6 +167,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from '../../i18n'
 import { formatUptime, formatBytes, getMeterLitSegments, getMeterClass, getMeterColor } from '../../utils/formatters'
 import { useThresholds } from '../../utils/useThresholds'
+import { copyToClipboard } from '../../utils/clipboard'
 
 const props = defineProps({
   servers: { type: Array, default: () => [] },
@@ -184,12 +185,9 @@ const padClass = computed(() => (props.tableDensity === 'compact' ? 'py-1.5' : '
 async function copyIp(ip, id, e) {
   if (e) e.stopPropagation()
   if (!ip) return
-  try {
-    await navigator.clipboard.writeText(ip)
+  if (await copyToClipboard(ip)) {
     copiedHostId.value = id
     setTimeout(() => { if (copiedHostId.value === id) copiedHostId.value = null }, 1500)
-  } catch (err) {
-    console.error('Failed to copy IP:', err)
   }
 }
 

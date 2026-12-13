@@ -1,5 +1,6 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { parseUtcDate } from './formatters'
+import { copyToClipboard } from './clipboard'
 
 /**
  * Manages File Integrity Monitoring (FIM) path baselines, change events, pagination, and action menus.
@@ -131,11 +132,10 @@ export function useWorkspaceFim({ props, emit }) {
 
   async function copyHash(hash) {
     if (!hash) return
-    try {
-      await navigator.clipboard.writeText(hash)
+    if (await copyToClipboard(hash)) {
       copiedHash.value = hash
       setTimeout(() => { copiedHash.value = '' }, 1800)
-    } catch (e) {}
+    }
   }
 
   const closeMenu = () => { menuTarget.value = null; eventMenuTarget.value = null }

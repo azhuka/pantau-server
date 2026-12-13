@@ -1,4 +1,5 @@
 import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
+import { copyToClipboard } from './clipboard'
 
 /**
  * Manages contextual service log polling, live tailing, source discovery, and filtering.
@@ -214,12 +215,9 @@ export function useServiceLogModal({ props, emit }) {
   async function copyLogs() {
     const txt = filteredLines.value.map(x => x.text).join('\n')
     if (!txt) return
-    try {
-      await navigator.clipboard.writeText(txt)
+    if (await copyToClipboard(txt)) {
       copied.value = true
       setTimeout(() => { copied.value = false }, 2000)
-    } catch (e) {
-      console.error('Clipboard copy failed:', e)
     }
   }
 

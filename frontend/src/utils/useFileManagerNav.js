@@ -1,5 +1,6 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { apiFetch } from './api'
+import { copyToClipboard } from './clipboard'
 
 /**
  * Manages remote file manager navigation, directory listing, selection, and dropdown positioning.
@@ -54,9 +55,13 @@ export function useFileManagerNav({ props, emit, onOpenEditor, onMinimize }) {
     }, 3500)
   }
 
-  function copyIp(ip) {
+  async function copyIp(ip) {
     if (!ip) return
-    navigator.clipboard.writeText(ip).then(() => notify(`IP ${ip} copied to clipboard!`))
+    if (await copyToClipboard(ip)) {
+      notify(`IP ${ip} copied to clipboard!`)
+    } else {
+      notify('Failed to copy IP to clipboard', 'error')
+    }
   }
 
   const isSelected = (path) => selectedPaths.value.includes(path)
