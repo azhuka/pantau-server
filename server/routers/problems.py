@@ -23,7 +23,12 @@ from services.auto_fix_service import (
     save_auto_fix_policy,
 )
 from schemas.ai_advisor import AiAdvisorAskRequest
-from services.ai_advisor_service import analyze_incident, ask_incident_question, generate_assets_briefing
+from services.ai_advisor_service import (
+    analyze_incident,
+    ask_incident_question,
+    generate_assets_briefing,
+    get_incident_ai_status,
+)
 from services.problem_service import DEFAULT_THRESHOLDS, get_global_thresholds
 
 router = APIRouter(prefix="/api/problems", tags=["Problems & Alerts"])
@@ -182,6 +187,16 @@ def ai_assets_briefing_action(
 ):
     """Generate a read-only AI executive briefing across visible assets and active incidents."""
     return generate_assets_briefing(db=db, user=user, force_refresh=force_refresh)
+
+
+@router.get("/{pid}/ai-analysis")
+def get_problem_ai_analysis_action(
+    pid: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Fetch persisted AI analysis and current AI status for an incident (read-only)."""
+    return get_incident_ai_status(db=db, problem_id=pid, user=user)
 
 
 @router.post("/{pid}/ai-analyze")

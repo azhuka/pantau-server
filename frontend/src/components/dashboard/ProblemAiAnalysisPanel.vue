@@ -1,135 +1,146 @@
 <template>
   <div class="space-y-2.5 border-t border-gray-800/80 pt-3">
     <div class="flex items-center justify-between flex-wrap gap-2">
-      <div class="text-cyan-300 font-bold uppercase text-[11px] flex items-center gap-1.5">
+      <div class="text-cyan-300 font-bold uppercase text-[11px] flex items-center gap-1.5 flex-wrap">
         <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
           <circle cx="9.5" cy="11.5" r="1"/><circle cx="14.5" cy="11.5" r="1"/>
         </svg>
-        <span>AI Advisor</span>
+        <span>AI Analysis</span>
+        <span v-if="statusBadgeText" class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase" :class="statusBadgeClass">
+          {{ statusBadgeText }}
+        </span>
         <span v-if="metaLabel" class="text-[10px] font-normal text-gray-500 normal-case">({{ metaLabel }})</span>
       </div>
 
       <button
         type="button"
-        @click="runAnalysis(!!result)"
+        @click="runAnalysis(!!hasResult)"
         :disabled="isActionDisabled"
         :style="isActionDisabled ? 'opacity: 0.38; cursor: not-allowed;' : ''"
-        :title="disabledReason || 'For action recommendations and remediation guidance only'"
+        :title="disabledReason || 'Run or refresh AI analysis for this incident'"
         class="px-2.5 py-1 rounded bg-cyan-900/60 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-800/70 text-[11px] font-bold transition flex items-center gap-1.5"
         :class="isActionDisabled ? '' : 'cursor-pointer'"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
-        <span>{{ loading ? 'Analyzing...' : (result ? 'Re-analyze' : 'Analyze with AI') }}</span>
+        <span>{{ loading ? 'Analyzing...' : (hasResult ? 'Re-analyze' : 'Analyze with AI') }}</span>
       </button>
     </div>
 
     <div v-if="errorMsg" class="p-2.5 rounded bg-rose-950/50 border border-rose-800 text-rose-300 text-[11px]">
       {{ errorMsg }}
     </div>
-
-    <div v-if="loading && !result" class="p-3 rounded bg-noc-void border border-gray-800 text-gray-400 text-[11px] font-mono">
-      Gathering redacted telemetry and analyzing incident patterns...
+    <div v-else-if="fallbackNotice" class="p-2 rounded bg-amber-950/30 border border-amber-800/50 text-amber-200/90 text-[11px]">
+      {{ fallbackNotice }}
     </div>
 
-    <div v-if="result" class="space-y-3 bg-noc-void p-3 rounded border border-cyan-900/40">
-      <p v-if="result.summary" class="text-gray-200 leading-relaxed">{{ result.summary }}</p>
-
-      <div v-if="result.root_causes?.length" class="space-y-1.5">
-        <div class="text-[10px] font-bold uppercase text-amber-400">Possible Root Causes</div>
-        <div v-for="(rc, idx) in result.root_causes" :key="idx" class="p-2 rounded bg-noc-surface border border-gray-800 space-y-1">
-          <div class="flex items-center gap-2">
-            <span class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase" :class="likelihoodClass(rc.likelihood)">{{ rc.likelihood }}</span>
-            <span class="text-gray-200 font-semibold">{{ rc.cause }}</span>
-          </div>
-          <div v-if="rc.evidence" class="text-[11px] text-gray-400">Evidence: {{ rc.evidence }}</div>
-        </div>
+    <!-- Follow-up Q&A -->
+    <div class="pt-1 space-y-2">
+      <div class="flex gap-2">
+        <input
+          v-model="question"
+          type="text"
+          maxlength="600"
+          :disabled="isViewer || !aiReady"
+          placeholder="Ask a follow-up question about this incident..."
+          @keyup.enter="askFollowUp"
+          class="flex-1 px-2.5 py-1.5 rounded bg-noc-surface border border-gray-800 text-gray-200 text-[11px] focus:border-cyan-500 focus:outline-none select-text disabled:opacity-50"
+        />
+        <button
+          type="button"
+          @click="askFollowUp"
+          :disabled="asking || !question.trim() || isViewer || !aiReady"
+          :style="(asking || !question.trim() || isViewer || !aiReady) ? 'opacity: 0.38; cursor: not-allowed;' : ''"
+          class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 text-[11px] font-bold cursor-pointer"
+        >
+          {{ asking ? 'Asking...' : 'Ask AI' }}
+        </button>
       </div>
-
-      <div v-if="result.impacts?.length" class="space-y-1">
-        <div class="text-[10px] font-bold uppercase text-rose-400">Operational Impacts</div>
-        <ul class="list-disc list-inside text-gray-300 space-y-0.5 text-[11px]">
-          <li v-for="(imp, idx) in result.impacts" :key="idx">{{ imp }}</li>
-        </ul>
-      </div>
-
-      <div v-if="result.solutions?.length" class="space-y-1.5">
-        <div class="text-[10px] font-bold uppercase text-emerald-400">Recommended Solutions (Ordered)</div>
-        <div v-for="sol in result.solutions" :key="sol.order" class="p-2 rounded bg-noc-surface border border-gray-800 space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-gray-100 font-bold">{{ sol.order }}. {{ sol.title }}</span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase" :class="riskClass(sol.risk)">{{ sol.risk }} risk</span>
-          </div>
-          <div class="text-[11px] text-gray-300 leading-relaxed">{{ sol.steps }}</div>
-          <div v-if="sol.suggested_command" class="mt-1">
-            <div class="flex items-center justify-between text-[10px] text-gray-500 mb-0.5">
-              <span>Suggested Command (Manual Copy)</span>
-              <button type="button" @click="copyCmd(sol.suggested_command, sol.order)" class="text-cyan-400 hover:text-cyan-300 font-bold cursor-pointer">
-                {{ copiedOrder === sol.order ? 'Copied' : 'Copy' }}
-              </button>
-            </div>
-            <pre class="bg-noc-void p-2 rounded text-cyan-300 border border-cyan-900/50 font-mono text-[11px] overflow-x-auto select-text">{{ sol.suggested_command }}</pre>
-          </div>
-        </div>
-      </div>
-
-      <!-- Follow-up Q&A -->
-      <div class="pt-2 border-t border-gray-800 space-y-2">
-        <div class="flex gap-2">
-          <input
-            v-model="question"
-            type="text"
-            maxlength="600"
-            placeholder="Ask a follow-up question about this incident..."
-            @keyup.enter="askFollowUp"
-            class="flex-1 px-2.5 py-1.5 rounded bg-noc-surface border border-gray-800 text-gray-200 text-[11px] focus:border-cyan-500 focus:outline-none select-text"
-          />
-          <button
-            type="button"
-            @click="askFollowUp"
-            :disabled="asking || !question.trim() || isViewer"
-            class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 disabled:opacity-40 text-gray-200 text-[11px] font-bold cursor-pointer"
-          >
-            {{ asking ? 'Asking...' : 'Ask AI' }}
-          </button>
-        </div>
-        <div v-if="answer" class="p-2.5 rounded bg-noc-surface border border-cyan-900/40 text-gray-200 text-[11px] leading-relaxed whitespace-pre-wrap select-text">
-          {{ answer }}
-        </div>
+      <div v-if="answer" class="p-2.5 rounded bg-noc-surface border border-cyan-900/40 text-gray-200 text-[11px] leading-relaxed whitespace-pre-wrap select-text">
+        {{ answer }}
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { apiFetch } from '../../utils/api'
-import { copyToClipboard } from '../../utils/clipboard'
 
 const props = defineProps({
   problemId: { type: Number, required: true },
+  initialStatus: { type: String, default: '' },
+  initialError: { type: String, default: '' },
+  initialAnalysis: { type: Object, default: null },
   isViewer: { type: Boolean, default: false },
 })
+
+const emit = defineEmits(['update:ai-state'])
 
 const aiReady = ref(true)
 const loading = ref(false)
 const asking = ref(false)
 const errorMsg = ref('')
-const result = ref(null)
-const metaLabel = ref('')
-const copiedOrder = ref(null)
+const aiStatus = ref(props.initialStatus || '')
+const aiError = ref(props.initialError || '')
+const payload = ref(props.initialAnalysis || null)
 const question = ref('')
 const answer = ref('')
+let pollTimer = null
+let pollAttempts = 0
+
+const hasResult = computed(() => Boolean(payload.value?.analysis))
+const metaLabel = computed(() => {
+  if (!payload.value?.provider) return ''
+  return `${payload.value.provider}/${payload.value.model}${payload.value.cached ? ' • cached' : ''}`
+})
+
+const statusBadgeText = computed(() => {
+  if (loading.value || aiStatus.value === 'pending') return 'Analyzing'
+  if (hasResult.value) return 'Active'
+  if (aiStatus.value === 'unavailable' || !aiReady.value) return 'Rule-based Fallback'
+  if (aiStatus.value === 'failed') return 'Fallback'
+  return 'Rule-based Fallback'
+})
+
+const statusBadgeClass = computed(() => {
+  if (loading.value || aiStatus.value === 'pending') return 'bg-cyan-950/70 text-cyan-300 border border-cyan-700/50'
+  if (hasResult.value) return 'bg-emerald-950/70 text-emerald-300 border border-emerald-700/50'
+  return 'bg-amber-950/70 text-amber-300 border border-amber-700/50'
+})
+
+const fallbackNotice = computed(() => {
+  if (hasResult.value || loading.value) return ''
+  if (aiStatus.value === 'pending') return 'Automatic AI analysis is in progress. Showing rule-based details until ready...'
+  if (aiError.value) return `Showing rule-based fallback (${aiError.value}).`
+  if (!aiReady.value) return 'AI Advisor is not enabled or configured in Master Control Settings. Showing rule-based fallback.'
+  return ''
+})
 
 const disabledReason = computed(() => {
-  if (props.isViewer) return 'Viewer accounts cannot trigger AI analysis'
+  if (props.isViewer) return 'Viewer accounts cannot trigger new AI analysis requests'
   if (!aiReady.value) return 'AI Advisor is not enabled or configured in Master Control Settings'
   return ''
 })
 
 const isActionDisabled = computed(() => loading.value || !!disabledReason.value)
+
+function emitState() {
+  emit('update:ai-state', {
+    status: aiStatus.value,
+    error: aiError.value,
+    payload: payload.value,
+  })
+}
+
+function stopPolling() {
+  if (pollTimer) {
+    clearTimeout(pollTimer)
+    pollTimer = null
+  }
+}
 
 async function checkStatus() {
   try {
@@ -150,6 +161,26 @@ async function parseJsonSafe(res) {
   }
 }
 
+async function fetchPersistedAnalysis() {
+  if (!props.problemId) return
+  try {
+    const res = await apiFetch(`/api/problems/${props.problemId}/ai-analysis`)
+    if (!res.ok) return
+    const data = await parseJsonSafe(res)
+    aiStatus.value = data.ai_status || ''
+    aiError.value = data.ai_error || ''
+    if (data.analysis_payload?.analysis) {
+      payload.value = data.analysis_payload
+      stopPolling()
+    } else if (aiStatus.value === 'pending' && pollAttempts < 8) {
+      pollAttempts += 1
+      stopPolling()
+      pollTimer = setTimeout(fetchPersistedAnalysis, 2500)
+    }
+    emitState()
+  } catch (_) {}
+}
+
 async function runAnalysis(forceRefresh = false) {
   if (isActionDisabled.value) return
   loading.value = true
@@ -159,8 +190,10 @@ async function runAnalysis(forceRefresh = false) {
     const res = await apiFetch(`/api/problems/${props.problemId}/ai-analyze${suffix}`, { method: 'POST' })
     const data = await parseJsonSafe(res)
     if (!res.ok) throw new Error(data.detail || 'AI analysis failed')
-    result.value = data.analysis
-    metaLabel.value = `${data.provider}/${data.model}${data.cached ? ' • cached' : ''}`
+    payload.value = data
+    aiStatus.value = 'ready'
+    aiError.value = ''
+    emitState()
   } catch (err) {
     errorMsg.value = err.message || 'Failed to analyze incident.'
   } finally {
@@ -170,7 +203,7 @@ async function runAnalysis(forceRefresh = false) {
 
 async function askFollowUp() {
   const q = question.value.trim()
-  if (!q || asking.value || props.isViewer) return
+  if (!q || asking.value || props.isViewer || !aiReady.value) return
   asking.value = true
   errorMsg.value = ''
   try {
@@ -189,32 +222,24 @@ async function askFollowUp() {
   }
 }
 
-async function copyCmd(cmd, order) {
-  if (await copyToClipboard(cmd)) {
-    copiedOrder.value = order
-    setTimeout(() => { copiedOrder.value = null }, 1800)
-  }
-}
-
-function likelihoodClass(lvl) {
-  if (lvl === 'high') return 'bg-rose-950/70 text-rose-300 border border-rose-700/50'
-  if (lvl === 'low') return 'bg-gray-800 text-gray-300 border border-gray-700'
-  return 'bg-amber-950/70 text-amber-300 border border-amber-700/50'
-}
-
-function riskClass(risk) {
-  if (risk === 'high') return 'bg-rose-950/70 text-rose-300 border border-rose-700/50'
-  if (risk === 'medium') return 'bg-amber-950/70 text-amber-300 border border-amber-700/50'
-  return 'bg-emerald-950/70 text-emerald-300 border border-emerald-700/50'
-}
-
 watch(() => props.problemId, () => {
-  result.value = null
+  stopPolling()
+  pollAttempts = 0
   errorMsg.value = ''
-  metaLabel.value = ''
   question.value = ''
   answer.value = ''
+  aiStatus.value = props.initialStatus || ''
+  aiError.value = props.initialError || ''
+  payload.value = props.initialAnalysis || null
+  emitState()
+  fetchPersistedAnalysis()
 })
 
-onMounted(checkStatus)
+onMounted(() => {
+  checkStatus()
+  emitState()
+  fetchPersistedAnalysis()
+})
+
+onUnmounted(stopPolling)
 </script>

@@ -42,6 +42,9 @@
           <div class="text-[11px] text-gray-400 uppercase font-bold">{{ t('pdm_target_host') }}</div>
           <div class="text-sm font-bold text-cyan-300 mt-0.5">{{ problem.hostname || problem.probe_name || (problem.server_id ? `Server #${problem.server_id}` : 'Endpoint') }}</div>
           <div class="text-xs text-gray-200 mt-1 font-medium leading-relaxed">{{ formatIncidentMessage(problem, locale) }}</div>
+          <div v-if="aiAnalysis?.summary" class="mt-2 p-2.5 rounded bg-noc-void border border-cyan-900/40 text-xs text-cyan-100/90 leading-relaxed">
+            {{ aiAnalysis.summary }}
+          </div>
           <div v-if="isClosed" class="mt-2 px-2.5 py-1.5 rounded bg-emerald-950/40 border border-emerald-700/50 text-[11px] text-emerald-300 space-y-1">
             <div class="flex items-center justify-between flex-wrap gap-2">
               <span class="font-bold">Incident Closed / Resolved</span>
@@ -57,7 +60,16 @@
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span>{{ t('pdm_root_cause') }}</span>
           </div>
-          <p class="text-gray-300 leading-relaxed bg-noc-void p-3 rounded border border-gray-800">{{ rootCauseText }}</p>
+          <div v-if="aiAnalysis?.root_causes?.length" class="space-y-1.5 bg-noc-void p-3 rounded border border-gray-800">
+            <div v-for="(rc, idx) in aiAnalysis.root_causes" :key="idx" class="p-2 rounded bg-noc-surface border border-gray-800 space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase" :class="likelihoodClass(rc.likelihood)">{{ rc.likelihood }}</span>
+                <span class="text-gray-200 font-semibold">{{ rc.cause }}</span>
+              </div>
+              <div v-if="rc.evidence" class="text-[11px] text-gray-400">Evidence: {{ rc.evidence }}</div>
+            </div>
+          </div>
+          <p v-else class="text-gray-300 leading-relaxed bg-noc-void p-3 rounded border border-gray-800">{{ rootCauseText }}</p>
           <div v-if="preOfflineSignals.length" class="mt-2 p-2.5 rounded bg-amber-950/30 border border-amber-700/50 text-[11px] text-amber-200 space-y-1">
             <div class="font-bold uppercase text-amber-300 text-[10px]">Pre-Disconnect Telemetry</div>
             <div v-for="(sig, idx) in preOfflineSignals" :key="idx">{{ sig }}</div>
@@ -70,7 +82,10 @@
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/></svg>
             <span>{{ t('pdm_operational_impact') }}</span>
           </div>
-          <p class="text-gray-300 leading-relaxed bg-noc-void p-3 rounded border border-gray-800">{{ impactText }}</p>
+          <ul v-if="aiAnalysis?.impacts?.length" class="list-disc list-inside bg-noc-void p-3 rounded border border-gray-800 text-gray-300 space-y-1 leading-relaxed">
+            <li v-for="(imp, idx) in aiAnalysis.impacts" :key="idx">{{ imp }}</li>
+          </ul>
+          <p v-else class="text-gray-300 leading-relaxed bg-noc-void p-3 rounded border border-gray-800">{{ impactText }}</p>
         </div>
 
         <!-- 3. Recommendations & CLI -->
@@ -79,7 +94,25 @@
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
             <span>{{ t('pdm_recommendations') }}</span>
           </div>
-          <div class="bg-noc-void p-3 rounded border border-gray-800 space-y-2">
+          <div v-if="aiAnalysis?.solutions?.length" class="bg-noc-void p-3 rounded border border-gray-800 space-y-2">
+            <div v-for="sol in aiAnalysis.solutions" :key="sol.order" class="p-2.5 rounded bg-noc-surface border border-gray-800 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-gray-100 font-bold">{{ sol.order }}. {{ sol.title }}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase" :class="riskClass(sol.risk)">{{ sol.risk }} risk</span>
+              </div>
+              <div class="text-[11px] text-gray-300 leading-relaxed">{{ sol.steps }}</div>
+              <div v-if="sol.suggested_command" class="mt-1">
+                <div class="flex items-center justify-between text-[10px] text-gray-500 mb-1">
+                  <span>{{ t('pdm_cli_label') }}</span>
+                  <button type="button" @click="copyText(sol.suggested_command, sol.order)" class="text-cyan-400 hover:text-cyan-300 transition cursor-pointer font-bold">
+                    {{ copiedOrder === sol.order ? t('pdm_cmd_copied') : t('pdm_copy_cmd') }}
+                  </button>
+                </div>
+                <pre class="bg-noc-void p-2 rounded text-cyan-300 border border-cyan-900/60 font-mono text-[11px] overflow-x-auto select-text">{{ sol.suggested_command }}</pre>
+              </div>
+            </div>
+          </div>
+          <div v-else class="bg-noc-void p-3 rounded border border-gray-800 space-y-2">
             <p class="text-gray-300 leading-relaxed">{{ formatIncidentTip(problem, locale) || recommendationText }}</p>
             <div v-if="cliCommand" class="mt-2">
               <div class="flex items-center justify-between text-[10px] text-gray-500 mb-1">
@@ -93,8 +126,16 @@
           </div>
         </div>
 
-        <!-- AI Advisor -->
-        <ProblemAiAnalysisPanel v-if="problem.id" :problem-id="problem.id" :is-viewer="isViewer" />
+        <!-- AI Controls & Follow-up -->
+        <ProblemAiAnalysisPanel
+          v-if="problem.id"
+          :problem-id="problem.id"
+          :initial-status="problem.ai_status || ''"
+          :initial-error="problem.ai_error || ''"
+          :initial-analysis="problem.ai_analysis || null"
+          :is-viewer="isViewer"
+          @update:ai-state="onAiStateUpdate"
+        />
 
         <!-- Technical Telemetry Snapshot -->
         <div class="space-y-1.5">
@@ -225,6 +266,9 @@ const isViewer = computed(() => isViewerUser(props.currentUser))
 const isClosed = computed(() => Boolean(props.problem?.resolved_at))
 const isSshProblem = computed(() => (props.problem?.key || '').startsWith('ssh_active_session:'))
 const copied = ref(false)
+const copiedOrder = ref(null)
+const aiState = ref({ status: '', error: '', payload: null })
+const aiAnalysis = computed(() => aiState.value?.payload?.analysis || props.problem?.ai_analysis?.analysis || null)
 const sevBadgeClass = computed(() => severityBadgeClass(props.problem?.severity))
 const incidentContext = computed(() => parseIncidentContext(props.problem))
 const preOfflineSignals = computed(() => Array.isArray(incidentContext.value.pre_offline_signals) ? incidentContext.value.pre_offline_signals : [])
@@ -232,6 +276,29 @@ const rootCauseText = computed(() => formatIncidentRootCause(props.problem))
 const impactText = computed(() => formatIncidentImpact(props.problem))
 const recommendationText = computed(() => formatIncidentRecommendation(props.problem))
 const cliCommand = computed(() => formatIncidentCli(props.problem))
+
+function onAiStateUpdate(next) {
+  aiState.value = next || { status: '', error: '', payload: null }
+}
+
+function likelihoodClass(lvl) {
+  if (lvl === 'high') return 'bg-rose-950/70 text-rose-300 border border-rose-700/50'
+  if (lvl === 'low') return 'bg-gray-800 text-gray-300 border border-gray-700'
+  return 'bg-amber-950/70 text-amber-300 border border-amber-700/50'
+}
+
+function riskClass(risk) {
+  if (risk === 'high') return 'bg-rose-950/70 text-rose-300 border border-rose-700/50'
+  if (risk === 'medium') return 'bg-amber-950/70 text-amber-300 border border-amber-700/50'
+  return 'bg-emerald-950/70 text-emerald-300 border border-emerald-700/50'
+}
+
+async function copyText(cmd, order) {
+  if (await copyToClipboard(cmd)) {
+    copiedOrder.value = order
+    setTimeout(() => { copiedOrder.value = null }, 1800)
+  }
+}
 
 async function copyCli() {
   if (!cliCommand.value) return

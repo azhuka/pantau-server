@@ -27,6 +27,10 @@ class ServerProblem(Base):
     ignore_mode = Column(String(20), default="permanent")
     auto_fix_status = Column(String(32), nullable=True)
     auto_fix_meta = Column(Text, nullable=True)
+    ai_analysis = Column(Text, nullable=True)
+    ai_status = Column(String(24), nullable=True, index=True)
+    ai_error = Column(String(255), nullable=True)
+    ai_analyzed_at = Column(DateTime, nullable=True)
 
     @property
     def is_active(self) -> bool:

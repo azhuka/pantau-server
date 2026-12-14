@@ -183,6 +183,56 @@ class AiAdvisorTestCase(unittest.TestCase):
         self.assertTrue(db.add.called)
         self.assertTrue(db.commit.called)
 
+    @patch("services.ai_advisor_service.build_incident_context")
+    def test_viewer_can_read_persisted_incident_ai_analysis(self, mock_ctx) -> None:
+        from datetime import datetime, timezone
+        from services.ai_advisor_service import _ANALYSIS_CACHE, get_incident_ai_status
+
+        _ANALYSIS_CACHE.pop(777, None)
+        persisted = {
+            "ok": True,
+            "problem_id": 777,
+            "provider": "gemini",
+            "model": "gemini-2.5-flash",
+            "generated_at": "2026-12-14T10:00:00",
+            "cached": False,
+            "analysis": {
+                "summary": "Disk usage critical on /var.",
+                "root_causes": [{"likelihood": "high", "cause": "Log growth", "evidence": "/var/log at 95%"}],
+                "impacts": ["Service writes may fail"],
+                "solutions": [{"order": 1, "title": "Inspect /var/log", "steps": "Check largest files", "suggested_command": "du -sh /var/log/*", "risk": "low"}],
+            },
+        }
+        prob = SimpleNamespace(
+            id=777,
+            ai_status="ready",
+            ai_error=None,
+            ai_analyzed_at=datetime.now(timezone.utc),
+            ai_analysis=json.dumps(persisted),
+        )
+        mock_ctx.return_value = (prob, {"incident": {"id": 777}})
+        viewer = SimpleNamespace(id=55, is_viewer=True, allowed_server_ids=None)
+        res = get_incident_ai_status(MagicMock(), 777, viewer)
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["ai_status"], "ready")
+        self.assertEqual(res["analysis_payload"]["analysis"]["summary"], "Disk usage critical on /var.")
+
+    @patch("services.ai_advisor_service.SessionLocal")
+    @patch("services.ai_advisor_service.get_ai_advisor_config")
+    def test_run_auto_incident_analysis_marks_unavailable_when_disabled(self, mock_cfg, mock_sess_local) -> None:
+        from services.ai_advisor_service import run_auto_incident_analysis
+
+        prob = SimpleNamespace(id=888, ai_status=None, ai_error=None, ai_analysis=None, ai_analyzed_at=None)
+        db = MagicMock()
+        db.query.return_value.filter.return_value.first.return_value = prob
+        mock_sess_local.return_value = db
+        mock_cfg.return_value = {"enabled": False, "provider": "gemini", "api_key": ""}
+
+        run_auto_incident_analysis(888)
+        self.assertEqual(prob.ai_status, "unavailable")
+        self.assertTrue(db.commit.called)
+        self.assertTrue(db.close.called)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

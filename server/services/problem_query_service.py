@@ -176,6 +176,13 @@ def list_problems_payload(
             except Exception:
                 af_meta_obj = None
 
+        ai_analysis_obj = None
+        if getattr(prob, "ai_analysis", None):
+            try:
+                ai_analysis_obj = json.loads(prob.ai_analysis)
+            except Exception:
+                ai_analysis_obj = None
+
         action = None
         if prob.key.startswith("ssh_active_session:"):
             action = "terminate_session"
@@ -212,6 +219,10 @@ def list_problems_payload(
             "ignored_until": prob.ignored_until.isoformat() if prob.ignored_until else None,
             "auto_fix_status": getattr(prob, "auto_fix_status", None),
             "auto_fix_meta": af_meta_obj,
+            "ai_status": getattr(prob, "ai_status", None),
+            "ai_error": getattr(prob, "ai_error", None),
+            "ai_analyzed_at": prob.ai_analyzed_at.isoformat() if getattr(prob, "ai_analyzed_at", None) else None,
+            "ai_analysis": ai_analysis_obj,
             "ignored_by": _mask_actor(prob.ignored_by),
             "ignored_reason": prob.ignored_reason,
             "ignore_mode": prob.ignore_mode,

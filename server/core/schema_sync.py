@@ -39,6 +39,16 @@ def ensure_schema_columns() -> None:
             db.execute(text("ALTER TABLE server_problems ADD COLUMN network_device_id INT NULL, ADD KEY ix_server_problems_nd_id (network_device_id)"))
             db.commit()
 
+        for col_name, col_ddl in (
+            ("ai_analysis", "TEXT NULL"),
+            ("ai_status", "VARCHAR(24) NULL, ADD KEY ix_server_problems_ai_status (ai_status)"),
+            ("ai_error", "VARCHAR(255) NULL"),
+            ("ai_analyzed_at", "DATETIME NULL"),
+        ):
+            if not db.execute(text(f"SHOW COLUMNS FROM server_problems LIKE '{col_name}'")).first():
+                db.execute(text(f"ALTER TABLE server_problems ADD COLUMN {col_name} {col_ddl}"))
+                db.commit()
+
         has_fim_excl = db.execute(text("SHOW COLUMNS FROM fim_paths LIKE 'excludes'")).first()
         if not has_fim_excl:
             db.execute(text("ALTER TABLE fim_paths ADD COLUMN excludes TEXT NULL"))

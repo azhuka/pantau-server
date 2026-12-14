@@ -73,6 +73,8 @@ async def _retention_loop():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await asyncio.to_thread(ensure_schema_columns)
+    from services.ai_advisor_service import register_auto_incident_ai_hooks
+    register_auto_incident_ai_hooks()
     task = asyncio.create_task(_stale_monitor_loop())
     ret_task = asyncio.create_task(_retention_loop())
     try:

@@ -1,620 +1,357 @@
-# Panduan Arsitektur, Filosofi & Arah Pembangunan: Pantau Server
+# Panduan Arsitektur, Spesifikasi Sistem & Referensi A–Z: Pantau Server
 
-Berkas ini adalah **Manifes Rekayasa, Rujukan Arsitektur Utama, dan Peta Jalan Pembangunan Permanen** untuk proyek pembangunan ulang **Pantau Server** (`/home/bos/pantau-server`). Dokumen ini mencatat secara menyeluruh definisi, filosofi, fungsi, konsep dasar, dan arah evolusi sistem agar selalu menjadi kompas bagi seluruh pengembang dan arsitek perangkat lunak yang berkontribusi pada proyek ini.
+Dokumen ini adalah **rujukan arsitektur utama, spesifikasi fungsional, dan peta alur kerja menyeluruh** untuk **Pantau Server** (`/home/bos/pantau-server`) pada baseline **`v0.4.7`**. Dokumen ini disusun sebagai sumber kebenaran tunggal (*single source of truth*) bagi pengembang maupun penyusun **Buku Panduan Pengguna (*User Manual*)** resmi.
 
 > [!NOTE]
-> Berkas ini berbeda fungsi dengan `README.md` (yang ditujukan bagi pengguna akhir/sysadmin) dan berkas aturan agen (`GEMINI.md` / `AGENTS.md` yang berfungsi sebagai tata kelola kendali asisten AI). Berkas ini adalah **buku putih arsitektur perangkat lunak (*software architecture whitepaper*)**.
+> Berkas ini berbeda fungsi dengan `README.md` (panduan instalasi & penggunaan cepat) dan `GEMINI.md` / `AGENTS.md` (tata kelola aturan asisten AI). Dokumen ini berfokus pada **definisi sistem, arsitektur, relasi antar-modul, alur kerja makro dan mikro, serta fungsi setiap halaman, tab, modal, dan tombol** sesuai implementasi aktual di kode.
 
 ---
 
-## 1. Definisi, Identitas & Hakikat Sistem (System Essence)
+## Daftar Isi
 
-### 1.1 Definisi
-**Pantau Server** adalah platform pusat kendali operasional NOC (*Network Operations Center Control Plane*) generasi baru yang bertugas mengawal ketersediaan, performa, dan keamanan armada server Linux multi-node mandiri secara *real-time* dengan akurasi fisik tingkat kernel (*kernel-grade precision*).
-
-### 1.2 Filosofi Dasar Rekayasa
-1. **Pengendalian di Atas Sekadar Pengamatan (*Control Over Mere Monitoring*):** Pantau Server bukan sekadar penampil grafik metrik statis, melainkan stasiun kerja taktis tempat operator dapat melakukan investigasi mendalam dan mengambil tindakan mitigasi instan (menghentikan proses anomali, me-restart unit layanan bermasalah, memutus sesi penyusupan SSH) langsung dari antarmuka sentral.
-2. **Kemandirian Tanpa Vendor Lock-In (*Self-Hosted Independence*):** Menolak ketergantungan pada layanan cloud berbayar atau SaaS pihak ketiga. Seluruh telemetri, basis data, dan kendali berada 100% di bawah kedaulatan infrastruktur pengguna sendiri.
-3. **Kejujuran Data Mutlak (*Absolute Data Integrity — Zero-Fake Data*):** Sistem hanya menampilkan dan menyimpan fakta fisik yang diukur langsung dari kernel Linux (`/proc`, `/sys`, socket, systemd). Tidak ada tebak-tebakan, manipulasi visual semu, atau data buatan yang menyesatkan operator.
-4. **Kesederhanaan Murni & Anti-Monolit (*Simplicity First & Anti-Monolith*):** Setiap modul perangkat lunak memiliki satu tanggung jawab yang jelas (*Single Responsibility Principle*). Mengharamkan penumpukan belasan ribu baris kode campuran HTML/JS/CSS ke dalam satu berkas raksasa.
-
-### 1.3 Standar Perancangan & Batasan Arsitektur
-- **Kematangan Workflow & UX Baku:** Konsep dasar, hierarki fitur, alur kerja operasional (*workflow*), dan pengalaman pengguna (*UX*) Pantau Server berakar pada standar operasional NOC mandiri yang dirancang matang, presisi, dan tangguh untuk pengawasan infrastruktur multi-node.
-- **Standar Arsitektur Modular:** Memisahkan secara mutlak antara antarmuka visual (Vue 3 SPA, komponen terisolasi `<250` baris, Tailwind CSS v4, xterm.js) dan backend kontrol (FastAPI, SQLAlchemy, MariaDB/MySQL `pantau_db`).
-- **Kompas Rekayasa Mutlak:** Seluruh rancangan modul dan alur interaksi operator wajib mengedepankan kepadatan data (*NOC Data Density*), kecepatan respons, stabilitas jangka panjang 24/7/365, dan kejujuran data fisik tanpa memperkenalkan abstraksi spekulatif atau alur kerja buatan yang tidak perlu.
-
----
-
-## 2. Prinsip Arsitektur: Fondasi Clean Architecture & Pemisahan Tanggung Jawab
-
-Pantau Server dirancang dari nol (*from first principles*) dengan standar rekayasa perangkat lunak kelas industri untuk menyelesaikan tantangan operasional NOC modern:
-* **Anti-Monolitik Spaghetti:** Memisahkan secara tegas antara antarmuka visual (Vue 3 SPA komponen kecil <250 baris), pengontrol API (FastAPI Routers tipis), logika evaluasi telemetri (Domain Services murni), dan persistensi data (SQLAlchemy Repositories). Mengharamkan penumpukan kode campuran HTML, CSS, dan skrip ke dalam berkas monolitik raksasa.
-* **Ergonomi Tanpa Disrupsi (*Zero-Disruption Navigation*):** Menolak keras pola navigasi halaman penuh (*full page reload*) saat memeriksa rincian host. Navigasi halaman penuh memutus sesi Web Terminal aktif, menghilangkan posisi scroll armada, dan membuang waktu investigasi operator.
-* **Integritas Skema & Normalisasi Data:** Basis data menggunakan skema relasional InnoDB yang ternormalisasi secara ketat. Dilarang menyimpan telemetri penting ke dalam kolom JSON mentah tak berstruktur yang rentan korupsi dan tidak dapat diindeks.
+1. [Identitas, Filosofi & Prinsip Arsitektur](#1-identitas-filosofi--prinsip-arsitektur)
+2. [Arsitektur Perangkat Lunak & Agen Klien](#2-arsitektur-perangkat-lunak--agen-klien)
+3. [Glosarium & Definisi Baku Sistem](#3-glosarium--definisi-baku-sistem)
+4. [Model Kontrol Akses (RBAC) & Keamanan](#4-model-kontrol-akses-rbac--keamanan)
+5. [Alur Kerja Makro & Peta Relasi Antar-Fitur](#5-alur-kerja-makro--peta-relasi-antar-fitur)
+6. [Katalog Halaman, Modal, Fitur & Alur Kerja Mikro (A–Z)](#6-katalog-halaman-modal-fitur--alur-kerja-mikro-az)
+   - [6.1 Gerbang Autentikasi, Shell Global & Navigasi](#61-gerbang-autentikasi-shell-global--navigasi)
+   - [6.2 Dasbor Pemantauan Makro (`DashboardView`)](#62-dasbor-pemantauan-makro-dashboardview)
+   - [6.3 Inventaris Aset (`AssetTableView`)](#63-inventaris-aset-assettableview)
+   - [6.4 Pusat Insiden, Triase, Smart Auto-Fix & AI Advisor (`IncidentView`)](#64-pusat-insiden-triase-smart-auto-fix--ai-advisor-incidentview)
+   - [6.5 Server Details Workspace (`ServerWorkspaceModal` — 12 Sub-Tab)](#65-server-details-workspace-serverworkspacemodal--12-sub-tab)
+   - [6.6 Web Terminal & Remote File Manager](#66-web-terminal--remote-file-manager)
+   - [6.7 Trusted SSH Sources & Aturan Severity SSH](#67-trusted-ssh-sources--aturan-severity-ssh)
+   - [6.8 Operator Message Box & Notification Popups](#68-operator-message-box--notification-popups)
+   - [6.9 Audit Trail (`AuditView`)](#69-audit-trail-auditview)
+   - [6.10 Settings, RBAC & Master Control (`SettingsView`)](#610-settings-rbac--master-control-settingsview)
+7. [Referensi Standar Kontrol Jendela, Modal, Paginasi & Filter](#7-referensi-standar-kontrol-jendela-modal-paginasi--filter)
+8. [Standar Versi SemVer & Peta Jalan Fase Pengembangan](#8-standar-versi-semver--peta-jalan-fase-pengembangan)
+9. [Catatan Perubahan (Changelog)](#catatan-perubahan-changelog)
 
 ---
 
-## 3. Paradigma Inti Antarmuka & Interaksi NOC (Core Interaction Paradigm)
+## 1. Identitas, Filosofi & Prinsip Arsitektur
 
-Sistem antarmuka Pantau Server mengadopsi standar kontrol taktis mutakhir:
+### 1.1 Definisi Sistem
+**Pantau Server** adalah platform kendali operasional NOC (*Network Operations Center Control Plane*) berbasis *self-hosted* yang memantau ketersediaan, performa, integritas, dan keamanan infrastruktur Linux multi-node serta perangkat jaringan/endpoint secara *real-time* langsung dari data fisik kernel (`/proc`, `/sys`, `systemd`, soket jaringan).
 
-### A. Jendela Kerja Mengambang (*Floating Workspace Modal*)
-* **Inspeksi Mikro Tanpa Kehilangan Konteks Makro:** Jendela taktis interaktif berdimensi luas (`85vw x 85vh`) yang terbuka mengambang di atas dasbor armada tanpa berpindah halaman atau memutus koneksi terminal.
-* **Host Switcher Terintegrasi:** Berpindah antar server secara langsung dari bilah atas modal menggunakan pintasan keyboard `[` dan `]` atau pencarian cepat, menghemat waktu triase insiden.
-* **Workspace Shelf (Bilah Rak Bawah):** Kemampuan meminimalkan jendela kerja ke rak bawah layar saat memantau dasbor dan membukanya kembali seketika tanpa kehilangan status tab aktif atau posisi scroll.
-* **Zero-Flicker Reactive Rendering:** Pembaruan data terjadi di memori Virtual DOM tanpa kedipan visual yang mengganggu mata saat telemetri masuk setiap 3–5 detik.
-
-### B. Dasbor Triase Murni Pasif
-* **Observasi Situasional 24/7/365:** Dasbor dikhususkan sebagai layar pemantauan makro, menampilkan banner KPI 3-kartu asimetris (Total Servers, Active Incidents 5-strip Zabbix, Jam Presisi Sistem) dan tabel insiden pasif. Dilarang keras menambahkan tombol aksi aktif atau mutasi di halaman dasbor.
-* **Kesetaraan Wewenang Operasional (*RBAC Parity*):** Operator berakses penuh memiliki kesetaraan fungsional dalam melakukan kontrol teknis armada, dengan proteksi mutlak terhadap integritas akun master dan akun diri sendiri.
+### 1.2 Empat Pilar Rekayasa
+1. **Pengendalian di Atas Sekadar Pengamatan (*Control Over Mere Monitoring*):** Operator tidak hanya melihat grafik metrik, tetapi dapat langsung melakukan investigasi dan tindakan mitigasi (kontrol service, terminasi proses, aturan firewall, pemutusan sesi SSH, Web Terminal PTY, dan Remote File Manager) dari satu pusat kendali.
+2. **Kemandirian *Self-Hosted*:** Seluruh telemetri, basis data relasional (`pantau_db`), dan eksekusi kontrol berjalan di infrastruktur milik sendiri tanpa ketergantungan SaaS pihak ketiga.
+3. **Kejujuran Data Fisik:** Setiap angka, status, log, dan insiden berasal langsung dari pengukuran fisik kernel Linux, hasil probe jaringan nyata, atau polling SNMP perangkat—tanpa data simulasi.
+4. **Navigasi Tanpa Disrupsi (*Zero-Disruption Workspace*):** Inspeksi mendalam per host dibuka melalui jendela mengambang (*Floating Workspace Modal*) yang dapat diminimalkan ke rak bawah (*Shelf Tray*), sehingga operator dapat berpindah konteks tanpa memutus sesi terminal atau kehilangan posisi scroll.
 
 ---
 
-## 4. Arsitektur Perangkat Lunak (Clean Architecture Breakdown)
+## 2. Arsitektur Perangkat Lunak & Agen Klien
 
-Sistem dibangun dengan pemisahan lapisan tanggung jawab yang ketat (*Strict Separation of Concerns*):
-
+### 2.1 Lapisan Aplikasi (`server/` & `frontend/`)
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│                      PRESENTATION LAYER (Vue 3 SPA)                         │
-│  Navbar • DashboardView (Pasif) • FleetTableView • WorkspaceModal • i18n    │
+│                   PRESENTATION LAYER (Vue 3 SPA + Pinia + Vite)             │
+│  App.vue • Navbar • Dashboard • Incidents • Assets • Audit • Settings       │
+│  ServerWorkspaceModal (12 Sub-Tabs) • Web Terminal • Remote File Manager    │
 └──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │ REST API (JSON) / WebSocket
+                                       │ REST API (JSON) / WebSocket (PTY)
 ┌──────────────────────────────────────▼──────────────────────────────────────┐
-│                    TRANSPORT LAYER (FastAPI Routers)                        │
-│          routers/servers.py • routers/problems.py • routers/auth.py         │
-│          (Hanya memvalidasi request/response via Pydantic Schemas)          │
+│                    TRANSPORT LAYER (FastAPI Routers - Thin)                 │
+│  auth • servers • problems • probes • network_devices • files • terminal    │
+│  trusted_ssh • messages • maintenance • reports • audit • settings          │
 └──────────────────────────────────────┬──────────────────────────────────────┘
                                        │ DTOs / Business Calls
 ┌──────────────────────────────────────▼──────────────────────────────────────┐
-│                    BUSINESS DOMAIN & SERVICE LAYER                          │
-│          services/server_service.py • services/problem_service.py           │
-│        (Evaluasi anomali, ambang batas, kalkulasi metrik & orkestrasi)      │
+│                    BUSINESS DOMAIN & SERVICE LAYER (`services/`)            │
+│  problem_service • auto_fix_service • ai_advisor_service • probe_service    │
+│  trusted_ssh_service • operator_message_service • telemetry_service • RBAC  │
 └──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │ Session Queries / Commits
+                                       │ SQLAlchemy 2.0 (Atomic Transactions)
 ┌──────────────────────────────────────▼──────────────────────────────────────┐
-│                  DATA PERSISTENCE LAYER (SQLAlchemy 2.0)                    │
-│             models/server.py • models/problem.py • Clean Slate DB           │
+│                  DATA PERSISTENCE LAYER (MySQL / MariaDB InnoDB)            │
+│  pantau_db (servers, server_problems, system_snapshots, metrics, users...)  │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
+- **Frontend (`frontend/src/`):** Vue 3 SPA dengan `vue-router`, `pinia` (`stores/controlPlane.ts`), Tailwind CSS v4 (token tema semantik di `style.css`), `xterm.js` + `xterm-addon-fit`, dan kamus `i18n`. Aset produksi dikompilasi ke `frontend/dist/` dan disajikan langsung oleh FastAPI sebagai satu kesatuan daemon.
+- **Backend (`server/`):** FastAPI dengan pemisahan ketat antara `routers/` (validasi Pydantic, sesi DB, HTTP status) dan `services/` (logika bisnis, triase, kueri SQL).
+- **Retensi Otomatis (`run_retention_prune`):** Berjalan berkala setiap jam di `main.py` untuk menandai command `executing > 10 menit` menjadi `failed`, serta memangkas `audit_logs` (365 hari), `commands` (180 hari), `log_requests` (30 hari), `resolved_problems` (30 hari; 7 hari untuk resolusi otomatis cepat), dan `metrics` (7 hari).
 
-### 4.1 Lapisan Antarmuka (Frontend - Vue 3 + Tailwind CSS + Vite)
-* Dibangun sebagai Single Page Application (SPA) mandiri.
-* Ukuran komponen dijaga modular (< 150–250 baris per sub-komponen).
-* Desain visual bertema gelap pekat (*Tactical Slate NOC*): Kanvas `#06090f`, Kartu `#0c121e`, Garis tepi tegas `#1f2937`, dan aksen semantik status (*Emerald, Amber, Rose, Cyan*).
-* **Standar Keterbacaan 100% Zoom (Anti-Pixel Blindness):**
-  - Base font menggunakan Sans-serif modern (`Inter` / system UI) untuk kenyamanan baca jangka panjang.
-  - Font Monospace dikhususkan hanya untuk nilai teknis: IP, port, PID, angka telemetri, dan kode status.
-  - Dilarang keras menggunakan font mikroskopis (<12px). Seluruh hierarki teks (12px badge/label, 13.5px–14px isi tabel, 15px–16px judul, 24px–30px KPI) terbaca tajam pada skala 100%.
-
-### 4.2 Lapisan Transportasi (Backend - FastAPI)
-* Backend murni melayani REST API berotentikasi JWT dan WebSocket, tanpa me-render template HTML di sisi server (*no server-side Jinja rendering*).
-* Routers bersifat tipis (*thin controllers*), hanya bertugas memetakan rute HTTP dan memvalidasi kontrak skema input/output.
-* Penanganan aset statis dikompilasi ke direktori `frontend/dist/` dan disajikan langsung oleh FastAPI, menghasilkan **arsitektur binary/daemon tunggal** yang mudah dipelihara via `systemd`.
-
-### 4.3 Kebijakan Penyimpanan Data Bersih (*Clean Slate Persistence*)
-* Sistem beroperasi dengan skema mandiri yang dibangun bersih dari nol (*clean slate*).
-* Basis data menggunakan skema relasional InnoDB yang ternormalisasi secara elegan, di mana relasi antar Server, Snapshot Metrik, Tiket Insiden, dan Log Audit terhubung dengan *foreign keys* yang valid dan integritas referensial yang kuat.
+### 2.2 Spesifikasi Agen Klien (`agent/agent_pantau.py`)
+- **Zero External Dependencies:** Dibundel menjadi satu berkas produksi (`agent/agent_pantau.py` dari modul `agent/src/01_*.py` s.d. `07_*.py`) menggunakan murni pustaka standar Python 3.10+. Konfigurasi dibaca dari `/etc/pantau/config.json` (atau `config.json` lokal) dan variabel lingkungan (`MONITOR_SERVER_URL`, `MONITOR_API_KEY`, `MONITOR_INTERVAL`).
+- **Siklus Telemetri Utama (`_run_once`):** Berjalan tiap **`5 detik`** (minimal 5 detik) untuk mengirim payload ke `POST /api/report` berisi metrik CPU/RAM/Swap/Disk/Network, status unit `systemd`, daftar proses, soket/port terbuka, aturan firewall, akun & sesi SSH aktif, event keamanan (jendela geser 15 menit), cron/timers, sertifikat SSL, FIM (cache 60 detik), dan event kernel. Daftar paket (`collect_apt`) diperbarui saat startup, saat mtime database paket berubah, atau tiap siklus ke-6.
+- **4 Worker Latar Belakang Paralel:**
+  1. `_command_worker_loop`: Polling `/api/commands` setiap `1 detik` untuk mengeksekusi aksi RPC (service, firewall, process, user/session, cron, SSL, FIM, disk cleanup, power control, OTA) lalu memicu laporan ulang 300ms kemudian.
+  2. `_log_worker_loop`: Polling `/api/logs/pending` setiap `1 detik` (hingga 5 permintaan per siklus) untuk streaming log sistem maupun progres `APT_UPDATE`/`APT_UPGRADE`/`APT_FIX`.
+  3. `_file_worker_loop`: *Long-polling* `/api/agent/file-requests` (`timeout=25s`) untuk melayani operasi File Manager remote (memblokir akses ke `/usr/local/sbin/pantau-*` dan `/etc/pantau/*`).
+  4. `_terminal_worker_loop`: *Long-polling* `/api/agent/terminal-requests` (`timeout=25s`) untuk membuka sesi PTY interaktif (`/usr/local/sbin/pantau-shell` atau `/bin/bash -i`).
+- **Keamanan Eksekusi Non-Root:** Agen berjalan sebagai user `pantau` menggunakan `sudo -n` dengan aturan `/etc/sudoers.d/pantau-agent` (`Defaults:pantau !requiretty, !syslog, !pam_session` untuk meredam spam log sudo rutin) dan memanggil wrapper root khusus di `/usr/local/sbin/pantau-{restart,firewall,file,user,cron,ssl,host,apt,history,shell}`.
+- **Mekanisme Auto-Update OTA:** Jika versi agen di server lebih baru, backend mengantrekan perintah `update_agent` (timeout otomatis jika `executing > 2 menit`). Agen mengunduh kode baru dari `/api/agent/latest-code`, memverifikasi hash SHA-256 64-hex, menjalankan `compile()` + uji `--test-runtime` (timeout 15 detik), membuat cadangan `.bak`, menulis biner baru secara atomik (`0755`), menguji ulang dengan *auto-rollback* jika gagal, menyinkronkan unit `systemd` & wrapper, me-rebaseline `/etc/systemd/system` di FIM, lalu menjadwalkan restart proses agen setelah jeda 4 detik.
 
 ---
 
-## 5. Model Kontrol Akses Berbasis Peran (Role-Based Access Control & Security Policy)
+## 3. Glosarium & Definisi Baku Sistem
 
-Untuk menegakkan tata kelola keamanan operasional *enterprise*, integritas multi-operator, dan prinsip pemisahan tugas (*segregation of duties*), Pantau Server menerapkan sistem otorisasi dan kontrol akses berbasis peran (*Role-Based Access Control* - RBAC) yang kokoh.
+| Istilah | Definisi Operasional di Pantau Server |
+| :--- | :--- |
+| **Assets** | Seluruh entitas infrastruktur terdaftar dalam konteks inventaris, pengelompokan, dan otorisasi cakupan akses—mencakup **Servers (Host Linux)**, **Endpoints & Network (HTTP/ICMP/TCP)**, dan **Network Devices (SNMP)**. |
+| **Host** | Mesin atau server Linux fisik/virtual yang menjalankan `pantau-agent` dalam konteks telemetri kernel, layanan `systemd`, proses, firewall, sesi SSH, aksi daya, dan insiden host. |
+| **Endpoint** | Target layanan atau jaringan eksternal/internal yang dipantau secara sintetik melalui protokol **HTTP/HTTPS**, **ICMP Ping**, atau **TCP Port** (dapat berdiri sendiri atau tertaut ke suatu Host induk). |
+| **Network Device** | Perangkat jaringan (router, switch, gateway) yang dipantau secara pasif melalui protokol **SNMP** (`v2c` / `v3`), termasuk metrik CPU, memori, antarmuka WAN, dan ping gateway ISP. |
+| **3-Card KPI Summary** | Tiga kartu ringkasan situasi utama di bagian atas Dasbor (`DashboardKpiBanner.vue`): (1) **Total Assets** (jumlah host terdaftar + hitungan `UP` / `DOWN`), (2) **Active Incidents** (total insiden aktif + 5 kotak rincian status `Danger`, `Critical`, `Warning`, `Info`, `Ignored`), dan (3) **System Clock** (hari, tanggal, dan jam presisi WITA beserta tooltip UTC). |
+| **Environment** | Klasifikasi kekritisan aset yang menentukan batas eskalasi keparahan insiden. Sistem memiliki **3 Environment** resmi: **`Production (Crucial / Core)`** (`tier=1`, eskalasi penuh hingga `Danger`), **`Production (Standard / Supporting)`** (`tier=3`, offline maksimal `Critical`, tidak pernah ke `Danger`), dan **`Non-Production (Staging / Test)`** (`tier=2`, seluruh gangguan dibatasi maksimal `Warning`). |
+| **Severity (4 Tingkat)** | Tingkat keparahan insiden terstandar: **`Info`** (biru, informasi non-ancaman), **`Warning`** (kuning amber, potensi gangguan), **`Critical`** (oranye, layanan inti terganggu atau host Production Standard offline), dan **`Danger`** (merah crimson, host Production Crucial offline >180s, disk read-only, kernel panic, atau pelanggaran keamanan SSH berat). |
+| **Incident / Active Incidents** | Tiket gangguan atau anomali fisik terukur (`server_problems`) yang sedang berlangsung (`is_active = 1`). |
+| **Resolved Incidents** | Arsip riwayat insiden yang telah selesai/pulih baik secara otomatis (*auto-resolved* oleh pemulihan fisik) maupun melalui tindakan operator. |
+| **Early Warnings (Potential Risks)** | Peringatan dini atas gejala risiko (sebelum memicu insiden penuh) yang tampil di panel *Early Warnings* pada halaman Incidents serta disinkronkan ke *Operator Message Box* (dapat di-*dismiss* selama 24 jam). |
+| **Acknowledge** | Penandaan oleh operator bahwa sebuah insiden aktif sedang dalam proses investigasi/penanganan (`acknowledged_by`, `acknowledged_at`). |
+| **Ignore Incident / Cancel Ignore** | Pembisuan sementara notifikasi insiden aktif berdasarkan durasi (`2 Jam`, `24 Jam`, `7 Hari`, `30 Hari`, `Permanen` / `Hingga Pulih`) disertai alasan yang tercatat di Audit Trail. Sistem otomatis mengaktifkan kembali insiden saat masa abaian berakhir. |
+| **Trusted SSH Sources & Approve SSH** | Daftar aturan sumber SSH yang diizinkan (berbasis IP tunggal, CIDR, atau hostname; per-host atau global; cakupan **`This Session`**, **`Temporary`**, atau **`Permanent`**) untuk mencegah sesi SSH resmi operator memicu alarm insiden. |
+| **Step-up Lease** | Mekanisme otorisasi ulang (sandi akun + TOTP 2FA bila aktif) berbatas waktu (`15` / `30` / `60` menit) sebelum operator diizinkan mengakses **Web Terminal** atau **Remote File Manager**. |
+| **Smart Auto-Fix** | Mesin mitigasi otomatis deterministik berbasis aturan dan *circuit breaker* (4 playbook: `service_down`, `failed_logins`, `disk_usage`, `agent_outdated`) yang berjalan tanpa campur tangan AI/LLM eksternal. |
+| **AI Advisor** | Asisten analisis **100% baca-saja (*Read-Only*)** berbasis LLM (Gemini, OpenAI-Compatible, atau Ollama) yang membantu menganalisis akar masalah, dampak, dan saran langkah perbaikan tanpa jalur eksekusi perintah ke host. |
+| **Operator Message Box** | Kotak pesan terpusat di navbar dan pop-up notifikasi kanan atas yang menyinkronkan *Early Warnings* dan insiden `Critical`/`Danger` secara otomatis. |
+| **Maintenance Mode** | Jendela pemeliharaan terjadwal atau manual pada suatu Host yang meredam pembukaan alarm insiden baru pada Host tersebut maupun Endpoint yang tertaut padanya. |
+| **Proxmox HA** | Penanda (`is_proxmox_ha = 1`) untuk host yang dikelola klaster *High Availability* Proxmox; melindungi host dari perintah `Power OFF` melalui antarmuka maupun API agar tidak memicu migrasi/konflik klaster mendadak. |
+| **MTTR** | *Mean Time to Resolve* — rata-rata durasi waktu pemulihan insiden dari saat terpicu hingga tertutup. |
+| **FIM** | *File Integrity Monitoring* — pemantauan perubahan checksum SHA-256 pada berkas/direktori kritis Linux (`/etc/sudoers`, `/etc/passwd`, `/etc/shadow`, `/etc/ssh/sshd_config`, `/root/.ssh/authorized_keys`, `/etc/systemd/system`, `/etc/crontab`, serta path kustom dengan dukungan pola pengecualian). |
+| **Self-Action Suppression** | Mekanisme peredaman otomatis agar aktivitas internal Pantau Server (OTA `update_agent`, `restart_agent`, jendela restart service terotorisasi, dan pemeliharaan wrapper/FIM) tidak memicu insiden palsu (*false-positive*). |
 
+---
+
+## 4. Model Kontrol Akses (RBAC) & Keamanan
+
+### 4.1 Tiga Peran Pengguna (`server/security_auth.py`)
 ```mermaid
 flowchart TD
-    subgraph MasterAdmin["1. Master Admin (Root Mutlak)"]
-        MA["Otoritas Penuh Seluruh Modul"]
-        MA_Audit["Audit Trail Transparan Penuh"]
-        MA_Ctrl["Akses Eksklusif Master Control & DB Optimize"]
-        MA_Perms["Hak Eksklusif Edit Wewenang Operator"]
-    end
-
-    subgraph Operator["2. Operator (Staff Operasional Harian / SRE)"]
-        OP["Wewenang Operasional Didelegasikan Granular"]
-        OP_Perms["16 Matriks Izin: Terminal, Services, File Manager, dll."]
-        OP_Scope["Cakupan Aset: Global atau Terbatas (allowed_server_ids)"]
-        OP_Viewer["Dapat Kelola Akun Viewer (Bila Memiliki Izin)"]
-    end
-
-    subgraph Viewer["3. Viewer / Guest (Pengawas & Auditor Eksternal)"]
-        VW["Akses Observasi Murni (Read-Only)"]
-        VW_Block["Blokir Mutlak Seluruh Aksi Mutasi & Kontrol"]
-        VW_Managed["Kredensial Dikelola 100% dari Luar (Zero Self-Edit)"]
-    end
-
-    MasterAdmin -->|"Delegasikan Izin & Akun"| Operator
-    MasterAdmin -->|"Buat & Kelola Akun"| Viewer
-    Operator -.->|"Dapat Kelola (Jika can_manage_viewers)"| Viewer
-
-    subgraph Visibilitas & Isolasi Informasi
-        OP -. "X BLIND (Zero-Knowledge): Master Admin Tidak Terlihat" .-> MasterAdmin
-        VW -. "X ISOLASI TOTAL: Tidak Melihat Akun Lain" .-> MasterAdmin
-        VW -. "X ISOLASI TOTAL: Tidak Melihat Akun Lain" .-> Operator
-    end
+    MA["Master Admin (master_admin)"] -->|"Kelola User & Delegasikan 16 Izin"| OP["Operator (operator)"]
+    MA -->|"Kelola Akun"| VW["Viewer (viewer)"]
+    OP -.->|"Kelola Viewer (jika can_manage_viewers)"| VW
+    OP -.->|"Zero-Knowledge: Tidak Melihat Master Admin"| MA
+    VW -.->|"Pure Read-Only: Terisolasi Penuh"| OP
 ```
+1. **Master Administrator (`master_admin` / `master-admin`):** Otoritas penuh setara *root* sistem (seluruh 16 izin aktif, akses global semua aset, akses eksklusif ke *Master Control*, pengaturan AI Advisor, `OPTIMIZE TABLE`, dan edit matriks izin Operator). Akun ini tidak dapat dihapus, dinonaktifkan, atau diubah perannya.
+   - **Prinsip *Zero-Knowledge Master Admin*:** Disembunyikan dari kartu statistik dan tabel `GET /api/users` saat diakses non-master; manipulasi ID Master Admin oleh non-master dibalas netral `404 Not Found`; dan pada Audit Trail, aktivitas Master Admin disamarkan sebagai `"System"` bagi Operator.
+2. **Operator (`operator`):** Staf operasional NOC/SRE dengan wewenang yang didelegasikan melalui **16 izin granular** serta cakupan aset (`allowed_server_ids = None/[]` untuk akses global, atau daftar ID server spesifik untuk akses terbatas yang divalidasi oleh `check_server_access()`).
+   - Varian `operator_utama` mewarisi seluruh 16 izin secara global.
+   - Operator dengan `can_manage_users` dapat mengelola sesama Operator dan Viewer (otomatis mencakup `can_manage_viewers`), tetapi hanya `master_admin` yang dapat mengubah matriks `permissions` Operator. Operator tidak dapat menghapus, menonaktifkan, atau mengubah peran dirinya sendiri.
+3. **Viewer (`viewer` / `guest`):** Pengawas atau auditor eksternal dengan akses observasi murni (*read-only*). Seluruh kontrol mutasi, terminal, file manager, Auto-Fix, AI Advisor, dan persetujuan SSH disembunyikan di UI dan ditolak backend. Viewer tidak dapat mengubah username, sandi, maupun 2FA miliknya sendiri (*no self-edit*).
 
-### 5.1 Hierarki dan Definisi Tiga Peran (*Role Hierarchy*)
+### 4.2 Matriks 16 Izin Granular Operator
+| Kunci Izin | Label Sistem | Cakupan Wewenang |
+| :--- | :--- | :--- |
+| `can_terminal` | Web Shell Terminal | Membuka sesi PTY interaktif `/bin/bash` melalui WebSocket terminal |
+| `can_file_manager` | Web File Manager | Menjelajah, mengunggah, mengunduh, menyunting, dan mengelola berkas host |
+| `can_services` | Systemd Service Control | Menjalankan `start`, `stop`, `restart`, `reload`, `enable`, `disable` unit systemd |
+| `can_processes` | Process Manager | Mengirim sinyal `SIGTERM`, `SIGKILL`, `SIGSTOP`, `SIGCONT` ke PID |
+| `can_firewall` | Firewall Control (UFW) | Mengaktifkan/menonaktifkan UFW, menambah/menghapus aturan port, blokir/buka IP |
+| `can_users_sys` | Host System User Management | Menambah, mengunci, membuka, menghapus akun OS Linux & memutus sesi SSH aktif |
+| `can_cron` | Cron Jobs (Scheduled Tasks) | Menambah, menjeda/mengaktifkan, menjalankan instan, dan menghapus cron job |
+| `can_ssl` | SSL/TLS Certificate Monitoring | Menambah dan menghapus path pemantauan sertifikat SSL/TLS lokal |
+| `can_server_control` | Host Power Control | Menjalankan aksi `Reboot` dan `Power OFF` (tunduk pada proteksi Proxmox HA) |
+| `can_apt` | OS Package Management (APT) | Menjalankan `Update OS`, `Upgrade OS`, upgrade paket satuan, dan clear cache |
+| `can_ota` | Agent OTA Update | Memicu pembaruan agen *Over-The-Air* secara manual |
+| `can_manage_servers` | Asset Management | Menambah/mengedit/menghapus host, Maintenance Mode, Ignore insiden, dan Trusted SSH |
+| `can_audit` | Audit Trail Access | Membuka halaman Audit Trail dan mengekspor log aktivitas |
+| `can_manage_users` | User & RBAC Administration | Mengelola akun Operator dan Viewer (kecuali mengubah matriks izin Operator) |
+| `can_manage_viewers` | Viewer Account Management | Membuat dan mengelola khusus akun bertipe Viewer |
+| `can_probing` | Endpoint & Network Probing | Menambah, menyunting, menguji, menjeda, dan menghapus target probe/SNMP |
 
-1. **Master Administrator (`master_admin`):**
-   - **Kedudukan:** Akun administratif tertinggi dan tunggal dengan wewenang setara *root* sistem.
-   - **Otoritas:** Kontrol tak terbatas atas seluruh armada server, web terminal, file manager, eksekusi perintah, konfigurasi sistem, dan manajemen pengguna.
-   - **Hak Khusus Eksklusif:**
-     - Satu-satunya peran yang memiliki visibilitas atas kartu statistik dan baris akun Master Admin di antarmuka manajemen pengguna.
-     - Satu-satunya peran yang berhak mengubah matriks wewenang granular (`permissions`) akun Operator.
-     - Akses eksklusif ke modul Master Control (`/api/master-control/*`, inspeksi fragmentasi tabel database InnoDB, dan eksekusi `OPTIMIZE TABLE`).
-     - Akses audit trail transparan penuh tanpa penyamaran nama aktor.
-   - **Kekebalan Integritas:** Akun Master Admin tidak dapat dihapus, dinonaktifkan (`is_active = 0`), atau diubah perannya melalui antarmuka mana pun.
-
-2. **Operator (`operator`):**
-   - **Kedudukan:** Akun staf operasional harian NOC / *Site Reliability Engineer* (SRE).
-   - **Konsep Otoritas Sudo Operator (*Sudo-like Authority*):** Mengadopsi prinsip pengguna Linux dalam grup `sudo` (*wheel*), Master Admin mendelegasikan wewenang operasional teknis kepada Operator melalui matriks izin granular. Hal ini memungkinkan pemeliharaan harian armada berjalan penuh tanpa perlu login menggunakan akun Master Admin.
-   - **Tata Kelola Pengguna oleh Operator:**
-     - Operator yang memiliki izin `can_manage_users` berhak menambah, mengedit profil, me-reset kata sandi, mengunci/membuka, dan menghapus akun sesama Operator dan Viewer.
-     - Operator dengan izin `can_manage_viewers` (tanpa `can_manage_users`) hanya berwenang menambah dan mengelola akun berkategori `viewer`.
-     - Operator dilarang keras mengedit matriks perizinan (`permissions`) akun operator lain.
-   - **Batasan Integritas Diri:** Operator dilarang keras menghapus akun dirinya sendiri, dilarang menonaktifkan akun dirinya sendiri, dan dilarang mengubah perannya sendiri.
-
-3. **Viewer (`viewer`):**
-   - **Kedudukan:** Akun pengawas pasif untuk *stakeholder*, manajemen, tim auditor eksternal, atau peninjau teknis.
-   - **Akses Observasi Murni (*Pure Read-Only*):** Seluruh formulir kontrol, tombol aksi eksekusi (restart service, kill task, power control, inject key, firewall), terminal, file manager, dan pengaturan sistem disembunyikan di antarmuka dan diblokir tegas di backend.
-
----
-
-### 5.2 Prinsip *Zero-Knowledge Master Admin* (Stealth & Anti-User Enumeration)
-
-Untuk menjamin keamanan tingkat tinggi dan mengisolasi informasi administratif sensitif dari staf operasional, Pantau Server memberlakukan prinsip *Zero-Knowledge* terhadap akun Master Admin:
-1. **Peniadaan Visibilitas di Antarmuka Pengguna:**
-   - Kartu counter statistik jumlah akun Master Admin disembunyikan secara otomatis dari pandangan Operator.
-   - Baris akun Master Admin disaring keluar (*filtered out*) dari tabel direktori pengguna pada endpoint `GET /api/users` ketika diakses oleh Operator. Operator hanya melihat akun sesama Operator dan Viewer.
-2. **Netralitas Respons API (*Anti-User Enumeration*):**
-   - Jika Operator atau non-master-admin mencoba memanipulasi ID Master Admin secara sengaja via API/HTTP request (`PUT /api/users/{id}`, `DELETE /api/users/{id}`, atau endpoint 2FA), sistem **wajib merespons netral: `404 Not Found (User not found)`**, bukan `403 Forbidden`. Hal ini mencegah penyerang atau staf melakukan enumerasi keberadaan akun root melalui perbedaan kode status respons.
-3. **Penyamaran Jejak pada Audit Trail (`/audit`):**
-   - Pada halaman log audit akuntabilitas yang diakses oleh Operator, seluruh catatan aktivitas yang dijalankan oleh Master Admin disamarkan secara otomatis menjadi nama aktor `"Sistem"`.
-   - String pencarian atau penyebutan username Master Admin digantikan secara otomatis menjadi `"Sistem"`.
-   - Dropdown filter aktor pengguna pada antarmuka audit tidak memuat nama akun Master Admin.
+### 4.3 Kebijakan Kata Sandi & Autentikasi 2FA
+- **Kata Sandi (NIST SP 800-63B):** Panjang 12–128 karakter, wajib kombinasi huruf besar, huruf kecil, angka, dan karakter spesial, serta diperiksa terhadap daftar blokir kata sandi umum.
+- **2FA (RFC 6238 TOTP):** Kode 6 digit berbasis waktu (30 detik) dilengkapi 8 kode pemulihan (*recovery codes*) sekali pakai yang disimpan dalam bentuk hash SHA-256, serta token pra-autentikasi HMAC-SHA256 berbatas waktu 300 detik saat login.
 
 ---
 
-### 5.3 Prinsip Isolasi Mutlak Akun Viewer (*Zero Administrative Authority*)
+## 5. Alur Kerja Makro & Peta Relasi Antar-Fitur
 
-Akun Viewer dirancang sebagai entitas terkelola penuh dari luar (*managed credentials*):
-1. **Peniadaan Akses Manajemen Pengguna:** Akun Viewer sama sekali tidak memiliki akses ke halaman atau modal manajemen akun (`/settings`).
-2. **Peniadaan Akses Manajemen Profil Diri (*No Self-Edit*):**
-   - Viewer tidak memiliki menu profil dan tidak dapat mengubah username sendiri.
-   - Viewer **tidak dapat mengubah kata sandi sendiri** melalui antarmuka web.
-   - Viewer **tidak dapat mengaktifkan atau menonaktifkan 2FA sendiri**.
-   - Seluruh kredensial akun Viewer (pembuatan, perubahan kata sandi, aktivasi/deaktivasi) dikendalikan sepenuhnya dari luar oleh Master Admin atau Operator berwenang.
-
----
-
-### 5.4 Matriks Perbandingan Otoritas & Kapabilitas Antar Peran
-
-| Dimensi / Aksi | Master Admin (`master_admin`) | Operator Utama (`can_manage_users`) | Operator Terbatas (`can_manage_viewers`) | Viewer (`viewer`) |
-|---|---|---|---|---|
-| **Visibilitas Akun Master Admin** | **Terlihat Penuh** | **DISILUMANKAN** *(Zero-Knowledge)* | **DISILUMANKAN** *(Zero-Knowledge)* | **DIBLOKIR MUTLAK** |
-| **Visibilitas Akun Operator** | **Terlihat Penuh** | **Terlihat** | **Disembunyikan** *(Hanya lihat Viewer)* | **DIBLOKIR MUTLAK** |
-| **Visibilitas Akun Viewer** | **Terlihat Penuh** | **Terlihat** | **Terlihat** | **DIBLOKIR MUTLAK** |
-| **Kartu Counter Master Admin** | **Tampil** | **Disembunyikan** | **Disembunyikan** | **Disembunyikan** |
-| **Ganti Username / Password Sendiri** | **Bisa** *(Wajib current pwd)* | **Bisa** *(Wajib current pwd)* | **Bisa** *(Wajib current pwd)* | **DIBLOKIR MUTLAK** |
-| **Kelola 2FA (TOTP) Sendiri** | **Bisa** | **Bisa** | **Bisa** | **DIBLOKIR MUTLAK** |
-| **Hapus / Kunci Akun Sendiri** | **DILARANG KERAS** | **DILARANG KERAS** | **DILARANG KERAS** | **DILARANG KERAS** |
-| **Tambah Akun Baru** | `operator` & `viewer` | `operator` & `viewer` | Khusus `viewer` saja | **DIBLOKIR** |
-| **Promosikan ke `master_admin`** | **DILARANG** *(1 Root)* | **DILARANG KERAS** | **DILARANG KERAS** | **DILARANG KERAS** |
-| **Edit Profil Pengguna Lain** | Operator & Viewer | Operator & Viewer | Khusus Viewer | **DIBLOKIR** |
-| **Reset Kata Sandi Pengguna Lain** | Operator & Viewer | Operator & Viewer | Khusus Viewer | **DIBLOKIR** |
-| **Edit Matriks Wewenang (`permissions`)** | **HAK EKSKLUSIF** | **DILARANG KERAS** | **DILARANG KERAS** | **DIBLOKIR** |
-| **Kunci / Buka Pengguna Lain** | Operator & Viewer | Operator & Viewer | Khusus Viewer | **DIBLOKIR** |
-| **Hapus Akun Pengguna Lain** | Operator & Viewer | Operator & Viewer | Khusus Viewer | **DIBLOKIR** |
-| **Sentuh ID Master Admin** | Akun Sendiri | **404 Not Found** *(Stealth)* | **404 Not Found** *(Stealth)* | **403 Forbidden** |
-| **Akses Master Control & DB Optimize** | **YA** | **403 Forbidden** | **403 Forbidden** | **403 Forbidden** |
-| **Akses Log Audit Trail (`/audit`)** | Transparan Penuh | Wajib Izin `can_audit` *(Masking)* | **403 Forbidden** | **403 Forbidden** |
-
----
-
-### 5.5 Matriks 16 Izin Granular Operator & Isolasi Cakupan Aset
-
-Hak operasional teknis akun Operator diatur melalui 16 kunci wewenang terperinci (*granular permissions*):
-
-| Kunci Izin (*Permission Key*) | Label Fungsional | Deskripsi Cakupan Wewenang |
-|---|---|---|
-| `can_terminal` | Terminal Shell Web | Akses konsol shell PTY (`/bin/bash`) interaktif multi-tab xterm.js ke host. |
-| `can_file_manager` | File Manager Remote | Penjelajahan direktori, unduh, unggah, dan penyuntingan berkas remote. |
-| `can_services` | Kontrol Services Systemd | Memulai (*start*), menghentikan (*stop*), dan me-restart unit *services* Linux. |
-| `can_processes` | Manajer Proses (Tasks) | Mengirim sinyal terminasi (`SIGTERM`, `SIGKILL`) atau suspensi (`SIGSTOP`, `SIGCONT`). |
-| `can_firewall` | Kontrol Firewall (UFW) | Mengelola status UFW, aturan port masuk/keluar, dan blokir/buka IP. |
-| `can_users_sys` | User Sistem Linux Host | Membuat akun OS baru, mengunci (*lock*), membuka, dan menghapus akun Linux host. |
-| `can_cron` | Tugas Terjadwal (Cron) | Menambah jadwal crontab, mengaktifkan/menonaktifkan, atau eksekusi instan. |
-| `can_ssl` | Sertifikat SSL | Mendaftarkan path sertifikat SSL lokal dan memantau masa berlaku sertifikat. |
-| `can_server_control` | Kontrol Daya Host | Menjalankan instruksi *Reboot* atau *Power Off* pada mesin target. |
-| `can_apt` | Pembaruan Paket OS | Menjalankan pembaruan *cache* repo (`apt update`) dan instalasi paket (`apt upgrade`). |
-| `can_ota` | Dorong Pembaruan Agen | Mengirim perintah dorong pembaruan biner agen OTA (*Over-The-Air*) massal. |
-| `can_manage_servers` | Kelola Metadata Aset | Mendaftarkan server baru, mengubah hostname/IP/catatan, dan menyetel mode pemeliharaan. |
-| `can_audit` | Akses Audit Trail | Membuka dan menelusuri catatan akuntabilitas aktivitas sistem pada halaman Audit Trail. |
-| `can_manage_users` | Manajemen Pengguna Sistem | Membuat akun staf, mengubah kata sandi, dan mengatur status aktivasi pengguna. |
-| `can_manage_viewers` | Kelola Akun Viewer | Izin terfokus untuk membuat dan mengelola akun pemantau berkategori Viewer. |
-| `can_probing` | Synthetic Network Probing | Menambah, mengubah, dan menguji target probe jaringan HTTP, TCP, dan ICMP ping. |
-
-#### Isolasi Cakupan Aset Server (`allowed_server_ids`)
-Selain matriks izin fungsional di atas, setiap akun Operator dibekali atribut isolasi cakupan aset:
-- **Akses Global (`allowed_server_ids = None`):** Operator berwenang mengeksekusi izin aktifnya di seluruh node server yang terdaftar di sistem.
-- **Akses Terbatas (`allowed_server_ids = [id1, id2, ...]`):** Operator hanya dapat melihat telemetri, metrik, dan mengeksekusi tindakan pada daftar server spesifik yang ditentukan. Seluruh endpoint inspeksi dan kontrol sub-resource (`/api/servers/{sid}/*`) memvalidasi kepemilikan cakupan ini melalui pengaman `check_server_access()`.
-
----
-
-## 6. Spesifikasi Teknis Agen Klien (`agent_pantau`)
-
-Daemon agen di server klien adalah ujung tombak pengumpulan telemetri armada. Agen dirancang dengan prinsip rekayasa presisi:
-* **Zero External Dependencies:** Beroperasi murni menggunakan pustaka standar Python 3.10+ tanpa memerlukan dependensi paket pihak ketiga (seperti `psutil`, `requests`, atau `curl`).
-* **Target Desain Ramping:** Berukuran ringkas (< 600–800 baris Python modular) dengan konsumsi memori sangat hemat (RAM < 15–20 MB) dan beban CPU terukur < 0.1%.
-* **Prinsip Operasional Kernel Langsung:** Membaca data langsung dari kernel interface Linux (`/proc/stat`, `/proc/meminfo`, `/proc/net/dev`, socket netlink) tanpa memicu pemanggilan *subprocess* berulang-ulang yang memboroskan sumber daya sistem produksi.
-* **Protokol Telemetri Asinkron:** Mengirimkan payload snapshot terkompresi secara berkala (default interval 5 detik) melalui HTTP POST aman ke endpoint `/api/report`, dan menerima instruksi kendali melalui `/api/commands`.
-
----
-
-## 7. Arsitektur Pusat Kendali & Siklus Hidup Insiden (Incident Command & Resolution Architecture)
-
-Manajemen insiden pada Pantau Server dirancang berdasarkan prinsip **kewaspadaan situasional tinggi (*high situational awareness*)** dan **penanganan berbasis bukti fisik tingkat kernel (*evidence-based mitigation*)**. Platform memisahkan secara tegas antara pemantauan makro pasif di Dasbor dan eksekusi mitigasi taktis di Pusat Kendali Insiden (*Incident Command Center*).
-
+### 5.1 Alur Kerja Makro End-to-End (Dari Kernel hingga Resolusi)
 ```mermaid
-flowchart TD
-    subgraph Detection["1. Deteksi Dinamis & Evaluasi (problem_service.py)"]
-        Det_Agent["Telemetri Agen /proc, systemd, /proc/net"] --> Det_Eval["Evaluasi Ambang Batas & State Mesin"]
-        Det_Eval --> Det_Sev["Klasifikasi 4 Tingkat Keparahan (Environment-Aware)"]
-    end
-
-    subgraph ActiveState["2. Triase & Penanganan Insiden Aktif (IncidentView.vue)"]
-        Det_Sev --> Act_Ticket["Penerbitan Tiket Insiden (server_problems)"]
-        Act_Ticket --> Act_Triage["Pil Triase: Danger, Critical, Warning, Info, Diabaikan"]
-        Act_Triage --> Act_Ack["Tangani (Acknowledge) - Tandai Sedang Ditangani Operator"]
-        Act_Triage --> Act_Ignore["Abaikan Berbatas Waktu (2h, 24h, 7d, perm) + Alasan"]
-        Act_Triage --> Act_Mitigate["Aksi Langsung: Putus Sesi SSH, Restart Service, Workspace"]
-    end
-
-    subgraph AutoHeal["3. Pemulihan Otomatis & Penutupan Tiket (Auto-Healing)"]
-        Act_Mitigate --> Auto_Check["Kondisi Fisik Normal Terdeteksi Kembali"]
-        Act_Ticket --> Auto_Check
-        Auto_Check --> Auto_Close["Penutupan Tiket Atomik (resolved_at = now)"]
-        Auto_Close --> Auto_Audit["Pencatatan Audit Trail Masalah Selesai"]
-    end
-
-    subgraph Archive["4. Arsip Riwayat & Metrik Kinerja NOC (Resolved Archive)"]
-        Auto_Close --> Res_Arch["Tabel Rekapitulasi Riwayat Insiden Teratasi"]
-        Res_Arch --> Res_MTTR["Kalkulasi Waktu Pemulihan Rata-Rata (MTTR)"]
-        Res_Arch --> Res_Filter["Filter Rentang Tanggal (Hari ini, 24j, 7h, Kustom)"]
-    end
+flowchart LR
+    A["1. Agent Telemetry<br/>(tiap 5 detik)"] --> B["2. Evaluasi & Triase<br/>(problem_service.py)"]
+    B --> C["3. Tiket Insiden &<br/>Early Warnings"]
+    C --> D["4a. Operator Message Box<br/>& Pop-up Notifikasi"]
+    C --> E["4b. Smart Auto-Fix<br/>(Deterministik + Circuit Breaker)"]
+    C --> F["4c. AI Advisor<br/>(Read-Only Analysis)"]
+    D --> G["5. Investigasi & Mitigasi<br/>(IncidentView / WorkspaceModal)"]
+    F --> G
+    G --> H["6. Pemulihan Fisik &<br/>Auto-Close + MTTR + AuditLog"]
+    E --> H
 ```
+1. **Pengumpulan Telemetri:** `agent_pantau.py` mengirim snapshot kernel ke `POST /api/report` tiap 5 detik. Untuk endpoint eksternal dan perangkat jaringan, backend menjalankan penjadwal `probe_service.py` dan `snmp_service.py`.
+2. **Evaluasi & Triase Cerdas:** `problem_service.py` menerapkan *anti-flapping hysteresis* (3 snapshot beruntun untuk CPU/RAM/Swap dan Disk I/O latency), aturan 3 *Environment*, pengecualian *Trusted SSH Sources*, peredaman *Maintenance Mode*, dan *Self-Action Suppression*. Jika host diam $\ge 60$ detik, sistem melakukan probe cepat TCP/22 + ICMP (maksimal tiap 30 detik) untuk membedakan **`Agent Down`** (TCP/22 merespon), **`SSH Unreachable`** (hanya ICMP merespon), dan **`Server Offline`** (keduanya gagal).
+3. **Sinkronisasi Notifikasi & Respon Otomatis:** Insiden berstatus `Critical`/`Danger` dan *Early Warnings* otomatis disinkronkan oleh `operator_message_service.py` ke kotak pesan dan pop-up operator. Secara paralel, jika `auto_fix_enabled` aktif pada host dan mode kebijakan disetel `auto`, `auto_fix_service.py` mengeksekusi playbook yang aman.
+4. **Investigasi, Mitigasi & Penutupan Atomik:** Operator meninjau insiden melalui `DashboardView` atau `IncidentView`, menggunakan `AI Advisor` (jika perlu), lalu membuka `ServerWorkspaceModal` (atau Terminal / File Manager) untuk mitigasi. Begitu agen melaporkan kondisi fisik kembali normal, tiket tertutup otomatis dengan `resolved_note` terukur, memperbarui statistik MTTR, dan mencatat riwayat ke `AuditLog`.
 
-### 7.1 Filosofi Pemisahan Tanggung Jawab: Dasbor Pasif vs Pusat Insiden
-1. **Dasbor Murni Pasif (`DashboardView.vue`):** Berfungsi eksklusif sebagai layar pengawasan makro 24/7/365 (*overview situational awareness*). Dasbor memuat banner KPI 3-kartu, ringkasan insiden pasif satu baris, dan tabel armada utuh tanpa tombol aksi/mutasi.
-2. **Pusat Kendali Insiden Terdedikasi (`IncidentView.vue`):** Berdiri sebagai stasiun kerja mandiri pada rute navigasi utama (`02 // Incidents`), dilengkapi indikator *live badge* dinamis di navbar (`[ ⚠️ 2 ]`). Halaman ini memberikan ruang leluasa bagi operator untuk melakukan triase massal, menelaah panduan solusi (*remediation tips*), meninjau frekuensi insiden kambuh (*flapping detection*), mengeksekusi mitigasi langsung, menyetel ambang batas (*thresholds*), serta menganalisis efektivitas pemulihan sistem (MTTR).
-
----
-
-### 7.2 Taksonomi 4-Tingkat Keparahan Baku (Severity Taxonomy)
-
-Sistem menolak taksonomi rancu dan menetapkan 4 tingkatan keparahan semantik baku berpedoman pada warna tematik NOC:
-
-| Tingkat Keparahan | Warna Semantik | Denyut Visual | Kriteria & Kondisi Lapangan Terukur |
-|---|---|---|---|
-| **`info`** | **Biru Muda** (`#38bdf8`) | Statis (Tanpa Kedip) | Pemberitahuan pembaruan non-ancaman, ketersediaan paket pembaruan OS (`apt_updates`), atau pembaruan konfigurasi rutin. |
-| **`warning`** | **Kuning Amber** (`#f59e0b`) | `.radar-warning` (Denyut Lembut) | Potensi gangguan operasional ringan di mana layanan inti tetap berjalan normal: koneksi SSH legal pengguna terdaftar, utilisasi CPU/RAM/Disk tinggi pada server **Non-Production**, atau disk melewati ambang 85%. |
-| **`critical`** | **Oranye Pekat** (`#ea580c`) | `.radar-critical` (Denyut Cepat) | Layanan krusial terganggu atau mati: Nginx/MariaDB/Docker berstatus *failed*, koneksi SSH mencurigakan (akses langsung root dari IP asing), atau node **Production** tidak melapor selama 60–180 detik. |
-| **`danger`** | **Merah Crimson** (`#ef4444`) | `.radar-critical` (Denyut Cepat) | Kelumpuhan sistem total atau ancaman integritas fisik: server **Production** offline (> 180 detik), partisi penyimpanan *read-only* (`disk_ro_root`), memori/CPU habis (> 95% pada node Production), atau *kernel panic*. |
-
-> [!IMPORTANT]
-> **Environment-Aware Triaging (`Production` vs `Non-Production`):** Node **Non-Production** (lab, staging, pengujian) dibatasi tingkat keparahan maksimalnya hingga tingkat `warning`. Tingkat `critical` dan `danger` dikhususkan secara eksklusif bagi node **Production** vital untuk membasmi kelelahan alarm (*alert fatigue*). Dilarang keras memakai istilah tingkatan numerik spekulatif (*Tier 1*, *Tier 2*, dan sejenisnya) pada antarmuka maupun dokumentasi.
-
----
-
-### 7.3 Siklus Hidup Insiden Penuh (The 6-Stage Incident Lifecycle)
-
-1. **Tahap 1: Deteksi Dinamis & Evaluasi Mandiri (`evaluate_server_problems`)**
-   - Dievaluasi otomatis setiap kali agen melapor (siklus 3–5 detik) atau melalui pengecekan keheningan node (`check_all_servers_stale`).
-   - Mengevaluasi layanan systemd krusial, sesi interaktif login `/dev/pts`, partisi mount point, status read-only, ketersediaan paket keamanan OS, dan utilisasi sumber daya.
-   - Peredaman Otomatis (*Maintenance Suppression*): Node dalam status `is_maintenance = 1` diredam evaluasi alarmnya agar tidak memicu insiden palsu selama jendela pemeliharaan resmi.
-
-2. **Tahap 2: Triase & Penanganan Operator (*Acknowledge / Tangani*)**
-   - Operator dapat menandai insiden sebagai **"Ditangani" (*Acknowledged*)** untuk memberikan sinyal kepada seluruh personel NOC bahwa anomali sedang dalam proses investigasi teknis aktif.
-   - Nama operator dan waktu penanganan dicatat secara permanen di basis data (`acknowledged_by`, `acknowledged_at`).
-
-3. **Tahap 3: Pengabaian Berbatas Waktu (*Timed Ignore System*)**
-   - Untuk insiden yang diketahui penyebabnya namun belum dapat diselesaikan seketika (misal lonjakan CPU akibat backup terjadwal), operator dapat mengabaikan insiden dengan batas waktu terukur:
-     - `2 Jam`, `24 Jam` (rekomendasi), `7 Hari`, `30 Hari`, atau `Permanen / Hingga Pulih`.
-   - **Wajib Alasan & Audit:** Operator wajib memasukkan alasan pengabaian yang dicatat ke `AuditLog`.
-   - **Pencegahan Alarm Macet (*Auto-Expiry*):** Begitu batas waktu tercapai (`ignored_until < now`), sistem secara otomatis membatalkan status pengabaian dan mengembalikan insiden ke antrean aktif tanpa campur tangan manual.
-
-4. **Tahap 4: Mitigasi Lapangan Taktis (*Direct Action Mitigation*)**
-   - Tiket insiden menyediakan tindakan mitigasi terarah:
-     - **Putus Sesi SSH:** Memutuskan sambungan paksa sesi penyusupan SSH seketika melalui transmisi perintah aman ke agen klien (`/api/problems/{pid}/terminate-ssh`).
-     - **Investigasi Workspace Terfokus:** Mengarahkan operator langsung membuka *Server Workspace Modal* pada tab yang bersangkutan (misal insiden *service down* langsung membuka tab *Services*, insiden utilisasi CPU langsung membuka tab *Tasks/Process*).
-
-5. **Tahap 5: Pemulihan Otomatis Bebas Residu (*Auto-Healing & Auto-Close*)**
-   - Begitu kondisi fisik normal kembali terdeteksi dari laporan agen (service berjalan kembali, beban CPU/RAM normal, sesi SSH ditutup, atau koneksi host tersambung ulang):
-     - Sistem secara atomik menutup tiket (`resolved_at = now`) dan membubuhkan catatan pemulihan fisik (`resolved_note`: `service_up`, `server_online`, `session_closed`, `auto`).
-     - Sistem mencatat log audit peristiwa `masalah_selesai`.
-     - Operator tidak perlu menutup tiket secara manual, membasmi masalah tiket "zombie" yang tertinggal.
-
-6. **Tahap 6: Arsip Riwayat & Analisis Waktu Pemulihan (MTTR Engine)**
-   - Tiket yang telah teratasi diarsipkan ke tabel riwayat resolusi permanen.
-   - **Kalkulasi MTTR (*Mean Time to Resolve*):** Sistem menghitung durasi rata-rata pemulihan anomali (waktu mulai s/d waktu selesai), membedakan antara insiden yang pulih otomatis versus ditangani manual oleh operator.
-   - **Deteksi Insiden Kambuh (*Flapping Detection*):** Menghitung frekuensi kemunculan insiden dengan kunci identik dalam rentang 24 jam terakhir (`count_24h`), membantu mendeteksi layanan yang mengalami *restart-loop* atau ketidakstabilan hardware kronis.
+### 5.2 Peta Relasi Antar-Halaman & Modal
+- **Dari `DashboardView`:**
+  - Klik Kartu 1 (`Total Assets`) → berpindah ke halaman `Assets`.
+  - Klik salah satu dari 5 kotak di Kartu 2 (`Active Incidents`) → membuka **`SevDetailModal`**.
+  - Klik baris/kartu server → membuka **`ServerWorkspaceModal`** pada tab `Performance` (`overview`).
+  - Klik baris insiden atau `Full History` → membuka **`ProblemDetailModal`** atau berpindah ke halaman `Incidents`.
+- **Dari `AssetTableView`:**
+  - Tab `Servers` → membuka **`ServerWorkspaceModal`**, **`AddHostModal`**, **`EditHostModal`**, **`EditNoteModal`**, **`InjectKeyModal`**, **`DeleteHostModal`**, atau **`ReportPreviewModal`**.
+  - Tab `Endpoints & Network` → membuka **`EndpointFormModal`** atau **`EndpointHistoryModal`**.
+  - Tab `Network Devices` → membuka **`NetworkDeviceFormModal`** atau **`NetworkDeviceDetailModal`**.
+- **Dari `IncidentView` & `ProblemDetailModal`:**
+  - Klik baris insiden → membuka **`ProblemDetailModal`** (memuat **`ProblemAiAnalysisPanel`**), yang dapat melompat langsung ke **`ServerWorkspaceModal`** (pada tab sesuai jenis insiden), **`EndpointHistoryModal`**, **`IgnoreProblemModal`**, atau **`ApproveSshModal`**.
+  - Klik baris *Early Warnings* → membuka **`ServerWorkspaceModal`** pada `workspace_tab` terkait.
+  - Klik `AI Assets Briefing` → membuka **`AiAdvisoryModal`**.
+- **Dari `MessageBoxModal`:**
+  - Klik `Open` pada pesan yang diperluas → mengarahkan langsung ke **`ServerWorkspaceModal`** (pada tab terkait), halaman `Assets` (tab Endpoints/Network Devices), atau halaman `Incidents`.
 
 ---
 
-### 7.4 Spesifikasi Antarmuka Terdedikasi: `IncidentView.vue` (Komponen Modular <250 Baris)
+## 6. Katalog Halaman, Modal, Fitur & Alur Kerja Mikro (A–Z)
 
-Sesuai standar batas ukuran berkas, halaman Pusat Insiden didekomposisi menjadi arsitektur modular yang terisolasi:
+### 6.1 Gerbang Autentikasi, Shell Global & Navigasi
+- **Login (`LoginModal.vue`):**
+  - *Langkah 1 (Credentials):* Masukkan `Username` dan `Password`, klik `Sign In` (`POST /api/auth/login`).
+  - *Langkah 2 (2FA — bila aktif):* Masukkan kode 6 digit Authenticator atau *Recovery Code*, klik `Verify & Sign In` (`POST /api/auth/login-2fa`), atau klik `Back to sign in` untuk kembali.
+- **Navbar (`Navbar.vue`) & Pintasan Keyboard (`App.vue`):**
+  - **Menu Utama:** `Dashboard` (hotkey `1`), `Incidents` (`2`), `Asset Inventory` (`3`), `Audit Trail` (`4`, butuh izin `can_audit` / Master Admin), dan `Settings` (`5`, butuh `can_manage_users` / `can_manage_viewers` / Master Admin). Pintasan angka nonaktif saat fokus berada di kolom input atau saat Workspace terbuka penuh.
+  - **Kontrol Kanan Navbar:** Indikator `LIVE`, tombol **Message Box** (`Mail` + lencana jumlah belum dibaca), tombol **Fullscreen** NOC Wallboard (tampil khusus saat berada di halaman `Dashboard`), dan **User Menu** (`NavbarUserMenu.vue`: `UI Settings` dan `Sign Out`).
+  - **Global Danger Banner:** Muncul di bawah navbar saat ada insiden `Danger` aktif; klik banner langsung membuka halaman `Incidents`.
+- **Theme Customizer (`ThemeCustomizerModal.vue`):**
+  - Mengubah dan menyimpan ke `localStorage`: **Color Theme** (`Dark`, `Obsidian OLED`, `Deep Space`, `Light Mode`), **Accent Color** (`Cyan`, `Indigo`, `Emerald`, `Violet`, `Amber`), dan **Table Density** (`Compact`, `Comfortable`), disertai tombol `Reset Defaults` dan `Done`.
 
-```
-frontend/src/components/incidents/
-  ├── IncidentView.vue              # Kontainer utama & bilah sub-tab navigasi (<180 baris)
-  ├── ActiveIncidentsTab.vue        # Tabel insiden aktif, pil triase, filter host & aksi (<250 baris)
-  ├── ResolvedIncidentsTab.vue      # Tabel arsip teratasi, banner MTTR, & filter rentang (<250 baris)
-  └── modals/
-        ├── IgnoreIncidentModal.vue     # Dialog pemilihan durasi pengabaian & alasan (<150 baris)
-        ├── IncidentThresholdModal.vue  # Formulir ambang batas global CPU/RAM/Disk/SSH (<200 baris)
-        └── ProblemDetailModal.vue      # Modal inspeksi diagnosa mendalam & data teknis (<250 baris)
-```
+### 6.2 Dasbor Pemantauan Makro (`DashboardView.vue`)
+Halaman pasif tanpa paginasi dan tanpa tombol mutasi:
+1. **Banner KPI 3-Kartu (`DashboardKpiBanner.vue`):**
+   - **Kartu 1 (`TOTAL ASSETS`):** Total host, badge `UP`, badge `DOWN`. Klik mengarah ke `Assets`.
+   - **Kartu 2 (`ACTIVE INCIDENTS`):** Total insiden aktif (tidak termasuk yang di-ignore) + 5 kotak klik (`Danger`, `Critical`, `Warning`, `Info`, `Ignored`) yang membuka **`SevDetailModal.vue`** (menampilkan daftar insiden sesuai tingkat keparahan dengan aksi `Diagnose`, `Acknowledge`, `Ignore`/`Cancel Ignore`).
+   - **Kartu 3 (`SYSTEM CLOCK · WITA`):** Jam digital `Asia/Makassar` + tooltip UTC.
+2. **Panel Insiden Aktif (`DashboardIncidentsPanel.vue`):** Menampilkan daftar ringkas insiden aktif (`Time`, `Host`, `Severity`, `Incident Description`, `Duration`) dan tombol `Full History` ke `Incidents`. Klik baris membuka `ProblemDetailModal`.
+3. **Status & Performance (`DashboardAssetsToolbar.vue`, `DashboardAssetsTable.vue`, `DashboardAssetGrid.vue`):**
+   - Toolbar: Toggle tampilan **`Table` / `Grid`**, toggle kepadatan **`Compact` / `Standard`** (mode Table), filter **Group** (`All Groups`, grup terdaftar, `Ungrouped`), kotak **Search**, dan tombol `Reset`.
+   - Mode **Table**: Kolom sortable (`Host`, `Uptime`, `CPU (%)`, `RAM (%)`, `Storage (%)`, `Incidents`) + `Status`, `Environment`, `Platform / IP` (dengan tombol salin IP inline), dan `Services` (`up/total`).
+   - Mode **Grid**: Kartu 4 kolom menampilkan CPU bar, RAM bar, daftar **`Linked Endpoints`**, uptime, dan ringkasan severity.
 
-#### Komponen Sub-Tab 1: Insiden Aktif (`ActiveIncidentsTab.vue`)
-- **Pil Triase Cepat:** `Semua`, `Kritis (Danger)`, `Gawat (Critical)`, `Peringatan (Warning)`, `Info`, `Diabaikan`.
-- **Filter Multi-Kriteria:** Filter Server, Filter Grup Aset, dan Kolom Pencarian reaktif.
-- **Tabel Kepadatan Tinggi (High NOC Density):**
-  - Kolom: Waktu Mulai, Aset, Tingkat Keparahan, Kejadian & Lencana Kambuh (`kambuh X×`), Durasi Aktif, Panduan Solusi Taktis (*Remediation Tip*), dan Klaster Tindakan.
-  - Aksi Baris: Tombol Rincian / Workspace, Tangani (*Acknowledge*), Abaikan (*Ignore*), dan aksi mitigasi langsung.
+### 6.3 Inventaris Aset (`AssetTableView.vue`)
+Memiliki 3 sub-tab (status tab tersimpan di `sessionStorage`) dan tombol **`Download`** di header yang membuka **`ReportPreviewModal.vue`** (rentang `Today`, `24h`, `7d`, `30d`, `90d`; ekspor **CSV** dan **PDF SLA Report** sesuai tab aktif):
+1. **Sub-Tab `Servers` (`AssetServersTable.vue` & `AssetFilterBar.vue`):**
+   - Filter: `Group`, `Status`, `Environment` (`Production`, `Non-Production`), `Search`, `Columns` (`ColumnCustomizerDropdown.vue`), `Reset`.
+   - Tombol header `+ Add Server` → **`AddHostModal.vue`**: Mengisi hostname, IP, grup, tags, catatan, **3 pilihan Environment**, platform (`auto`/`baremetal`/`vm`/`lxc`), serta opsi `Protected by Proxmox HA`, `Isolated Network`, `Allow Web Terminal`, `Enable Auto-Fix`. Setelah tersimpan, modal menampilkan **Agent API Key** sekali-tampil dan perintah instalasi agen.
+   - Menu baris `Actions ▾` (`AssetActionDropdown.vue`): `Open Host Workspace`, `Refresh Host Metrics`, `Edit Host` (`EditHostModal.vue` — termasuk `Regenerate API Key` khusus Master Admin), `Edit Host Note` (`EditNoteModal.vue`), `Test Connection`, `Inject Key` (`InjectKeyModal.vue` — menyuntikkan kunci SSH lewat sandi host), dan `Delete Host` (`DeleteHostModal.vue`).
+2. **Sub-Tab `Endpoints & Network` (`EndpointInventoryTab.vue`):**
+   - 6 kartu KPI ringkasan (`Total Endpoints`, `Up`, `Down`, `Degraded`, `Avg Latency`, `24h Uptime`).
+   - Filter: `Search`, `Protocol` (`HTTP/HTTPS`, `ICMP`, `TCP`), `Status`, `Server` (termasuk `Standalone`), `Reset`, `Refresh`.
+   - Tombol `+ Add Endpoint` → **`EndpointFormModal.vue`**: Memilih tipe probe (`web`, `icmp`, `tcp`), nama, Environment (1/3/2), target, host tertaut, dan *Advanced Settings* (method, expected status, keyword, TLS verify, interval, timeout, latency warn, fail threshold), serta tombol `Test Connection`.
+   - Klik baris atau `History` → **`EndpointHistoryModal.vue`**: 4 kartu KPI, grafik latensi SVG, dan log pengecekan. Menu aksi lain: `Test Now`, `Pause/Resume Monitoring`, `Edit`, `Delete`.
+3. **Sub-Tab `Network Devices` (`NetworkDevicesTab.vue`):**
+   - 4 kartu KPI (`Total Devices`, `Healthy (UP)`, `Degraded`, `Unreachable`), auto-polling 15 detik.
+   - Tombol `+ Add Device` → **`NetworkDeviceFormModal.vue`**: Konfigurasi SNMP `v2c`/`v3`, port, interval, *upstream ISP gateway IP*, dan tombol `Test SNMP`.
+   - Klik baris → **`NetworkDeviceDetailModal.vue`**: Menampilkan CPU, Memory, Uptime, Ping ISP Gateway, tabel antarmuka + pengaturan `ISP Cap (Mbps)` & centang `WAN`, tombol `Poll Now`, dan `Delete`.
 
-#### Komponen Sub-Tab 2: Riwayat Teratasi (`ResolvedIncidentsTab.vue`)
-- **Banner Statistik Pemulihan:** Total Teratasi, MTTR Rata-rata Tim NOC, Jumlah Penanganan Manual Operator.
-- **Filter Periode:** `Hari Ini (Today)`, `24 Jam Terakhir`, `7 Hari`, `30 Hari`, dan `Rentang Tanggal Kustom`.
-- **Paginasi Universal:** Tunduk pada aturan baku $\le 10$ baris disembunyikan otomatis, $> 10$ baris menampilkan kontrol paginasi.
+### 6.4 Pusat Insiden, Triase, Smart Auto-Fix & AI Advisor (`IncidentView.vue`)
+- **Kontrol Header:** `AI Assets Briefing` (membuka `AiAdvisoryModal.vue`), `Export CSV`, `Auto-Fix Policy` (`AutoFixPolicyModal.vue`), `Global Thresholds` (`IncidentThresholdModal.vue`), dan `Refresh` (polling otomatis tiap 5 detik untuk insiden aktif; tiap 15 detik untuk arsip & risiko dini).
+- **3 Panel Utama:**
+  1. **Early Warnings (`PotentialRisksPanel.vue`):** Daftar risiko dini; klik baris membuka `ServerWorkspaceModal` pada tab terkait; tombol `Dismiss` menyembunyikan peringatan selama 24 jam.
+  2. **Active Incidents (`ActiveIncidentsTable.vue`):** Klik baris membuka `ProblemDetailModal`. Menu `⋮` operator berisi: `Incident Details`, `Network Device Details` / `Endpoint History` / `Server Details`, `Acknowledge`, `Run Auto-Fix` (bila tersedia), `Ignore Incident` (`IgnoreIncidentModal.vue` — alasan wajib diisi) atau `Cancel Ignore`.
+  3. **Resolved Incidents (`ResolvedIncidentsTable.vue`):** 4 kartu KPI (`Average MTTR`, `Total Resolved`, `Auto-Fixed`, `Fixed by Operator`) + tabel riwayat dengan 2 tombol inline (`Incident Details` & buka detail aset terkait).
+- **Global Incident Details (`ProblemDetailModal.vue`):** Menampilkan target, banner `CLOSED` (bila sudah selesai), `Root Cause` (+ `Pre-Disconnect Telemetry`), `Impact`, `Solution` (+ tombol `Copy` perintah dengan fallback HTTP), **`ProblemAiAnalysisPanel.vue`**, dan grid telemetri teknis. Footer terbagi dua sisi: kiri (`Server Details`/`Endpoint History`, `Acknowledge`, `Ignore Incident`) dan kanan (khusus insiden SSH aktif: `Approve SSH`, `Terminate Session`; lalu `Close`).
+- **Smart Auto-Fix (`auto_fix_service.py` & `AutoFixPolicyModal.vue`):**
+  - 4 Playbook: (1) `service_down` (mengklasifikasikan `transient_crash`, `config_error`, `port_conflict`, `oom_killed`, `operator_stopped`; memblokir database stateful & unit inti OS; batas maks 2x restart dalam 15 menit, jeda 120 detik), (2) `failed_logins` (memblokir IP penyerang di atas ambang sambil melindungi IP server, loopback, dan *IP Whitelist* maks 100 entri), (3) `disk_usage` (`cleanup_disk_safe` bila disk $\ge 85\%$, cooldown 6 jam), (4) `agent_outdated` (`update_agent`, maks 2 kegagalan per 24 jam).
+- **AI Advisor — 100% Read-Only (`ai_advisor_service.py`):**
+  - Mendukung penyedia **Gemini**, **OpenAI-Compatible**, dan **Ollama** dengan enkripsi Fernet untuk API key, penyaringan rahasia (`redact_secrets`), pagar `<TELEMETRY_DATA>`, cache (10 menit untuk insiden; 3 menit untuk ringkasan host/aset), dan *rate limit* 10 permintaan/menit per pengguna.
+  - 5 fungsi: `Analyze with AI` & `Ask AI` (di `ProblemDetailModal`), `AI Health Summary` (tombol di sisi kiri `WorkspaceCommandDeck`), `Analyze Logs` (di `WorkspaceLogsTab`), dan `AI Assets Briefing` (di `IncidentView`).
+
+### 6.5 Server Details Workspace (`ServerWorkspaceModal.vue` — 12 Sub-Tab)
+- **Titlebar (`WorkspaceTitlebar.vue`):** Hostname, status (`MAINTENANCE` / `LIVE` / `DOWN`), IP, badge `PROXMOX HA`, OS/Kernel/Agent, Refresh, **Host Switcher** (`[` / dropdown cari / `]`), **Download Server Report** (`ServerFullReportModal.vue` — mode `Host & System Report` vs `Incident History Report`, CSV & PDF), `Edit`, `Delete`, serta kontrol **`Minimize`** (ke `WorkspaceShelfTray`), **`Maximize / Restore`** (atau double-click titlebar), dan **`Close`**.
+- **Command Deck (`WorkspaceCommandDeck.vue`):** Kiri: **`AI Health Summary`**. Kanan: **`Terminal`**, **`File Manager`**, **`Maintenance Mode`** (`WorkspaceMaintenanceModal.vue` — durasi 30m, 1h, 4h, 24h, Manual, + `End Maintenance`), **`Update OS`**, **`Upgrade OS`**, **`Reboot`**, dan **`Power OFF`** (otomatis nonaktif jika `is_proxmox_ha = 1`; aksi daya meminta verifikasi sandi + TOTP di `WorkspaceGuardrailModal.vue`).
+- **AptTaskRunner (`AptTaskRunnerModal.vue`):** Menjalankan `APT_UPDATE`, `APT_UPGRADE`, `PKG_UPGRADE`, dan `APT_FIX` dengan output live `xterm.js`. Dapat diminimalkan ke banner inline di dalam Workspace; tombol `Close` & `Esc` dikunci saat task masih berjalan. Jika gagal karena dependensi rusak, muncul tombol `Repair Packages (APT Fix)`. Jika `APT_UPDATE` menemukan paket upgradable, muncul tombol `Upgrade OS`.
+- **12 Sub-Tab Inspeksi (`WorkspaceSubTabsBar.vue`):**
+  1. **`Performance` (`overview`):** 6 chip metrik + sparkline 10m, kartu `HOST DESCRIPTION & NOTES` (edit catatan), spesifikasi hardware, tabel `Disk Partitions` (tombol `Analyze Storage` per mount), jaringan, dan grafik performa `WorkspacePerfCharts` (CPU/Load 1/5/15, RAM/Swap, Disk, Network).
+  2. **`Incidents` (`problems`):** Daftar insiden khusus host + tabel `WorkspaceActionHistoryTable`.
+  3. **`Services` (`services`):** *Monitored Services* (`+ Add` & riwayat status `WorkspaceServiceHistoryPanel`) + tabel *Systemd Services* (filter `all`/`running`/`failed`, status boot, aksi `start`/`stop`/`restart`/`reload`/`enable`/`disable`, dan `WorkspaceServiceLogModal` `journalctl`).
+  4. **`Ports` (`ports`):** Soket TCP/UDP terbuka (`all`/`public`), aksi `Monitor as Service`, `Terminate PID`, `Block/Allow Port` (dengan proteksi port manajemen `22`/`8400`).
+  5. **`Tasks` (`processes`):** Daftar proses berjalan dengan pencarian & aksi sinyal `SIGTERM`, `SIGKILL`, `SIGSTOP`, `SIGCONT` (melindungi proses inti sistem).
+  6. **`Firewall` (`firewall`):** Status UFW, `Reload Rules`, `Enable/Disable Firewall`, 3 KPI, form tambah aturan port cepat, tabel aturan, dan daftar hitam IP (`iptables DROP` + `Block IP`/`Unblock`).
+  7. **`Users & SSH` (`accounts`):** Panel `Active Remote SSH Sessions` (`Approve SSH` / `Approved` + `Terminate SSH Session`), panel `TrustedSshPanel`, toggle `User Accounts` / `System Groups`, form `+ Add User`, aksi `View Activity` (`UserActivityModal.vue` dengan filter per-event & `Terminate TTY`), `Lock/Unlock`, `Delete Account`.
+  8. **`Cron Jobs` (`cron`):** Form `+ Add Cron Job` dengan preset jadwal, aksi `Run Now`, `Pause/Enable`, `Delete`, serta tabel `Systemd Timers`.
+  9. **`Integrity (FIM)` (`fim`):** Daftar path terpantau (`+ Add Path`, `Scan Now`, `Copy Checksum`, `Update Baseline`, `Configure Exclusions` untuk pola pengecualian) dan kartu event anomali (`Acknowledge`/`Unacknowledge`).
+  10. **`Packages` (`packages`):** Filter `installed`/`upgradable`, tombol `Refresh` (`PKG_LIST`), `Upgrade All`, aksi per paket (`Upgrade Package`, `View Logs` via `PackageLogsModal.vue`, `Clear Cache`).
+  11. **`SSL/TLS` (`ssl`):** Pendaftaran dan pemantauan masa berlaku sertifikat lokal.
+  12. **`Logs` (`logs`):** Pemilihan sumber log agen, filter level/baris/kata kunci, `Refresh`, `Download (.log)`, dan tombol **`Analyze Logs`** (`AiAdvisoryModal`).
+
+### 6.6 Web Terminal & Remote File Manager
+- **Web Terminal (`ServerWorkspaceTerminal.vue`):**
+  - Memeriksa `/terminal/status`; jika belum terotorisasi atau lease habis, membuka `TerminalUnlockModal` (sandi + TOTP + durasi `15`/`30`/`60` menit).
+  - Titlebar menampilkan badge `Active Session`, timer mundur `MM:SS`, tombol merah **`Lock`** (`TerminalLockConfirmModal` → mencabut lease & memutus PTY), **`Clear Console Screen`**, **`Full Screen`** (Teleport di atas segalanya, keluar via `Esc`), **`Close`** (`TerminalCloseConfirmModal` → menutup UI tanpa membunuh PTY agar sesi shell tetap hidup saat dibuka ulang), serta *drag handle* pengubah tinggi jendela di bagian bawah.
+- **Remote File Manager (`RemoteFileManagerModal.vue`):**
+  - Menggunakan mekanisme lease terpisah (`/files/status` & `/files/unlock`), seluruh operasi diteruskan melalui antrean RPC agen.
+  - Header: Salin IP, timer lease, **`Lock`**, **`Minimize`** (ke chip rak kanan-bawah), **`Full Screen`**, dan **`Close`**.
+  - Operasi: `New File`, `New Folder`, `Upload File`, `Analyze Storage` (`StorageTriageModal.vue` dengan 3 tab: *Directories & Large Files* termasuk `Truncate` log `/var/log/`, *Deleted Open Files*, *Reclaim Space*), `Terminal` (minimize FM lalu buka terminal di direktori aktif), `Paste`, seleksi massal (`Batch Chmod`, `Delete Selected`), serta editor teks bawaan dengan pencadangan otomatis `.bak`.
+
+### 6.7 Trusted SSH Sources & Aturan Severity SSH
+- **Persetujuan SSH (`ApproveSshModal.vue`, `trusted_ssh_service.py`):**
+  - Dipicu dari `ProblemDetailModal` (insiden SSH aktif) atau tab `Users & SSH`.
+  - Mendukung cakupan **`This Session`** (diikat ke `session_key` berdasarkan user, TTY, dan IP, otomatis terhapus begitu sesi SSH berakhir), **`Temporary`** (`4h`, `24h`, `7d`, `30d`), dan **`Permanent`**, untuk target per-host atau global, dengan format IP tunggal, CIDR, atau hostname.
+  - Persetujuan berulang pada `(server_id, ssh_user, source_ip)` diperbarui secara atomik (*upsert*), langsung menutup tiket `ssh_active_session:*` yang cocok dengan `resolved_note="trusted_ssh"`, dan menandai sesi aktif di UI dengan lencana `Trusted` (tombol `Approved` nonaktif).
+- **Aturan Evaluasi SSH (`problem_service.py`):**
+  - Mengabaikan akun internal `pantau`, koneksi lokal/tmux/`web terminal`, dan sesi yang cocok dengan `TrustedSshSource`.
+  - Gagal login (jendela geser 15 menit): `Warning` (`>= 5`), `Critical` (`> 12`), tidak pernah `Danger`.
+  - Login berhasil / sesi aktif berisiko tinggi: `Danger` untuk brute-force tembus, login `root` saat `PermitRootLogin=no` (`Critical` jika belum dinonaktifkan), atau login akun terbatas/ilegal (`operator`, `UID < 1000`, atau shell `nologin`/`false`).
+
+### 6.8 Operator Message Box & Notification Popups
+- `operator_message_service.py` menyinkronkan *Early Warnings* (`priority="normal"`) dan insiden aktif `Critical`/`Danger` non-ignored (`priority="important"`) ke tabel `operator_messages` dengan deduplikasi dan retensi maksimal 30 hari / 150 pesan aktif.
+- `MessageNotificationPopup.vue` muncul di pojok kanan atas dan otomatis tertutup setelah 60 detik (atau klik `Close` / klik pesan untuk membuka `MessageBoxModal`).
+- `MessageBoxModal.vue` menampilkan daftar pesan dengan *preview* yang dapat diklik untuk diperluas, tombol `Open` (melompat ke host/insiden terkait), `Delete`, `Mark All Read`, `Clear All`, serta badge status langsung (`Active` / `Dismissed` / `Resolved`).
+
+### 6.9 Audit Trail (`AuditView.vue`)
+- Auto-polling setiap **5 detik** (`live · HH:MM:SS`) dengan sinkronisasi parameter filter ke query URL, `Export CSV`, dan `Reload Logs`.
+- Filter SQL *push-down* mencakup `Operator` (dengan masking Master Admin sebagai `"System"` bagi non-master), `Asset`, `Action` (dikelompokkan per kategori), `Status` (`Success`, `Resolved`, `Failed`, `Executing`, `Pending`), `Date Range`, `Search` (debounce 250ms), dan preset periode (`All Time`, `Today`, `Last 24 Hours`, `Last 7 Days`, `Last 30 Days`, `Custom`).
+
+### 6.10 Settings, RBAC & Master Control (`SettingsView.vue`)
+- **Sub-Tab `Users & Permissions`:**
+  - `SettingsProfile2FaGrid.vue`: Info profil akun sendiri, `Edit` (`EditSelfModal`), `Logout All Devices`, daftar izin aktif, serta manajemen **2FA** (`Setup2faModal`, `RecoveryCodesModal`, `Disable 2FA`).
+  - `SettingsUsersDirectory.vue`: Kartu statistik peran, `+ Add New User` (`AddUserModal`), filter & tabel pengguna dengan aksi `Configure Permissions` (`EditPermsModal`), `Reset Password` (`ResetPasswordModal`), `Manage 2FA` (`Admin2faModal`), `Lock/Unlock Account`, dan `Delete User`.
+  - `TrustedSshPanel.vue`: Pengelolaan aturan *Global Trusted SSH Sources* (khusus Master Admin atau Operator dengan `can_manage_servers` global).
+- **Sub-Tab `Thresholds & System` (`MasterControlSection.vue` — khusus Master Admin):**
+  - 4 KPI kesehatan sistem (`Database Size`, `Host RAM Used`, `Host CPU Load`, `Host Uptime`).
+  - `MasterControlThresholdsCard.vue`: Pengaturan default global CPU, Memory, Disk, Swap (`Warning %`, `Critical %`, `Danger %`) dan SSH (`SSH Warn`, `SSH Critical`), beserta `Reset to Defaults` dan `Save Thresholds`.
+  - `MasterControlAiAdvisorCard.vue`: Pengaturan provider AI (`gemini`, `openai_compatible`, `ollama`), `Fetch Models`, Base URL, API Key, Timeout (maks 300s), `Test Connection`, dan `Save AI Settings`.
+  - `MySQL Database Storage (pantau_db)`: Inspeksi ukuran tabel InnoDB dan tombol **`Optimize Database`** (`OPTIMIZE TABLE`).
 
 ---
 
-### 7.5 Matriks Penegakan Keamanan & Kontrol Akses RBAC
+## 7. Referensi Standar Kontrol Jendela, Modal, Paginasi & Filter
 
-| Aksi / Kapabilitas Insiden | Master Admin (`master_admin`) | Operator Berwenang (`operator`) | Viewer / Guest (`viewer`) |
-|---|---|---|---|
-| **Melihat Insiden Aktif & Riwayat** | **YA** (Global) | **YA** (Sesuai `allowed_server_ids`) | **YA** (Observasi Murni) |
-| **Menandai Ditangani (*Acknowledge*)** | **YA** | **YA** (Tercatat atas nama operator) | **DIBLOKIR MUTLAK** *(Hidden & 403)* |
-| **Abaikan Insiden (*Timed Ignore*)** | **YA** | **YA** (Wajib izin `can_manage_servers`) | **DIBLOKIR MUTLAK** *(Hidden & 403)* |
-| **Aktifkan Kembali (*Unignore*)** | **YA** | **YA** (Wajib izin `can_manage_servers`) | **DIBLOKIR MUTLAK** *(Hidden & 403)* |
-| **Putus Sesi SSH dari Tiket** | **YA** | **YA** (Wajib izin `can_users_sys`) | **DIBLOKIR MUTLAK** *(Hidden & 403)* |
-| **Konfigurasi Ambang Batas (*Thresholds*)** | **YA** | **YA** (Khusus `operator_utama` / `can_manage_servers`) | **DIBLOKIR MUTLAK** *(Hidden & 403)* |
+### 7.1 Perilaku Kontrol Jendela & Modal (`useModalEsc`)
+| Jendela / Modal | Minimize | Maximize / Fullscreen | Close (`×` / Tombol) | Tombol `Esc` | Klik Area Luar (*Backdrop*) | Perilaku Khusus |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`LoginModal`** | Tidak ada | Tidak ada | Tidak ada | Tidak berlaku | Tidak berlaku | Gerbang wajib sebelum masuk aplikasi |
+| **`ServerWorkspaceModal`** | Ya (ke `WorkspaceShelfTray`) | Ya (`Maximize / Restore` & double-click titlebar) | Ya | Ya (menutup dropdown/anak modal terlebih dahulu) | Tidak menutup | State tab & host tetap tersimpan saat diminimalkan; polling senyap 10s saat aktif |
+| **`AptTaskRunnerModal`** | Ya (docking inline 210px di Workspace) | Ya (`Expand to modal`) | **Nonaktif saat task berjalan** (`opacity: 0.38`) | Terkunci saat task berjalan | Tidak menutup | Stream log `xterm.js` tetap berjalan saat diminimalkan |
+| **`ServerWorkspaceTerminal`** | Sembunyi via `Close` (PTY tetap hidup) | Ya (`Full Screen` di atas seluruh UI) | Ya (membuka `TerminalCloseConfirmModal`) | Keluar Fullscreen / tutup konfirmasi | Tidak menutup | Menutup UI mempertahankan PTY (*keep-alive*); tombol merah **Lock** mengakhiri PTY |
+| **`RemoteFileManagerModal`** | Ya (ke chip kanan bawah) | Ya (`Full Screen / Exit Full Screen`) | Ya | Cascade (editor → menu → modal anak → tutup) | Tidak menutup | Dilengkapi timer *Step-up Lease* & tombol merah **Lock** |
+| **`ProblemDetailModal` & Modal Lain** | Tidak ada | Tidak ada | Ya (`×` / `Close`) | Ya | Tidak menutup | Melindungi formulir dan investigasi operator agar tidak tertutup tidak sengaja |
+| **`MessageNotificationPopup`** | Tidak ada | Tidak ada | Ya (`Close`) | Tidak berlaku | Tidak berlaku | Hilang otomatis (*auto-dismiss*) setelah 60 detik |
+
+### 7.2 Paginasi (`NocTablePagination.vue`) & Filtering (`NocFilterPanel.vue`)
+- **Paginasi Tabel Sekunder:** Tampil dengan format 3 zona (`Showing X–Y of Z {unit}`, `« Previous` / `Page X of Y` / `Next »`, dan `Show: 10 / 25 / 50 / 100 / All`) pada `ActiveIncidentsTable`, `ResolvedIncidentsTable`, `AssetTableView`, `AuditView`, `SevDetailModal`, `WorkspaceProcessesTab`, dan `UserActivityModal`. Bilah paginasi otomatis **disembunyikan** apabila jumlah baris data $\le 10$. Halaman `DashboardView` tidak menggunakan paginasi agar seluruh aset terlihat utuh.
+- **Filter Terpadu (`NocFilterPanel.vue`):** Menyeragamkan tinggi kontrol (`32px`), label atas huruf kapital 10px, tombol `Reset` kondisional saat filter aktif, serta baris preset periode (`All`, `Today`, `Last 24 Hours`, `Last 7 Days`, `Last 30 Days`, `Custom`).
 
 ---
 
 ## 8. Standar Versi SemVer & Peta Jalan Fase Pengembangan
 
-Penomoran versi proyek mengikuti kaidah **Semantic Versioning (SemVer)**: `vMAJOR.MINOR.PATCH`.
-* **Baseline Terkini:** **`v0.2.1`** (Seluruh fitur fondasi, panel kontrol, terminal, file manager, FIM, probe, dan SNMP pada jalur `v0.1.x`, ditambah fitur AI Incident & Infrastructure Advisor pada jalur `v0.2.x`).
-
-```
-Jalur v0.1.x (SELESAI — v0.1.0 s.d. v0.1.314):
-  ├── Fondasi FastAPI, Vue 3 SPA, i18n, Dashboard, Asset Table, Audit & RBAC
-  ├── Panel Kontrol Workspace (Services, Processes, Ports, Firewall, Cron, Users & SSH)
-  ├── Terminal Web (xterm.js), File Manager, Storage Analyzer, Diagnostic Reports
-  └── FIM, Smart Auto-Fix, Probes (HTTP/TCP/ICMP/DNS), & Perangkat Jaringan SNMP
-
-Jalur v0.2.x (AKTIF — v0.2.0+):
-  ├── AI Incident & Infrastructure Advisor (100% Read-Only: Gemini, OpenAI-Compatible, Ollama)
-  └── Analisis terstruktur multi-penyebab, dampak, solusi berurutan, tanya jawab & live model filter
-
-Target Produksi Penuh (v1.0.0):
-  ├── Pengalihan penuh lalu lintas operasional produksi ke Pantau Server
-  └── Penonaktifan resmi daemon lama dengan jaminan zero-downtime
-```
-
----
-
-## 9. Standar Leksikon & Terminologi Komputasi, Jaringan & Server (Standard Computing & Networking Lexicon)
-
-Pantau Server menetapkan kebijakan terminologi yang ketat untuk mencegah ambiguitas operasional (*semantic drift*) dan memastikan seluruh operator NOC memiliki pemahaman teknis yang seragam, presisi, dan sesuai dengan konvensi internasional industri komputasi:
-
-### 9.1 Glosarium Baku Domain NOC & Server Engineering
-1. **Entitas Terpantau (Monitored Infrastructure):**
-   - **`Assets` / `Hosts` / `Nodes`**: Istilah tunggal untuk server, container, router, dan gateway. Menolak istilah informal atau metaforis seperti *"fleet"* atau *"armada"* pada teks antarmuka.
-2. **Triase & Siklus Insiden (Incident Triaging):**
-   - **`Incident`**: Peristiwa gangguan atau anomali fisik kernel/layanan.
-   - **`Active Incidents`**: Insiden yang sedang berlangsung secara fisik di node target.
-   - **`Resolved Incidents`**: Riwayat insiden yang telah pulih secara otomatis (*auto-healed*) atau diselesaikan manual.
-   - **`Incident Description`**: Uraian spesifik gangguan (bukan *"anomaly event"* atau istilah karangan lainnya).
-   - **`Severity`**: Tingkat keparahan 4 level semantik (`Danger`, `Critical`, `Warning`, `Info`).
-   - **`Environment`**: Klasifikasi lingkungan aset hanya terdiri dari dua nilai baku: **`Production`** dan **`Non-Production`** (dilarang keras menggunakan istilah `Tier 1`, `Tier 2`, dll.).
-   - **`Triggered At`**: Stempel waktu insiden pertama kali terpicu.
-   - **`Duration`**: Lama waktu gangguan berlangsung sejak terpicu.
-   - **`Solution`**: Rekomendasi mitigasi teknis terukur.
-   - **`MTTR (Mean Time to Recovery)`**: Durasi pemulihan rata-rata dari terpicu hingga tertangani.
-3. **Aksi Kontrol & Mitigasi (Tactical Controls):**
-   - **`Actions` / `Actions ▾`**: Header dan tombol pemicu aksi tunggal terpadu.
-   - **`Server Details`**: Aksi inspeksi membuka Workspace Modal aset.
-   - **`Mark Handled` / `HANDLED BY <user>`**: Penandaan bahwa tiket sedang dalam penanganan aktif operator.
-   - **`Ignore Incident` / `IGNORED UNTIL <time>` / `Cancel Ignore`**: Pembisuan notifikasi sementara berbasis waktu (bukan istilah *"mute"*).
-4. **Subsistem & Layanan Sistem Operasi (OS Subsystems):**
-   - **`Services` / `Units`**: Unit layanan systemd Linux (`active`, `running`, `failed`, `inactive`).
-   - **`Processes` / `PID`**: Proses eksekusi Linux (`kill`, `SIGTERM`, `SIGKILL`, `nice`, `priority`).
-   - **`Listening Ports` / `Sockets`**: Soket jaringan terbuka (`TCP`, `UDP`, `bind IP`, `0.0.0.0` vs `127.0.0.1`, `Public` vs `Internal`).
-   - **`Firewall Rules`**: Aturan penyaringan paket iptables/UFW (`ALLOW`, `DENY`, `LIMIT`, `direction`, `port`).
-   - **`Cron Tasks`**: Penjadwalan tugas berkala crontab dan systemd timers.
-   - **`Storage / Mount Points`**: Partisi dan titik kait filesystem (`/`, `/boot`, `/data`, persentase disk).
-5. **Telemetri & Metrik Jaringan (Telemetry & Metrics):**
-   - **`Telemetry` / `Heartbeat`**: Sinyal denyut status periodik dari agen klien.
-   - **`Load Average`**: Beban antrean komputasi CPU 1, 5, dan 15 menit (`load1`, `load5`, `load15`).
-   - **`Latency` / `Throughput`**: Waktu tempuh paket jaringan (ms) dan kecepatan transfer data (KB/s, MB/s).
-   - **`Uptime`**: Waktu aktif sistem Linux sejak proses boot terakhir.
-
----
-
-## 10. Mandat Dokumentasi Otonom & Tata Kelola Pengetahuan Arsitektur
-
-Dokumen `DEVELOPMENT.md` adalah **Manifes Rekayasa, Buku Putih Arsitektur, dan Rujukan Tertinggi** bagi kelangsungan sistem Pantau Server.
-
-### 10.1 Prinsip Dokumentasi Mandiri Tanpa Perintah
-- **Pencatatan Otonom:** Seluruh pengetahuan baru, konvensi teknis, perumusan ergonomi antarmuka, spesifikasi keamanan, alur kerja operasional (*workflows*), dan penerapan metode *best practice* **WAJIB dicatat dan diperbarui ke dalam `DEVELOPMENT.md` secara otomatis dan mandiri pada setiap iterasi/rilis, bahkan tanpa harus diperintah oleh operator**.
-- **Anti-Knowledge Drift:** Tidak boleh ada aturan atau logika fungsional yang berjalan di kode tanpa memiliki dasar penjelasan tertulis di dalam `DEVELOPMENT.md`.
-
----
-
-## 11. Arsitektur Mesin Paginasi Terpadu & Penegakan Parity Blueprint
-
-Sistem paginasi pada Pantau Server mengadopsi formulasi baku NOC yang teruji matang (*Blueprint Pagination Parity*), memberikan kendali navigasi data yang presisi, informatif, dan hemat ruang.
-
-### 11.1 Tata Letak Standar 3-Bagian (`.table-pagination-bar`)
-Setiap bilah paginasi tabel sekunder menggunakan kontainer flexbox terpadu dengan 3 zona fungsional:
-1. **Zona Kiri (Informasi Data Terbaca — `.table-pagination-info`):**
-   - Format: `Showing {start}–{end} of {total} {unitLabel}` (contoh: `Showing 1–10 of 42 incidents`, `Showing 1–25 of 100 activities`, `Showing 1–10 of 26 processes`).
-   - Memberikan kepastian posisi kursor pembacaan operator tanpa ambigu.
-2. **Zona Tengah (Navigasi Halaman — `.table-pagination-nav`):**
-   - Terdiri dari tombol `« Previous`, teks indikator `Page {current} of {total}`, dan tombol `Next »`.
-   - Menggunakan tombol mikro ergonomis dengan status non-aktif (`disabled:opacity-35 disabled:cursor-not-allowed`) saat berada di batas awal atau akhir halaman.
-3. **Zona Kanan (Pemilih Limit Baris — `.table-pagination-limit`):**
-   - Format: `Show: <select>` dengan opsi limit berbasis satuan entitas (contoh: `[10 activities]`, `[25 activities]`, `[50 activities]`, `[100 activities]`, `[All activities]`).
-   - Memungkinkan operator memperluas atau mempersempit densitas data seketika tanpa me-reload antarmuka.
-
-### 11.2 Aturan Baku Sembunyi/Tampil Universal (Aturan $\le 10$ Baris)
-- **Logika Otomatis Sembunyi:**
-  - JIKA total baris data pada tabel bernilai kurang dari atau sama dengan batas limit terkecil (default $\le 10$), MAKA bilah kontrol paginasi (`.table-pagination-bar`) **wajib otomatis disembunyikan total (`display: none` / `v-if="shouldShow"`)**.
-  - Bilah paginasi **HANYA boleh tampil JIKA** total baris data melebihi batas limit ($> 10$), atau jika tabel memiliki opsi `alwaysShow: true` yang diatur eksplisit.
-- **Larangan `alwaysShow: true` Liar:** Opsi `alwaysShow: true` dilarang disematkan secara bebas tanpa instruksi tertulis demi mencegah pemborosan ruang layar pada tabel-tabel kecil.
-
-### 11.3 Pengecualian Mutlak Halaman Dasbor (*Absolute Zero-Pagination on Dashboard*)
-- Berkas `DashboardView.vue` adalah area pemantauan makro situasional 24/7/365 yang dilindungi mutlak.
-- Paginasi **MUTLAK DILARANG** pada halaman dasbor, baik dalam mode Tabel maupun Grid.
-- Seluruh aset yang dipantau wajib ditampilkan secara utuh dan seketika tanpa ada yang disembunyikan di balik halaman berikutnya (*Zero-Hidden Situational Awareness*).
-
-### 11.4 Komponen Modular Terpadu `NocTablePagination.vue`
-- Komponen Vue 3 mandiri `<110` baris (`frontend/src/components/common/NocTablePagination.vue`) yang menerapkan seluruh aturan paginasi di atas.
-- Mendukung *two-way binding* penuh via `v-model:page` dan `v-model:pageSize`.
-- Terintegrasi secara menyeluruh pada seluruh tabel sekunder:
-  1. `ActiveIncidentsTable.vue` (`unitLabel="incidents"`)
-  2. `ResolvedIncidentsTable.vue` (`unitLabel="incidents"`)
-  3. `AssetTableView.vue` (`unitLabel="servers"`)
-  4. `AuditView.vue` (`unitLabel="activities"`)
-  5. `SevDetailModal.vue` (`unitLabel="incidents"`)
-  6. `WorkspaceProcessesTab.vue` (`unitLabel="processes"`)
-
----
-
-## 12. Arsitektur Mesin Filtering Terpadu NOC (`NocFilterPanel`)
-
-Sistem penyaringan data Pantau Server menggunakan primitif modular terstandar **NocFilterPanel** (`frontend/src/components/common/NocFilterPanel.vue`) dan utilitas bersama `frontend/src/utils/filterHelpers.js` guna menjamin konsistensi ergonomi, keterbacaan, dan akurasi penyaringan di seluruh pandangan antarmuka.
-
-### 12.1 Struktur Primitif `.noc-filter-panel`
-1. **Baris Utama Split-Grid (`filter-row-main`):**
-   - Zona Kiri (`noc-filter-fields`): Kumpulan kolom filter berlabel atas (`noc-filter-label` 10px uppercase) dengan tinggi kontrol seragam `32px` (`.noc-filter-select`, `.noc-filter-search-box`, `.noc-date-range`).
-   - Zona Kanan (`noc-filter-actions`): Tombol **Reset** kondisional (otomatis tampil saat filter/pencarian aktif), kontrol pelengkap (Column Customizer), serta ringkasan hitungan hasil (`X of Y ...`).
-2. **Baris Sekunder Opsional (`noc-filter-sub`):**
-   - Dipisahkan oleh divider halus dan memuat tombol **Quick Period Presets** (`All`, `Today`, `Last 24 Hours`, `Last 7 Days`, `Last 30 Days`, dan `Custom` aktif otomatis saat rentang tanggal dipilih) serta ringkasan periode.
-
-### 12.2 Cakupan Multi-Kriteria per Modul
-- **Dashboard (`DashboardView.vue`):** Filter Grup (mencakup opsi eksplisit `Ungrouped` via `__none__`), pencarian komprehensif (`hostname`, `ip_address`, `net_iface`, `group_name`, `tags`, `os_label`, `platform`, `notes`), tombol Reset pasif, serta tetap mematuhi Zero-Pagination.
-- **Incident Center (`ActiveIncidentsTable.vue` & `ResolvedIncidentsTable.vue`):**
-  - *Active Incidents:* Triage Pills dengan live counter real-time tersinkron 2-arah ke dropdown `Severity`, ditambah filter `Asset`, `Group`, `Search`, `Reset`, dan live count.
-  - *Resolved Incidents:* Filter `Asset`, `Severity`, `Resolution Mode` (7 kategori: `Auto-Healed`, `Remediated by Operator`, `Host Reconnected`, `Service Restored`, `Closed (Host Offline)`, `SSH Session Terminated`, `Deduplicated`), `Custom Date Range`, `Quick Presets`, `Search`, dan `Reset`.
-- **Asset Inventory (`AssetTableView.vue` & `AssetFilterBar.vue`):** Filter `Group` dengan hitungan per grup, `Status` (`All`, `Online`, `Offline`, `With Incidents`, `Maintenance`), `Environment` (`Production`, `Non-Production`), pencarian metadata lengkap, Column Customizer, dan `Reset`.
-- **Audit Trail (`AuditView.vue`, `AuditTable.vue`, `AuditFilterBar.vue`, `services/audit_service.py`):** Metadata `/api/audit/meta` + penyaringan multi-kriteria dengan SQL push-down atas gabungan `AuditLog` dan `Command`: `Operator` (Zero-Knowledge Master Admin masking across `username`, `target`, `result_detail`, & `meta`), `Asset`, `Action` 8 kategori `<optgroup>`, `Status` (`SUCCESS`, `FAILED`, `EXECUTING`, `PENDING`), `Date Range`, `Debounced Search` (250ms), `Quick Presets`, pemilih `Limit` (100/300/500) + header `X-Total-Count`/`X-Truncated`, `AbortController` race guard, sinkronisasi URL query params, live background polling 5 detik (`live · HH:MM:SS`) tanpa table wipe, kolom `Result / Response`, dan `Reset`.
-- **Workspace Sub-Tabs (`ServerWorkspaceModal.vue`):**
-  - *Incidents:* Filter `Severity` + `Search` + `Reset`.
-  - *Services & Ports:* Systemd filter `Status`, `Boot Startup` (`enabled`, `disabled`, `static/masked`), klik badge status, serta Ports filter `Protocol` (`TCP`/`UDP`), `Access Scope` (`Public`/`Local` akurat berbasis deteksi loopback `127.*` / `::1`), dan `Search`.
-  - *Tasks (Processes):* Pencarian proses (`#proc-search-input` PID/user/command) & paginasi otomatis.
-  - *Packages:* Menggabungkan `installed_packages` & `apt_packages` dengan filter `Package Type` (`User Installed`/`System`), `Status` (`Upgradable`/`Installed`), klik badge upgradable, serta paginasi otomatis.
-  - *Logs:* Mengonsumsi daftar `available_logs` dari agen klien (dengan normalisasi label Bahasa Inggris NOC baku), mendukung on-demand log streaming via `POST /api/logs/request` + `GET /api/logs/request/{rid}`, filter `Log Source`, `Lines`, `Log Level` (`Error/Critical`, `Warning`, `HTTP 4xx/5xx`, `Info/Notice`), pencarian kata kunci, dan render baris-demi-baris presisi `.noc-log-row`.
-  - *Firewall, Cron Jobs, Users & SSH:* Pencarian akun lokal (`#acc-search-input`) dan paginasi otomatis.
-
-### 12.3 Prinsip Supremasi Konsep Teruji & Penyempurnaan Best Practice
-- **Standar Terminologi Tunggal Lingkungan:** Hanya mengakui **`Production`** dan **`Non-Production`**. Kolom skema internal `tier` (`1` = Production, `2` = Non-Production) dipertahankan semata demi integritas skema MySQL `pantau_db`, sementara seluruh antarmuka, filter, modal, dan dokumentasi dilarang memuat istilah numerik seperti `Tier 1` / `Tier 2`.
-- **Anti-Spekulasi Konsep:** Pengembangan dilarang menciptakan fitur atau kontrol spekulatif di luar konsep induk yang telah mapan; seluruh iterasi rekayasa berfokus menyempurnakan keandalan telemetri, menghilangkan teks/data jatuh (*default fallback* seperti `'Default'`, `'core, production'`), menjaga modularitas `<250` baris, serta menerapkan *best practice* verifikasi terukur.
-
----
-
-## 13. Konvensi Rekayasa & Standar Kontribusi Git
-
-Seluruh commit ke repositori Git wajib menggunakan standar **Conventional Commits**:
-
-```
-<type>(<scope>): <deskripsi lugas dalam bahasa baku>
-
-[catatan rincian jika ada]
-```
-
-* **Types:**
-  - `feat`: Penambahan fitur atau kapabilitas baru.
-  - `fix`: Perbaikan bug atau penanganan kesalahan logika.
-  - `docs`: Pembaruan atau penambahan dokumentasi.
-  - `refactor`: Restrukturisasi kode tanpa mengubah fungsionalitas eksternal.
-  - `perf`: Optimasi performa dan efisiensi sumber daya.
-  - `style`: Penyesuaian styling, indentasi, atau tipografi.
-  - `chore`: Pemeliharaan dependensi, konfigurasi build, atau skrip pembantu.
-* **Scope:** `ui`, `api`, `auth`, `agent`, `fleet`, `workspace`, `i18n`, `core`.
-* **Contoh:** `feat(workspace): tambahkan konfirmasi terminasi proses pada sub-tab tasks (v0.1.0)`.
-
----
-
-## 14. Katalog Fitur Lengkap, Mekanisme Teknis, Alur Kerja & Panduan Operator
-
-Bagian ini merangkum seluruh fitur aktif **Pantau Server**, mekanisme kerja di balik layar, alur kerja (*workflow*), serta panduan penggunaan oleh operator.
-
-### 14.1 Dasbor Pemantauan Makro (`DashboardView.vue`)
-- **Mekanisme & Alur Kerja:** Mengonsumsi snapshot telemetri berkala dari backend tanpa paginasi (*zero-hidden situational awareness*). Mendukung dua mode tampilan: **Table** dan **Grid**.
-- **Endpoint Terhubung (*Linked Endpoints*):** Endpoint yang terhubung ke sebuah server tampil langsung sebagai indikator ringkas pada kolom `Asset` (tooltip saat kursor diarahkan) dan tampil utuh pada kartu mode **Grid**.
-- **Panduan Operator:** Gunakan Dasbor murni untuk pengawasan cepat status seluruh aset. Klik baris/kartu aset untuk membuka jendela **Asset Details**.
-
-### 14.2 Inventaris Aset Server & Endpoints (`AssetTableView.vue`, `EndpointInventoryTab.vue`)
-- **Sub-Tab `Servers`:** Menampilkan seluruh node Linux terdaftar, versi agen, status online/offline, lingkungan (`Production — Crucial`, `Production — Standard`, `Non-Production`), serta menu `Actions ▾` (buka Workspace, Edit, Inject SSH Key, Push OTA, Hapus).
-- **Sub-Tab `Endpoints & Network`:** Memantau target **HTTP/HTTPS**, **ICMP Ping**, dan **TCP Port**.
-  - **Validasi Langsung:** Saat membuat atau menyunting endpoint (`POST/PUT /api/probes`), sistem langsung mengeksekusi probe sebelum merespons sehingga status awal dan latensi langsung terukur.
-  - **Klasifikasi Keparahan 3-Tingkat:**
-    1. `Production — Crucial`: Down → `Danger`, Degraded → `Critical`.
-    2. `Production — Standard`: Down → `Critical`, Degraded → `Warning`.
-    3. `Non-Production`: Down/Degraded → maksimal `Warning`.
-  - **Riwayat & Grafik Latensi (`EndpointHistoryModal.vue`):** Klik baris endpoint mana pun (atau pilih `History` pada `Actions ▾`) untuk melihat 4 kartu KPI (`Current Status`, `Avg Latency`, `24h Uptime`, `30d Uptime`), grafik garis/area SVG interaktif, serta log pengecekan terakhir.
-- **Isolasi Cakupan Operator Terbatas:** Operator dengan `allowed_server_ids` hanya dapat melihat server dan endpoint yang terhubung pada cakupan aset miliknya dan dilarang menambah/menghapus aset baru.
-
-### 14.3 Smart Incident Triage & Maintenance Guardrails (`problem_service.py`, `probe_service.py`, `IncidentView.vue`)
-```mermaid
-flowchart TD
-    S["Heartbeat Terhenti / Anomali"] --> G{"Maintenance Mode / Perintah Operator?"}
-    G -- "Ya" --> SUP["Tahan Alarm & Tahan Eskalasi"]
-    G -- "Tidak" --> P{"Probe Cepat Server: TCP/22 & ICMP"}
-    P -- "Host Merespon" --> AD["Agent Down (Host Reachable) + Saran Cek Agent"]
-    P -- "Tidak Merespon" --> HO["Host Unreachable / Offline + Saran Cek Hypervisor"]
-```
-- **Pembedaan `Agent Down` vs `Host Offline`:** Saat heartbeat aset berhenti ($\ge 60$ detik) dan tidak ada `Maintenance Mode` maupun perintah `reboot`/`poweroff` operator dalam 30 menit terakhir, server melakukan probe cepat TCP Port 22 & ICMP Ping (dibatasi ulang tiap 30 detik agar ringan). Jika host merespon, insiden bertanda **`Agent Down (Host Reachable)`** disertai perintah awal `systemctl status pantau-agent`; jika gagal, dilaporkan sebagai **`HOST OFFLINE`**.
-- **Ekstraksi Akar Masalah Service Down:** Ketika agen mengirim `failed_excerpts` (`journalctl -u <unit>`), `problem_service.py` menyaring baris error paling relevan dan menampilkannya langsung di kolom **Solution / Root Cause**.
-- **Smart Auto-Fix Engine (`auto_fix_service.py`, `IncidentView.vue`, `AutoFixPolicyModal.vue`):**
-  - Menggantikan *Auto-Heal* dengan mesin **Smart Auto-Fix** deterministik (tanpa ketergantungan AI/LLM eksternal) yang dilengkapi *Pre-Flight Guardrails*, *Root-Cause Classifier*, *Playbook Resolver*, dan *Adaptive Circuit Breaker*.
-  - Operator dapat mengaktifkan opt-in **`Auto-Fix Enabled`** (`auto_fix_enabled`) per aset pada modal **Add / Edit Host** serta menyetel kebijakan global (**Off / Suggest 1-Click / Auto-Execute** per kategori + **Protected IP Whitelist**) melalui tombol **Auto-Fix Policy** di halaman Incidents.
-  - **4 Playbook Terkendali:**
-    1. `service_down`: Mengklasifikasikan akar masalah dari `journalctl` (*transient_crash*, *config_error*, *port_conflict*, *oom_killed*, *operator_stopped*); memblokir auto-restart jika *config_error*, *port_conflict*, unit inti OS, atau database stateful (`mysql`, `mariadb`, `postgresql`, `mongodb`), serta membatasi maksimal 2x restart dalam 15 menit (jeda adaptif 120 detik).
-    2. `failed_logins`: Memilih IP penyerang SSH yang melampaui ambang batas (maks 5 IP/siklus) dengan proteksi wajib *IP Whitelist* (loopback, IP server sendiri, dan daftar CIDR/IP admin) via `block_ip`.
-    3. `disk_usage`: Menjalankan pembersihan aman non-destruktif (`cleanup_disk_safe`: `journalctl --vacuum-size=200M`, `apt-get clean`/`dnf clean`, dan prune file `/tmp` $>7$ hari) dengan cooldown ketat 6 jam.
-    4. `agent_outdated`: Mengantrekan OTA `update_agent` dengan batas gagal maksimal 2x dalam 24 jam.
-- **Guardrail Maintenance & Korelasi Endpoint:**
-  - Jika server induk berada dalam `Maintenance Mode` atau sedang `reboot`/`poweroff` oleh operator, probe endpoint terhubung tetap mencatat log grafik latensi, tetapi **menahan pembuatan alarm insiden**.
-  - Jika endpoint terhubung mengalami `DOWN` sementara server induk memiliki insiden `service_down:*` aktif, keterangan insiden endpoint otomatis menautkan nama layanan yang sedang down.
-- **Navigasi Aksi di Halaman Incidents:** Klik `Endpoint History` (atau ikon mata pada insiden endpoint) untuk membuka grafik & log endpoint, dan gunakan `Asset Details` untuk memeriksa server induknya.
-
-### 14.4 Asset Details Workspace (`ServerWorkspaceModal.vue`)
-- Jendela kontrol mengambang (`85vw–92vw`, mendukung tombol fisik `Esc`, tanpa *backdrop click-to-close*) yang memuat tab inspeksi real-time: **Overview**, **Performance**, **Incidents**, **Services** (start/stop/restart/logs `journalctl`), **Processes** (kill/signal), **Ports**, **Firewall (UFW)**, **Cron & Timers**, **SSH Sessions** (putus sesi aktif), **Accounts**, **Storage**, dan **Packages** (`Update OS` / `Upgrade OS` via `AptTaskRunnerModal.vue`).
-- **Proteksi Proxmox HA:** Aset dengan flag `is_proxmox_ha = 1` otomatis memblokir aksi `Power Off` di UI maupun backend.
-
-### 14.5 Web Terminal Multi-Tab & Remote File Manager (`TerminalDock.vue`, `RemoteFileManagerModal.vue`)
-- **Web Terminal (`xterm.js`):** Mendukung multi-tab PTY `/bin/bash`, *minimize/keep-alive* di rak bawah layar, *pop-out*, serta pembersihan proses PTY otomatis saat sesi ditutup.
-- **Remote File Manager:** Penjelajahan direktori, unggah/unduh, buat folder/berkas, dan penyuntingan berkas jarak jauh sesuai izin `can_file_manager`.
-
-### 14.6 Keamanan, RBAC, Audit Log & Otomasi Rilis
-- **RBAC 3-Peran + Zero-Knowledge Master Admin:** `master-admin` (tersembunyi total dari non-master), `operator` (16 izin granular + `allowed_server_ids`), dan `viewer` (read-only). Mendukung autentikasi **2FA (TOTP)**.
-- **Audit Log (`AuditView.vue`):** Mencatat seluruh aksi operator, perubahan izin, eskalasi insiden, dan status pemulihan secara kronologis.
-- **Otomasi OTA & Rilis (`tools/sop_release.py`):** Sinkronisasi SemVer lintas berkas, validasi `lint_i18n.py`, `py_compile`, `vite build`, tag/GitHub Release, serta pembaruan agen ke seluruh aset Linux.
-
----
-
-Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server**. Setiap penambahan fitur atau perombakan kode wajib tunduk pada filosofi dan arah arsitektur yang telah ditetapkan dalam dokumen ini.
+Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` yang disinkronkan oleh `tools/sop_release.py`:
+- **Baseline Terkini:** **`v0.4.7`**
+  - **Jalur `v0.1.x` (`v0.1.0`–`v0.1.314`):** Fondasi arsitektur, RBAC 3-peran + 16 izin, Dasbor pasif, Inventaris Aset (Servers, Endpoints, SNMP), Pusat Insiden & Smart Auto-Fix, Workspace 12 sub-tab, Web Terminal PTY, Remote File Manager, FIM, dan quality gate.
+  - **Jalur `v0.2.x` (`v0.2.0`–`v0.2.16`):** AI Advisor (*Read-Only*: Gemini, OpenAI-Compatible, Ollama), Global `ProblemDetailModal`, HTTP/HTTPS clipboard fallback, dan peredaman log sudo agen.
+  - **Jalur `v0.3.x` (`v0.3.0`–`v0.3.5`):** Operator Message Box & Notification Popups, Post-Upgrade Reboot Indicator (`AptTaskRunnerModal` + `Reboot Host`), jendela geser SSH 15 menit, dan `copyToClipboard()` universal.
+  - **Jalur `v0.4.x` (`v0.4.0`–`v0.4.7` — Aktif):** Trusted SSH Sources & Approve SSH Access (`This Session` / `Temporary` / `Permanent`, IP/CIDR), penempatan `AI Health Summary` di Command Deck, serta aturan severity insiden SSH (`Failed`, `Breach`, `PermitRootLogin`, `Restricted User`).
+- **Target `v1.0.0`:** Kesiapan operasional produksi penuh dengan dokumentasi panduan pengguna A–Z yang sinkron.
 
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi v0.4.8
+
+### v0.4.8 (2026-12-14)
+- **Automatic Persistent Incident AI Analysis:** Added SQLAlchemy post-commit hooks in `server/services/ai_advisor_service.py` to automatically run background AI analysis for every newly created `ServerProblem` across all severities and asset types, persisting `ai_analysis`, `ai_status`, `ai_error`, and `ai_analyzed_at` in `server_problems`.
+- **Default AI Incident Detail UI:** Unified `ProblemDetailModal.vue` and `ProblemAiAnalysisPanel.vue` so Root Cause, Operational Impact, and Recommendations & CLI display persisted AI analysis by default, falling back to deterministic rules when AI is unavailable or pending.
+
 
 ### Versi v0.4.7
 
@@ -685,46 +422,15 @@ Dokumen ini menjadi pegangan permanen bagi kelangsungan evolusi **Pantau Server*
 
 
 ### Versi v0.3.3
-
-### v0.3.3\n- **UX Modal Upgrade OS ():** Mengubah tombol `Reboot Host` agar hanya dirender dan aktif ketika `isUpgradeTask`, `status === 'success'`, `rebootRequired === true`, dan pengguna memiliki izin `can_server_control` (menghilangkan tombol non-aktif yang tidak perlu).
+- **UX Modal Upgrade OS (`AptTaskRunnerModal.vue`):** Mengubah tombol `Reboot Host` agar hanya dirender dan aktif ketika `isUpgradeTask`, `status === 'success'`, `rebootRequired === true`, dan pengguna memiliki izin `can_server_control` (menghilangkan tombol non-aktif yang tidak perlu).
 
 
 ### Versi v0.3.2
-
-### v0.3.2\n- **Fix Modal Upgrade OS (, ):** Menghapus kondisi `rebootRequired` dari `v-if` tombol `Reboot Host` dan mewajibkan `isUpgradeTask` pada `canTriggerReboot` serta catatan footer agar tombol tidak muncul saat `APT_UPDATE`.
+- **Fix Modal Upgrade OS (`AptTaskRunnerModal.vue`, `useAptTaskRunner.js`):** Menghapus kondisi `rebootRequired` dari `v-if` tombol `Reboot Host` dan mewajibkan `isUpgradeTask` pada `canTriggerReboot` serta catatan footer agar tombol tidak muncul saat `APT_UPDATE`.
 
 
 ### Versi v0.3.1
-
-### v0.3.1\n- **Post-Upgrade Reboot Indicator (, ):** Agen mengecek  (serta ) saat mengumpulkan status apt 2.8.4 (amd64)
-Usage: apt [options] command
-
-apt is a commandline package manager and provides commands for
-searching and managing as well as querying information about packages.
-It provides the same functionality as the specialized APT tools,
-like apt-get and apt-cache, but enables options more suitable for
-interactive use by default.
-
-Most used commands:
-  list - list packages based on package names
-  search - search in package descriptions
-  show - show package details
-  install - install packages
-  reinstall - reinstall packages
-  remove - remove packages
-  autoremove - automatically remove all unused packages
-  update - update list of available packages
-  upgrade - upgrade the system by installing/upgrading packages
-  full-upgrade - upgrade the system by removing/installing/upgrading packages
-  edit-sources - edit the source information file
-  satisfy - satisfy dependency strings
-
-See apt(8) for more information about the available commands.
-Configuration options and syntax is detailed in apt.conf(5).
-Information about how to configure sources can be found in sources.list(5).
-Package and version choices can be expressed via apt_preferences(5).
-Security details are available in apt-secure(8).
-                                        This APT has Super Cow Powers.. Modal *Upgrade OS* selalu menampilkan tombol  di *footer* (non-aktif saat belum diperlukan, dan aktif dengan catatan paket pemicu ketika reboot dibutuhkan, terhubung ke modal konfirmasi ).
+- **Post-Upgrade Reboot Indicator (`agent_pantau.py`, `AptTaskRunnerModal.vue`, `useAptTaskRunner.js`):** Agen mengecek `/var/run/reboot-required` dan `/run/reboot-required` (serta `*.pkgs`) saat mengumpulkan status APT (`collect_apt()`), lalu mengirim `reboot_required` dan `reboot_pkgs`. Modal *Upgrade OS* menampilkan catatan paket pemicu serta tombol `Reboot Host` yang terhubung ke modal konfirmasi reboot.
 
 
 ### Versi v0.3.0
@@ -765,28 +471,26 @@ Security details are available in apt-secure(8).
 
 
 ### Versi v0.2.11
-
-### v0.2.11 - Standardisasi Label AI Advisor\n- **Frontend & Backend:** Mengganti seluruh label `AI Incident Advisor (Read-Only)` menjadi `AI Advisor` pada panel pengaturan Master Control, panel analisis insiden, dan pesan error API, serta memperluas batas detail error provider menjadi 500 karakter.
+- **Standardisasi Label AI Advisor (Frontend & Backend):** Mengganti seluruh label `AI Incident Advisor (Read-Only)` menjadi `AI Advisor` pada panel pengaturan Master Control, panel analisis insiden, dan pesan error API, serta memperluas batas detail error provider menjadi 500 karakter.
 
 
 ### Versi v0.2.10
-
-### v0.2.10 - Penyederhanaan Judul Modal AI Advisor\n- **Frontend:** Menghapus akhiran `(Read-Only)` pada `IncidentView.vue` dan `AiAdvisoryModal.vue` agar judul modal lebih ringkas dan konsisten.
+- **Penyederhanaan Judul Modal AI Advisor (Frontend):** Menghapus akhiran `(Read-Only)` pada `IncidentView.vue` dan `AiAdvisoryModal.vue` agar judul modal lebih ringkas dan konsisten.
 
 
 ### Versi v0.2.9
-
-### v0.2.9 - Perbaikan Batas Panjang Log & Pesan Error Modal AI Advisor\n- **Frontend:** Memperbaiki `useAiAdvisoryModal.js` agar mereset state `analysis`/`metaLabel` sebelum permintaan baru dan memformat error array Pydantic dengan jelas, serta membatasi `logText` di `WorkspaceLogsTab.vue` maksimal 11.500 karakter.
+- **Perbaikan Batas Panjang Log & Pesan Error Modal AI Advisor (Frontend):** Memperbaiki `useAiAdvisoryModal.js` agar mereset state `analysis`/`metaLabel` sebelum permintaan baru dan memformat error array Pydantic dengan jelas, serta membatasi `logText` di `WorkspaceLogsTab.vue` maksimal 11.500 karakter.
 
 
 ### Versi v0.2.8
-
-### v0.2.8 - Detail Error Provider AI Advisor\n- **Backend:** Memperbarui `_raise_for_provider_status` pada `ai_advisor_service.py` untuk menyertakan pesan error ter-redaksi dari provider pada respons `HTTP 429` dan `401/403`.
+- **Detail Error Provider AI Advisor (Backend):** Memperbarui `_raise_for_provider_status` pada `ai_advisor_service.py` untuk menyertakan pesan error ter-redaksi dari provider pada respons `HTTP 429` dan `401/403`.
 
 
 ### Versi v0.2.7
-
-### v0.2.7 - Penyempurnaan AI Advisor (Host Health, Log Analysis & Assets Briefing)\n- **Backend:** Menambahkan `POST /api/servers/{sid}/ai-health-summary`, `POST /api/servers/{sid}/ai-log-analyze`, dan `POST /api/problems/ai-briefing` pada `ai_advisor_service.py` dan `ai_context_service.py` dengan RBAC, secret redaction, caching, rate limiting, dan audit logging.\n- **Frontend:** Menambahkan komponen `AiAdvisoryModal.vue` dan `useAiAdvisoryModal.js`, serta tombol pemicu di `WorkspaceOverviewTab.vue`, `WorkspaceLogsTab.vue`, dan `IncidentView.vue`.\n- **SOP:** Memperjelas aturan SemVer di `.agents/skills/sop-pantau/SKILL.md` bahwa penyempurnaan fitur yang sudah ada menggunakan rilis patch.
+- **Penyempurnaan AI Advisor — Host Health, Log Analysis & Assets Briefing:**
+  - **Backend:** Menambahkan `POST /api/servers/{sid}/ai-health-summary`, `POST /api/servers/{sid}/ai-log-analyze`, dan `POST /api/problems/ai-briefing` pada `ai_advisor_service.py` dan `ai_context_service.py` dengan RBAC, *secret redaction*, caching, *rate limiting*, dan *audit logging*.
+  - **Frontend:** Menambahkan komponen `AiAdvisoryModal.vue` dan `useAiAdvisoryModal.js`, serta tombol pemicu di `WorkspaceOverviewTab.vue`, `WorkspaceLogsTab.vue`, dan `IncidentView.vue`.
+  - **SOP:** Memperjelas aturan SemVer di `.agents/skills/sop-pantau/SKILL.md` bahwa penyempurnaan fitur yang sudah ada menggunakan rilis patch.
 
 
 ### Versi v0.2.6
@@ -797,8 +501,9 @@ Security details are available in apt-secure(8).
 
 
 ### Versi v0.2.5
-
-### Auto-Refresh Host Workspace & Proteksi Baseline FIM (v0.2.2)\n- **Frontend (, , ):** Menambahkan polling latar belakang senyap setiap 10 detik saat modal  terbuka dan aktif agar daftar insiden, status FIM, dan metrik host selalu sinkron otomatis.\n- **Agen ():** Memperbaiki  agar hanya me-rebaseline  dan  ketika akun  baru dibuat atau belum memiliki hash SHA-256 baseline, sehingga status anomali  tidak tertimpa saat Web Terminal dibuka.
+- **Auto-Refresh Host Workspace & Proteksi Baseline FIM:**
+  - **Frontend (`ServerWorkspaceModal.vue`, `useWorkspaceState.js`):** Menambahkan polling latar belakang senyap setiap 10 detik saat modal workspace terbuka dan aktif agar daftar insiden, status FIM, dan metrik host selalu sinkron otomatis.
+  - **Agen (`agent_pantau.py`):** Memperbaiki logika FIM agar hanya me-rebaseline file akun saat akun baru dibuat atau belum memiliki hash SHA-256 baseline, sehingga status anomali FIM tidak tertimpa saat Web Terminal dibuka.
 
 
 ### Versi v0.2.4
@@ -880,7 +585,8 @@ Menambahkan fitur AI Incident & Infrastructure Advisor (V1) secara terpusat dan 
 
 ### Versi v0.1.306
 
-- Menangani `network_device_id` pada `handleOpenWorkspace` (`useIncidentView.js`), `IncidentView.vue`, `ResolvedIncidentsTable.vue`, dan `ActiveIncidentsTable.vue` agar klik aksi pada insiden perangkat jaringan membuka `NetworkDeviceDetailModal`.\n- Menambahkan pengecekan regresi `network_device_id` pada `tools/quality_gate.py`.
+- Menangani `network_device_id` pada `handleOpenWorkspace` (`useIncidentView.js`), `IncidentView.vue`, `ResolvedIncidentsTable.vue`, dan `ActiveIncidentsTable.vue` agar klik aksi pada insiden perangkat jaringan membuka `NetworkDeviceDetailModal`.
+- Menambahkan pengecekan regresi `network_device_id` pada `tools/quality_gate.py`.
 
 
 ### Versi v0.1.305
@@ -890,27 +596,33 @@ Menambahkan fitur AI Incident & Infrastructure Advisor (V1) secara terpusat dan 
 
 ### Versi v0.1.304
 
-- Menambahkan `min-w-[215px] w-max`, `text-left`, dan `whitespace-nowrap` pada `AssetActionDropdown.vue` agar seluruh item menu aksi sejajar rata kiri satu baris.\n- Menyeragamkan kapitalisasi `Refresh Host Metrics` pada `frontend/src/i18n/en.js`.
+- Menambahkan `min-w-[215px] w-max`, `text-left`, dan `whitespace-nowrap` pada `AssetActionDropdown.vue` agar seluruh item menu aksi sejajar rata kiri satu baris.
+- Menyeragamkan kapitalisasi `Refresh Host Metrics` pada `frontend/src/i18n/en.js`.
 
 
 ### Versi v0.1.303
 
-- Perbaikan tombol Dismiss pada `PotentialRisksPanel` (`frontend/src/components/incidents/IncidentView.vue`): menambahkan `handleDismissRisk` ke destructuring `useIncidentView()`.\n- Menambahkan pengecekan regresi `handleDismissRisk` pada `tools/quality_gate.py`.
+- Perbaikan tombol Dismiss pada `PotentialRisksPanel` (`frontend/src/components/incidents/IncidentView.vue`): menambahkan `handleDismissRisk` ke destructuring `useIncidentView()`.
+- Menambahkan pengecekan regresi `handleDismissRisk` pada `tools/quality_gate.py`.
 
 
 ### Versi v0.1.302
 
-- Pembersihan Audit Trail (`audit_service.py`, `problem_service.py`): mengecualikan dan menghentikan pencatatan `incident_detected`/`incident_resolved` ke `audit_logs` agar Audit Trail murni berisi aksi operator/sistem.\n- Pengecualian folder/file FIM (`agent/src/05_security_fim_logs.py`, `02_http_and_actions.py`, `models/fim.py`, `schema_sync.py`, `telemetry_service.py`, `server_fim_service.py`, `WorkspaceFimTab.vue`, `useWorkspaceFim.js`): operator kini dapat mengatur pola pengecualian (mis. `wp-content/cache, *.log, object-cache.php`) saat menambah atau mengedit path FIM.\n- Gerbang uji otomatis (`tools/quality_gate.py`): dijalankan otomatis oleh `tools/sop_release.py` sebelum setiap rilis.
+- Pembersihan Audit Trail (`audit_service.py`, `problem_service.py`): mengecualikan dan menghentikan pencatatan `incident_detected`/`incident_resolved` ke `audit_logs` agar Audit Trail murni berisi aksi operator/sistem.
+- Pengecualian folder/file FIM (`agent/src/05_security_fim_logs.py`, `02_http_and_actions.py`, `models/fim.py`, `schema_sync.py`, `telemetry_service.py`, `server_fim_service.py`, `WorkspaceFimTab.vue`, `useWorkspaceFim.js`): operator kini dapat mengatur pola pengecualian (mis. `wp-content/cache, *.log, object-cache.php`) saat menambah atau mengedit path FIM.
+- Gerbang uji otomatis (`tools/quality_gate.py`): dijalankan otomatis oleh `tools/sop_release.py` sebelum setiap rilis.
 
 
 ### Versi v0.1.301
 
-- Menambahkan normalisasi status `DETECTED` untuk `incident_detected` pada `server/services/audit_formatters.py` (sebelumnya jatuh ke `SUCCESS`).\n- Memperbarui `AuditTable.vue` dan `AuditView.vue` agar badge `DETECTED` berwarna amber dan kolom detail menampilkan pesan `meta` kejadian.
+- Menambahkan normalisasi status `DETECTED` untuk `incident_detected` pada `server/services/audit_formatters.py` (sebelumnya jatuh ke `SUCCESS`).
+- Memperbarui `AuditTable.vue` dan `AuditView.vue` agar badge `DETECTED` berwarna amber dan kolom detail menampilkan pesan `meta` kejadian.
 
 
 ### Versi v0.1.300
 
-- Menambahkan klasifikasi subsistem `Endpoint`, `Network`, dan `Connectivity` (`agent_stale`) di `server/services/problem_query_service.py`.\n- Mengubah label resolusi `auto` dari `Auto-Fixed` menjadi `Auto-Resolved` di `frontend/src/utils/filterHelpers.ts`.
+- Menambahkan klasifikasi subsistem `Endpoint`, `Network`, dan `Connectivity` (`agent_stale`) di `server/services/problem_query_service.py`.
+- Mengubah label resolusi `auto` dari `Auto-Fixed` menjadi `Auto-Resolved` di `frontend/src/utils/filterHelpers.ts`.
 
 
 ### Versi v0.1.299
@@ -925,12 +637,14 @@ Menambahkan fitur AI Incident & Infrastructure Advisor (V1) secara terpusat dan 
 
 ### Versi v0.1.297
 
-- Menambahkan `swap_used` dan `swap_total` pada `server/services/server_inventory_service.py`.\n- Memperbarui tooltip kolom RAM pada `frontend/src/components/dashboard/DashboardAssetsTable.vue` agar menampilkan rincian penggunaan RAM dan Swap secara bersamaan.
+- Menambahkan `swap_used` dan `swap_total` pada `server/services/server_inventory_service.py`.
+- Memperbarui tooltip kolom RAM pada `frontend/src/components/dashboard/DashboardAssetsTable.vue` agar menampilkan rincian penggunaan RAM dan Swap secara bersamaan.
 
 
 ### Versi v0.1.296
 
-- Penekanan false-positive `agent_outdated` pada `server/services/problem_service.py` selama jendela startup server (180 detik) dan aktivitas OTA `update_agent`/`restart_agent` (240 detik).\n- Penyesuaian ambang batas `disk_io_latency` pada `server/services/problem_service.py` dari 20 ms (2 snapshot) menjadi >= 50 ms (warning) dan >= 100 ms (critical prod) selama 4 heartbeat berturut-turut (exit histeresis < 35 ms) agar lonjakan mikro I/O normal tidak membanjiri `RESOLVED INCIDENTS`.
+- Penekanan false-positive `agent_outdated` pada `server/services/problem_service.py` selama jendela startup server (180 detik) dan aktivitas OTA `update_agent`/`restart_agent` (240 detik).
+- Penyesuaian ambang batas `disk_io_latency` pada `server/services/problem_service.py` dari 20 ms (2 snapshot) menjadi >= 50 ms (warning) dan >= 100 ms (critical prod) selama 4 heartbeat berturut-turut (exit histeresis < 35 ms) agar lonjakan mikro I/O normal tidak membanjiri `RESOLVED INCIDENTS`.
 
 
 ### Versi v0.1.295
@@ -940,7 +654,8 @@ Menambahkan fitur AI Incident & Infrastructure Advisor (V1) secara terpusat dan 
 
 ### Versi v0.1.294
 
-- Standarisasi terminologi baku `Host` vs `Assets` serta penghapusan istilah `armada`/`fleet` pada aturan proyek (`GEMINI.md`, `AGENTS.md`), skill (`security-audit`, `sop-pantau`), backend (`user.py`, `audit_formatters.py`), agent (`06_kernel_and_diagnostics.py`), dan antarmuka Vue/i18n.\n- Sinkronisasi pembacaan ambang batas metrik dinamis (`frontend/src/utils/useThresholds.js`) di Dashboard, Workspace, IncidentView, dan Master Control.
+- Standarisasi terminologi baku `Host` vs `Assets` serta penghapusan istilah `armada`/`fleet` pada aturan proyek (`GEMINI.md`, `AGENTS.md`), skill (`security-audit`, `sop-pantau`), backend (`user.py`, `audit_formatters.py`), agent (`06_kernel_and_diagnostics.py`), dan antarmuka Vue/i18n.
+- Sinkronisasi pembacaan ambang batas metrik dinamis (`frontend/src/utils/useThresholds.js`) di Dashboard, Workspace, IncidentView, dan Master Control.
 
 
 ### Versi v0.1.293
@@ -1060,27 +775,38 @@ Menutup jendela Web Terminal & File Manager serta memunculkan kembali modal otor
 
 ### Versi v0.1.271
 
-- **Security & Guardrails:** Fixed `AppSession` import in `terminal_bridge_service.py` (restoring `/ws/servers/{sid}/terminal`), masked `master-admin` in `user_service.py` and `activity_stream.py`, extended Proxmox HA/2FA guardrails to `shutdown_host`, enforced `assert_unprotected_paths` across all File Manager mutating routes, and aligned `auto_fix_service` self-action suppression.\n- **Backend Hygiene:** Removed premature intermediate commits in `problem_service.py`, `server_inventory_service.py`, and `agent_dispatch_service.py`, and added logging to previously silent `except` blocks.\n- **Agent:** Checked `_exec_restart_agent()` return status in `03_ota_and_system.py` and standardized agent log/error strings to English.\n- **Frontend & Modals:** Reduced oversized modals below 250 lines, wired `RemoteFileManagerModal` Esc handling to `handleEsc`, unified `SevDetailModal` actions and `zIndex: 9999` floating dropdowns, removed `uppercase` from table headers, enforced global `button:disabled` `opacity: 0.38`, replaced non-SVG symbols with SVG icons, and added `aria-label` on modal/toolbar icon buttons.
+- **Security & Guardrails:** Fixed `AppSession` import in `terminal_bridge_service.py` (restoring `/ws/servers/{sid}/terminal`), masked `master-admin` in `user_service.py` and `activity_stream.py`, extended Proxmox HA/2FA guardrails to `shutdown_host`, enforced `assert_unprotected_paths` across all File Manager mutating routes, and aligned `auto_fix_service` self-action suppression.
+- **Backend Hygiene:** Removed premature intermediate commits in `problem_service.py`, `server_inventory_service.py`, and `agent_dispatch_service.py`, and added logging to previously silent `except` blocks.
+- **Agent:** Checked `_exec_restart_agent()` return status in `03_ota_and_system.py` and standardized agent log/error strings to English.
+- **Frontend & Modals:** Reduced oversized modals below 250 lines, wired `RemoteFileManagerModal` Esc handling to `handleEsc`, unified `SevDetailModal` actions and `zIndex: 9999` floating dropdowns, removed `uppercase` from table headers, enforced global `button:disabled` `opacity: 0.38`, replaced non-SVG symbols with SVG icons, and added `aria-label` on modal/toolbar icon buttons.
 
 
 ### Versi v0.1.270
 
-- Refactor sistem tema UI ke semantic design tokens di frontend/src/style.css dan komponen utama untuk mendukung Midnight NOC, Obsidian OLED, Deep Space, Light Mode, dan 5 Accent Color secara konsisten.\n- Perbaikan sticky topbar (overflow-x: clip), pembersihan copywriting & tooltip ganda, penyederhanaan pesan agent_stale pada ringkasan insiden, serta label Target dan status RESOLVED untuk insiden selesai di Audit Trail.
+- Refactor sistem tema UI ke semantic design tokens di frontend/src/style.css dan komponen utama untuk mendukung Midnight NOC, Obsidian OLED, Deep Space, Light Mode, dan 5 Accent Color secara konsisten.
+- Perbaikan sticky topbar (overflow-x: clip), pembersihan copywriting & tooltip ganda, penyederhanaan pesan agent_stale pada ringkasan insiden, serta label Target dan status RESOLVED untuk insiden selesai di Audit Trail.
 
 
 ### Versi v0.1.269
 
-### Incident Intelligence\n- **Self-Action Suppression:** Added `_has_recent_pantau_action()` in `problem_helpers.py` and integrated grace windows in `problem_service.py` so `update_agent`, `restart_agent`, and `restart_service`/`start_service` never open false-positive `agent_stale`, `fim_anomaly`, or `service_down` incidents.\n- **Agent FIM Re-baseline:** Extended `collect_fim()` version-transition re-baselining to Pantau-managed files (`/etc/pantau`, `/etc/sudoers.d`, `/etc/profile.d`).\n- **Project Rule:** Recorded Self-Action Suppression as a permanent invariant in `GEMINI.md`.
+### Incident Intelligence
+- **Self-Action Suppression:** Added `_has_recent_pantau_action()` in `problem_helpers.py` and integrated grace windows in `problem_service.py` so `update_agent`, `restart_agent`, and `restart_service`/`start_service` never open false-positive `agent_stale`, `fim_anomaly`, or `service_down` incidents.
+- **Agent FIM Re-baseline:** Extended `collect_fim()` version-transition re-baselining to Pantau-managed files (`/etc/pantau`, `/etc/sudoers.d`, `/etc/profile.d`).
+- **Project Rule:** Recorded Self-Action Suppression as a permanent invariant in `GEMINI.md`.
 
 
 ### Versi v0.1.268
 
-### Bug Fixes\n- **Agent FIM Scanner:** Restored scanning of symlinks pointing to regular files (`stat.S_ISREG`) in `_scan_dir_tree()` and `_inspect_fim_target()` while continuing to skip FIFOs, sockets, device files, and broken symlinks.
+### Bug Fixes
+- **Agent FIM Scanner:** Restored scanning of symlinks pointing to regular files (`stat.S_ISREG`) in `_scan_dir_tree()` and `_inspect_fim_target()` while continuing to skip FIFOs, sockets, device files, and broken symlinks.
 
 
 ### Versi v0.1.267
 
-### Security Hardening\n- **Agent & File Manager:** Removed unguarded write allowlist bypasses in `pantau-file`, blocked `/usr/local/sbin` and `/etc/pantau` from remote File Manager RPCs, enforced `check_path_protection` on read/duplicate, added `O_NOFOLLOW`/symlink checks, and pinned OTA downloads to `server_url`.\n- **Auth, RBAC & Step-Up:** Required `current_password` (and active TOTP) on 2FA confirm/recovery regeneration, gated `LogRequest(unit='SHELL')` with `can_terminal` + step-up lease, added `AppSession` `jti` + `Origin` checks on WebSocket terminal, scoped `get_authorized_target_user`, and masked `master_admin` `created_by`.\n- **API Key, Probes & Infra:** Disabled `sha256:`-prefixed fallback in `process_telemetry_report`, invalidated `_AGENT_KEY_CACHE` on key rotation/deletion, added fail-closed DNS + 2 MB stream cap in `probe_service.py`, chunked upload reads, CSV formula escaping in `useUserActivity.js`, and restricted permissions in `backup_db.sh`.
+### Security Hardening
+- **Agent & File Manager:** Removed unguarded write allowlist bypasses in `pantau-file`, blocked `/usr/local/sbin` and `/etc/pantau` from remote File Manager RPCs, enforced `check_path_protection` on read/duplicate, added `O_NOFOLLOW`/symlink checks, and pinned OTA downloads to `server_url`.
+- **Auth, RBAC & Step-Up:** Required `current_password` (and active TOTP) on 2FA confirm/recovery regeneration, gated `LogRequest(unit='SHELL')` with `can_terminal` + step-up lease, added `AppSession` `jti` + `Origin` checks on WebSocket terminal, scoped `get_authorized_target_user`, and masked `master_admin` `created_by`.
+- **API Key, Probes & Infra:** Disabled `sha256:`-prefixed fallback in `process_telemetry_report`, invalidated `_AGENT_KEY_CACHE` on key rotation/deletion, added fail-closed DNS + 2 MB stream cap in `probe_service.py`, chunked upload reads, CSV formula escaping in `useUserActivity.js`, and restricted permissions in `backup_db.sh`.
 
 
 ### Versi v0.1.266
@@ -1262,7 +988,12 @@ Replaced Auto-Heal with deterministic Smart Auto-Fix engine (auto_fix_service.py
 
 ### Versi v0.1.233
 
-- Fixed missing timedelta import in system_service.py causing 500 on /api/status-page/summary.\n- Hardened SPA fallback in main.py against path traversal.\n- Hardened probe_service.py (SSRF loopback/private IP block, ICMP -- separator & timeout process kill, socket context manager).\n- Enforced can_terminal on terminal lock, can_audit on alias FIM ack routes, allowed_server_ids on probe server list, and 400 validation for duration_minutes.\n- Fixed Proxmox HA auto-revive uptime lookup, added DB rollback on commit/session errors, and TTL eviction for stale detached terminal sessions.\n- Fixed frontend deep-linking (ssh/storage), Workspace double-fetch & AbortController race condition, auth token retention on transient errors, timer/resize listener leaks, and modal line-count/disabled-button compliance.
+- Fixed missing timedelta import in system_service.py causing 500 on /api/status-page/summary.
+- Hardened SPA fallback in main.py against path traversal.
+- Hardened probe_service.py (SSRF loopback/private IP block, ICMP -- separator & timeout process kill, socket context manager).
+- Enforced can_terminal on terminal lock, can_audit on alias FIM ack routes, allowed_server_ids on probe server list, and 400 validation for duration_minutes.
+- Fixed Proxmox HA auto-revive uptime lookup, added DB rollback on commit/session errors, and TTL eviction for stale detached terminal sessions.
+- Fixed frontend deep-linking (ssh/storage), Workspace double-fetch & AbortController race condition, auth token retention on transient errors, timer/resize listener leaks, and modal line-count/disabled-button compliance.
 
 
 ### Versi v0.1.232
@@ -1282,7 +1013,8 @@ Removed hardcoded credentials/ports/versions, fixed remote SSH key no-op and mas
 
 ### Versi v0.1.229
 
-- Added `parseUtcDate` in `frontend/src/utils/formatters.js` so naive UTC timestamps parse accurately as UTC (with Vitest regression test).\n- Fixed Light Mode badge/pill background and text contrast in `frontend/src/style.css`.
+- Added `parseUtcDate` in `frontend/src/utils/formatters.js` so naive UTC timestamps parse accurately as UTC (with Vitest regression test).
+- Fixed Light Mode badge/pill background and text contrast in `frontend/src/style.css`.
 
 
 ### Versi v0.1.228
@@ -1302,7 +1034,9 @@ Removed hardcoded credentials/ports/versions, fixed remote SSH key no-op and mas
 
 ### Versi v0.1.225
 
-- Added Vitest unit test suite (`frontend/vitest.config.ts`, `src/__tests__/controlPlane.spec.ts`) integrated into `tools/ci_check.sh`.\n- Added Alembic migration setup (`server/alembic/`, baseline stamped on `pantau_db`) and `alembic>=1.13.0` in `requirements.txt`.\n- Added `X-Request-ID` and `X-Process-Time-Ms` response tracing in `server/main.py`, `filterHelpers.ts`, and `tools/backup_db.sh`.
+- Added Vitest unit test suite (`frontend/vitest.config.ts`, `src/__tests__/controlPlane.spec.ts`) integrated into `tools/ci_check.sh`.
+- Added Alembic migration setup (`server/alembic/`, baseline stamped on `pantau_db`) and `alembic>=1.13.0` in `requirements.txt`.
+- Added `X-Request-ID` and `X-Process-Time-Ms` response tracing in `server/main.py`, `filterHelpers.ts`, and `tools/backup_db.sh`.
 
 
 ### Versi v0.1.224
@@ -1312,27 +1046,36 @@ Removed hardcoded credentials/ports/versions, fixed remote SSH key no-op and mas
 
 ### Versi v0.1.223
 
-- Added route-level lazy loading in `router/index.ts`, async `ServerWorkspaceModal`, and `manualChunks` in `vite.config.js` (zero chunk-size warnings).\n- Added `server/core/time_utils.py` (`utcnow()`) and replaced deprecated `datetime.utcnow()` across 29 backend modules.\n- Added `.github/workflows/ci.yml` for automated Python compile, quality gate, TypeScript typecheck, and Vite production build.
+- Added route-level lazy loading in `router/index.ts`, async `ServerWorkspaceModal`, and `manualChunks` in `vite.config.js` (zero chunk-size warnings).
+- Added `server/core/time_utils.py` (`utcnow()`) and replaced deprecated `datetime.utcnow()` across 29 backend modules.
+- Added `.github/workflows/ci.yml` for automated Python compile, quality gate, TypeScript typecheck, and Vite production build.
 
 
 ### Versi v0.1.222
 
-- Extracted `server/services/audit_formatters.py` from `audit_service.py` and `server/services/problem_helpers.py` from `problem_service.py`.\n- Converted `useModalEsc.ts`, `useFloatingDropdown.ts`, and `useToast.ts` to strict TypeScript.\n- Added `tools/test_control_plane_suite.py` covering auth, RBAC, report schemas, status codes, and SPA routes.
+- Extracted `server/services/audit_formatters.py` from `audit_service.py` and `server/services/problem_helpers.py` from `problem_service.py`.
+- Converted `useModalEsc.ts`, `useFloatingDropdown.ts`, and `useToast.ts` to strict TypeScript.
+- Added `tools/test_control_plane_suite.py` covering auth, RBAC, report schemas, status codes, and SPA routes.
 
 
 ### Versi v0.1.221
 
-- Replaced cyber-HUD corner brackets (`.hud-corner-tr`/`bl`), neon glows, and background grid with clean enterprise NOC panels (`.noc-panel`) across `style.css` and 40 Vue components.\n- Added strict TypeScript `frontend/src/utils/api.ts` (`apiFetch`, `apiJson`, `extractErrorMessage`).\n- Moved remaining `maintenance.py` and `settings.py` queries into `maintenance_service.py` and `system_service.py`.
+- Replaced cyber-HUD corner brackets (`.hud-corner-tr`/`bl`), neon glows, and background grid with clean enterprise NOC panels (`.noc-panel`) across `style.css` and 40 Vue components.
+- Added strict TypeScript `frontend/src/utils/api.ts` (`apiFetch`, `apiJson`, `extractErrorMessage`).
+- Moved remaining `maintenance.py` and `settings.py` queries into `maintenance_service.py` and `system_service.py`.
 
 
 ### Versi v0.1.220
 
-- Included `action_history` in `build_server_full_report_payload`, `ServerReportSecuritySections.vue`, and `exportReports.js` (CSV & PDF).\n- Moved `status_page.py` summary logic into `system_service.py` and `get_server_note_entry` into `server_inventory_service.py`.\n- Added full Light Mode contrast rules for `bg-noc-*` theme tokens in `style.css`.
+- Included `action_history` in `build_server_full_report_payload`, `ServerReportSecuritySections.vue`, and `exportReports.js` (CSV & PDF).
+- Moved `status_page.py` summary logic into `system_service.py` and `get_server_note_entry` into `server_inventory_service.py`.
+- Added full Light Mode contrast rules for `bg-noc-*` theme tokens in `style.css`.
 
 
 ### Versi v0.1.219
 
-- Migrated frontend navigation and global state to `vue-router` (`src/router/index.ts`) and `pinia` (`src/stores/controlPlane.ts`) with TypeScript (`tsconfig.json`, `src/types/api.ts`, `vue-tsc --noEmit`).\n- Replaced 441 hardcoded hex background/border classes across 101 components with centralized Tailwind v4 `@theme inline` CSS tokens (`noc-void`, `noc-surface`, `noc-card`, `noc-card-hover`) in `style.css`.
+- Migrated frontend navigation and global state to `vue-router` (`src/router/index.ts`) and `pinia` (`src/stores/controlPlane.ts`) with TypeScript (`tsconfig.json`, `src/types/api.ts`, `vue-tsc --noEmit`).
+- Replaced 441 hardcoded hex background/border classes across 101 components with centralized Tailwind v4 `@theme inline` CSS tokens (`noc-void`, `noc-surface`, `noc-card`, `noc-card-hover`) in `style.css`.
 
 
 ### Versi v0.1.218
@@ -1362,112 +1105,191 @@ Removed hardcoded credentials/ports/versions, fixed remote SSH key no-op and mas
 
 ### Versi v0.1.213
 
-### v0.1.213 (2026-12-02)\n- **NOC Label Hygiene:** Replaced exaggerated `Full Server Report` / `Full Report (PDF)` labels with concise, accurate NOC-standard labels (`Server Report`, `Save PDF`, `Server Diagnostic & SLA Summary`) across `WorkspaceTitlebar.vue`, `ServerFullReportModal.vue`, and `exportReports.js`.
+### v0.1.213 (2026-12-02)
+- **NOC Label Hygiene:** Replaced exaggerated `Full Server Report` / `Full Report (PDF)` labels with concise, accurate NOC-standard labels (`Server Report`, `Save PDF`, `Server Diagnostic & SLA Summary`) across `WorkspaceTitlebar.vue`, `ServerFullReportModal.vue`, and `exportReports.js`.
 
 
 ### Versi v0.1.212
 
-### v0.1.212 (2026-12-02)\n- **Clear Separation of App Management vs Server Control:** Grouped `Download Full Server Report`, `Edit Server`, and `Delete Server` together in `WorkspaceTitlebar.vue`, keeping `WorkspaceCommandDeck.vue` strictly for direct server-control actions.
+### v0.1.212 (2026-12-02)
+- **Clear Separation of App Management vs Server Control:** Grouped `Download Full Server Report`, `Edit Server`, and `Delete Server` together in `WorkspaceTitlebar.vue`, keeping `WorkspaceCommandDeck.vue` strictly for direct server-control actions.
 
 
 ### Versi v0.1.211
 
-### v0.1.211 (2026-12-02)\n- **Workspace Toolbar & Blueprint Parity:** Relocated `Download Full Server Report` trigger to `WorkspaceTitlebar.vue` (keeping `WorkspaceCommandDeck.vue` strictly for host control/management actions), and added `Edit Server` and `Delete Server` buttons in `WorkspaceCommandDeck.vue` wired to `EditHostModal` and `DeleteHostModal` inside `WorkspaceChildModals.vue`.
+### v0.1.211 (2026-12-02)
+- **Workspace Toolbar & Blueprint Parity:** Relocated `Download Full Server Report` trigger to `WorkspaceTitlebar.vue` (keeping `WorkspaceCommandDeck.vue` strictly for host control/management actions), and added `Edit Server` and `Delete Server` buttons in `WorkspaceCommandDeck.vue` wired to `EditHostModal` and `DeleteHostModal` inside `WorkspaceChildModals.vue`.
 
 
 ### Versi v0.1.210
 
-### v0.1.210 (2026-12-02)\n- **Full Per-Server Report:** Added `build_server_full_report_payload` in `server/services/report_service.py` and `GET /api/reports/server/{sid}` in `server/routers/reports.py`, `exportServerFullReportCsv` / `printServerFullReportHtml` in `exportReports.js`, `ServerFullReportModal.vue`, and wired the `Download` trigger into `WorkspaceCommandDeck.vue` / `ServerWorkspaceModal.vue` / `WorkspaceChildModals.vue`.
+### v0.1.210 (2026-12-02)
+- **Full Per-Server Report:** Added `build_server_full_report_payload` in `server/services/report_service.py` and `GET /api/reports/server/{sid}` in `server/routers/reports.py`, `exportServerFullReportCsv` / `printServerFullReportHtml` in `exportReports.js`, `ServerFullReportModal.vue`, and wired the `Download` trigger into `WorkspaceCommandDeck.vue` / `ServerWorkspaceModal.vue` / `WorkspaceChildModals.vue`.
 
 
 ### Versi v0.1.209
 
-### v0.1.209 (2026-12-02)\n- **Unified Download Trigger:** Consolidated `Export CSV` and `SLA Report` in `AssetTableView.vue` into a single `Download` button that opens `ReportPreviewModal.vue` with `Export CSV` and `SLA Report (PDF)` actions.
+### v0.1.209 (2026-12-02)
+- **Unified Download Trigger:** Consolidated `Export CSV` and `SLA Report` in `AssetTableView.vue` into a single `Download` button that opens `ReportPreviewModal.vue` with `Export CSV` and `SLA Report (PDF)` actions.
 
 
 ### Versi v0.1.208
 
-### v0.1.208 (2026-12-02)\n- **Contextual Server vs Endpoint SLA Report:** Passed `:scope="assetCategory"` from `AssetTableView.vue` into `ReportPreviewModal.vue` and `printSlaReportHtml` in `exportReports.js`, so the `Servers` tab renders/exports the Server SLA & Health Report and the `Endpoints & Network` tab renders/exports the Endpoint SLA & Availability Report.
+### v0.1.208 (2026-12-02)
+- **Contextual Server vs Endpoint SLA Report:** Passed `:scope="assetCategory"` from `AssetTableView.vue` into `ReportPreviewModal.vue` and `printSlaReportHtml` in `exportReports.js`, so the `Servers` tab renders/exports the Server SLA & Health Report and the `Endpoints & Network` tab renders/exports the Endpoint SLA & Availability Report.
 
 
 ### Versi v0.1.207
 
-### v0.1.207 (2026-12-02)\n- **Asset Inventory SLA Report Visibility:** Removed `v-if="assetCategory === 'servers'"` from the `SLA Report` button in `AssetTableView.vue` so it remains accessible in the Asset Inventory header, and updated `ReportPreviewModal.vue` labels to `Server SLA & Health Report`.
+### v0.1.207 (2026-12-02)
+- **Asset Inventory SLA Report Visibility:** Removed `v-if="assetCategory === 'servers'"` from the `SLA Report` button in `AssetTableView.vue` so it remains accessible in the Asset Inventory header, and updated `ReportPreviewModal.vue` labels to `Server SLA & Health Report`.
 
 
 ### Versi v0.1.206
 
-### v0.1.206 (2026-12-02)\n- **SLA Report Scoping:** Removed SLA Report trigger/modal from `IncidentView.vue` (retaining CSV export), and scoped `SLA Report` in `AssetTableView.vue` and `exportReports.js` strictly to Server assets.
+### v0.1.206 (2026-12-02)
+- **SLA Report Scoping:** Removed SLA Report trigger/modal from `IncidentView.vue` (retaining CSV export), and scoped `SLA Report` in `AssetTableView.vue` and `exportReports.js` strictly to Server assets.
 
 
 ### Versi v0.1.205
 
-### v0.1.205 (2026-12-02)\n- **SLA Report Performance Optimization (~5,000x Faster):** Refactored `server/services/report_service.py` to aggregate metrics from `SysSnapshotHour` rollups and compute incident/MTTR statistics directly via SQL `GROUP BY` (`10–71 ms` across all ranges `today`/`24h`/`7d`/`30d`/`90d`), preventing reverse-proxy 524 HTML timeouts; added content-type guard in `ReportPreviewModal.vue`.
+### v0.1.205 (2026-12-02)
+- **SLA Report Performance Optimization (~5,000x Faster):** Refactored `server/services/report_service.py` to aggregate metrics from `SysSnapshotHour` rollups and compute incident/MTTR statistics directly via SQL `GROUP BY` (`10–71 ms` across all ranges `today`/`24h`/`7d`/`30d`/`90d`), preventing reverse-proxy 524 HTML timeouts; added content-type guard in `ReportPreviewModal.vue`.
 
 
 ### Versi v0.1.204
 
-### v0.1.204 (2026-12-02)\n- **CSV Export Accuracy Fixes:** Enforced `ACTIVE`/`CLOSED` status in `IncidentView.vue` CSV export (leaving `Ignored` in its dedicated column), normalized CSV timestamps for Excel, and aligned `AuditView.vue` CSV fields with `/api/audit` response keys.
+### v0.1.204 (2026-12-02)
+- **CSV Export Accuracy Fixes:** Enforced `ACTIVE`/`CLOSED` status in `IncidentView.vue` CSV export (leaving `Ignored` in its dedicated column), normalized CSV timestamps for Excel, and aligned `AuditView.vue` CSV fields with `/api/audit` response keys.
 
 
 ### Versi v0.1.203
 
-### v0.1.203 (2026-12-02)\n- **Reporting & Export Suite:** Added `server/services/report_service.py` and `server/routers/reports.py` (`GET /api/reports/sla`), `frontend/src/utils/exportReports.js` (UTF-8 BOM CSV + formula-injection guard + A4 print-to-PDF HTML generator), and `ReportPreviewModal.vue`; wired contextual `Export CSV` and `SLA Report` buttons into `IncidentView.vue`, `AssetTableView.vue`, and `AuditView.vue`.
+### v0.1.203 (2026-12-02)
+- **Reporting & Export Suite:** Added `server/services/report_service.py` and `server/routers/reports.py` (`GET /api/reports/sla`), `frontend/src/utils/exportReports.js` (UTF-8 BOM CSV + formula-injection guard + A4 print-to-PDF HTML generator), and `ReportPreviewModal.vue`; wired contextual `Export CSV` and `SLA Report` buttons into `IncidentView.vue`, `AssetTableView.vue`, and `AuditView.vue`.
 
 
 ### Versi v0.1.203
 
-### v0.1.203 (2026-12-02)\n- **Reporting & Export Suite:** Added `server/services/report_service.py` and `server/routers/reports.py` (`GET /api/reports/sla`), `frontend/src/utils/exportReports.js` (UTF-8 BOM CSV + formula-injection guard + A4 print-to-PDF HTML generator), and `ReportPreviewModal.vue`; wired contextual `Export CSV` and `SLA Report` buttons into `IncidentView.vue`, `AssetTableView.vue`, and `AuditView.vue`.
+### v0.1.203 (2026-12-02)
+- **Reporting & Export Suite:** Added `server/services/report_service.py` and `server/routers/reports.py` (`GET /api/reports/sla`), `frontend/src/utils/exportReports.js` (UTF-8 BOM CSV + formula-injection guard + A4 print-to-PDF HTML generator), and `ReportPreviewModal.vue`; wired contextual `Export CSV` and `SLA Report` buttons into `IncidentView.vue`, `AssetTableView.vue`, and `AuditView.vue`.
 
 
 ### Versi v0.1.202
 
-### v0.1.202 (2026-12-02)\n- **Fix `user.is_viewer` Property Access:** Replaced 13 invalid `user.is_viewer()` method calls with `user.is_viewer` property access in `server/routers/servers.py` (12 endpoints including `fim/ack-all`, `fim/ack`, `services`, `cron`, `packages`, `ssl`, `storage`) and `server/services/agent_dispatch_service.py`.
+### v0.1.202 (2026-12-02)
+- **Fix `user.is_viewer` Property Access:** Replaced 13 invalid `user.is_viewer()` method calls with `user.is_viewer` property access in `server/routers/servers.py` (12 endpoints including `fim/ack-all`, `fim/ack`, `services`, `cron`, `packages`, `ssl`, `storage`) and `server/services/agent_dispatch_service.py`.
 
 
 ### Versi v0.1.201
 
-### v0.1.201 (2026-12-01)\n- **Service History & Chart Fixes:** Filtered `(`-prefixed internal helper names in `telemetry_service.py` and `workspace_service.py`, fixed `useWorkspaceServices.js` to reset `historyTarget` on host switch, fixed `ms` Y-axis integer ticks in `usePerfCharts.js`, enabled 1-point rendering in `NocChartCard.vue`, and added timeline timestamps under `WorkspaceServiceHistoryPanel.vue`.
+### v0.1.201 (2026-12-01)
+- **Service History & Chart Fixes:** Filtered `(`-prefixed internal helper names in `telemetry_service.py` and `workspace_service.py`, fixed `useWorkspaceServices.js` to reset `historyTarget` on host switch, fixed `ms` Y-axis integer ticks in `usePerfCharts.js`, enabled 1-point rendering in `NocChartCard.vue`, and added timeline timestamps under `WorkspaceServiceHistoryPanel.vue`.
 
 
 ### Versi v0.1.200
 
-### v0.1.200 (2026-12-01)\n- **Range Order Consistency & Service History Charts:** Standardized `PERF_RANGES` order (`Today`, `1h`, `6h`, `24h`, `7d`, `30d`) across `usePerfCharts.js` and `WorkspaceServiceHistoryPanel.vue`, and replaced empty Service History polylines with `NocChartCard` interactive charts for Response Time (ms) and Active Connections.
+### v0.1.200 (2026-12-01)
+- **Range Order Consistency & Service History Charts:** Standardized `PERF_RANGES` order (`Today`, `1h`, `6h`, `24h`, `7d`, `30d`) across `usePerfCharts.js` and `WorkspaceServiceHistoryPanel.vue`, and replaced empty Service History polylines with `NocChartCard` interactive charts for Response Time (ms) and Active Connections.
 
 
 ### Versi v0.1.199
 
-### v0.1.199 (2026-12-01)\n- **Network Throughput Fix:** Updated `_extract_net_ifaces` in `server/services/workspace_service.py` to read `iface`, `rx_rate`, and `tx_rate` keys emitted by `pantau-agent` (with fallback to `name`/`rx_bps`/`tx_bps`), resolving `0 B/s` network throughput charts.
+### v0.1.199 (2026-12-01)
+- **Network Throughput Fix:** Updated `_extract_net_ifaces` in `server/services/workspace_service.py` to read `iface`, `rx_rate`, and `tx_rate` keys emitted by `pantau-agent` (with fallback to `name`/`rx_bps`/`tx_bps`), resolving `0 B/s` network throughput charts.
 
 
 ### Versi v0.1.198
 
-### v0.1.198 (2026-12-01)\n- **Chart Crosshair Timestamp Snapping:** Replaced index-based hover lookup with timestamp-based `findNearestPointIndex` in `NocChartCard.vue` / `usePerfCharts.js` so crosshair & dot stay aligned with the mouse cursor on `7d`/`30d` ranges, positioned tooltips dynamically above hovered points, and fixed `server.hardware.cpu.cores` capacity badge lookup in `WorkspacePerfCharts.vue`.
+### v0.1.198 (2026-12-01)
+- **Chart Crosshair Timestamp Snapping:** Replaced index-based hover lookup with timestamp-based `findNearestPointIndex` in `NocChartCard.vue` / `usePerfCharts.js` so crosshair & dot stay aligned with the mouse cursor on `7d`/`30d` ranges, positioned tooltips dynamically above hovered points, and fixed `server.hardware.cpu.cores` capacity badge lookup in `WorkspacePerfCharts.vue`.
 
 
 ### Versi v0.1.197
 
-### v0.1.197 (2026-12-01)\n- **Performance Chart Blueprint Parity:** Refined `NocChartCard.vue` and `WorkspacePerfCharts.vue` with centered compact legend pills (`showLegend` only on multi-series/disk/network charts), mount size labels in Disk Usage, glowing outer hover ring, and centered floating tooltip.
+### v0.1.197 (2026-12-01)
+- **Performance Chart Blueprint Parity:** Refined `NocChartCard.vue` and `WorkspacePerfCharts.vue` with centered compact legend pills (`showLegend` only on multi-series/disk/network charts), mount size labels in Disk Usage, glowing outer hover ring, and centered floating tooltip.
 
 
 ### Versi v0.1.196
 
-### v0.1.196 (2026-12-01)\n- **Compact Proportional Real-Time Metrics:** Redesigned `WorkspaceMetricsStrip.vue` into a single compact card with inline label/value chips, dynamic min/max auto-scaled 10m sparklines (fixing `mem_pct` hover readout), and balanced `7:5` grid proportions in `WorkspaceOverviewTab.vue`.
+### v0.1.196 (2026-12-01)
+- **Compact Proportional Real-Time Metrics:** Redesigned `WorkspaceMetricsStrip.vue` into a single compact card with inline label/value chips, dynamic min/max auto-scaled 10m sparklines (fixing `mem_pct` hover readout), and balanced `7:5` grid proportions in `WorkspaceOverviewTab.vue`.
 
 
 ### Versi v0.1.195
 
-### v0.1.195 (2026-12-01)\n- **WorkspaceCommandDeck Alignment:** Aligned the unified workspace control bar to the right (`justify-end`) in `WorkspaceCommandDeck.vue`.
+### v0.1.195 (2026-12-01)
+- **WorkspaceCommandDeck Alignment:** Aligned the unified workspace control bar to the right (`justify-end`) in `WorkspaceCommandDeck.vue`.
 
 
 ### Versi v0.1.194
 
-### v0.1.194 (2026-12-01)\n- **UI/UX Ergonomics & Layout:** Relocated Dashboard NOC Wallboard Fullscreen toggle to top-right `Navbar.vue`, standardized all table `Actions` triggers to `26x26px` icon-only buttons, and unified `WorkspaceCommandDeck.vue` controls into a single toolbar layout.\n- **Asset Incidents Workflow:** Updated `ProblemDetailModal.vue` (`insideWorkspace` prop & `isClosed` state) so closed incidents opened from `WorkspaceProblemsTab.vue` display a `CLOSED` status banner/badge and hide `Open Asset Details`, `Acknowledge`, `Ignore Incident`, and `Terminate SSH Session`, leaving only `Close`.\n- **Interactive Performance Charts:** Enriched `/api/servers/{sid}/perf` in `server/services/workspace_service.py` with `load5`, `load15`, per-mount disk percentages, and per-interface network rates; added `NocChartCard.vue` and upgraded `WorkspacePerfCharts.vue` with Catmull-Rom cubic splines, Y/X axis ticks, capacity badges, network interface selector, clickable series legends with Cur/Avg/Max stats, and floating hover tooltips.
+### v0.1.194 (2026-12-01)
+- **UI/UX Ergonomics & Layout:** Relocated Dashboard NOC Wallboard Fullscreen toggle to top-right `Navbar.vue`, standardized all table `Actions` triggers to `26x26px` icon-only buttons, and unified `WorkspaceCommandDeck.vue` controls into a single toolbar layout.
+- **Asset Incidents Workflow:** Updated `ProblemDetailModal.vue` (`insideWorkspace` prop & `isClosed` state) so closed incidents opened from `WorkspaceProblemsTab.vue` display a `CLOSED` status banner/badge and hide `Open Asset Details`, `Acknowledge`, `Ignore Incident`, and `Terminate SSH Session`, leaving only `Close`.
+- **Interactive Performance Charts:** Enriched `/api/servers/{sid}/perf` in `server/services/workspace_service.py` with `load5`, `load15`, per-mount disk percentages, and per-interface network rates; added `NocChartCard.vue` and upgraded `WorkspacePerfCharts.vue` with Catmull-Rom cubic splines, Y/X axis ticks, capacity badges, network interface selector, clickable series legends with Cur/Avg/Max stats, and floating hover tooltips.
 
 
 ### Versi v0.1.193
 
 Refactored servers.py (1932->362L), users.py (736->187L), files.py (716->249L), api_agent.py (648->147L), terminal.py (642->209L), problems.py (576->105L), and probes.py (464->81L) into dedicated service modules.
+
+
+### Versi v0.1.192
+- Modularized `App.vue` (<250 lines via `WorkspaceShelfTray.vue` and `useAppControlPlane.js`), locked the 250-line Vue component lint gate, and updated `DEVELOPMENT.md`.
+
+
+### Versi v0.1.191
+- Modularized remaining Vue components under 250 lines (`useWorkspaceOverview`, `useWorkspaceServices`, `useWorkspaceProblems`, `useWorkspacePorts`, `useWorkspacePackages`, `useWorkspaceFirewall`, `useWorkspaceCron`, `useWorkspaceAccounts`, `useWorkspaceFim`, `usePerfCharts`, `useIncidentView`).
+
+
+### Versi v0.1.190
+- Modularized `UserActivityModal.vue`, `AptTaskRunnerModal.vue`, `Navbar.vue`, and `EndpointFormModal.vue` under 250 lines.
+
+
+### Versi v0.1.189
+- Modularized `MasterControlSection.vue`, `AddUserModal.vue`, and `EditPermsModal.vue` under 250 lines.
+
+
+### Versi v0.1.188
+- Modularized `WorkspacePortsTab.vue`, `WorkspacePackagesTab.vue`, `WorkspaceOverviewTab.vue`, and `WorkspaceFirewallTab.vue` under 250 lines.
+
+
+### Versi v0.1.187
+- Modularized `ServiceLogModal`, `WorkspaceFimTab.vue`, and `WorkspaceAccountsTab.vue` under 250 lines.
+
+
+### Versi v0.1.186
+- Modularized `WorkspaceServicesTab.vue` under 250 lines (extracting `WorkspaceMonitoredServicesCard.vue`, `WorkspaceServiceActionMenu.vue`, `WorkspaceServiceHistoryPanel.vue`, and `WorkspaceServiceLogModal.vue`).
+
+
+### Versi v0.1.185
+- Modularized `WorkspaceProblemsTab.vue` under 250 lines (extracting `WorkspaceProblemActionMenu.vue`).
+
+
+### Versi v0.1.184
+- Extracted `TerminalTitlebar.vue` and `useWorkspaceTerminal.js` from `ServerWorkspaceTerminal.vue`.
+
+
+### Versi v0.1.183
+- Extracted `useFileManagerNav.js` and `useFileManagerOps.js` composables from `RemoteFileManagerModal.vue`.
+
+
+### Versi v0.1.182
+- Extracted `FileManagerTable.vue` and `FileManagerItemMenu.vue` from `RemoteFileManagerModal.vue`.
+
+
+### Versi v0.1.181
+- Extracted `FileManagerNavBar.vue` and `FileManagerActionBar.vue` from `RemoteFileManagerModal.vue`.
+
+
+### Versi v0.1.180
+- Extracted `FileManagerCreateRenameModals.vue` and `FileManagerPermissionsUploadModals.vue` from `RemoteFileManagerModal.vue`.
+
+
+### Versi v0.1.179
+- Extracted `FileManagerHeaderBar.vue` and `FileManagerTextEditorOverlay.vue` from `RemoteFileManagerModal.vue`.
 
 
 ### Versi v0.1.178
@@ -1548,6 +1370,82 @@ Added descriptive title/:title attributes to all 24 disabled buttons across AddH
 ### Versi v0.1.165
 
 Translated agent_pantau.py pantau-file, pantau-apt, and pantau-shell UI-facing error messages to standard NOC English, and expanded tools/lint_i18n.py to enforce backend API English, docs clean-slate rules, and agent err_exit English.
+
+
+### Versi v0.1.164
+- Enforced project rules in the release gate (`en.js` parity and modal `Esc` handling checks).
+
+
+### Versi v0.1.163
+- Replaced non-standard `Mark Handled` / `HANDLED` labels with `Acknowledge` / `ACKNOWLEDGED`.
+
+
+### Versi v0.1.162
+- Detached Web Terminal UI without killing the PTY session on close so reopening restores the active shell state.
+
+
+### Versi v0.1.161
+- Rendered `AptTaskRunnerModal` inline inside Asset Details (`ServerWorkspaceModal`) when minimized.
+
+
+### Versi v0.1.160
+- Added minimize/maximize docking to Asset Details (`ServerWorkspaceModal`) and disabled close while an APT task is running.
+
+
+### Versi v0.1.159
+- Unified filter bars inside table cards across Audit, Assets, and Endpoints, and fixed incident count pill padding.
+
+
+### Versi v0.1.158
+- Extracted `schema_sync` and `workspace_service`, deduplicated `isViewerUser`, and split workspace guardrail/maintenance modals.
+
+
+### Versi v0.1.157
+- Fixed OTA key leak, silent error swallowing, `GET /api/servers` N+1 blocking, and introduced shared `isViewerUser` helper.
+
+
+### Versi v0.1.156
+- Resolved modal z-index overlap, auth token key handling, `Esc` ref cleanup, viewer data leaks, permission checks, and action confirmations.
+
+
+### Versi v0.1.155
+- Hid empty workspace action deck for Viewer accounts and sampled initial CPU load in Master Control.
+
+
+### Versi v0.1.154
+- Wrapped long audit result text cleanly instead of horizontal clipping.
+
+
+### Versi v0.1.153
+- Optimized `/services` 15s query via covering indexes, non-blocking workspace load, and table text clipping.
+
+
+### Versi v0.1.152
+- Activated theme, accent, and density CSS rules and fixed HUD corner bracket alignment.
+
+
+### Versi v0.1.151
+- Rendered workspace tab badges, APT summary banner, always-visible service history, `Sub-State`, and resolved `Component` column.
+
+
+### Versi v0.1.150
+- Wired `ProblemDetailModal` actions, fixed `SevDetailModal` endpoint click, RAM sparkline, SMART/OOM indicators, and endpoint 24h uptime filter.
+
+
+### Versi v0.1.149
+- Restored square HUD brackets with crisp 2px corners.
+
+
+### Versi v0.1.148
+- Aligned HUD corner brackets with card `border-radius`.
+
+
+### Versi v0.1.147
+- Removed misaligned square corner brackets on rounded cards.
+
+
+### Versi v0.1.146
+- Fixed missing `watch` import and removed undefined `terminalTabs` check in `App.vue`.
 
 
 ### Versi v0.1.145
@@ -1657,72 +1555,101 @@ Upgraded /api/probes/{pid}/history to return probe details, avg_latency_ms stats
 
 ### Versi v0.1.124
 
-### v0.1.124 — Perbaikan Default created_at pada ProbeTarget & Safe JSON Error Parsing\n- **Fix Insert ProbeTarget (server/models/probe.py, server/routers/probes.py)**: Mengubah created_at dan checked_at memakai default Python datetime.utcnow serta mengisi created_at eksplisit saat POST /api/probes.\n- **Safe JSON Parsing (EndpointFormModal.vue, AddHostModal.vue)**: Menggunakan res.json().catch(() => ({})) agar respons non-JSON tidak memicu error parse JSON.
+### v0.1.124 — Perbaikan Default created_at pada ProbeTarget & Safe JSON Error Parsing
+- **Fix Insert ProbeTarget (server/models/probe.py, server/routers/probes.py)**: Mengubah created_at dan checked_at memakai default Python datetime.utcnow serta mengisi created_at eksplisit saat POST /api/probes.
+- **Safe JSON Parsing (EndpointFormModal.vue, AddHostModal.vue)**: Menggunakan res.json().catch(() => ({})) agar respons non-JSON tidak memicu error parse JSON.
 
 
 ### Versi v0.1.123
 
-### v0.1.123 — Dukungan Tombol Fisik Escape di Seluruh Modal\n- **Global Escape Stack (frontend/src/utils/useModalEsc.js)**: Menambahkan composable useModalEsc berbasis capture-phase stack agar tombol fisik Esc selalu menutup modal paling atas secara instan, termasuk saat fokus berada di luar input.\n- **Cakupan Penuh 26 Modal**: Menerapkan useModalEsc pada seluruh modal Assets, Incidents, Dashboard, Settings/RBAC, Terminal Confirm/Unlock, AptTaskRunner, RemoteFileManager, ServiceLog, dan NocConfirmModal.
+### v0.1.123 — Dukungan Tombol Fisik Escape di Seluruh Modal
+- **Global Escape Stack (frontend/src/utils/useModalEsc.js)**: Menambahkan composable useModalEsc berbasis capture-phase stack agar tombol fisik Esc selalu menutup modal paling atas secara instan, termasuk saat fokus berada di luar input.
+- **Cakupan Penuh 26 Modal**: Menerapkan useModalEsc pada seluruh modal Assets, Incidents, Dashboard, Settings/RBAC, Terminal Confirm/Unlock, AptTaskRunner, RemoteFileManager, ServiceLog, dan NocConfirmModal.
 
 
 ### Versi v0.1.122
 
-### v0.1.122 — Izinkan Target Lokal/Loopback & Uji Otomatis Saat Simpan Endpoint\n- **Target Lokal/Loopback (server/services/probe_service.py)**: Mengizinkan probing ke 127.0.0.1/localhost untuk layanan lokal NOC sambil tetap memblokir cloud metadata/link-local (169.254.x.x), multicast, dan unspecified.\n- **Auto-Verify Saat Simpan (server/routers/probes.py)**: POST /api/probes dan PUT /api/probes/{pid} kini langsung mengeksekusi probe sebelum merespons sehingga status dan latensi langsung terbarui saat disimpan.
+### v0.1.122 — Izinkan Target Lokal/Loopback & Uji Otomatis Saat Simpan Endpoint
+- **Target Lokal/Loopback (server/services/probe_service.py)**: Mengizinkan probing ke 127.0.0.1/localhost untuk layanan lokal NOC sambil tetap memblokir cloud metadata/link-local (169.254.x.x), multicast, dan unspecified.
+- **Auto-Verify Saat Simpan (server/routers/probes.py)**: POST /api/probes dan PUT /api/probes/{pid} kini langsung mengeksekusi probe sebelum merespons sehingga status dan latensi langsung terbarui saat disimpan.
 
 
 ### Versi v0.1.121
 
-### v0.1.121 — Perbaikan Content-Type JSON di apiFetch & Error Formatting\n- **Auto Content-Type JSON (frontend/src/utils/api.js)**: apiFetch kini otomatis menambahkan header Content-Type application/json ketika body berupa string JSON, serta menambahkan helper extractErrorMessage.\n- **Anti-[object Object] Toast (useToast.js, EndpointFormModal.vue, AddHostModal.vue)**: Menjamin array/objek error validasi FastAPI (422) selalu diformat menjadi pesan teks yang terbaca.
+### v0.1.121 — Perbaikan Content-Type JSON di apiFetch & Error Formatting
+- **Auto Content-Type JSON (frontend/src/utils/api.js)**: apiFetch kini otomatis menambahkan header Content-Type application/json ketika body berupa string JSON, serta menambahkan helper extractErrorMessage.
+- **Anti-[object Object] Toast (useToast.js, EndpointFormModal.vue, AddHostModal.vue)**: Menjamin array/objek error validasi FastAPI (422) selalu diformat menjadi pesan teks yang terbaca.
 
 
 ### Versi v0.1.120
 
-### v0.1.120 — Model Severity 3-Tingkat, Insiden Endpoint, RBAC Scoped & Linked Endpoints di Dasbor\n- **Model Severity 3-Tingkat (problem_service.py, probe_service.py, AddHostModal, EditHostModal, EndpointFormModal)**: Mendukung tier 1 (Production Crucial: Danger/Critical), tier 3 (Production Standard: Critical/Warning), dan tier 2 (Non-Production: Warning).\n- **Insiden Endpoint Otomatis (probe_service.py, problems.py)**: Endpoint down/degraded kini otomatis membuat dan me-resolve ServerProblem (probe_failed / probe_degraded) serta tampil di Active & Resolved Incidents termasuk endpoint standalone.\n- **RBAC Scoped Operator & UX (EndpointFormModal.vue, AssetTableView.vue, AddHostModal.vue)**: Menyembunyikan opsi Standalone/External dan memilih otomatis aset pertama untuk operator terbatas, menyimpan posisi sub-tab, serta panduan setup 2-langkah di AddHostModal.\n- **Linked Endpoints di Dasbor (servers.py, DashboardView.vue)**: Menampilkan badge pasif dengan tooltip daftar endpoint pada kolom Asset (mode Tabel) dan daftar mini endpoint pada kartu server (mode Grid).
+### v0.1.120 — Model Severity 3-Tingkat, Insiden Endpoint, RBAC Scoped & Linked Endpoints di Dasbor
+- **Model Severity 3-Tingkat (problem_service.py, probe_service.py, AddHostModal, EditHostModal, EndpointFormModal)**: Mendukung tier 1 (Production Crucial: Danger/Critical), tier 3 (Production Standard: Critical/Warning), dan tier 2 (Non-Production: Warning).
+- **Insiden Endpoint Otomatis (probe_service.py, problems.py)**: Endpoint down/degraded kini otomatis membuat dan me-resolve ServerProblem (probe_failed / probe_degraded) serta tampil di Active & Resolved Incidents termasuk endpoint standalone.
+- **RBAC Scoped Operator & UX (EndpointFormModal.vue, AssetTableView.vue, AddHostModal.vue)**: Menyembunyikan opsi Standalone/External dan memilih otomatis aset pertama untuk operator terbatas, menyimpan posisi sub-tab, serta panduan setup 2-langkah di AddHostModal.
+- **Linked Endpoints di Dasbor (servers.py, DashboardView.vue)**: Menampilkan badge pasif dengan tooltip daftar endpoint pada kolom Asset (mode Tabel) dan daftar mini endpoint pada kartu server (mode Grid).
 
 
 ### Versi v0.1.119
 
-### v0.1.119 — Perbaikan Modal Tambah Endpoint & Paritas Blueprint AddHostModal\n- **Perbaikan Mounting Modal Endpoint (AssetTableView.vue)**: Memindahkan EndpointFormModal keluar dari blok kondisional servers agar tombol + Add Endpoint dan Edit berfungsi penuh.\n- **Paritas Blueprint Add Server (AddHostModal.vue, servers.py)**: Melengkapi form pendaftaran server dengan chip pilihan grup, tags, notes, platform_override, proteksi Proxmox HA dinamis, is_isolated_net, allow_web_terminal, dan perintah printf satu baris untuk /etc/pantau/agent.conf.
+### v0.1.119 — Perbaikan Modal Tambah Endpoint & Paritas Blueprint AddHostModal
+- **Perbaikan Mounting Modal Endpoint (AssetTableView.vue)**: Memindahkan EndpointFormModal keluar dari blok kondisional servers agar tombol + Add Endpoint dan Edit berfungsi penuh.
+- **Paritas Blueprint Add Server (AddHostModal.vue, servers.py)**: Melengkapi form pendaftaran server dengan chip pilihan grup, tags, notes, platform_override, proteksi Proxmox HA dinamis, is_isolated_net, allow_web_terminal, dan perintah printf satu baris untuk /etc/pantau/agent.conf.
 
 
 ### Versi v0.1.118
 
-### v0.1.118 — Sub-Tab Klasifikasi Aset (Servers & Endpoints/Network) di Asset Inventory\n- **Backend Probing ()**: Menambahkan endpoint `POST /api/probes/test-adhoc`, dukungan penyimpanan field `tier`, dan filter protokol `web` (`http`/`https`).\n- **Sub-Tab Klasifikasi Aset (, )**: Menyatukan inventaris **Servers** dan **Endpoints & Network** (Web HTTP/HTTPS, ICMP Ping, TCP Port) dalam satu halaman *Asset Inventory* lengkap dengan KPI strip, filter protokol/status, dan menu `Actions ▾`.\n- **Modal Endpoint & Riwayat (, , )**: Menambahkan form dinamis Tambah/Edit Endpoint dengan tombol **Test Connection** sebelum simpan, visualisasi tren latensi riwayat pengecekan, serta perintah setup agen siap salin di `AddHostModal`.
+### v0.1.118 — Sub-Tab Klasifikasi Aset (Servers & Endpoints/Network) di Asset Inventory
+- **Backend Probing ()**: Menambahkan endpoint `POST /api/probes/test-adhoc`, dukungan penyimpanan field `tier`, dan filter protokol `web` (`http`/`https`).
+- **Sub-Tab Klasifikasi Aset (, )**: Menyatukan inventaris **Servers** dan **Endpoints & Network** (Web HTTP/HTTPS, ICMP Ping, TCP Port) dalam satu halaman *Asset Inventory* lengkap dengan KPI strip, filter protokol/status, dan menu `Actions ▾`.
+- **Modal Endpoint & Riwayat (, , )**: Menambahkan form dinamis Tambah/Edit Endpoint dengan tombol **Test Connection** sebelum simpan, visualisasi tren latensi riwayat pengecekan, serta perintah setup agen siap salin di `AddHostModal`.
 
 
 ### Versi v0.1.117
 
-### v0.1.117 — Peningkatan Skala UI & Kerapian Spasi Tabel/KPI untuk Zoom 150%\n- **Skala Global Moderat ()**: Menetapkan `html { font-size: 17px; overflow-x: hidden; }` dan `body { font-size: 14.5px; }`, serta menaikkan breakpoint `.dash-kpi-grid` ke `max-width: 1220px`.\n- **Spasi Tepi Tabel & KPI ()**: Memberikan padding tepi `pl-4`/`pr-4` dan `px-3.5` pada kolom metrik tabel *Asset Status & Performance* serta *Active Incidents*, `flex-wrap` pada kartu KPI 1, dan membatasi lebar deskripsi insiden (`max-w-md xl:max-w-xl`).\n- **Proteksi Tinggi Modal ()**: Mengubah `min-h-[620px]` menjadi `min-h-[min(620px,90vh)]` agar aman pada layar laptop di zoom 150%.
+### v0.1.117 — Peningkatan Skala UI & Kerapian Spasi Tabel/KPI untuk Zoom 150%
+- **Skala Global Moderat ()**: Menetapkan `html { font-size: 17px; overflow-x: hidden; }` dan `body { font-size: 14.5px; }`, serta menaikkan breakpoint `.dash-kpi-grid` ke `max-width: 1220px`.
+- **Spasi Tepi Tabel & KPI ()**: Memberikan padding tepi `pl-4`/`pr-4` dan `px-3.5` pada kolom metrik tabel *Asset Status & Performance* serta *Active Incidents*, `flex-wrap` pada kartu KPI 1, dan membatasi lebar deskripsi insiden (`max-w-md xl:max-w-xl`).
+- **Proteksi Tinggi Modal ()**: Mengubah `min-h-[620px]` menjadi `min-h-[min(620px,90vh)]` agar aman pada layar laptop di zoom 150%.
 
 
 ### Versi v0.1.116
 
-### v0.1.116 — Standardisasi Total Output Agen ke Bahasa Inggris (Agent v4.11.31)\n- **Agen v4.11.31 ()**: Menerjemahkan seluruh sisa output Bahasa Indonesia pada `get_package_logs`, `clear_package_cache`, `_run_apt_inner`, `fetch_log_lines`, `collect_available_logs`, `collect_fim`, `pantau-file`, dan error terminal ke Bahasa Inggris baku NOC.
+### v0.1.116 — Standardisasi Total Output Agen ke Bahasa Inggris (Agent v4.11.31)
+- **Agen v4.11.31 ()**: Menerjemahkan seluruh sisa output Bahasa Indonesia pada `get_package_logs`, `clear_package_cache`, `_run_apt_inner`, `fetch_log_lines`, `collect_available_logs`, `collect_fim`, `pantau-file`, dan error terminal ke Bahasa Inggris baku NOC.
 
 
 ### Versi v0.1.115
 
-### v0.1.115 — Standardisasi Bahasa Inggris pada Seluruh Output Agen\n- **Output Agen Baku NOC ()**: Mengubah seluruh pesan hasil perintah, error firewall, manajemen user/TTY, port health check, FIM, OTA update, kontrol host, dan error  ke Bahasa Inggris baku agar konsisten di seluruh antarmuka web.
+### v0.1.115 — Standardisasi Bahasa Inggris pada Seluruh Output Agen
+- **Output Agen Baku NOC ()**: Mengubah seluruh pesan hasil perintah, error firewall, manajemen user/TTY, port health check, FIM, OTA update, kontrol host, dan error  ke Bahasa Inggris baku agar konsisten di seluruh antarmuka web.
 
 
 ### Versi v0.1.114
 
-### v0.1.114 — Perbaikan Token Autentikasi pada Modal Riwayat Paket\n- **Perbaikan Auth Token ()**: Mengubah pembacaan token dari `localStorage.getItem('token')` menjadi `localStorage.getItem('pantau_token')` agar header `Authorization: Bearer` terkirim ke `/api/logs/request`.
+### v0.1.114 — Perbaikan Token Autentikasi pada Modal Riwayat Paket
+- **Perbaikan Auth Token ()**: Mengubah pembacaan token dari `localStorage.getItem('token')` menjadi `localStorage.getItem('pantau_token')` agar header `Authorization: Bearer` terkirim ke `/api/logs/request`.
 
 
 ### Versi v0.1.113
 
-### v0.1.113 — Standardisasi Istilah Acknowledge Incident pada Audit Log\n- **Standardisasi Label & Pesan Audit (, )**: Mengganti `Mark Incident Handled` menjadi `Acknowledge Incident` serta `Incident marked as handled` / `handled mark cleared` menjadi `Incident acknowledged` / `Incident acknowledgement cleared`.
+### v0.1.113 — Standardisasi Istilah Acknowledge Incident pada Audit Log
+- **Standardisasi Label & Pesan Audit (, )**: Mengganti `Mark Incident Handled` menjadi `Acknowledge Incident` serta `Incident marked as handled` / `handled mark cleared` menjadi `Incident acknowledged` / `Incident acknowledgement cleared`.
 
 
 ### Versi v0.1.112
 
-### v0.1.112 — Sinkronisasi Status Acknowledged Saat Insiden Diabaikan\n- **Auto-Acknowledge pada Ignore Insiden ()**: Endpoint `POST /api/problems/{pid}/ignore` kini otomatis mengisi `acknowledged_at` dan `acknowledged_by` jika belum ditangani sebelumnya.\n- **Auto-Acknowledge pada Ignore Service & Pewarisan Kebijakan (, )**: Pengabaian service yang memiliki insiden aktif `service_down` serta insiden baru yang mewarisi kebijakan *ignore* aktif kini juga otomatis menandai status `acknowledged`.
+### v0.1.112 — Sinkronisasi Status Acknowledged Saat Insiden Diabaikan
+- **Auto-Acknowledge pada Ignore Insiden ()**: Endpoint `POST /api/problems/{pid}/ignore` kini otomatis mengisi `acknowledged_at` dan `acknowledged_by` jika belum ditangani sebelumnya.
+- **Auto-Acknowledge pada Ignore Service & Pewarisan Kebijakan (, )**: Pengabaian service yang memiliki insiden aktif `service_down` serta insiden baru yang mewarisi kebijakan *ignore* aktif kini juga otomatis menandai status `acknowledged`.
 
 
 ### Versi v0.1.111
 
-### v0.1.111 — Perbaikan Kelelahan Pool Koneksi DB & Pemblokiran Event Loop\n- **Non-Blocking Long-Poll Agent ()**: Mengganti `Depends(get_server_by_agent_key)` pada `/api/agent/file-requests` dengan `_get_cached_server_id` via `asyncio.to_thread` sehingga sesi DB tidak ditahan selama 15 detik *long-poll*.\n- **Pembersihan Sesi Tak Terpakai ()**: Menghapus `Depends(get_db)` yang tidak terpakai pada `api_agent_terminal_stdout` dan `api_agent_terminal_close`, serta menjalankan `_get_cached_server_id` melalui `asyncio.to_thread`.\n- **Isolasi Threadpool Background Loop (, `server/services/probe_service.py`)**: Memindahkan eksekusi kueri DB sinkron di `_stale_monitor_loop`, `_retention_loop`, dan `run_due_probes` ke `asyncio.to_thread` agar *asyncio event loop* tetap responsif.
+### v0.1.111 — Perbaikan Kelelahan Pool Koneksi DB & Pemblokiran Event Loop
+- **Non-Blocking Long-Poll Agent ()**: Mengganti `Depends(get_server_by_agent_key)` pada `/api/agent/file-requests` dengan `_get_cached_server_id` via `asyncio.to_thread` sehingga sesi DB tidak ditahan selama 15 detik *long-poll*.
+- **Pembersihan Sesi Tak Terpakai ()**: Menghapus `Depends(get_db)` yang tidak terpakai pada `api_agent_terminal_stdout` dan `api_agent_terminal_close`, serta menjalankan `_get_cached_server_id` melalui `asyncio.to_thread`.
+- **Isolasi Threadpool Background Loop (, `server/services/probe_service.py`)**: Memindahkan eksekusi kueri DB sinkron di `_stale_monitor_loop`, `_retention_loop`, dan `run_due_probes` ke `asyncio.to_thread` agar *asyncio event loop* tetap responsif.
 
 
 ### Versi v0.1.110
@@ -2182,17 +2109,22 @@ Perbaikan keamanan remote File Manager RPC, penonaktifan terminal/exec lokal, pe
 
 ### Versi v0.1.46
 
-- **Enforce Zero-Knowledge Master Admin:** Akun `master-admin` disembunyikan secara absolut dari pandangan Operator (penyaringan baris pada `GET /api/users`, penyembunyian kartu KPI counter di UI, dan respons netral `404 Not Found` saat dicoba dimanipulasi oleh akun non-master-admin).\n- **Audit Trail Masking:** Menyamarkan otomatis seluruh aktivitas Master Admin menjadi aktor `"Sistem"` dan menyembunyikan Master Admin dari filter pencarian bagi Operator.\n- **Strict Permissions Guard:** Mengunci hak mengubah wewenang (`permissions`) operator lain secara eksklusif hanya untuk Master Admin.\n- **Viewer Isolation Guard:** Memblokir seluruh akses mutasi, pengelolaan pengguna, pengaturan profil sendiri, dan audit trail bagi akun Viewer.
+- **Enforce Zero-Knowledge Master Admin:** Akun `master-admin` disembunyikan secara absolut dari pandangan Operator (penyaringan baris pada `GET /api/users`, penyembunyian kartu KPI counter di UI, dan respons netral `404 Not Found` saat dicoba dimanipulasi oleh akun non-master-admin).
+- **Audit Trail Masking:** Menyamarkan otomatis seluruh aktivitas Master Admin menjadi aktor `"Sistem"` dan menyembunyikan Master Admin dari filter pencarian bagi Operator.
+- **Strict Permissions Guard:** Mengunci hak mengubah wewenang (`permissions`) operator lain secara eksklusif hanya untuk Master Admin.
+- **Viewer Isolation Guard:** Memblokir seluruh akses mutasi, pengelolaan pengguna, pengaturan profil sendiri, dan audit trail bagi akun Viewer.
 
 
 ### Versi v0.1.45
 
-- **Universal Teleport Action Dropdown:** Menerapkan `<Teleport to="body">` dan kalkulasi posisi `fixed` pintar (drop-up/drop-down) pada seluruh tabel aplikasi (`AssetTableView.vue`, `WorkspaceServicesPortsTab.vue`, `WorkspaceProcessesTab.vue`, `RemoteFileManagerModal.vue`), melenyapkan tuntas isu clipping batas scroll container.\n- **Fix TDZ Runtime Bug:** Memperbaiki urutan inisialisasi `activeSSHSessions` sebelum `subTabs` pada `ServerWorkspaceModal.vue`.
+- **Universal Teleport Action Dropdown:** Menerapkan `<Teleport to="body">` dan kalkulasi posisi `fixed` pintar (drop-up/drop-down) pada seluruh tabel aplikasi (`AssetTableView.vue`, `WorkspaceServicesPortsTab.vue`, `WorkspaceProcessesTab.vue`, `RemoteFileManagerModal.vue`), melenyapkan tuntas isu clipping batas scroll container.
+- **Fix TDZ Runtime Bug:** Memperbaiki urutan inisialisasi `activeSSHSessions` sebelum `subTabs` pada `ServerWorkspaceModal.vue`.
 
 
 ### Versi v0.1.44
 
-- **Fix Dropdown Clipping:** Mengimplementasikan `<Teleport to="body">` dan perhitungan posisi `fixed` pintar (drop-up/drop-down) pada menu dropdown tindakan tabel pengguna (`SettingsView.vue`), melenyapkan isu terpotong pada batas container `overflow-x-auto`.\n- **Streamlined Modal Architecture:** Menyempurnakan alur kerja manajemen pengguna menjadi tabel satu kolom penuh (`full-width`) dengan seluruh mutasi berbasis modal terpadu (`AddUserModal.vue`, `EditSelfModal.vue`, `EditPermsModal.vue`, `ResetPasswordModal.vue`, `RecoveryCodesModal.vue`).
+- **Fix Dropdown Clipping:** Mengimplementasikan `<Teleport to="body">` dan perhitungan posisi `fixed` pintar (drop-up/drop-down) pada menu dropdown tindakan tabel pengguna (`SettingsView.vue`), melenyapkan isu terpotong pada batas container `overflow-x-auto`.
+- **Streamlined Modal Architecture:** Menyempurnakan alur kerja manajemen pengguna menjadi tabel satu kolom penuh (`full-width`) dengan seluruh mutasi berbasis modal terpadu (`AddUserModal.vue`, `EditSelfModal.vue`, `EditPermsModal.vue`, `ResetPasswordModal.vue`, `RecoveryCodesModal.vue`).
 
 
 ### Versi v0.1.43
@@ -2262,12 +2194,22 @@ Perbaikan keamanan remote File Manager RPC, penonaktifan terminal/exec lokal, pe
 
 ### Versi v0.1.37
 
-- Mengadopsi matriks 16 izin granular (OPERATOR_PERMISSIONS) pada backend server/routers/users.py dan frontend SettingsView.\n- Menambahkan 4 preset wewenang operator: Sudo Penuh, Pemeliharaan, Monitoring L1, dan Kosongkan.\n- Menerapkan pendelegasian cakupan server (Server Scope): Semua Server (Global) atau Server Tertentu via allowed_server_ids.\n- Membangun Modal Edit Pengguna (EditUserModal.vue) untuk menyunting peran, status, izin modular, dan cakupan server secara interaktif.\n- Menambahkan endpoint metadata /api/users/meta/metadata dan endpoint update user PUT /api/users/{id}.\n- Memecah komponen modal secara modular: AddUserModal.vue, EditUserModal.vue, dan ResetPasswordModal.vue (<250 baris).\n- Memutakhirkan seluruh kamus i18n bilingual untuk 16 izin, preset, dan cakupan server.
+- Mengadopsi matriks 16 izin granular (OPERATOR_PERMISSIONS) pada backend server/routers/users.py dan frontend SettingsView.
+- Menambahkan 4 preset wewenang operator: Sudo Penuh, Pemeliharaan, Monitoring L1, dan Kosongkan.
+- Menerapkan pendelegasian cakupan server (Server Scope): Semua Server (Global) atau Server Tertentu via allowed_server_ids.
+- Membangun Modal Edit Pengguna (EditUserModal.vue) untuk menyunting peran, status, izin modular, dan cakupan server secara interaktif.
+- Menambahkan endpoint metadata /api/users/meta/metadata dan endpoint update user PUT /api/users/{id}.
+- Memecah komponen modal secara modular: AddUserModal.vue, EditUserModal.vue, dan ResetPasswordModal.vue (<250 baris).
+- Memutakhirkan seluruh kamus i18n bilingual untuk 16 izin, preset, dan cakupan server.
 
 
 ### Versi v0.1.36
 
-- Membangun endpoint profil mandiri dan ganti password di server/routers/users.py.\n- Membangun direktori akun pengguna di SettingsView.vue dengan kapabilitas tambah user, reset password, dan toggle status.\n- Menerapkan proteksi integritas akun: larangan hapus akun sendiri dan master-admin.\n- Melengkapi seluruh kamus bilingual i18n dan menambahkan sakelar bahasa terpadu di Navbar.\n- Menyembunyikan otomatis bilah kontrol paginasi jika baris data <= 10.
+- Membangun endpoint profil mandiri dan ganti password di server/routers/users.py.
+- Membangun direktori akun pengguna di SettingsView.vue dengan kapabilitas tambah user, reset password, dan toggle status.
+- Menerapkan proteksi integritas akun: larangan hapus akun sendiri dan master-admin.
+- Melengkapi seluruh kamus bilingual i18n dan menambahkan sakelar bahasa terpadu di Navbar.
+- Menyembunyikan otomatis bilah kontrol paginasi jika baris data <= 10.
 
 
 ### Versi v0.1.35
@@ -2421,12 +2363,18 @@ Perbaikan keamanan remote File Manager RPC, penonaktifan terminal/exec lokal, pe
 
 ### Versi v0.1.18
 
-- Menyelaraskan basis data operasional utama backend ke pantau_db sehingga seluruh 10 server klien armada Linux aktif langsung terpantau secara real-time via daemon systemd resmi.\n- Menegakkan Kebijakan Kemurnian Dokumentasi (Zero-Mention Policy) pada README.md dan DEVELOPMENT.md.\n- Memperbarui sistem pelaporan insiden, durasi insiden aktif, dan tooltip tindakan pada modal diagnosa insiden.\n- Memperbarui pembukuan aturan permanen sistemik di GEMINI.md dan AGENTS.md.
+- Menyelaraskan basis data operasional utama backend ke pantau_db sehingga seluruh 10 server klien armada Linux aktif langsung terpantau secara real-time via daemon systemd resmi.
+- Menegakkan Kebijakan Kemurnian Dokumentasi (Zero-Mention Policy) pada README.md dan DEVELOPMENT.md.
+- Memperbarui sistem pelaporan insiden, durasi insiden aktif, dan tooltip tindakan pada modal diagnosa insiden.
+- Memperbarui pembukuan aturan permanen sistemik di GEMINI.md dan AGENTS.md.
 
 
 ### Versi v0.1.17
 
-- Memperbaiki bug 405 Method Not Allowed pada /api/commands/{cmd_id}/status dan endpoint file/terminal requests agen.\n- Memodularisasi 11 sub-tab modal workspace ke komponen terpisah di components/workspace/tabs/ sesuai aturan arsitektur (<250 baris).\n- Menegakkan Quality Gate i18n Anti-Hardcode pada WorkspacePackagesTab dan menyinkronkan kamus bilingual en/id.\n- Menguji integritas sistem dan algoritma telemetri dengan tingkat kelulusan 100%.
+- Memperbaiki bug 405 Method Not Allowed pada /api/commands/{cmd_id}/status dan endpoint file/terminal requests agen.
+- Memodularisasi 11 sub-tab modal workspace ke komponen terpisah di components/workspace/tabs/ sesuai aturan arsitektur (<250 baris).
+- Menegakkan Quality Gate i18n Anti-Hardcode pada WorkspacePackagesTab dan menyinkronkan kamus bilingual en/id.
+- Menguji integritas sistem dan algoritma telemetri dengan tingkat kelulusan 100%.
 
 
 ### Versi v0.1.16
@@ -2460,7 +2408,11 @@ Perbaikan keamanan remote File Manager RPC, penonaktifan terminal/exec lokal, pe
 
 ### Versi v0.1.13
 
-- Dialog taktis durasi pemeliharaan terukur (30m, 1h rekomendasi, 4h, 24h, atau manual).\n- Input alasan pemeliharaan dan pencatatan audit log.\n- Auto-expiry di basis data saat batas waktu tercapai.\n- Peredaman evaluasi insiden/alarm baru di problem_service saat mode pemeliharaan aktif.\n- Indikator status amber di header workspace, toolbar, tabel armada, dan dasbor makro pasif.
+- Dialog taktis durasi pemeliharaan terukur (30m, 1h rekomendasi, 4h, 24h, atau manual).
+- Input alasan pemeliharaan dan pencatatan audit log.
+- Auto-expiry di basis data saat batas waktu tercapai.
+- Peredaman evaluasi insiden/alarm baru di problem_service saat mode pemeliharaan aktif.
+- Indikator status amber di header workspace, toolbar, tabel armada, dan dasbor makro pasif.
 
 
 ### Versi v0.1.12

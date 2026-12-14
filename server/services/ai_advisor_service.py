@@ -9,18 +9,23 @@ import hashlib
 import json
 import logging
 import re
+import threading
 import time
 from collections import defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Optional
 
 import httpx
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import HTTPException
+from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from config import settings
+from core.database import SessionLocal
 from core.time_utils import utcnow
 from models.misc import AuditLog, SystemSetting
+from models.problem import ServerProblem
 from schemas.ai_advisor import AiAdvisorAnalysis, AiAdvisorConfigUpdate
 from services.ai_context_service import (
     build_assets_briefing_context,
@@ -471,58 +476,114 @@ def _parse_analysis_json(raw_text: str) -> AiAdvisorAnalysis:
     )
 
 
-def analyze_incident(db: Session, problem_id: int, user: Any, force_refresh: bool = False) -> dict[str, Any]:
-    """Run read-only structured AI analysis for an incident with caching and RBAC."""
-    now = time.monotonic()
-    cached = _ANALYSIS_CACHE.get(problem_id)
-    if cached and not force_refresh and (now - cached[0]) < _CACHE_TTL_SECONDS:
-        # Ensure RBAC check still runs even on cache hit
-        build_incident_context(db, problem_id, user)
-        return {**cached[1], "cached": True}
+def _load_persisted_analysis(problem: ServerProblem) -> Optional[dict[str, Any]]:
+    if getattr(problem, "ai_status", None) != "ready" or not getattr(problem, "ai_analysis", None):
+        return None
+    try:
+        data = json.loads(problem.ai_analysis)
+        if isinstance(data, dict) and isinstance(data.get("analysis"), dict):
+            return data
+    except Exception:
+        return None
+    return None
 
-    if user.is_viewer:
-        raise HTTPException(status_code=403, detail="Access denied: Viewer accounts cannot trigger new AI analysis requests.")
 
-    cfg = _require_ready_config(db)
-    _enforce_rate_limit(user.id)
-    problem, ctx = build_incident_context(db, problem_id, user)
+def _save_problem_ai_state(
+    db: Session,
+    problem: ServerProblem,
+    *,
+    status: str,
+    payload: Optional[dict[str, Any]] = None,
+    error: Optional[str] = None,
+) -> None:
+    problem.ai_status = status
+    problem.ai_error = error[:250] if error else None
+    if payload is not None:
+        problem.ai_analysis = json.dumps(payload, ensure_ascii=False)
+        problem.ai_analyzed_at = utcnow()
 
+
+def _execute_problem_ai_analysis(
+    db: Session,
+    problem: ServerProblem,
+    cfg: dict[str, Any],
+    user: Optional[Any],
+) -> dict[str, Any]:
+    _, ctx = build_incident_context(db, problem.id, user=user)
     user_prompt = (
         "Analyze this Pantau Server incident and return structured JSON.\n"
         "<TELEMETRY_DATA>\n"
         f"{json.dumps(ctx, ensure_ascii=False, indent=2)}\n"
         "</TELEMETRY_DATA>"
     )
-
-    try:
-        raw_reply = _call_provider_text(
-            provider=cfg["provider"],
-            endpoint_url=cfg["endpoint_url"],
-            model=cfg["model"],
-            api_key=cfg.get("api_key") or "",
-            system_prompt=_ANALYZE_SYSTEM_PROMPT,
-            user_prompt=user_prompt,
-            timeout_seconds=cfg["timeout_seconds"],
-            expect_json=True,
-        )
-    except Exception as exc:
-        logger.warning("AI analyze failed for problem_id=%s: %s", problem_id, exc)
-        raise HTTPException(status_code=422, detail=str(exc))
-
-    try:
-        analysis = _parse_analysis_json(raw_reply)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+    raw_reply = _call_provider_text(
+        provider=cfg["provider"],
+        endpoint_url=cfg["endpoint_url"],
+        model=cfg["model"],
+        api_key=cfg.get("api_key") or "",
+        system_prompt=_ANALYZE_SYSTEM_PROMPT,
+        user_prompt=user_prompt,
+        timeout_seconds=cfg["timeout_seconds"],
+        expect_json=True,
+    )
+    analysis = _parse_analysis_json(raw_reply)
     payload = {
         "ok": True,
-        "problem_id": problem_id,
+        "problem_id": problem.id,
         "provider": cfg["provider"],
         "model": cfg["model"],
         "generated_at": utcnow().isoformat(),
         "cached": False,
         "analysis": analysis.model_dump(),
     }
-    _ANALYSIS_CACHE[problem_id] = (now, payload)
+    _save_problem_ai_state(db, problem, status="ready", payload=payload)
+    _ANALYSIS_CACHE[problem.id] = (time.monotonic(), payload)
+    return payload
+
+
+def get_incident_ai_status(db: Session, problem_id: int, user: Any) -> dict[str, Any]:
+    """Return persisted AI analysis and status for an incident (read-only, RBAC-checked)."""
+    problem, _ = build_incident_context(db, problem_id, user=user)
+    persisted = _load_persisted_analysis(problem)
+    if persisted:
+        _ANALYSIS_CACHE[problem_id] = (time.monotonic(), persisted)
+    return {
+        "ok": True,
+        "problem_id": problem_id,
+        "ai_status": getattr(problem, "ai_status", None),
+        "ai_error": getattr(problem, "ai_error", None),
+        "ai_analyzed_at": problem.ai_analyzed_at.isoformat() if getattr(problem, "ai_analyzed_at", None) else None,
+        "analysis_payload": {**persisted, "cached": True} if persisted else None,
+    }
+
+
+def analyze_incident(db: Session, problem_id: int, user: Any, force_refresh: bool = False) -> dict[str, Any]:
+    """Run read-only structured AI analysis for an incident with DB persistence, caching, and RBAC."""
+    problem, _ = build_incident_context(db, problem_id, user=user)
+    now = time.monotonic()
+
+    if not force_refresh:
+        cached = _ANALYSIS_CACHE.get(problem_id)
+        if cached and (now - cached[0]) < _CACHE_TTL_SECONDS:
+            return {**cached[1], "cached": True}
+        persisted = _load_persisted_analysis(problem)
+        if persisted:
+            _ANALYSIS_CACHE[problem_id] = (now, persisted)
+            return {**persisted, "cached": True}
+
+    if user.is_viewer:
+        raise HTTPException(status_code=403, detail="Access denied: Viewer accounts cannot trigger new AI analysis requests.")
+
+    cfg = _require_ready_config(db)
+    _enforce_rate_limit(user.id)
+
+    try:
+        payload = _execute_problem_ai_analysis(db, problem, cfg, user=user)
+    except Exception as exc:
+        logger.warning("AI analyze failed for problem_id=%s: %s", problem_id, exc)
+        _save_problem_ai_state(db, problem, status="failed", error=redact_secrets(str(exc)))
+        db.commit()
+        raise HTTPException(status_code=422, detail=str(exc))
 
     db.add(AuditLog(
         username=user.username,
@@ -533,6 +594,98 @@ def analyze_incident(db: Session, problem_id: int, user: Any, force_refresh: boo
     ))
     db.commit()
     return payload
+
+
+_AI_EXECUTOR = ThreadPoolExecutor(max_workers=3, thread_name_prefix="pantau-ai-inc")
+_INFLIGHT_LOCK = threading.Lock()
+_INFLIGHT_PROBLEMS: set[int] = set()
+_HOOKS_REGISTERED = False
+
+
+def run_auto_incident_analysis(problem_id: int) -> None:
+    """Background worker: analyze a newly created incident and persist the result in DB."""
+    db = SessionLocal()
+    try:
+        problem = db.query(ServerProblem).filter(ServerProblem.id == problem_id).first()
+        if not problem or getattr(problem, "ai_status", None) == "ready":
+            return
+
+        cfg = get_ai_advisor_config(db, include_secret=True)
+        if not cfg["enabled"] or (cfg["provider"] != "ollama" and not cfg.get("api_key")):
+            _save_problem_ai_state(
+                db,
+                problem,
+                status="unavailable",
+                error="AI Advisor is not enabled or configured in Master Control Settings.",
+            )
+            db.commit()
+            return
+
+        problem.ai_status = "pending"
+        problem.ai_error = None
+        db.commit()
+
+        _execute_problem_ai_analysis(db, problem, cfg, user=None)
+        db.commit()
+    except Exception as exc:
+        logger.warning("Auto AI analysis failed for problem_id=%s: %s", problem_id, exc)
+        try:
+            db.rollback()
+            problem = db.query(ServerProblem).filter(ServerProblem.id == problem_id).first()
+            if problem and getattr(problem, "ai_status", None) != "ready":
+                _save_problem_ai_state(db, problem, status="failed", error=redact_secrets(str(exc)))
+                db.commit()
+        except Exception:
+            db.rollback()
+    finally:
+        with _INFLIGHT_LOCK:
+            _INFLIGHT_PROBLEMS.discard(problem_id)
+        db.close()
+
+
+def schedule_incident_ai_analysis(problem_id: int) -> None:
+    """Queue a newly committed incident for asynchronous AI analysis without duplicates."""
+    if not problem_id:
+        return
+    with _INFLIGHT_LOCK:
+        if problem_id in _INFLIGHT_PROBLEMS:
+            return
+        _INFLIGHT_PROBLEMS.add(problem_id)
+    try:
+        _AI_EXECUTOR.submit(run_auto_incident_analysis, int(problem_id))
+    except Exception as exc:
+        with _INFLIGHT_LOCK:
+            _INFLIGHT_PROBLEMS.discard(problem_id)
+        logger.warning("Failed to submit auto AI analysis for problem_id=%s: %s", problem_id, exc)
+
+
+def register_auto_incident_ai_hooks() -> None:
+    """Register SQLAlchemy hooks so every newly committed ServerProblem triggers background AI analysis."""
+    global _HOOKS_REGISTERED
+    if _HOOKS_REGISTERED:
+        return
+
+    @event.listens_for(ServerProblem, "after_insert")
+    def _on_problem_insert(mapper, connection, target):
+        # Use object session if attached so we only dispatch after commit
+        from sqlalchemy.orm import object_session
+        sess = object_session(target)
+        if sess is not None and target.id:
+            sess.info.setdefault("_pending_ai_problem_ids", []).append(int(target.id))
+
+    @event.listens_for(Session, "after_commit")
+    def _on_session_commit(session):
+        pending = session.info.pop("_pending_ai_problem_ids", None)
+        if not pending:
+            return
+        for pid in dict.fromkeys(pending):
+            schedule_incident_ai_analysis(pid)
+
+    @event.listens_for(Session, "after_rollback")
+    def _on_session_rollback(session):
+        session.info.pop("_pending_ai_problem_ids", None)
+
+    _HOOKS_REGISTERED = True
 
 
 def ask_incident_question(db: Session, problem_id: int, question: str, user: Any) -> dict[str, Any]:

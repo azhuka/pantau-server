@@ -132,13 +132,13 @@ def _select_extras_for_incident(key: str, extras: ServerExtras) -> dict[str, Any
     return selected
 
 
-def build_incident_context(db: Session, problem_id: int, user: User) -> tuple[ServerProblem, dict[str, Any]]:
+def build_incident_context(db: Session, problem_id: int, user: User | None = None) -> tuple[ServerProblem, dict[str, Any]]:
     """Assemble RBAC-checked, secret-redacted context for an incident."""
     problem = db.query(ServerProblem).filter(ServerProblem.id == problem_id).first()
     if not problem:
         raise HTTPException(status_code=404, detail="Incident not found.")
 
-    if problem.server_id is not None and user.allowed_server_ids is not None:
+    if user is not None and problem.server_id is not None and user.allowed_server_ids is not None:
         if problem.server_id not in user.allowed_server_ids:
             raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this host.")
 
