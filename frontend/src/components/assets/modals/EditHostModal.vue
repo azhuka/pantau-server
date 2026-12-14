@@ -187,15 +187,18 @@ const form = ref({
   hostname: '', ip_address: '', group_name: '', public_label: '', tier: 1, platform_override: 'auto', auto_fix_enabled: false
 })
 
-watch(() => props.server, (s) => {
+function syncFormFromServer(s) {
   newApiKey.value = ''
-  if (s) {
-    form.value = {
-      hostname: s.hostname || '', ip_address: s.ip_address || '', group_name: s.group_name || '',
-      public_label: s.public_label || '', tier: s.tier || 1, platform_override: s.platform_override || 'auto',
-      auto_fix_enabled: Boolean(s.auto_fix_enabled ?? s.auto_heal_enabled)
-    }
+  if (!s) return
+  form.value = {
+    hostname: s.hostname || '', ip_address: s.ip_address || '', group_name: s.group_name || '',
+    public_label: s.public_label || '', tier: s.tier || 1, platform_override: s.platform_override || 'auto',
+    auto_fix_enabled: Boolean(s.auto_fix_enabled ?? s.auto_heal_enabled)
   }
+}
+
+watch(() => [props.isOpen, props.server?.id], ([open]) => {
+  if (open && props.server) syncFormFromServer(props.server)
 }, { immediate: true })
 
 async function saveHost() {
