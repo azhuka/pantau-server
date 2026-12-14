@@ -916,9 +916,10 @@ def _save_persisted_briefing_record(db: Session, scope_key: str, record: dict[st
     row = db.query(SystemSetting).filter(SystemSetting.key == key).first()
     encoded = json.dumps(record, ensure_ascii=False)
     if not row:
-        db.add(SystemSetting(key=key, value=encoded))
+        db.add(SystemSetting(key=key, value=encoded, updated_at=utcnow()))
     else:
         row.value = encoded
+        row.updated_at = utcnow()
 
 
 def run_auto_host_health_analysis(server_id: int) -> None:

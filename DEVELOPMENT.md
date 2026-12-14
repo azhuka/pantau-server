@@ -347,6 +347,12 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.14
+
+### v0.4.14 (2026-12-15)
+- **Fix AI Assets Briefing Persistence Error:** Explicitly set updated_at=utcnow() when inserting or updating system_settings rows in _save_persisted_briefing_record (server/services/ai_advisor_service.py) to prevent MySQL error 1364.
+
+
 ### Versi v0.4.13
 
 - **Fix EditHostModal Watcher:** Mengubah `watch(() => [props.isOpen, props.server?.id], ...)` menjadi `watch([() => props.isOpen, () => props.server?.id], ...)` dengan guard `!wasOpen || newId !== oldId` agar polling objek `server` tidak pernah me-reset isi formulir saat modal sedang dibuka.
