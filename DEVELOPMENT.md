@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.13
+
+- **Fix EditHostModal Watcher:** Mengubah `watch(() => [props.isOpen, props.server?.id], ...)` menjadi `watch([() => props.isOpen, () => props.server?.id], ...)` dengan guard `!wasOpen || newId !== oldId` agar polling objek `server` tidak pernah me-reset isi formulir saat modal sedang dibuka.
+
+
 ### Versi v0.4.12
 
 - **Fix Store Sync on Edit:** Memperbaiki `onServerUpdated` di `controlPlane.ts` agar langsung memanggil `fetchServers()` ketika event `server-updated` dari `ServerWorkspaceModal` tidak membawa payload parsial.

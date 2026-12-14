@@ -197,8 +197,8 @@ function syncFormFromServer(s) {
   }
 }
 
-watch(() => [props.isOpen, props.server?.id], ([open]) => {
-  if (open && props.server) syncFormFromServer(props.server)
+watch([() => props.isOpen, () => props.server?.id], ([open, newId], [wasOpen, oldId] = []) => {
+  if (open && props.server && (!wasOpen || newId !== oldId)) syncFormFromServer(props.server)
 }, { immediate: true })
 
 async function saveHost() {
