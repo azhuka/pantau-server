@@ -257,9 +257,9 @@ def build_incident_context(db: Session, problem_id: int, user: User | None = Non
     return problem, _redact_obj(ctx)
 
 
-def build_host_health_context(db: Session, server_id: int, user: User) -> tuple[Server, dict[str, Any]]:
+def build_host_health_context(db: Session, server_id: int, user: User | None = None) -> tuple[Server, dict[str, Any]]:
     """Assemble RBAC-checked, secret-redacted host health telemetry context."""
-    if not user.can_access_server(server_id):
+    if user is not None and not user.can_access_server(server_id):
         raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this host.")
 
     srv = db.query(Server).filter(Server.id == server_id).first()
@@ -337,11 +337,11 @@ def build_host_health_context(db: Session, server_id: int, user: User) -> tuple[
     return srv, _redact_obj(ctx)
 
 
-def build_assets_briefing_context(db: Session, user: User) -> dict[str, Any]:
+def build_assets_briefing_context(db: Session, user: User | None = None) -> dict[str, Any]:
     """Assemble RBAC-filtered, secret-redacted macro summary across monitored assets."""
     srv_q = db.query(Server)
     prob_q = db.query(ServerProblem).filter(ServerProblem.resolved_at.is_(None))
-    if user.allowed_server_ids is not None:
+    if user is not None and user.allowed_server_ids is not None:
         if not user.allowed_server_ids:
             return {
                 "assets_summary": {"total": 0, "online": 0, "offline": 0, "maintenance": 0},

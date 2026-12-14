@@ -52,6 +52,11 @@ class ServerExtras(Base):
     systemd_units = Column(Text, nullable=True)
     backup_status = Column(Text, nullable=True)
     system_groups = Column(Text, nullable=True)
+    ai_health_analysis = Column(Text, nullable=True)
+    ai_health_status = Column(String(24), nullable=True)
+    ai_health_error = Column(String(255), nullable=True)
+    ai_health_fingerprint = Column(String(64), nullable=True)
+    ai_health_analyzed_at = Column(DateTime, nullable=True)
     kernel_events = Column(Text, nullable=True)
     available_logs = Column(Text, nullable=True)
 

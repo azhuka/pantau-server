@@ -346,6 +346,13 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.9
+
+### v0.4.9 (2026-12-14)
+- **Auto-Updating Persistent AI Health Summary & Assets Briefing:** Added state-fingerprint change detection and 60-second debounced background refresh in `server/services/ai_advisor_service.py`, persisted in `server_extras` and `system_settings` with read-only `GET` endpoints in `server/routers/servers.py` and `server/routers/problems.py`.
+- **Default UI Visibility & Unified `AI Analysis` Labels:** Added `AiSummaryBanner.vue` to `WorkspaceOverviewTab.vue` and `IncidentView.vue`, and standardized manual AI trigger labels across the UI to `AI Analysis`.
+
+
 ### Versi v0.4.8
 
 ### v0.4.8 (2026-12-14)

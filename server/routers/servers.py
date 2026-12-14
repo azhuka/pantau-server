@@ -49,7 +49,7 @@ from services.server_workspace_inspect_service import (
 )
 from services.workspace_service import get_server_perf_history_payload, get_server_services_payload
 from schemas.ai_advisor import AiLogAnalyzeRequest
-from services.ai_advisor_service import analyze_host_health, analyze_host_logs
+from services.ai_advisor_service import analyze_host_health, analyze_host_logs, get_host_health_ai_status
 
 router = APIRouter(prefix="/api/servers", tags=["Servers"])
 
@@ -369,6 +369,17 @@ def get_server_perf_history(sid: int, range: str = "24h", user: User = Depends(g
     if payload is None:
         raise HTTPException(status_code=404, detail="Server not found")
     return payload
+
+
+@router.get("/{sid}/ai-health-summary")
+def get_ai_host_health_summary(
+    sid: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Fetch persisted AI health summary and status for a monitored host (read-only)."""
+    check_server_access(user, sid)
+    return get_host_health_ai_status(db=db, server_id=sid, user=user)
 
 
 @router.post("/{sid}/ai-health-summary")

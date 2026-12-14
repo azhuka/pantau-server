@@ -233,6 +233,60 @@ class AiAdvisorTestCase(unittest.TestCase):
         self.assertTrue(db.commit.called)
         self.assertTrue(db.close.called)
 
+    def test_viewer_can_read_persisted_host_health_summary(self) -> None:
+        from datetime import datetime, timezone
+        from services.ai_advisor_service import _HOST_HEALTH_CACHE, get_host_health_ai_status
+
+        _HOST_HEALTH_CACHE.pop(10, None)
+        persisted = {
+            "ok": True,
+            "server_id": 10,
+            "provider": "gemini",
+            "model": "gemini-2.5-flash",
+            "generated_at": "2026-12-14T10:00:00",
+            "cached": False,
+            "analysis": {"summary": "Host is healthy.", "root_causes": [], "impacts": [], "solutions": []},
+        }
+        extras = SimpleNamespace(
+            server_id=10,
+            ai_health_status="ready",
+            ai_health_error=None,
+            ai_health_analyzed_at=datetime.now(timezone.utc),
+            ai_health_analysis=json.dumps(persisted),
+        )
+        db = MagicMock()
+        db.query.return_value.filter.return_value.first.return_value = extras
+        viewer = SimpleNamespace(id=55, is_viewer=True, can_access_server=lambda sid: True)
+        res = get_host_health_ai_status(db, 10, viewer)
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["ai_status"], "ready")
+        self.assertEqual(res["analysis_payload"]["analysis"]["summary"], "Host is healthy.")
+
+    @patch("services.ai_advisor_service._call_provider_text")
+    @patch("services.ai_advisor_service._load_persisted_briefing_record")
+    @patch("services.ai_advisor_service.build_assets_briefing_context")
+    @patch("services.ai_advisor_service.SessionLocal")
+    def test_run_auto_assets_briefing_skips_when_fingerprint_unchanged(
+        self, mock_sess_local, mock_ctx, mock_load_rec, mock_call
+    ) -> None:
+        from services.ai_advisor_service import _compute_briefing_fingerprint, run_auto_assets_briefing
+
+        ctx = {
+            "assets_summary": {"total": 2, "online": 2, "offline": 0, "maintenance": 0},
+            "offline_hosts": [],
+            "active_incidents": [],
+        }
+        mock_sess_local.return_value = MagicMock()
+        mock_ctx.return_value = ctx
+        mock_load_rec.return_value = {
+            "status": "ready",
+            "fingerprint": _compute_briefing_fingerprint(ctx),
+            "payload": {"ok": True, "analysis": {"summary": "All systems normal."}},
+        }
+
+        run_auto_assets_briefing("all")
+        mock_call.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

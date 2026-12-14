@@ -41,6 +41,15 @@
       </div>
     </div>
 
+    <!-- AI Host Health Summary (Auto-updated) -->
+    <AiSummaryBanner
+      v-if="server?.id"
+      :endpoint="`/api/servers/${server.id}/ai-health-summary`"
+      title="AI Analysis • Host Health"
+      :watch-key="server.id"
+      :is-viewer="isViewer"
+    />
+
     <!-- Hardware & OS Platform Card -->
     <WorkspaceHardwareCard :server="server" />
 
@@ -142,6 +151,7 @@ import WorkspacePerfCharts from './WorkspacePerfCharts.vue'
 import WorkspaceHardwareCard from './WorkspaceHardwareCard.vue'
 import WorkspaceNetworkCard from './WorkspaceNetworkCard.vue'
 import WorkspaceMetricsStrip from './WorkspaceMetricsStrip.vue'
+import AiSummaryBanner from '../../common/AiSummaryBanner.vue'
 import StorageTriageModal from '../StorageTriageModal.vue'
 import EditNoteModal from '../../assets/modals/EditNoteModal.vue'
 

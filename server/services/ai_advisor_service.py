@@ -26,6 +26,7 @@ from core.database import SessionLocal
 from core.time_utils import utcnow
 from models.misc import AuditLog, SystemSetting
 from models.problem import ServerProblem
+from models.server import ServerExtras
 from schemas.ai_advisor import AiAdvisorAnalysis, AiAdvisorConfigUpdate
 from services.ai_context_service import (
     build_assets_briefing_context,
@@ -667,23 +668,44 @@ def register_auto_incident_ai_hooks() -> None:
 
     @event.listens_for(ServerProblem, "after_insert")
     def _on_problem_insert(mapper, connection, target):
-        # Use object session if attached so we only dispatch after commit
         from sqlalchemy.orm import object_session
         sess = object_session(target)
-        if sess is not None and target.id:
-            sess.info.setdefault("_pending_ai_problem_ids", []).append(int(target.id))
+        if sess is not None:
+            if target.id:
+                sess.info.setdefault("_pending_ai_problem_ids", []).append(int(target.id))
+            if getattr(target, "server_id", None):
+                sess.info.setdefault("_pending_ai_health_server_ids", []).append(int(target.server_id))
+            sess.info["_pending_ai_briefing"] = True
+
+    @event.listens_for(ServerProblem, "after_update")
+    def _on_problem_update(mapper, connection, target):
+        from sqlalchemy.orm import object_session
+        sess = object_session(target)
+        if sess is not None:
+            if getattr(target, "server_id", None):
+                sess.info.setdefault("_pending_ai_health_server_ids", []).append(int(target.server_id))
+            sess.info["_pending_ai_briefing"] = True
 
     @event.listens_for(Session, "after_commit")
     def _on_session_commit(session):
         pending = session.info.pop("_pending_ai_problem_ids", None)
-        if not pending:
-            return
-        for pid in dict.fromkeys(pending):
-            schedule_incident_ai_analysis(pid)
+        if pending:
+            for pid in dict.fromkeys(pending):
+                schedule_incident_ai_analysis(pid)
+
+        health_sids = session.info.pop("_pending_ai_health_server_ids", None)
+        if health_sids:
+            for sid in dict.fromkeys(health_sids):
+                schedule_host_health_ai(sid, delay=_AUTO_CONDITION_DEBOUNCE_SECONDS)
+
+        if session.info.pop("_pending_ai_briefing", False):
+            schedule_assets_briefing_ai("all", delay=_AUTO_CONDITION_DEBOUNCE_SECONDS)
 
     @event.listens_for(Session, "after_rollback")
     def _on_session_rollback(session):
         session.info.pop("_pending_ai_problem_ids", None)
+        session.info.pop("_pending_ai_health_server_ids", None)
+        session.info.pop("_pending_ai_briefing", None)
 
     _HOOKS_REGISTERED = True
 
@@ -791,16 +813,375 @@ def _run_structured_analysis(
     return payload
 
 
+_AUTO_CONDITION_DEBOUNCE_SECONDS = 60.0
+_DEBOUNCE_LOCK = threading.Lock()
+_HEALTH_TIMERS: dict[int, threading.Timer] = {}
+_BRIEFING_TIMERS: dict[str, threading.Timer] = {}
+_INFLIGHT_HEALTH: set[int] = set()
+_INFLIGHT_BRIEFINGS: set[str] = set()
+
+
+def _scope_key_for_user(user: Any) -> str:
+    if user is None or getattr(user, "allowed_server_ids", None) is None:
+        return "all"
+    return ",".join(str(x) for x in sorted(user.allowed_server_ids))
+
+
+def _briefing_setting_key(scope_key: str) -> str:
+    if scope_key == "all":
+        return "ai_briefing:all"
+    digest = hashlib.sha256(scope_key.encode("utf-8")).hexdigest()[:16]
+    return f"ai_briefing:{digest}"
+
+
+def _compute_host_health_fingerprint(ctx: dict[str, Any]) -> str:
+    host = ctx.get("host") or {}
+    latest = (ctx.get("recent_snapshots") or [{}])[0] or {}
+    cpu_bucket = int(float(latest.get("cpu_pct") or 0) // 10)
+    ram_bucket = int(float(latest.get("ram_pct") or 0) // 10)
+    incidents = [
+        (inc.get("key"), inc.get("severity"), bool(inc.get("acknowledged_by")))
+        for inc in (ctx.get("active_incidents") or [])
+    ]
+    services = ctx.get("services_status")
+    stable = {
+        "online": bool(host.get("is_online")),
+        "maint": bool(host.get("maintenance_mode")),
+        "incidents": sorted(incidents, key=lambda x: str(x[0] or "")),
+        "cpu_b": cpu_bucket,
+        "ram_b": ram_bucket,
+        "services": services if isinstance(services, dict) else str(services or "")[:300],
+    }
+    return hashlib.sha256(json.dumps(stable, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def _compute_briefing_fingerprint(ctx: dict[str, Any]) -> str:
+    summary = ctx.get("assets_summary") or {}
+    offline = sorted(int(h.get("id") or 0) for h in (ctx.get("offline_hosts") or []))
+    incidents = sorted(
+        (int(inc.get("id") or 0), str(inc.get("key") or ""), str(inc.get("severity") or ""))
+        for inc in (ctx.get("active_incidents") or [])
+    )
+    stable = {"summary": summary, "offline": offline, "incidents": incidents}
+    return hashlib.sha256(json.dumps(stable, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def _load_persisted_host_health(extras: Optional[ServerExtras]) -> Optional[dict[str, Any]]:
+    if not extras or getattr(extras, "ai_health_status", None) != "ready" or not getattr(extras, "ai_health_analysis", None):
+        return None
+    try:
+        data = json.loads(extras.ai_health_analysis)
+        if isinstance(data, dict) and isinstance(data.get("analysis"), dict):
+            return data
+    except Exception:
+        return None
+    return None
+
+
+def _save_host_health_state(
+    db: Session,
+    server_id: int,
+    *,
+    status: str,
+    fingerprint: Optional[str] = None,
+    payload: Optional[dict[str, Any]] = None,
+    error: Optional[str] = None,
+) -> None:
+    extras = db.query(ServerExtras).filter(ServerExtras.server_id == server_id).first()
+    if not extras:
+        extras = ServerExtras(server_id=server_id)
+        db.add(extras)
+    extras.ai_health_status = status
+    extras.ai_health_error = error[:250] if error else None
+    if fingerprint is not None:
+        extras.ai_health_fingerprint = fingerprint
+    if payload is not None:
+        extras.ai_health_analysis = json.dumps(payload, ensure_ascii=False)
+        extras.ai_health_analyzed_at = utcnow()
+
+
+def _load_persisted_briefing_record(db: Session, scope_key: str) -> dict[str, Any]:
+    row = db.query(SystemSetting).filter(SystemSetting.key == _briefing_setting_key(scope_key)).first()
+    if not row or not row.value:
+        return {}
+    try:
+        data = json.loads(row.value)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_persisted_briefing_record(db: Session, scope_key: str, record: dict[str, Any]) -> None:
+    key = _briefing_setting_key(scope_key)
+    row = db.query(SystemSetting).filter(SystemSetting.key == key).first()
+    encoded = json.dumps(record, ensure_ascii=False)
+    if not row:
+        db.add(SystemSetting(key=key, value=encoded))
+    else:
+        row.value = encoded
+
+
+def run_auto_host_health_analysis(server_id: int) -> None:
+    """Background worker: update persisted AI Health Summary when host state changes."""
+    db = SessionLocal()
+    try:
+        srv, ctx = build_host_health_context(db, server_id, user=None)
+        fp = _compute_host_health_fingerprint(ctx)
+        extras = db.query(ServerExtras).filter(ServerExtras.server_id == server_id).first()
+        if (
+            extras
+            and getattr(extras, "ai_health_status", None) == "ready"
+            and getattr(extras, "ai_health_fingerprint", None) == fp
+            and _load_persisted_host_health(extras) is not None
+        ):
+            return
+
+        cfg = get_ai_advisor_config(db, include_secret=True)
+        if not cfg["enabled"] or (cfg["provider"] != "ollama" and not cfg.get("api_key")):
+            _save_host_health_state(
+                db, server_id,
+                status="unavailable",
+                fingerprint=fp,
+                error="AI Advisor is not enabled or configured in Master Control Settings.",
+            )
+            db.commit()
+            return
+
+        _save_host_health_state(db, server_id, status="pending", fingerprint=fp, error=None)
+        db.commit()
+
+        user_prompt = (
+            "Summarize the overall health, key risks, and safe read-only verification steps for this Pantau Server host.\n"
+            "<TELEMETRY_DATA>\n"
+            f"{json.dumps(ctx, ensure_ascii=False, indent=2)}\n"
+            "</TELEMETRY_DATA>"
+        )
+        raw_reply = _call_provider_text(
+            provider=cfg["provider"],
+            endpoint_url=cfg["endpoint_url"],
+            model=cfg["model"],
+            api_key=cfg.get("api_key") or "",
+            system_prompt=_ANALYZE_SYSTEM_PROMPT,
+            user_prompt=user_prompt,
+            timeout_seconds=cfg["timeout_seconds"],
+            expect_json=True,
+        )
+        analysis = _parse_analysis_json(raw_reply)
+        payload = {
+            "ok": True,
+            "server_id": srv.id,
+            "provider": cfg["provider"],
+            "model": cfg["model"],
+            "generated_at": utcnow().isoformat(),
+            "cached": False,
+            "analysis": analysis.model_dump(),
+        }
+        _save_host_health_state(db, server_id, status="ready", fingerprint=fp, payload=payload)
+        _HOST_HEALTH_CACHE[server_id] = (time.monotonic(), payload)
+        db.commit()
+    except Exception as exc:
+        logger.warning("Auto AI host health failed for server_id=%s: %s", server_id, exc)
+        try:
+            db.rollback()
+            _save_host_health_state(db, server_id, status="failed", error=redact_secrets(str(exc)))
+            db.commit()
+        except Exception:
+            db.rollback()
+    finally:
+        with _DEBOUNCE_LOCK:
+            _INFLIGHT_HEALTH.discard(server_id)
+        db.close()
+
+
+def schedule_host_health_ai(server_id: int, delay: float = _AUTO_CONDITION_DEBOUNCE_SECONDS) -> None:
+    """Schedule a debounced background AI Health Summary update for a host."""
+    if not server_id:
+        return
+    sid = int(server_id)
+
+    def _dispatch():
+        with _DEBOUNCE_LOCK:
+            _HEALTH_TIMERS.pop(sid, None)
+            if sid in _INFLIGHT_HEALTH:
+                return
+            _INFLIGHT_HEALTH.add(sid)
+        try:
+            _AI_EXECUTOR.submit(run_auto_host_health_analysis, sid)
+        except Exception:
+            with _DEBOUNCE_LOCK:
+                _INFLIGHT_HEALTH.discard(sid)
+
+    with _DEBOUNCE_LOCK:
+        old = _HEALTH_TIMERS.pop(sid, None)
+        if old is not None:
+            old.cancel()
+        timer = threading.Timer(max(0.1, float(delay)), _dispatch)
+        timer.daemon = True
+        _HEALTH_TIMERS[sid] = timer
+        timer.start()
+
+
+def run_auto_assets_briefing(scope_key: str = "all", allowed_ids: Optional[list[int]] = None) -> None:
+    """Background worker: update persisted AI Assets Briefing when overall state changes."""
+    db = SessionLocal()
+    try:
+        pseudo_user = None if scope_key == "all" else type("_ScopeUser", (), {"allowed_server_ids": allowed_ids})()
+        ctx = build_assets_briefing_context(db, user=pseudo_user)
+        fp = _compute_briefing_fingerprint(ctx)
+        existing = _load_persisted_briefing_record(db, scope_key)
+        if (
+            existing.get("status") == "ready"
+            and existing.get("fingerprint") == fp
+            and isinstance(existing.get("payload"), dict)
+        ):
+            return
+
+        cfg = get_ai_advisor_config(db, include_secret=True)
+        if not cfg["enabled"] or (cfg["provider"] != "ollama" and not cfg.get("api_key")):
+            _save_persisted_briefing_record(db, scope_key, {
+                "status": "unavailable",
+                "fingerprint": fp,
+                "error": "AI Advisor is not enabled or configured in Master Control Settings.",
+                "analyzed_at": utcnow().isoformat(),
+                "payload": existing.get("payload"),
+            })
+            db.commit()
+            return
+
+        _save_persisted_briefing_record(db, scope_key, {
+            "status": "pending",
+            "fingerprint": fp,
+            "error": None,
+            "analyzed_at": existing.get("analyzed_at"),
+            "payload": existing.get("payload"),
+        })
+        db.commit()
+
+        user_prompt = (
+            "Provide an executive NOC briefing across all visible assets and active incidents, "
+            "highlighting offline hosts, highest-priority incidents, and recommended triage order.\n"
+            "<TELEMETRY_DATA>\n"
+            f"{json.dumps(ctx, ensure_ascii=False, indent=2)}\n"
+            "</TELEMETRY_DATA>"
+        )
+        raw_reply = _call_provider_text(
+            provider=cfg["provider"],
+            endpoint_url=cfg["endpoint_url"],
+            model=cfg["model"],
+            api_key=cfg.get("api_key") or "",
+            system_prompt=_ANALYZE_SYSTEM_PROMPT,
+            user_prompt=user_prompt,
+            timeout_seconds=cfg["timeout_seconds"],
+            expect_json=True,
+        )
+        analysis = _parse_analysis_json(raw_reply)
+        now_iso = utcnow().isoformat()
+        payload = {
+            "ok": True,
+            "provider": cfg["provider"],
+            "model": cfg["model"],
+            "generated_at": now_iso,
+            "cached": False,
+            "analysis": analysis.model_dump(),
+        }
+        _save_persisted_briefing_record(db, scope_key, {
+            "status": "ready",
+            "fingerprint": fp,
+            "error": None,
+            "analyzed_at": now_iso,
+            "payload": payload,
+        })
+        _BRIEFING_CACHE[scope_key] = (time.monotonic(), payload)
+        db.commit()
+    except Exception as exc:
+        logger.warning("Auto AI assets briefing failed for scope=%s: %s", scope_key, exc)
+        try:
+            db.rollback()
+            existing = _load_persisted_briefing_record(db, scope_key)
+            _save_persisted_briefing_record(db, scope_key, {
+                "status": "failed",
+                "fingerprint": existing.get("fingerprint"),
+                "error": redact_secrets(str(exc))[:250],
+                "analyzed_at": existing.get("analyzed_at"),
+                "payload": existing.get("payload"),
+            })
+            db.commit()
+        except Exception:
+            db.rollback()
+    finally:
+        with _DEBOUNCE_LOCK:
+            _INFLIGHT_BRIEFINGS.discard(scope_key)
+        db.close()
+
+
+def schedule_assets_briefing_ai(
+    scope_key: str = "all",
+    delay: float = _AUTO_CONDITION_DEBOUNCE_SECONDS,
+    allowed_ids: Optional[list[int]] = None,
+) -> None:
+    """Schedule a debounced background AI Assets Briefing update."""
+    def _dispatch():
+        with _DEBOUNCE_LOCK:
+            _BRIEFING_TIMERS.pop(scope_key, None)
+            if scope_key in _INFLIGHT_BRIEFINGS:
+                return
+            _INFLIGHT_BRIEFINGS.add(scope_key)
+        try:
+            _AI_EXECUTOR.submit(run_auto_assets_briefing, scope_key, allowed_ids)
+        except Exception:
+            with _DEBOUNCE_LOCK:
+                _INFLIGHT_BRIEFINGS.discard(scope_key)
+
+    with _DEBOUNCE_LOCK:
+        old = _BRIEFING_TIMERS.pop(scope_key, None)
+        if old is not None:
+            old.cancel()
+        timer = threading.Timer(max(0.1, float(delay)), _dispatch)
+        timer.daemon = True
+        _BRIEFING_TIMERS[scope_key] = timer
+        timer.start()
+
+
+def get_host_health_ai_status(db: Session, server_id: int, user: Any) -> dict[str, Any]:
+    """Return persisted AI Health Summary and status for a host (read-only, RBAC-checked)."""
+    if not user.can_access_server(server_id):
+        raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this host.")
+    extras = db.query(ServerExtras).filter(ServerExtras.server_id == server_id).first()
+    persisted = _load_persisted_host_health(extras)
+    status = getattr(extras, "ai_health_status", None) if extras else None
+    if status is None:
+        schedule_host_health_ai(server_id, delay=1.0)
+        status = "pending"
+    elif persisted:
+        _HOST_HEALTH_CACHE[server_id] = (time.monotonic(), persisted)
+    return {
+        "ok": True,
+        "server_id": server_id,
+        "ai_status": status,
+        "ai_error": getattr(extras, "ai_health_error", None) if extras else None,
+        "ai_analyzed_at": extras.ai_health_analyzed_at.isoformat() if (extras and getattr(extras, "ai_health_analyzed_at", None)) else None,
+        "analysis_payload": {**persisted, "cached": True} if persisted else None,
+    }
+
+
 def analyze_host_health(db: Session, server_id: int, user: Any, force_refresh: bool = False) -> dict[str, Any]:
     """Run read-only AI health summary and diagnostics for a monitored host."""
+    if not user.can_access_server(server_id):
+        raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this host.")
+
     now = time.monotonic()
-    cached = _HOST_HEALTH_CACHE.get(server_id)
-    if cached and not force_refresh and (now - cached[0]) < _SHORT_CACHE_TTL_SECONDS:
-        if not user.can_access_server(server_id):
-            raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this host.")
-        return {**cached[1], "cached": True}
+    if not force_refresh:
+        cached = _HOST_HEALTH_CACHE.get(server_id)
+        if cached and (now - cached[0]) < _SHORT_CACHE_TTL_SECONDS:
+            return {**cached[1], "cached": True}
+        extras = db.query(ServerExtras).filter(ServerExtras.server_id == server_id).first()
+        persisted = _load_persisted_host_health(extras)
+        if persisted:
+            _HOST_HEALTH_CACHE[server_id] = (now, persisted)
+            return {**persisted, "cached": True}
 
     srv, ctx = build_host_health_context(db, server_id, user)
+    fp = _compute_host_health_fingerprint(ctx)
     user_prompt = (
         "Summarize the overall health, key risks, and safe read-only verification steps for this Pantau Server host.\n"
         "<TELEMETRY_DATA>\n"
@@ -817,6 +1198,8 @@ def analyze_host_health(db: Session, server_id: int, user: Any, force_refresh: b
         server_id=srv.id,
     )
     payload["server_id"] = srv.id
+    _save_host_health_state(db, srv.id, status="ready", fingerprint=fp, payload=payload)
+    db.commit()
     _HOST_HEALTH_CACHE[server_id] = (now, payload)
     return payload
 
@@ -852,15 +1235,42 @@ def analyze_host_logs(db: Session, server_id: int, source: str, log_text: str, u
     return payload
 
 
+def get_assets_briefing_ai_status(db: Session, user: Any) -> dict[str, Any]:
+    """Return persisted AI Assets Briefing and status for user's RBAC scope (read-only)."""
+    scope_key = _scope_key_for_user(user)
+    record = _load_persisted_briefing_record(db, scope_key)
+    status = record.get("status")
+    payload = record.get("payload") if isinstance(record.get("payload"), dict) else None
+    if status is None:
+        allowed_ids = list(user.allowed_server_ids) if getattr(user, "allowed_server_ids", None) is not None else None
+        schedule_assets_briefing_ai(scope_key, delay=1.0, allowed_ids=allowed_ids)
+        status = "pending"
+    elif status == "ready" and payload:
+        _BRIEFING_CACHE[scope_key] = (time.monotonic(), payload)
+    return {
+        "ok": True,
+        "ai_status": status,
+        "ai_error": record.get("error"),
+        "ai_analyzed_at": record.get("analyzed_at"),
+        "analysis_payload": {**payload, "cached": True} if payload else None,
+    }
+
+
 def generate_assets_briefing(db: Session, user: Any, force_refresh: bool = False) -> dict[str, Any]:
     """Generate a read-only executive briefing across RBAC-visible assets and active incidents."""
-    scope_key = "all" if user.allowed_server_ids is None else ",".join(str(x) for x in sorted(user.allowed_server_ids))
+    scope_key = _scope_key_for_user(user)
     now = time.monotonic()
-    cached = _BRIEFING_CACHE.get(scope_key)
-    if cached and not force_refresh and (now - cached[0]) < _SHORT_CACHE_TTL_SECONDS:
-        return {**cached[1], "cached": True}
+    if not force_refresh:
+        cached = _BRIEFING_CACHE.get(scope_key)
+        if cached and (now - cached[0]) < _SHORT_CACHE_TTL_SECONDS:
+            return {**cached[1], "cached": True}
+        record = _load_persisted_briefing_record(db, scope_key)
+        if record.get("status") == "ready" and isinstance(record.get("payload"), dict):
+            _BRIEFING_CACHE[scope_key] = (now, record["payload"])
+            return {**record["payload"], "cached": True}
 
     ctx = build_assets_briefing_context(db, user)
+    fp = _compute_briefing_fingerprint(ctx)
     user_prompt = (
         "Provide an executive NOC briefing across all visible assets and active incidents, "
         "highlighting offline hosts, highest-priority incidents, and recommended triage order.\n"
@@ -877,5 +1287,13 @@ def generate_assets_briefing(db: Session, user: Any, force_refresh: bool = False
         audit_target=f"Assets Briefing ({scope_key})",
         server_id=None,
     )
+    _save_persisted_briefing_record(db, scope_key, {
+        "status": "ready",
+        "fingerprint": fp,
+        "error": None,
+        "analyzed_at": payload.get("generated_at"),
+        "payload": payload,
+    })
+    db.commit()
     _BRIEFING_CACHE[scope_key] = (now, payload)
     return payload

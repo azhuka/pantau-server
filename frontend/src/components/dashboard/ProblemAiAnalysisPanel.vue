@@ -25,7 +25,7 @@
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
-        <span>{{ loading ? 'Analyzing...' : (hasResult ? 'Re-analyze' : 'Analyze with AI') }}</span>
+        <span>{{ loading ? 'Analyzing...' : (hasResult ? 'Re-analyze' : 'AI Analysis') }}</span>
       </button>
     </div>
 

@@ -8,14 +8,14 @@
       @click="!isViewer && server?.id && $emit('open-ai-health')"
       :disabled="isViewer || !server?.id"
       :style="(isViewer || !server?.id) ? 'opacity: 0.38; cursor: not-allowed;' : ''"
-      :title="isViewer ? 'Viewer accounts cannot trigger AI analysis' : 'Generate read-only AI health summary for this host'"
+      :title="isViewer ? 'Viewer accounts cannot trigger new AI analysis requests' : 'View or refresh AI health analysis for this host'"
       class="px-2.5 py-1 rounded-md bg-cyan-950/60 border border-cyan-500/40 hover:bg-cyan-900/70 text-cyan-200 font-semibold text-xs transition flex items-center gap-1.5"
       :class="(isViewer || !server?.id) ? '' : 'cursor-pointer'"
     >
       <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
       </svg>
-      <span>AI Health Summary</span>
+      <span>AI Analysis</span>
     </button>
 
     <div
