@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.12
+
+- **Fix Store Sync on Edit:** Memperbaiki `onServerUpdated` di `controlPlane.ts` agar langsung memanggil `fetchServers()` ketika event `server-updated` dari `ServerWorkspaceModal` tidak membawa payload parsial.
+
+
 ### Versi v0.4.11
 
 - **Fix EditHostModal Reset:** Menjaga nilai input pada EditHostModal agar hanya disinkronkan ulang saat modal dibuka atau ID host berubah, sehingga polling latar belakang 10 detik di Host Workspace tidak menimpa perubahan yang sedang diedit.

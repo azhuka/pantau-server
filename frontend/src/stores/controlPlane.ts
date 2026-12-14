@@ -60,8 +60,11 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
     return false
   }
 
-  function onServerUpdated(updated: Partial<ServerItem> & { id?: number }) {
-    if (!updated?.id) return
+  function onServerUpdated(updated?: Partial<ServerItem> & { id?: number }) {
+    if (!updated?.id) {
+      void fetchServers()
+      return
+    }
     const idx = servers.value.findIndex(s => s.id === updated.id)
     if (idx !== -1) servers.value[idx] = { ...servers.value[idx], ...updated }
   }
