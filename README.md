@@ -19,6 +19,7 @@ Pantau Server is a self-hosted Linux infrastructure monitoring and operations co
   - **Agent vs Host Reachability Probe:** Automatically tests TCP/22 and ICMP Ping when a host heartbeat stops to distinguish `Agent down (Host Reachable)` from `HOST OFFLINE`.
   - **Automatic Root-Cause Extraction:** Captures `journalctl` error excerpts for failed services and correlates linked endpoint failures with host service outages.
   - **Opt-In Service Auto-Heal:** Bounded auto-restart (max 2 attempts per 15 minutes) for non-database services with strict guardrails (skipped during Maintenance Mode, intentional operator `stop`, or OOM events).
+* **Automatic Read-Only AI Analysis:** Supports Gemini, OpenAI-Compatible, and Ollama with encrypted API keys and secret redaction. Automatically analyzes new incidents in the background and keeps per-host Health Summaries and cross-asset Briefings updated (60s debounced on state changes) as default operator views with rule-based fallbacks.
 * **Asset Details Workspace:** Floating inspection modal (`Esc` to close) covering:
   - **Overview & Performance:** Real-time CPU, RAM, Swap, Disk I/O, Load Average, and hardware specs.
   - **System Services & Processes:** Audit `systemd` units, inspect logs, start/stop/restart services, and manage running processes.
