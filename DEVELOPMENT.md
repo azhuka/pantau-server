@@ -346,6 +346,13 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.10
+
+### v0.4.10 (2026-12-14)
+- **Light/Dark Theme Contrast Fix:** Updated `AiSummaryBanner.vue`, `ProblemDetailModal.vue`, and `ProblemAiAnalysisPanel.vue` to use semantic `noc-*` text, surface, and border tokens.
+- **Host Workspace Overview Layout:** Removed the redundant `AI Analysis` button from `WorkspaceCommandDeck.vue` and placed `AI Analysis • Host Health` above `Resource & Load` in `WorkspaceOverviewTab.vue`.
+
+
 ### Versi v0.4.9
 
 ### v0.4.9 (2026-12-14)

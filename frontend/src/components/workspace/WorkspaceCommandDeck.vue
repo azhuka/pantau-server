@@ -1,26 +1,10 @@
 <template>
   <div
-    v-if="server?.id || permissions.can_terminal || permissions.can_file_manager || permissions.can_manage_servers || permissions.can_server_control || permissions.can_apt"
-    class="bg-noc-surface border-b border-slate-800 px-4 py-2 flex items-center justify-between select-none shrink-0 flex-wrap gap-2"
+    v-if="permissions.can_terminal || permissions.can_file_manager || permissions.can_manage_servers || permissions.can_server_control || permissions.can_apt"
+    class="bg-noc-surface border-b border-noc-border px-4 py-2 flex items-center justify-end select-none shrink-0 flex-wrap gap-2"
   >
-    <button
-      type="button"
-      @click="!isViewer && server?.id && $emit('open-ai-health')"
-      :disabled="isViewer || !server?.id"
-      :style="(isViewer || !server?.id) ? 'opacity: 0.38; cursor: not-allowed;' : ''"
-      :title="isViewer ? 'Viewer accounts cannot trigger new AI analysis requests' : 'View or refresh AI health analysis for this host'"
-      class="px-2.5 py-1 rounded-md bg-cyan-950/60 border border-cyan-500/40 hover:bg-cyan-900/70 text-cyan-200 font-semibold text-xs transition flex items-center gap-1.5"
-      :class="(isViewer || !server?.id) ? '' : 'cursor-pointer'"
-    >
-      <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
-      </svg>
-      <span>AI Analysis</span>
-    </button>
-
     <div
-      v-if="permissions.can_terminal || permissions.can_file_manager || permissions.can_manage_servers || permissions.can_server_control || permissions.can_apt"
-      class="flex items-center bg-noc-void border border-slate-800 rounded-md p-0.5 gap-0.5 flex-wrap ml-auto"
+      class="flex items-center bg-noc-void border border-noc-border rounded-md p-0.5 gap-0.5 flex-wrap ml-auto"
     >
       <button
         v-if="permissions.can_terminal"

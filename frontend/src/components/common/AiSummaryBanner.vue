@@ -1,16 +1,16 @@
 <template>
-  <div class="noc-panel rounded-xl p-3.5 border border-cyan-500/25 bg-cyan-950/10 space-y-2.5">
+  <div class="noc-panel rounded-xl p-3.5 border border-noc-border bg-noc-surface space-y-2.5">
     <div class="flex items-center justify-between flex-wrap gap-2">
       <div class="flex items-center gap-2 flex-wrap">
-        <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg class="w-4 h-4 text-noc-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
           <circle cx="9.5" cy="11.5" r="1"/><circle cx="14.5" cy="11.5" r="1"/>
         </svg>
-        <span class="text-xs font-bold text-cyan-300 uppercase tracking-wider">{{ title }}</span>
-        <span class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase" :class="badgeClass">
+        <span class="text-xs font-bold text-noc-accent uppercase tracking-wider">{{ title }}</span>
+        <span class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase border" :class="badgeClass">
           {{ badgeText }}
         </span>
-        <span v-if="metaLabel" class="text-[10px] text-gray-500">{{ metaLabel }}</span>
+        <span v-if="metaLabel" class="text-[10px] text-noc-muted">{{ metaLabel }}</span>
       </div>
 
       <div class="flex items-center gap-1.5">
@@ -18,7 +18,7 @@
           v-if="hasAnalysis"
           type="button"
           @click="expanded = !expanded"
-          class="px-2 py-1 rounded bg-noc-void border border-gray-700 hover:border-cyan-500/50 text-gray-300 hover:text-cyan-200 text-[11px] font-semibold transition cursor-pointer"
+          class="px-2 py-1 rounded bg-noc-void border border-noc-border hover:border-noc-border-strong text-noc-sub hover:text-noc-text text-[11px] font-semibold transition cursor-pointer"
         >
           {{ expanded ? 'Hide Details' : 'Details' }}
         </button>
@@ -28,7 +28,7 @@
           :disabled="isViewer || refreshing"
           :style="(isViewer || refreshing) ? 'opacity: 0.38; cursor: not-allowed;' : ''"
           :title="isViewer ? 'Viewer accounts cannot trigger new AI analysis requests' : 'Re-analyze immediately with latest telemetry'"
-          class="px-2.5 py-1 rounded bg-cyan-900/50 border border-cyan-500/40 hover:bg-cyan-800/70 text-cyan-200 text-[11px] font-bold transition flex items-center gap-1"
+          class="px-2.5 py-1 rounded bg-noc-void border border-noc-border hover:border-noc-border-strong text-noc-accent text-[11px] font-bold transition flex items-center gap-1"
           :class="(isViewer || refreshing) ? '' : 'cursor-pointer'"
         >
           <span>{{ refreshing ? 'Analyzing...' : 'Re-analyze' }}</span>
@@ -36,42 +36,42 @@
       </div>
     </div>
 
-    <div v-if="errorMsg" class="p-2 rounded bg-rose-950/50 border border-rose-800 text-rose-300 text-[11px]">
+    <div v-if="errorMsg" class="p-2 rounded bg-noc-void border border-rose-500/40 text-rose-500 text-[11px]">
       {{ errorMsg }}
     </div>
 
-    <p v-if="analysis?.summary" class="text-xs text-gray-200 leading-relaxed">
+    <p v-if="analysis?.summary" class="text-xs text-noc-text leading-relaxed">
       {{ analysis.summary }}
     </p>
-    <p v-else-if="status === 'pending'" class="text-xs text-cyan-200/80">
+    <p v-else-if="status === 'pending'" class="text-xs text-noc-sub">
       Automatic AI analysis is running in the background and will appear shortly...
     </p>
-    <p v-else-if="status === 'unavailable'" class="text-xs text-amber-300/90">
+    <p v-else-if="status === 'unavailable'" class="text-xs text-noc-sub">
       {{ aiError || 'AI Advisor is not enabled or configured in Master Control Settings.' }}
     </p>
-    <p v-else-if="status === 'failed'" class="text-xs text-rose-300/90">
+    <p v-else-if="status === 'failed'" class="text-xs text-rose-500">
       {{ aiError || 'Automatic AI analysis failed. Click Re-analyze to retry.' }}
     </p>
 
-    <div v-if="expanded && analysis" class="pt-2 border-t border-cyan-500/15 grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px]">
+    <div v-if="expanded && analysis" class="pt-2 border-t border-noc-border grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px]">
       <div v-if="analysis.root_causes?.length" class="space-y-1">
-        <div class="font-bold uppercase text-amber-400 text-[10px]">Key Findings</div>
-        <div v-for="(rc, idx) in analysis.root_causes" :key="idx" class="p-2 rounded bg-noc-void border border-gray-800 text-gray-300">
-          <span class="font-semibold text-gray-100">{{ rc.cause }}</span>
-          <div v-if="rc.evidence" class="text-gray-400 mt-0.5">{{ rc.evidence }}</div>
+        <div class="font-bold uppercase text-amber-500 text-[10px]">Key Findings</div>
+        <div v-for="(rc, idx) in analysis.root_causes" :key="idx" class="p-2 rounded bg-noc-void border border-noc-border text-noc-sub">
+          <span class="font-semibold text-noc-text">{{ rc.cause }}</span>
+          <div v-if="rc.evidence" class="text-noc-muted mt-0.5">{{ rc.evidence }}</div>
         </div>
       </div>
       <div v-if="analysis.impacts?.length" class="space-y-1">
-        <div class="font-bold uppercase text-rose-400 text-[10px]">Operational Impacts</div>
-        <ul class="list-disc list-inside p-2 rounded bg-noc-void border border-gray-800 text-gray-300 space-y-0.5">
+        <div class="font-bold uppercase text-rose-500 text-[10px]">Operational Impacts</div>
+        <ul class="list-disc list-inside p-2 rounded bg-noc-void border border-noc-border text-noc-sub space-y-0.5">
           <li v-for="(imp, idx) in analysis.impacts" :key="idx">{{ imp }}</li>
         </ul>
       </div>
       <div v-if="analysis.solutions?.length" class="space-y-1">
-        <div class="font-bold uppercase text-emerald-400 text-[10px]">Recommended Actions</div>
-        <div v-for="sol in analysis.solutions" :key="sol.order" class="p-2 rounded bg-noc-void border border-gray-800 text-gray-300">
-          <div class="font-semibold text-gray-100">{{ sol.order }}. {{ sol.title }}</div>
-          <div class="text-gray-400 mt-0.5">{{ sol.steps }}</div>
+        <div class="font-bold uppercase text-emerald-500 text-[10px]">Recommended Actions</div>
+        <div v-for="sol in analysis.solutions" :key="sol.order" class="p-2 rounded bg-noc-void border border-noc-border text-noc-sub">
+          <div class="font-semibold text-noc-text">{{ sol.order }}. {{ sol.title }}</div>
+          <div class="text-noc-muted mt-0.5">{{ sol.steps }}</div>
         </div>
       </div>
     </div>
@@ -114,10 +114,10 @@ const badgeText = computed(() => {
 })
 
 const badgeClass = computed(() => {
-  if (refreshing.value || status.value === 'pending') return 'bg-cyan-950/70 text-cyan-300 border border-cyan-700/50'
-  if (hasAnalysis.value) return 'bg-emerald-950/70 text-emerald-300 border border-emerald-700/50'
-  if (status.value === 'failed') return 'bg-rose-950/70 text-rose-300 border border-rose-700/50'
-  return 'bg-amber-950/70 text-amber-300 border border-amber-700/50'
+  if (refreshing.value || status.value === 'pending') return 'bg-noc-void text-noc-accent border-noc-border'
+  if (hasAnalysis.value) return 'bg-noc-void text-emerald-500 border-emerald-500/40'
+  if (status.value === 'failed') return 'bg-noc-void text-rose-500 border-rose-500/40'
+  return 'bg-noc-void text-amber-500 border-amber-500/40'
 })
 
 function stopPoll() {

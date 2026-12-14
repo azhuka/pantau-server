@@ -1,16 +1,16 @@
 <template>
-  <div class="space-y-2.5 border-t border-gray-800/80 pt-3">
+  <div class="space-y-2.5 border-t border-noc-border pt-3">
     <div class="flex items-center justify-between flex-wrap gap-2">
-      <div class="text-cyan-300 font-bold uppercase text-[11px] flex items-center gap-1.5 flex-wrap">
-        <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <div class="text-noc-accent font-bold uppercase text-[11px] flex items-center gap-1.5 flex-wrap">
+        <svg class="w-3.5 h-3.5 text-noc-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
           <circle cx="9.5" cy="11.5" r="1"/><circle cx="14.5" cy="11.5" r="1"/>
         </svg>
         <span>AI Analysis</span>
-        <span v-if="statusBadgeText" class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase" :class="statusBadgeClass">
+        <span v-if="statusBadgeText" class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase border" :class="statusBadgeClass">
           {{ statusBadgeText }}
         </span>
-        <span v-if="metaLabel" class="text-[10px] font-normal text-gray-500 normal-case">({{ metaLabel }})</span>
+        <span v-if="metaLabel" class="text-[10px] font-normal text-noc-muted normal-case">({{ metaLabel }})</span>
       </div>
 
       <button
@@ -19,7 +19,7 @@
         :disabled="isActionDisabled"
         :style="isActionDisabled ? 'opacity: 0.38; cursor: not-allowed;' : ''"
         :title="disabledReason || 'Run or refresh AI analysis for this incident'"
-        class="px-2.5 py-1 rounded bg-cyan-900/60 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-800/70 text-[11px] font-bold transition flex items-center gap-1.5"
+        class="px-2.5 py-1 rounded bg-noc-void border border-noc-border hover:border-noc-border-strong text-noc-accent text-[11px] font-bold transition flex items-center gap-1.5"
         :class="isActionDisabled ? '' : 'cursor-pointer'"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -29,10 +29,10 @@
       </button>
     </div>
 
-    <div v-if="errorMsg" class="p-2.5 rounded bg-rose-950/50 border border-rose-800 text-rose-300 text-[11px]">
+    <div v-if="errorMsg" class="p-2.5 rounded bg-noc-void border border-rose-500/40 text-rose-500 text-[11px]">
       {{ errorMsg }}
     </div>
-    <div v-else-if="fallbackNotice" class="p-2 rounded bg-amber-950/30 border border-amber-800/50 text-amber-200/90 text-[11px]">
+    <div v-else-if="fallbackNotice" class="p-2 rounded bg-noc-void border border-amber-500/40 text-noc-sub text-[11px]">
       {{ fallbackNotice }}
     </div>
 
@@ -46,19 +46,19 @@
           :disabled="isViewer || !aiReady"
           placeholder="Ask a follow-up question about this incident..."
           @keyup.enter="askFollowUp"
-          class="flex-1 px-2.5 py-1.5 rounded bg-noc-surface border border-gray-800 text-gray-200 text-[11px] focus:border-cyan-500 focus:outline-none select-text disabled:opacity-50"
+          class="flex-1 px-2.5 py-1.5 rounded bg-noc-void border border-noc-border text-noc-text text-[11px] focus:border-noc-accent focus:outline-none select-text disabled:opacity-50"
         />
         <button
           type="button"
           @click="askFollowUp"
           :disabled="asking || !question.trim() || isViewer || !aiReady"
           :style="(asking || !question.trim() || isViewer || !aiReady) ? 'opacity: 0.38; cursor: not-allowed;' : ''"
-          class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 text-[11px] font-bold cursor-pointer"
+          class="px-3 py-1.5 rounded bg-noc-void border border-noc-border hover:border-noc-border-strong text-noc-text text-[11px] font-bold cursor-pointer"
         >
           {{ asking ? 'Asking...' : 'Ask AI' }}
         </button>
       </div>
-      <div v-if="answer" class="p-2.5 rounded bg-noc-surface border border-cyan-900/40 text-gray-200 text-[11px] leading-relaxed whitespace-pre-wrap select-text">
+      <div v-if="answer" class="p-2.5 rounded bg-noc-void border border-noc-border text-noc-text text-[11px] leading-relaxed whitespace-pre-wrap select-text">
         {{ answer }}
       </div>
     </div>

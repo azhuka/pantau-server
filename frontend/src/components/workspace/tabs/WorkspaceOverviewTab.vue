@@ -1,5 +1,14 @@
 <template>
   <div class="space-y-4 font-mono">
+    <!-- AI Host Health Summary (Auto-updated) -->
+    <AiSummaryBanner
+      v-if="server?.id"
+      :endpoint="`/api/servers/${server.id}/ai-health-summary`"
+      title="AI Analysis • Host Health"
+      :watch-key="server.id"
+      :is-viewer="isViewer"
+    />
+
     <!-- Top 2-Column Row: Real-Time Metrics + 10m Sparklines (Left) & Notes (Right) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
       <!-- Left: 6 Metric Chips + 2 Interactive 10m Sparklines -->
@@ -40,15 +49,6 @@
       </div>
       </div>
     </div>
-
-    <!-- AI Host Health Summary (Auto-updated) -->
-    <AiSummaryBanner
-      v-if="server?.id"
-      :endpoint="`/api/servers/${server.id}/ai-health-summary`"
-      title="AI Analysis • Host Health"
-      :watch-key="server.id"
-      :is-viewer="isViewer"
-    />
 
     <!-- Hardware & OS Platform Card -->
     <WorkspaceHardwareCard :server="server" />
