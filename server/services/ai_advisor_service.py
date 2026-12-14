@@ -240,7 +240,7 @@ def _call_provider_text(
             body = {
                 "model": model,
                 "stream": False,
-                "options": {"temperature": 0.2},
+                "options": {"temperature": 0.2, "num_ctx": 16384},
                 "messages": [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
@@ -514,7 +514,7 @@ def _execute_problem_ai_analysis(
     user_prompt = (
         "Analyze this Pantau Server incident and return structured JSON.\n"
         "<TELEMETRY_DATA>\n"
-        f"{json.dumps(ctx, ensure_ascii=False, indent=2)}\n"
+        f"{json.dumps(ctx, ensure_ascii=False, separators=(',', ':'))}\n"
         "</TELEMETRY_DATA>"
     )
     raw_reply = _call_provider_text(
@@ -723,7 +723,7 @@ def ask_incident_question(db: Session, problem_id: int, question: str, user: Any
     user_prompt = (
         f"Operator question: {safe_question}\n\n"
         "<TELEMETRY_DATA>\n"
-        f"{json.dumps(ctx, ensure_ascii=False, indent=2)}\n"
+        f"{json.dumps(ctx, ensure_ascii=False, separators=(',', ':'))}\n"
         "</TELEMETRY_DATA>"
     )
 
@@ -836,9 +836,9 @@ def _briefing_setting_key(scope_key: str) -> str:
 
 def _compute_host_health_fingerprint(ctx: dict[str, Any]) -> str:
     host = ctx.get("host") or {}
-    latest = (ctx.get("recent_snapshots") or [{}])[0] or {}
+    latest = (ctx.get("recent_telemetry") or [{}])[0] or {}
     cpu_bucket = int(float(latest.get("cpu_pct") or 0) // 10)
-    ram_bucket = int(float(latest.get("ram_pct") or 0) // 10)
+    ram_bucket = int(float(latest.get("mem_used_pct") or 0) // 10)
     incidents = [
         (inc.get("key"), inc.get("severity"), bool(inc.get("acknowledged_by")))
         for inc in (ctx.get("active_incidents") or [])
@@ -954,7 +954,7 @@ def run_auto_host_health_analysis(server_id: int) -> None:
         user_prompt = (
             "Summarize the overall health, key risks, and safe read-only verification steps for this Pantau Server host.\n"
             "<TELEMETRY_DATA>\n"
-            f"{json.dumps(ctx, ensure_ascii=False, indent=2)}\n"
+            f"{json.dumps(ctx, ensure_ascii=False, separators=(',', ':'))}\n"
             "</TELEMETRY_DATA>"
         )
         raw_reply = _call_provider_text(
@@ -1062,7 +1062,7 @@ def run_auto_assets_briefing(scope_key: str = "all", allowed_ids: Optional[list[
             "Provide an executive NOC briefing across all visible assets and active incidents, "
             "highlighting offline hosts, highest-priority incidents, and recommended triage order.\n"
             "<TELEMETRY_DATA>\n"
-            f"{json.dumps(ctx, ensure_ascii=False, indent=2)}\n"
+            f"{json.dumps(ctx, ensure_ascii=False, separators=(',', ':'))}\n"
             "</TELEMETRY_DATA>"
         )
         raw_reply = _call_provider_text(
@@ -1186,7 +1186,7 @@ def analyze_host_health(db: Session, server_id: int, user: Any, force_refresh: b
     user_prompt = (
         "Summarize the overall health, key risks, and safe read-only verification steps for this Pantau Server host.\n"
         "<TELEMETRY_DATA>\n"
-        f"{json.dumps(ctx, ensure_ascii=False, indent=2)}\n"
+        f"{json.dumps(ctx, ensure_ascii=False, separators=(',', ':'))}\n"
         "</TELEMETRY_DATA>"
     )
     payload = _run_structured_analysis(
@@ -1276,7 +1276,7 @@ def generate_assets_briefing(db: Session, user: Any, force_refresh: bool = False
         "Provide an executive NOC briefing across all visible assets and active incidents, "
         "highlighting offline hosts, highest-priority incidents, and recommended triage order.\n"
         "<TELEMETRY_DATA>\n"
-        f"{json.dumps(ctx, ensure_ascii=False, indent=2)}\n"
+        f"{json.dumps(ctx, ensure_ascii=False, separators=(',', ':'))}\n"
         "</TELEMETRY_DATA>"
     )
     payload = _run_structured_analysis(

@@ -347,6 +347,12 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.15
+
+### v0.4.15 (2026-12-15)
+- **AI Prompt Efficiency Optimization:** Extracted _serialize_telemetry_snapshots in server/services/ai_context_service.py to include disks/net only on the latest snapshot, switched AI prompt serialization to compact JSON, fixed recent_telemetry/mem_used_pct keys in _compute_host_health_fingerprint, and set num_ctx=16384 for Ollama requests in server/services/ai_advisor_service.py.
+
+
 ### Versi v0.4.14
 
 ### v0.4.14 (2026-12-15)

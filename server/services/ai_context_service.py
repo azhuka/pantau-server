@@ -132,6 +132,28 @@ def _select_extras_for_incident(key: str, extras: ServerExtras) -> dict[str, Any
     return selected
 
 
+def _serialize_telemetry_snapshots(snaps: list[SystemSnapshot], include_net: bool = False) -> list[dict[str, Any]]:
+    """Serialize up to 6 snapshots, keeping full disks/net only on the latest snapshot."""
+    rows: list[dict[str, Any]] = []
+    for idx, s in enumerate(snaps):
+        item: dict[str, Any] = {
+            "timestamp": _iso(s.timestamp),
+            "cpu_pct": s.cpu,
+            "load1": s.load1,
+            "load5": s.load5,
+            "mem_used_pct": round((s.mem_used / s.mem_total) * 100.0, 1) if s.mem_total and s.mem_used is not None else None,
+            "swap_used_pct": round((s.swap_used / s.swap_total) * 100.0, 1) if s.swap_total and s.swap_used is not None else None,
+            "procs": s.procs,
+            "uptime_secs": s.uptime_secs,
+        }
+        if idx == 0:
+            item["disks"] = _safe_json_slice(s.disks, 500)
+            if include_net:
+                item["net"] = _safe_json_slice(s.net, 500)
+        rows.append(item)
+    return rows
+
+
 def build_incident_context(db: Session, problem_id: int, user: User | None = None) -> tuple[ServerProblem, dict[str, Any]]:
     """Assemble RBAC-checked, secret-redacted context for an incident."""
     problem = db.query(ServerProblem).filter(ServerProblem.id == problem_id).first()
@@ -178,21 +200,7 @@ def build_incident_context(db: Session, problem_id: int, user: User | None = Non
                 .limit(6)
                 .all()
             )
-            ctx["recent_telemetry"] = [
-                {
-                    "timestamp": _iso(s.timestamp),
-                    "cpu_pct": s.cpu,
-                    "load1": s.load1,
-                    "load5": s.load5,
-                    "mem_used_pct": round((s.mem_used / s.mem_total) * 100.0, 1) if s.mem_total and s.mem_used is not None else None,
-                    "swap_used_pct": round((s.swap_used / s.swap_total) * 100.0, 1) if s.swap_total and s.swap_used is not None else None,
-                    "procs": s.procs,
-                    "uptime_secs": s.uptime_secs,
-                    "disks": _safe_json_slice(s.disks, 500),
-                    "net": _safe_json_slice(s.net, 500),
-                }
-                for s in snaps
-            ]
+            ctx["recent_telemetry"] = _serialize_telemetry_snapshots(snaps, include_net=True)
             extras = db.query(ServerExtras).filter(ServerExtras.server_id == srv.id).first()
             if extras:
                 ctx["host_extras"] = _select_extras_for_incident(problem.key, extras)
@@ -296,20 +304,7 @@ def build_host_health_context(db: Session, server_id: int, user: User | None = N
             "is_maintenance": bool(srv.is_maintenance),
             "last_seen": _iso(srv.last_seen),
         },
-        "recent_telemetry": [
-            {
-                "timestamp": _iso(s.timestamp),
-                "cpu_pct": s.cpu,
-                "load1": s.load1,
-                "load5": s.load5,
-                "mem_used_pct": round((s.mem_used / s.mem_total) * 100.0, 1) if s.mem_total and s.mem_used is not None else None,
-                "swap_used_pct": round((s.swap_used / s.swap_total) * 100.0, 1) if s.swap_total and s.swap_used is not None else None,
-                "procs": s.procs,
-                "uptime_secs": s.uptime_secs,
-                "disks": _safe_json_slice(s.disks, 500),
-            }
-            for s in snaps
-        ],
+        "recent_telemetry": _serialize_telemetry_snapshots(snaps, include_net=False),
         "active_incidents": [
             {
                 "id": p.id,
