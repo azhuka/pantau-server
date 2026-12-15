@@ -109,7 +109,7 @@
               <span>{{ t('pdm_root_cause') }}</span>
             </div>
             <div v-if="aiAnalysis?.root_causes?.length" class="space-y-1.5">
-              <div v-for="(rc, idx) in aiAnalysis.root_causes" :key="idx" class="p-2 rounded bg-noc-surface border border-noc-border space-y-0.5">
+              <div v-for="(rc, idx) in aiAnalysis.root_causes.slice(0, 2)" :key="idx" class="p-2 rounded bg-noc-surface border border-noc-border space-y-0.5">
                 <div class="flex items-center gap-2">
                   <span class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase" :class="likelihoodClass(rc.likelihood)">{{ rc.likelihood }}</span>
                   <span class="text-noc-text font-semibold select-text">{{ rc.cause }}</span>
@@ -131,7 +131,7 @@
               <span>{{ t('pdm_operational_impact') }}</span>
             </div>
             <ul v-if="aiAnalysis?.impacts?.length" class="list-disc list-inside text-noc-sub space-y-1 leading-relaxed select-text">
-              <li v-for="(imp, idx) in aiAnalysis.impacts" :key="idx">{{ imp }}</li>
+              <li v-for="(imp, idx) in aiAnalysis.impacts.slice(0, 2)" :key="idx">{{ imp }}</li>
             </ul>
             <p v-else class="text-noc-sub leading-relaxed select-text">{{ impactText }}</p>
           </div>
@@ -144,7 +144,7 @@
             <span>Recommended Response &amp; Mitigation</span>
           </div>
           <div v-if="aiAnalysis?.solutions?.length" class="space-y-2">
-            <div v-for="sol in aiAnalysis.solutions" :key="sol.order" class="p-2.5 rounded bg-noc-surface border border-noc-border space-y-1.5">
+            <div v-for="sol in aiAnalysis.solutions.slice(0, 2)" :key="sol.order" class="p-2.5 rounded bg-noc-surface border border-noc-border space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-noc-text font-bold">{{ sol.order }}. {{ sol.title }}</span>
                 <span class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase" :class="riskClass(sol.risk)">{{ sol.risk }} risk</span>

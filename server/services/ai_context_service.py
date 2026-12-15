@@ -94,7 +94,7 @@ def _format_environment(tier_val: Any) -> str:
 
 
 def _select_extras_for_incident(key: str, extras: ServerExtras) -> dict[str, Any]:
-    """Slice ServerExtras fields based on incident key to keep context focused."""
+    """Slice ServerExtras fields based on incident key to keep context compact."""
     k = (key or "").lower()
     selected: dict[str, Any] = {
         "os_label": extras.os_label,
@@ -104,36 +104,34 @@ def _select_extras_for_incident(key: str, extras: ServerExtras) -> dict[str, Any
     }
 
     if any(t in k for t in ("cpu", "load", "ram", "mem", "swap", "oom")):
-        selected["top_procs"] = _safe_json_slice(extras.top_procs, 1800)
-        selected["hardware_specs"] = _safe_json_slice(extras.hardware_specs, 800)
-        selected["kernel_events"] = _trim_tail(extras.kernel_events, 1000)
+        selected["top_procs"] = _safe_json_slice(extras.top_procs, 800)
+        selected["kernel_events"] = _trim_tail(extras.kernel_events, 600)
 
     if any(t in k for t in ("disk", "inode", "fs", "readonly", "ro_")):
-        selected["kernel_events"] = _trim_tail(extras.kernel_events, 1400)
-        selected["system_logs"] = _trim_tail(extras.system_logs, 1400)
-        selected["backup_status"] = _safe_json_slice(extras.backup_status, 600)
+        selected["kernel_events"] = _trim_tail(extras.kernel_events, 700)
+        selected["system_logs"] = _trim_tail(extras.system_logs, 700)
 
     if any(t in k for t in ("ssh", "auth", "fim", "sec", "firewall", "port")):
-        selected["security"] = _safe_json_slice(extras.security, 1400)
-        selected["firewall"] = _safe_json_slice(extras.firewall, 1200)
-        selected["listening_ports"] = _safe_json_slice(extras.listening_ports, 1200)
-        selected["system_logs"] = _trim_tail(extras.system_logs, 1400)
+        selected["security"] = _safe_json_slice(extras.security, 700)
+        selected["firewall"] = _safe_json_slice(extras.firewall, 600)
+        selected["listening_ports"] = _safe_json_slice(extras.listening_ports, 600)
+        selected["system_logs"] = _trim_tail(extras.system_logs, 700)
 
     if any(t in k for t in ("svc", "service", "unit", "agent", "offline", "down")):
-        selected["systemd_units"] = _safe_json_slice(extras.systemd_units, 1600)
-        selected["listening_ports"] = _safe_json_slice(extras.listening_ports, 1000)
-        selected["system_logs"] = _trim_tail(extras.system_logs, 1600)
+        selected["systemd_units"] = _safe_json_slice(extras.systemd_units, 800)
+        selected["listening_ports"] = _safe_json_slice(extras.listening_ports, 600)
+        selected["system_logs"] = _trim_tail(extras.system_logs, 800)
 
     if len(selected) <= 4:
-        selected["top_procs"] = _safe_json_slice(extras.top_procs, 1000)
-        selected["systemd_units"] = _safe_json_slice(extras.systemd_units, 1000)
-        selected["system_logs"] = _trim_tail(extras.system_logs, 1400)
+        selected["top_procs"] = _safe_json_slice(extras.top_procs, 600)
+        selected["systemd_units"] = _safe_json_slice(extras.systemd_units, 600)
+        selected["system_logs"] = _trim_tail(extras.system_logs, 700)
 
     return selected
 
 
 def _serialize_telemetry_snapshots(snaps: list[SystemSnapshot], include_net: bool = False) -> list[dict[str, Any]]:
-    """Serialize up to 6 snapshots, keeping full disks/net only on the latest snapshot."""
+    """Serialize up to 3 snapshots, keeping disks/net only on the latest snapshot."""
     rows: list[dict[str, Any]] = []
     for idx, s in enumerate(snaps):
         item: dict[str, Any] = {
@@ -175,7 +173,7 @@ def build_incident_context(db: Session, problem_id: int, user: User | None = Non
             "resolved_at": _iso(problem.resolved_at),
             "acknowledged_by": None if (problem.acknowledged_by or "").lower() == "master-admin" else problem.acknowledged_by,
             "auto_fix_status": problem.auto_fix_status,
-            "recorded_context": _safe_json_slice(problem.context, 1500),
+            "recorded_context": _safe_json_slice(problem.context, 800),
         }
     }
 
@@ -197,7 +195,7 @@ def build_incident_context(db: Session, problem_id: int, user: User | None = Non
                 db.query(SystemSnapshot)
                 .filter(SystemSnapshot.server_id == srv.id)
                 .order_by(desc(SystemSnapshot.timestamp))
-                .limit(6)
+                .limit(3)
                 .all()
             )
             ctx["recent_telemetry"] = _serialize_telemetry_snapshots(snaps, include_net=True)
@@ -214,15 +212,13 @@ def build_incident_context(db: Session, problem_id: int, user: User | None = Non
                 related_q = related_q.filter(ServerProblem.server_id.in_(group_ids))
             else:
                 related_q = related_q.filter(ServerProblem.server_id == srv.id)
-            related = related_q.order_by(desc(ServerProblem.started_at)).limit(5).all()
+            related = related_q.order_by(desc(ServerProblem.started_at)).limit(3).all()
             ctx["related_active_incidents"] = [
                 {
                     "id": p.id,
-                    "server_id": p.server_id,
                     "key": p.key,
                     "severity": p.severity,
                     "message": p.message,
-                    "started_at": _iso(p.started_at),
                 }
                 for p in related
             ]

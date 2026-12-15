@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.19
+
+- **AI Context & Output Optimization:** Reduced AI incident context budgets (`recent_telemetry` 6 -> 3 snapshots, `host_extras` slices 600-800 chars, `recorded_context` 800 chars, `related_active_incidents` 5 -> 3) and tightened `_ANALYZE_SYSTEM_PROMPT` / `_ASK_SYSTEM_PROMPT` + `ProblemDetailModal.vue` to at most 2 root causes, 2 impacts, and 2 solutions for faster inference and higher operator focus.
+
+
 ### Versi v0.4.18
 
 - **Wider & Streamlined Modals:** Widened `ProblemDetailModal.vue`, `AiAdvisoryModal.vue`, and `MessageBoxModal.vue` to `max-w-4xl`, and `AutoFixPolicyModal.vue`, `AddHostModal.vue`, and `EndpointFormModal.vue` to `max-w-3xl`; standardized modal headers/borders/semantic tokens, placed Root Cause and Impact side-by-side on desktop, and collapsed raw JSON telemetry context by default.
