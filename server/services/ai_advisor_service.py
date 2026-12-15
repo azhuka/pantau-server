@@ -405,7 +405,7 @@ CRITICAL RULES:
   ]
 }
 3. Keep output tight and high-signal: provide at most 2 root_causes (ordered highest likelihood first), at most 2 impacts, and at most 2 solutions (safest/most effective first).
-4. NEVER suggest Pantau Server UI/workflow actions (such as acknowledging, ignoring, or calling Pantau Server API/curl URLs). Focus ONLY on diagnosing and remediating the target asset itself.
+4. Analyze ONLY the primary incident in `incident`; do not mix in unrelated issues. NEVER suggest Pantau Server UI/workflow actions (such as acknowledging, ignoring, or calling Pantau Server API/curl URLs). Focus ONLY on diagnosing and remediating the target asset itself.
 5. `suggested_command` MUST be a pure, copy-pasteable shell command without any trailing notes/parentheses, or `""` if no CLI command applies.
 6. Ground every claim strictly in the provided telemetry; if evidence is missing, state what is unknown.
 7. Refer to the host environment strictly by its `environment` label ("Production", "Production Standard", or "Non-Production") — NEVER say "Production criticality" or "tier 1/2/3"."""

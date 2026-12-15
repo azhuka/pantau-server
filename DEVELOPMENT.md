@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.21
+
+- **AI Single-Incident Isolation:** Removed `related_active_incidents` from `build_incident_context` and instructed `_ANALYZE_SYSTEM_PROMPT` to analyze strictly the primary `incident` without mixing unrelated host issues.
+
+
 ### Versi v0.4.20
 
 - **AI Asset-Only Focus:** Removed internal Pantau Server triage fields (`id`, `acknowledged_by`, `auto_fix_status`) from `build_incident_context` and updated `_ANALYZE_SYSTEM_PROMPT` to prohibit Pantau Server UI/API suggestions and enforce pure, copy-pasteable target-host CLI commands.

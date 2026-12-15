@@ -200,25 +200,6 @@ def build_incident_context(db: Session, problem_id: int, user: User | None = Non
             if extras:
                 ctx["host_extras"] = _select_extras_for_incident(problem.key, extras)
 
-            related_q = (
-                db.query(ServerProblem)
-                .filter(ServerProblem.resolved_at.is_(None), ServerProblem.id != problem.id)
-            )
-            if srv.group_name:
-                group_ids = [r[0] for r in db.query(Server.id).filter(Server.group_name == srv.group_name).all()]
-                related_q = related_q.filter(ServerProblem.server_id.in_(group_ids))
-            else:
-                related_q = related_q.filter(ServerProblem.server_id == srv.id)
-            related = related_q.order_by(desc(ServerProblem.started_at)).limit(3).all()
-            ctx["related_active_incidents"] = [
-                {
-                    "key": p.key,
-                    "severity": p.severity,
-                    "message": p.message,
-                }
-                for p in related
-            ]
-
     if problem.probe_id is not None:
         probe = db.query(ProbeTarget).filter(ProbeTarget.id == problem.probe_id).first()
         if probe:
