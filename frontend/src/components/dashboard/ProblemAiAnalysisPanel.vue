@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-2.5 border-t border-noc-border pt-3">
+  <div class="p-3.5 rounded-lg bg-noc-void border border-noc-border space-y-2.5">
     <div class="flex items-center justify-between flex-wrap gap-2">
       <div class="text-noc-accent font-bold uppercase text-[11px] flex items-center gap-1.5 flex-wrap">
         <svg class="w-3.5 h-3.5 text-noc-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

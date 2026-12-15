@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.17
+
+- **Incident Detail Modal Redesign:** Redesigned `ProblemDetailModal.vue` with a structured incident header (ID, component, timestamp, duration), 2x2 metadata grid, monospace raw telemetry context block, and two-tier triage/action footer, aligned with `ProblemAiAnalysisPanel.vue`.
+
+
 ### Versi v0.4.16
 
 - **Pemantauan ICMP Multi-Paket ():** Uji ping kini mengirim 3 paket ICMP () dengan pembacaan rata-rata RTT akurat; status hanya dianggap down jika 100% paket gagal.
