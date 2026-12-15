@@ -164,15 +164,12 @@ def build_incident_context(db: Session, problem_id: int, user: User | None = Non
 
     ctx: dict[str, Any] = {
         "incident": {
-            "id": problem.id,
             "key": problem.key,
             "severity": problem.severity,
             "message": problem.message,
             "static_tip": problem.tip,
             "started_at": _iso(problem.started_at),
             "resolved_at": _iso(problem.resolved_at),
-            "acknowledged_by": None if (problem.acknowledged_by or "").lower() == "master-admin" else problem.acknowledged_by,
-            "auto_fix_status": problem.auto_fix_status,
             "recorded_context": _safe_json_slice(problem.context, 800),
         }
     }
@@ -215,7 +212,6 @@ def build_incident_context(db: Session, problem_id: int, user: User | None = Non
             related = related_q.order_by(desc(ServerProblem.started_at)).limit(3).all()
             ctx["related_active_incidents"] = [
                 {
-                    "id": p.id,
                     "key": p.key,
                     "severity": p.severity,
                     "message": p.message,

@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.20
+
+- **AI Asset-Only Focus:** Removed internal Pantau Server triage fields (`id`, `acknowledged_by`, `auto_fix_status`) from `build_incident_context` and updated `_ANALYZE_SYSTEM_PROMPT` to prohibit Pantau Server UI/API suggestions and enforce pure, copy-pasteable target-host CLI commands.
+
+
 ### Versi v0.4.19
 
 - **AI Context & Output Optimization:** Reduced AI incident context budgets (`recent_telemetry` 6 -> 3 snapshots, `host_extras` slices 600-800 chars, `recorded_context` 800 chars, `related_active_incidents` 5 -> 3) and tightened `_ANALYZE_SYSTEM_PROMPT` / `_ASK_SYSTEM_PROMPT` + `ProblemDetailModal.vue` to at most 2 root causes, 2 impacts, and 2 solutions for faster inference and higher operator focus.
