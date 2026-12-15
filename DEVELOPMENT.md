@@ -347,6 +347,14 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.16
+
+- **Pemantauan ICMP Multi-Paket ():** Uji ping kini mengirim 3 paket ICMP () dengan pembacaan rata-rata RTT akurat; status hanya dianggap down jika 100% paket gagal.
+- **Hysteresis Latensi Endpoint ():** Status  kini mengikuti ambang batas beruntun () sehingga satu kali lonjakan latensi sesaat tidak langsung membuka insiden.
+- **Hysteresis & Deduplikasi Gateway Perangkat Jaringan ():** Menambahkan ambang batas 3 siklus berturut-turut untuk insiden , , , dan , serta caching hasil uji ICMP per IP gateway selama 20 detik agar tidak menembak IP yang sama secara paralel.
+- **Unit Test ():** Menambahkan pengujian otomatis untuk parsing RTT ping, deduplikasi gateway, dan hysteresis endpoint/perangkat jaringan.
+
+
 ### Versi v0.4.15
 
 ### v0.4.15 (2026-12-15)

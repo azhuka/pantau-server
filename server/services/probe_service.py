@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from core.time_utils import utcnow
 import logging
+import re
 import socket
 import ssl
 import time
@@ -17,6 +18,21 @@ from sqlalchemy.orm import Session
 from models.probe import ProbeLog, ProbeTarget
 
 logger = logging.getLogger("pantau.prober")
+
+
+_PING_RTT_RE = re.compile(r"rtt\s+min/avg/max/mdev\s*=\s*[\d.]+/([\d.]+)/")
+_DEGRADED_STREAKS: dict[int, int] = {}
+
+
+def _parse_ping_avg_ms(stdout_text: str) -> Optional[float]:
+    """Extract average RTT in milliseconds from iputils-ping summary output."""
+    match = _PING_RTT_RE.search(stdout_text or "")
+    if not match:
+        return None
+    try:
+        return float(match.group(1))
+    except ValueError:
+        return None
 
 
 @dataclass
@@ -225,15 +241,18 @@ async def execute_probe(probe_data: dict[str, Any]) -> ProbeResult:
         proc = None
         try:
             proc = await asyncio.create_subprocess_exec(
-                "ping", "-c", "1", "-W", str(timeout_s), "--", host,
+                "ping", "-c", "3", "-i", "0.2", "-W", str(timeout_s), "--", host,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
-            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout_s + 2)
-            latency_ms = (time.perf_counter() - t0) * 1000.0
+            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout_s + 3)
+            out_text = (stdout or b"").decode("utf-8", errors="ignore")
             if proc.returncode != 0:
                 err = (stderr or stdout).decode("utf-8", errors="ignore").strip().splitlines()
                 return ProbeResult(status="down", error_message=(err[-1] if err else "ICMP host unreachable")[:240])
+            latency_ms = _parse_ping_avg_ms(out_text)
+            if latency_ms is None:
+                latency_ms = (time.perf_counter() - t0) * 1000.0
             status = "degraded" if latency_ms > latency_thresh else "up"
             return ProbeResult(status=status, latency_ms=latency_ms)
         except asyncio.TimeoutError:
@@ -332,7 +351,8 @@ def record_probe_execution(db: Session, probe_id: int, res: ProbeResult, checked
     if res.status == "down":
         probe.consecutive_failures = (probe.consecutive_failures or 0) + 1
         probe.consecutive_successes = 0
-        thresh = probe.consecutive_threshold or 1
+        _DEGRADED_STREAKS.pop(probe_id, None)
+        thresh = max(1, int(probe.consecutive_threshold or 1))
         if probe.consecutive_failures >= thresh:
             probe.status = "down"
             if not linked_suppressed:
@@ -361,19 +381,26 @@ def record_probe_execution(db: Session, probe_id: int, res: ProbeResult, checked
     elif res.status == "degraded":
         probe.consecutive_successes = (probe.consecutive_successes or 0) + 1
         probe.consecutive_failures = 0
-        probe.status = "degraded"
-        if not linked_suppressed:
-            _resolve_probe_keys((f"probe_failed:{probe_id}",))
-            sev = "warning"
-            _upsert_probe_prob(
-                f"probe_degraded:{probe_id}",
-                sev,
-                f"Endpoint Degraded: {probe.name} ({int(res.latency_ms or 0)} ms)",
-                f"Response latency exceeded threshold ({probe.latency_threshold_ms or 1000} ms).",
-            )
+        _resolve_probe_keys((f"probe_failed:{probe_id}",))
+        deg_streak = _DEGRADED_STREAKS.get(probe_id, 0) + 1
+        _DEGRADED_STREAKS[probe_id] = deg_streak
+        deg_thresh = max(2, int(probe.consecutive_threshold or 2))
+        if deg_streak >= deg_thresh:
+            probe.status = "degraded"
+            if not linked_suppressed:
+                sev = "warning"
+                _upsert_probe_prob(
+                    f"probe_degraded:{probe_id}",
+                    sev,
+                    f"Endpoint Degraded: {probe.name} ({int(res.latency_ms or 0)} ms)",
+                    f"Response latency exceeded threshold ({probe.latency_threshold_ms or 1000} ms) for {deg_streak} consecutive checks.",
+                )
+        elif probe.status in ("down", "unknown"):
+            probe.status = "up"
     else:
         probe.consecutive_successes = (probe.consecutive_successes or 0) + 1
         probe.consecutive_failures = 0
+        _DEGRADED_STREAKS.pop(probe_id, None)
         probe.status = res.status
         _resolve_probe_keys((f"probe_failed:{probe_id}", f"probe_degraded:{probe_id}"))
 

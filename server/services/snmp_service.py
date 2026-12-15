@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import time
 from typing import Any, Optional
 
 from pysnmp.hlapi.v3arch.asyncio import (
@@ -35,6 +36,46 @@ logger = logging.getLogger("pantau.snmp")
 # Singleton SnmpEngine to avoid socket/MIB reload overhead per poll
 _SNMP_ENGINE = SnmpEngine()
 _POLL_SEMAPHORE = asyncio.Semaphore(10)
+_ND_FAILURE_THRESHOLD = 3
+_GW_CACHE_TTL_SEC = 20.0
+_ND_STREAKS: dict[int, dict[str, int]] = {}
+_GW_CACHE: dict[str, tuple[float, str, Optional[float]]] = {}
+_GW_LOCKS: dict[str, asyncio.Lock] = {}
+
+
+def _streak_active(device_id: int, key: str, condition: bool, threshold: int = _ND_FAILURE_THRESHOLD) -> bool:
+    """Require `threshold` consecutive True samples before activating an incident."""
+    streaks = _ND_STREAKS.setdefault(device_id, {})
+    if condition:
+        streaks[key] = streaks.get(key, 0) + 1
+        return streaks[key] >= threshold
+    streaks[key] = 0
+    return False
+
+
+async def _check_gateway_icmp(gateway_ip: str) -> tuple[str, Optional[float]]:
+    """Run deduplicated multi-packet ICMP check for a gateway IP within a short TTL."""
+    now_mono = time.monotonic()
+    cached = _GW_CACHE.get(gateway_ip)
+    if cached and (now_mono - cached[0]) < _GW_CACHE_TTL_SEC:
+        return cached[1], cached[2]
+
+    lock = _GW_LOCKS.setdefault(gateway_ip, asyncio.Lock())
+    async with lock:
+        now_mono = time.monotonic()
+        cached = _GW_CACHE.get(gateway_ip)
+        if cached and (now_mono - cached[0]) < _GW_CACHE_TTL_SEC:
+            return cached[1], cached[2]
+
+        gw_res = await execute_probe({
+            "probe_type": "icmp",
+            "target": gateway_ip,
+            "timeout_seconds": 3,
+            "latency_threshold_ms": 500,
+        })
+        gw_status = "up" if gw_res.status in ("up", "degraded") else "down"
+        _GW_CACHE[gateway_ip] = (time.monotonic(), gw_status, gw_res.latency_ms)
+        return gw_status, gw_res.latency_ms
 
 # Universal IETF Numeric OIDs
 OID_SYS_DESCR = "1.3.6.1.2.1.1.1.0"
@@ -423,14 +464,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
     gw_status = "unknown"
     gw_latency = None
     if cfg.get("gateway_ip"):
-        gw_res = await execute_probe({
-            "probe_type": "icmp",
-            "target": cfg["gateway_ip"],
-            "timeout_seconds": 3,
-            "latency_threshold_ms": 500,
-        })
-        gw_status = "up" if gw_res.status in ("up", "degraded") else "down"
-        gw_latency = gw_res.latency_ms
+        gw_status, gw_latency = await _check_gateway_icmp(cfg["gateway_ip"])
 
     db = db_factory()
     try:
@@ -443,20 +477,23 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
         dev.gateway_latency_ms = gw_latency
 
         if snmp_error or snapshot is None:
-            dev.status = "down"
             dev.last_error = snmp_error or "SNMP poll failed"
-            _sync_nd_problem(
-                db,
-                dev.id,
-                "nd_offline",
-                True,
-                "danger",
-                f"Network device {dev.name} ({dev.ip_address}) is unreachable via SNMP",
-                f"Check device power, SNMP service, or network reachability. Error: {dev.last_error}",
-            )
-            _resolve_all_nd_problems_except(db, dev.id, "nd_offline")
+            if _streak_active(dev.id, "nd_offline", True):
+                dev.status = "down"
+                _sync_nd_problem(
+                    db,
+                    dev.id,
+                    "nd_offline",
+                    True,
+                    "danger",
+                    f"Network device {dev.name} ({dev.ip_address}) is unreachable via SNMP",
+                    f"Check device power, SNMP service, or network reachability. Error: {dev.last_error}",
+                )
+                _resolve_all_nd_problems_except(db, dev.id, "nd_offline")
             db.commit()
             return
+
+        _streak_active(dev.id, "nd_offline", False)
 
         prev_uptime = dev.uptime_secs
         rebooted = prev_uptime is not None and snapshot["uptime_secs"] is not None and snapshot["uptime_secs"] < prev_uptime
@@ -582,7 +619,12 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
             )
         )
 
-        # Incident triaging
+        # Incident triaging (hysteresis prevents single-poll flapping)
+        gw_down_confirmed = _streak_active(dev.id, "nd_gateway_down", (not wan_down and gw_status == "down"))
+        wan_sat_confirmed = _streak_active(dev.id, "nd_wan_saturated", bool(wan_saturated_sev))
+        cpu_high_sev = "critical" if (dev.cpu_pct or 0) >= 95 else ("warning" if (dev.cpu_pct or 0) >= 85 else None)
+        cpu_high_confirmed = _streak_active(dev.id, "nd_cpu_high", bool(cpu_high_sev))
+
         _sync_nd_problem(
             db,
             dev.id,
@@ -596,26 +638,25 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
             db,
             dev.id,
             "nd_gateway_down",
-            (not wan_down and gw_status == "down"),
+            gw_down_confirmed,
             "critical",
-            f"Upstream ISP gateway {dev.gateway_ip} unreachable from {dev.name}",
-            "Router and WAN link are UP, but upstream ISP gateway is not responding to ICMP.",
+            f"Gateway {dev.gateway_ip} unreachable from monitoring server (device: {dev.name})",
+            "WAN link is UP, but the configured gateway IP failed 3 consecutive multi-packet ICMP checks from the monitoring server.",
         )
         _sync_nd_problem(
             db,
             dev.id,
             "nd_wan_saturated",
-            bool(wan_saturated_sev),
+            wan_sat_confirmed,
             wan_saturated_sev or "warning",
             wan_sat_msg or f"WAN bandwidth saturation on {dev.name}",
             "Inspect top bandwidth consumers or upgrade ISP capacity.",
         )
-        cpu_high_sev = "critical" if (dev.cpu_pct or 0) >= 95 else ("warning" if (dev.cpu_pct or 0) >= 85 else None)
         _sync_nd_problem(
             db,
             dev.id,
             "nd_cpu_high",
-            bool(cpu_high_sev),
+            cpu_high_confirmed,
             cpu_high_sev or "warning",
             f"High CPU load ({dev.cpu_pct}%) on {dev.name}",
             "Check routing, queues, or heavy firewall rules causing router CPU saturation.",
@@ -630,9 +671,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
             iface_error_tip,
         )
 
-        if wan_down or gw_status == "down":
-            dev.status = "degraded"
-        elif wan_saturated_sev or cpu_high_sev or iface_error_msg:
+        if wan_down or gw_down_confirmed or wan_sat_confirmed or cpu_high_confirmed or iface_error_msg:
             dev.status = "degraded"
         else:
             dev.status = "up"
