@@ -1,15 +1,15 @@
 <template>
   <div v-if="isOpen" class="fixed inset-0 z-75 bg-black/85 flex items-center justify-center p-4 select-none">
-    <div class="noc-panel rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-lg border border-cyan-500/40 bg-noc-surface text-gray-200 font-mono">
+    <div class="noc-panel rounded-xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-noc-border-strong bg-noc-surface text-noc-text overflow-hidden">
       <!-- Header -->
-      <div class="flex items-center justify-between border-b border-gray-800 px-5 py-3.5 shrink-0 gap-2">
-        <div class="flex items-center gap-2 text-cyan-300 font-bold text-xs uppercase tracking-wider min-w-0">
-          <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <div class="flex items-center justify-between border-b border-noc-border px-5 py-3.5 shrink-0 gap-2 bg-noc-surface">
+        <div class="flex items-center gap-2 text-noc-accent font-bold text-xs uppercase tracking-wider min-w-0">
+          <svg class="w-4 h-4 text-noc-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
             <circle cx="9.5" cy="11.5" r="1"/><circle cx="14.5" cy="11.5" r="1"/>
           </svg>
           <span class="truncate">{{ title }}</span>
-          <span v-if="metaLabel" class="text-[10px] font-normal text-gray-500 normal-case truncate">({{ metaLabel }})</span>
+          <span v-if="metaLabel" class="text-[10px] font-normal text-noc-muted normal-case truncate">({{ metaLabel }})</span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <button
@@ -18,7 +18,7 @@
             @click="$emit('refresh')"
             :disabled="loading"
             :style="loading ? 'opacity: 0.38; cursor: not-allowed;' : ''"
-            class="px-2.5 py-1 rounded bg-cyan-900/60 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-800/70 text-[11px] font-bold transition cursor-pointer"
+            class="px-2.5 py-1 rounded-md bg-cyan-950/70 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-900/70 text-[11px] font-bold transition cursor-pointer"
             title="Re-run AI analysis with latest telemetry"
           >
             {{ loading ? 'Analyzing...' : 'Re-analyze' }}
@@ -26,7 +26,7 @@
           <button
             type="button"
             @click="$emit('close')"
-            class="text-gray-400 hover:text-white cursor-pointer p-1"
+            class="p-1.5 text-noc-muted hover:text-noc-text rounded-md hover:bg-noc-card transition-colors cursor-pointer"
             title="Close"
             aria-label="Close"
           >

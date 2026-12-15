@@ -4,7 +4,7 @@
     id="problem-detail-modal"
     class="fixed inset-0 z-[30000] bg-black/85 flex items-center justify-center p-4 select-none"
   >
-    <div class="noc-panel rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-noc-border-strong overflow-hidden">
+    <div class="noc-panel rounded-xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-noc-border-strong overflow-hidden">
 
       <!-- Header -->
       <div class="px-5 py-3.5 border-b border-noc-border flex items-start justify-between gap-3 shrink-0 bg-noc-surface">
@@ -20,8 +20,6 @@
             </h2>
             <div class="flex items-center gap-2 text-[11px] text-noc-muted mt-0.5 flex-wrap">
               <span>{{ formatIncidentTime(problem.started_at) }}</span>
-              <span v-if="problem.started_at" class="text-noc-border-strong">&bull;</span>
-              <span v-if="problem.started_at" class="font-mono">Duration: {{ formatIncidentDuration(problem.started_at, locale, problem.resolved_at) }}</span>
             </div>
           </div>
         </div>
@@ -48,43 +46,35 @@
       </div>
 
       <!-- Content Sections -->
-      <div class="p-5 overflow-y-auto space-y-4 text-xs flex-1 bg-noc-surface/60">
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-3 text-xs flex-1 bg-noc-surface/60">
         <!-- Headline & Summary -->
-        <div class="space-y-1.5">
+        <div class="space-y-1">
           <h3 class="text-sm font-bold text-noc-text leading-snug select-text">
             {{ formatIncidentMessage(problem, locale) }}
           </h3>
           <p v-if="aiAnalysis?.summary" class="text-xs text-noc-sub leading-relaxed select-text">
             {{ aiAnalysis.summary }}
           </p>
-          <div v-if="isClosed" class="mt-2 px-3 py-2 rounded-lg bg-emerald-950/35 border border-emerald-700/50 text-[11px] text-emerald-300 space-y-0.5">
-            <div class="flex items-center justify-between flex-wrap gap-2">
-              <span class="font-bold">Incident Closed / Resolved</span>
-              <span class="text-emerald-400/90 font-mono">Resolved at: {{ formatIncidentTime(problem.resolved_at) }}</span>
-            </div>
-            <div v-if="problem.resolved_note" class="text-[11px] text-emerald-200/80">{{ problem.resolved_note }}</div>
+          <div v-if="isClosed" class="mt-1.5 px-3 py-1.5 rounded-lg bg-emerald-950/35 border border-emerald-700/50 text-[11px] text-emerald-300 flex items-center justify-between flex-wrap gap-2">
+            <span class="font-bold">Incident Closed / Resolved<span v-if="problem.resolved_note" class="font-normal text-emerald-200/80"> &mdash; {{ problem.resolved_note }}</span></span>
+            <span class="text-emerald-400/90 font-mono">Resolved: {{ formatIncidentTime(problem.resolved_at) }}</span>
           </div>
-          <div v-else-if="problem.is_ignored" class="mt-2 px-3 py-2 rounded-lg bg-amber-950/35 border border-amber-700/50 text-[11px] text-amber-200 space-y-0.5">
-            <div class="font-bold">Incident Ignored{{ problem.ignored_by ? ` by ${problem.ignored_by}` : '' }}</div>
-            <div v-if="problem.ignored_reason" class="text-amber-200/80">{{ problem.ignored_reason }}</div>
+          <div v-else-if="problem.is_ignored" class="mt-1.5 px-3 py-1.5 rounded-lg bg-amber-950/35 border border-amber-700/50 text-[11px] text-amber-200">
+            <span class="font-bold">Incident Ignored{{ problem.ignored_by ? ` by ${problem.ignored_by}` : '' }}</span>
+            <span v-if="problem.ignored_reason" class="text-amber-200/80"> &mdash; {{ problem.ignored_reason }}</span>
           </div>
         </div>
 
-        <!-- 2x2 Metadata Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div class="p-3 rounded-lg bg-noc-void border border-noc-border space-y-1">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-noc-muted">Severity</div>
-            <div class="text-xs font-bold uppercase" :class="sevTextClass">{{ normalizedSeverityLabel }}</div>
-          </div>
-
-          <div class="p-3 rounded-lg bg-noc-void border border-noc-border space-y-1 min-w-0">
+        <!-- 4-Column Metadata Strip -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+          <div class="px-3 py-2.5 rounded-lg bg-noc-void border border-noc-border space-y-0.5 min-w-0">
             <div class="text-[10px] font-bold uppercase tracking-wider text-noc-muted">{{ t('pdm_target_host') }}</div>
             <div class="text-xs font-bold text-noc-text truncate" :title="targetHostLabel">
               {{ targetHostLabel }}
             </div>
           </div>
 
-          <div class="p-3 rounded-lg bg-noc-void border border-noc-border space-y-1 min-w-0">
+          <div class="px-3 py-2.5 rounded-lg bg-noc-void border border-noc-border space-y-0.5 min-w-0">
             <div class="text-[10px] font-bold uppercase tracking-wider text-noc-muted">
               {{ sourceIdentity ? 'Source IP / User' : 'Incident Key' }}
             </div>
@@ -96,7 +86,14 @@
             </div>
           </div>
 
-          <div class="p-3 rounded-lg bg-noc-void border border-noc-border space-y-1 min-w-0">
+          <div class="px-3 py-2.5 rounded-lg bg-noc-void border border-noc-border space-y-0.5 min-w-0">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-noc-muted">Duration</div>
+            <div class="text-xs font-mono font-bold text-noc-text truncate">
+              {{ problem.started_at ? formatIncidentDuration(problem.started_at, locale, problem.resolved_at) : '-' }}
+            </div>
+          </div>
+
+          <div class="px-3 py-2.5 rounded-lg bg-noc-void border border-noc-border space-y-0.5 min-w-0">
             <div class="text-[10px] font-bold uppercase tracking-wider text-noc-muted">Status</div>
             <div class="text-xs font-bold truncate" :class="statusTextClass" :title="statusLabel">
               {{ statusLabel }}
@@ -104,51 +101,44 @@
           </div>
         </div>
 
-        <!-- 1. Root Cause -->
-        <div class="p-3.5 rounded-lg bg-noc-void border border-noc-border space-y-2">
-          <div class="text-amber-400 font-bold uppercase text-[11px] tracking-wider flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-            <span>{{ t('pdm_root_cause') }}</span>
-          </div>
-          <div v-if="aiAnalysis?.root_causes?.length" class="space-y-1.5">
-            <div v-for="(rc, idx) in aiAnalysis.root_causes" :key="idx" class="p-2.5 rounded bg-noc-surface border border-noc-border space-y-1">
-              <div class="flex items-center gap-2">
-                <span class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase" :class="likelihoodClass(rc.likelihood)">{{ rc.likelihood }}</span>
-                <span class="text-noc-text font-semibold select-text">{{ rc.cause }}</span>
+        <!-- 1 & 2. Root Cause & Operational Impact (2-Column on Desktop) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-3 rounded-lg bg-noc-void border border-noc-border space-y-1.5">
+            <div class="text-amber-400 font-bold uppercase text-[11px] tracking-wider flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span>{{ t('pdm_root_cause') }}</span>
+            </div>
+            <div v-if="aiAnalysis?.root_causes?.length" class="space-y-1.5">
+              <div v-for="(rc, idx) in aiAnalysis.root_causes" :key="idx" class="p-2 rounded bg-noc-surface border border-noc-border space-y-0.5">
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase" :class="likelihoodClass(rc.likelihood)">{{ rc.likelihood }}</span>
+                  <span class="text-noc-text font-semibold select-text">{{ rc.cause }}</span>
+                </div>
+                <div v-if="rc.evidence" class="text-[11px] text-noc-muted select-text">Evidence: {{ rc.evidence }}</div>
               </div>
-              <div v-if="rc.evidence" class="text-[11px] text-noc-muted select-text">Evidence: {{ rc.evidence }}</div>
+            </div>
+            <p v-else class="text-noc-sub leading-relaxed select-text">{{ rootCauseText }}</p>
+
+            <div v-if="preOfflineSignals.length" class="mt-1.5 p-2 rounded bg-amber-950/30 border border-amber-700/50 text-[11px] text-amber-200 space-y-0.5">
+              <div class="font-bold uppercase text-amber-300 text-[10px]">Pre-Disconnect Telemetry</div>
+              <div v-for="(sig, idx) in preOfflineSignals" :key="idx" class="font-mono text-[11px]">{{ sig }}</div>
             </div>
           </div>
-          <p v-else class="text-noc-sub leading-relaxed select-text">{{ rootCauseText }}</p>
 
-          <div v-if="preOfflineSignals.length" class="mt-2 p-2.5 rounded bg-amber-950/30 border border-amber-700/50 text-[11px] text-amber-200 space-y-1">
-            <div class="font-bold uppercase text-amber-300 text-[10px]">Pre-Disconnect Telemetry</div>
-            <div v-for="(sig, idx) in preOfflineSignals" :key="idx" class="font-mono text-[11px]">{{ sig }}</div>
+          <div class="p-3 rounded-lg bg-noc-void border border-noc-border space-y-1.5">
+            <div class="text-rose-400 font-bold uppercase text-[11px] tracking-wider flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/></svg>
+              <span>{{ t('pdm_operational_impact') }}</span>
+            </div>
+            <ul v-if="aiAnalysis?.impacts?.length" class="list-disc list-inside text-noc-sub space-y-1 leading-relaxed select-text">
+              <li v-for="(imp, idx) in aiAnalysis.impacts" :key="idx">{{ imp }}</li>
+            </ul>
+            <p v-else class="text-noc-sub leading-relaxed select-text">{{ impactText }}</p>
           </div>
         </div>
 
-        <!-- 2. Operational Impact -->
-        <div class="p-3.5 rounded-lg bg-noc-void border border-noc-border space-y-2">
-          <div class="text-rose-400 font-bold uppercase text-[11px] tracking-wider flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/></svg>
-            <span>{{ t('pdm_operational_impact') }}</span>
-          </div>
-          <ul v-if="aiAnalysis?.impacts?.length" class="list-disc list-inside text-noc-sub space-y-1 leading-relaxed select-text">
-            <li v-for="(imp, idx) in aiAnalysis.impacts" :key="idx">{{ imp }}</li>
-          </ul>
-          <p v-else class="text-noc-sub leading-relaxed select-text">{{ impactText }}</p>
-        </div>
-
-        <!-- 3. Raw Evidence / Telemetry Context (only when real context exists) -->
-        <div v-if="rawEvidenceText" class="space-y-1.5">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-noc-muted">
-            Raw Evidence / Telemetry Context
-          </div>
-          <pre class="p-3 rounded-lg bg-noc-void border border-noc-border font-mono text-[11px] text-noc-sub overflow-x-auto max-h-40 leading-relaxed select-text">{{ rawEvidenceText }}</pre>
-        </div>
-
-        <!-- 4. Recommended Response & Mitigation -->
-        <div class="p-3.5 rounded-lg bg-noc-void border border-noc-border space-y-2.5">
+        <!-- 3. Recommended Response & Mitigation -->
+        <div class="p-3 rounded-lg bg-noc-void border border-noc-border space-y-2">
           <div class="text-emerald-400 font-bold uppercase text-[11px] tracking-wider flex items-center gap-1.5">
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
             <span>Recommended Response &amp; Mitigation</span>
@@ -173,7 +163,7 @@
           </div>
           <div v-else class="space-y-2">
             <p class="text-noc-sub leading-relaxed select-text">{{ formatIncidentTip(problem, locale) || recommendationText }}</p>
-            <div v-if="cliCommand" class="mt-2">
+            <div v-if="cliCommand" class="mt-1.5">
               <div class="flex items-center justify-between text-[10px] text-noc-muted mb-1">
                 <span>{{ t('pdm_cli_label') }}</span>
                 <button type="button" @click="copyCli" class="text-noc-accent hover:underline transition cursor-pointer font-bold">
@@ -185,7 +175,7 @@
           </div>
         </div>
 
-        <!-- 5. AI Controls & Follow-up -->
+        <!-- 4. AI Controls & Follow-up -->
         <ProblemAiAnalysisPanel
           v-if="problem.id"
           :problem-id="problem.id"
@@ -195,21 +185,27 @@
           :is-viewer="isViewer"
           @update:ai-state="onAiStateUpdate"
         />
+
+        <!-- 5. Collapsible Raw Telemetry Context (closed by default) -->
+        <details v-if="rawEvidenceText" class="rounded-lg bg-noc-void border border-noc-border">
+          <summary class="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-noc-muted hover:text-noc-sub cursor-pointer select-none">
+            Raw Telemetry Context
+          </summary>
+          <pre class="px-3 pb-3 pt-1 font-mono text-[11px] text-noc-sub overflow-x-auto max-h-40 leading-relaxed select-text border-t border-noc-border">{{ rawEvidenceText }}</pre>
+        </details>
       </div>
 
-      <!-- Two-Tier Footer: Status & Triage + Domain Actions -->
-      <div class="px-5 py-3.5 border-t border-noc-border space-y-2.5 shrink-0 bg-noc-surface">
-        <div v-if="hasStatusTriageRow" class="flex flex-wrap items-center gap-2">
-          <span class="text-[11px] text-noc-muted font-medium mr-1">Action &amp; Status:</span>
-
+      <!-- Compact Single-Row Footer -->
+      <div class="px-5 py-3 border-t border-noc-border flex flex-wrap items-center justify-between gap-2 shrink-0 bg-noc-surface">
+        <div class="flex flex-wrap items-center gap-2">
           <button
             v-if="!isViewer && !isClosed && !problem.acknowledged_by && !problem.is_ignored"
             type="button"
             @click="$emit('ack-problem', problem.id)"
-            class="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1 rounded-md bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/70 text-[11px] font-bold transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-md bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/70 text-[11px] font-bold transition cursor-pointer"
             title="Acknowledge this incident"
           >
-            <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
             <span>Acknowledge</span>
           </button>
 
@@ -217,10 +213,10 @@
             v-if="!isViewer && !isClosed && !problem.is_ignored"
             type="button"
             @click="$emit('ignore-problem', problem)"
-            class="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1 rounded-md bg-amber-950/50 border border-amber-500/40 text-amber-300 hover:bg-amber-900/70 text-[11px] font-bold transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-md bg-amber-950/50 border border-amber-500/40 text-amber-300 hover:bg-amber-900/70 text-[11px] font-bold transition cursor-pointer"
             title="Ignore this incident temporarily or permanently"
           >
-            <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
             <span>Ignore Incident</span>
           </button>
 
@@ -228,7 +224,7 @@
             v-if="problem.probe_id && !insideWorkspace"
             type="button"
             @click="$emit('open-endpoint-history', problem)"
-            class="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1 rounded-md bg-noc-void border border-noc-border text-noc-sub hover:text-noc-text hover:border-noc-border-strong text-[11px] font-bold transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-md bg-noc-void border border-noc-border text-noc-sub hover:text-noc-text hover:border-noc-border-strong text-[11px] font-bold transition cursor-pointer"
             title="Open Endpoint History & Latency Chart"
           >
             <span>Endpoint History</span>
@@ -237,48 +233,44 @@
             v-else-if="problem.server_id && !insideWorkspace"
             type="button"
             @click="$emit('open-server', problem.server_id)"
-            class="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1 rounded-md bg-noc-void border border-noc-border text-noc-sub hover:text-noc-text hover:border-noc-border-strong text-[11px] font-bold transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-md bg-noc-void border border-noc-border text-noc-sub hover:text-noc-text hover:border-noc-border-strong text-[11px] font-bold transition cursor-pointer"
             :title="t('pdm_btn_open_workspace_tooltip')"
           >
-            <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
             <span>{{ t('pdm_btn_open_workspace') }}</span>
           </button>
+
+          <template v-if="!isViewer && !isClosed && isSshProblem">
+            <button
+              type="button"
+              @click="$emit('approve-ssh', problem)"
+              class="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-md bg-emerald-950/70 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-800/80 hover:text-white text-[11px] font-bold transition cursor-pointer"
+              title="Approve this SSH user and IP as trusted so it no longer triggers incidents"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span>Approve SSH</span>
+            </button>
+
+            <button
+              type="button"
+              @click="$emit('terminate-ssh', problem)"
+              class="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-md bg-rose-950/70 border border-rose-500/50 text-rose-300 hover:bg-rose-800/80 hover:text-white text-[11px] font-bold transition cursor-pointer"
+              title="Immediately kill this remote SSH session (terminates user connection)"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span>Terminate Session</span>
+            </button>
+          </template>
         </div>
 
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-2 flex-wrap">
-            <template v-if="!isViewer && !isClosed && isSshProblem">
-              <button
-                type="button"
-                @click="$emit('approve-ssh', problem)"
-                class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-md bg-emerald-950/70 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-800/80 hover:text-white text-xs font-bold transition cursor-pointer"
-                title="Approve this SSH user and IP as trusted so it no longer triggers incidents"
-              >
-                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-                <span>Approve SSH</span>
-              </button>
-
-              <button
-                type="button"
-                @click="$emit('terminate-ssh', problem)"
-                class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 rounded-md bg-rose-950/70 border border-rose-500/50 text-rose-300 hover:bg-rose-800/80 hover:text-white text-xs font-bold transition cursor-pointer"
-                title="Immediately kill this remote SSH session (terminates user connection)"
-              >
-                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                <span>Terminate Session</span>
-              </button>
-            </template>
-          </div>
-
-          <button
-            type="button"
-            @click="$emit('close')"
-            class="px-4 py-1.5 rounded-md bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-bold transition cursor-pointer ml-auto"
-            :title="t('pdm_btn_close_tooltip')"
-          >
-            {{ t('pdm_btn_close') }}
-          </button>
-        </div>
+        <button
+          type="button"
+          @click="$emit('close')"
+          class="px-4 py-1.5 rounded-md bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-bold transition cursor-pointer ml-auto"
+          :title="t('pdm_btn_close_tooltip')"
+        >
+          {{ t('pdm_btn_close') }}
+        </button>
       </div>
     </div>
   </div>

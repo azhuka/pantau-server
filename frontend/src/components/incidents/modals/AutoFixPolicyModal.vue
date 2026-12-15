@@ -1,31 +1,32 @@
 <template>
   <div v-if="isOpen" class="fixed inset-0 z-70 bg-black/85 flex items-center justify-center p-4 select-none">
-    <div class="noc-panel rounded-xl max-w-xl w-full p-5 space-y-4 shadow-lg border border-cyan-500/40 bg-noc-surface text-gray-200 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
-        <div class="flex items-center gap-2 text-cyan-400 font-bold text-xs uppercase tracking-wider">
-          <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <div class="noc-panel rounded-xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-noc-border-strong bg-noc-surface text-noc-text overflow-hidden">
+      <div class="flex items-center justify-between border-b border-noc-border px-5 py-3.5 shrink-0 bg-noc-surface">
+        <div class="flex items-center gap-2 text-noc-accent font-bold text-xs uppercase tracking-wider">
+          <svg class="w-4 h-4 text-noc-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
           </svg>
           <span>{{ t('inc_autofix_modal_title') }}</span>
         </div>
-        <button @click="$emit('close')" class="text-gray-400 hover:text-white cursor-pointer" :title="t('btn_close')" :aria-label="t('btn_close')">
+        <button type="button" @click="$emit('close')" class="p-1.5 text-noc-muted hover:text-noc-text rounded-md hover:bg-noc-card transition-colors cursor-pointer" :title="t('btn_close')" :aria-label="t('btn_close')">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
           </svg>
         </button>
       </div>
 
-      <p class="text-xs text-gray-400 leading-relaxed">{{ t('inc_autofix_desc') }}</p>
+      <div class="p-5 space-y-4 overflow-y-auto flex-1">
+      <p class="text-xs text-noc-muted leading-relaxed">{{ t('inc_autofix_desc') }}</p>
 
-      <label class="flex items-center justify-between bg-noc-void px-3 py-2.5 rounded border border-gray-800 cursor-pointer">
-        <span class="text-xs font-bold text-gray-200">{{ t('inc_autofix_master_switch') }}</span>
+      <label class="flex items-center justify-between bg-noc-void px-3.5 py-2.5 rounded-lg border border-noc-border cursor-pointer">
+        <span class="text-xs font-bold text-noc-text">{{ t('inc_autofix_master_switch') }}</span>
         <input type="checkbox" v-model="form.enabled" class="accent-cyan-500 w-4 h-4" />
       </label>
 
       <div class="space-y-2 text-xs">
-        <div class="text-[11px] font-bold text-cyan-300 uppercase tracking-wider">{{ t('inc_autofix_categories') }}</div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div v-for="cat in categoryList" :key="cat.key" class="bg-noc-void p-2.5 rounded border border-gray-800 flex items-center justify-between gap-2">
+        <div class="text-[11px] font-bold text-noc-accent uppercase tracking-wider">{{ t('inc_autofix_categories') }}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div v-for="cat in categoryList" :key="cat.key" class="bg-noc-void p-3 rounded-lg border border-noc-border flex items-center justify-between gap-2">
             <div>
               <div class="font-bold text-gray-200">{{ cat.label }}</div>
               <div class="text-[10px] text-gray-500">{{ cat.hint }}</div>
@@ -63,10 +64,11 @@
         <input v-model="whitelistText" type="text" placeholder="e.g. 10.0.0.0/8, 192.168.1.50" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-xs text-gray-200 focus:border-cyan-500 outline-none" />
         <p class="text-[10px] text-gray-500">{{ t('inc_autofix_whitelist_hint') }}</p>
       </div>
+      </div>
 
-      <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-800 text-xs">
-        <button @click="$emit('close')" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer">{{ t('btn_cancel') }}</button>
-        <button @click="savePolicy" :disabled="saving" class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+      <div class="px-5 py-3 border-t border-noc-border flex items-center justify-end gap-2 text-xs shrink-0 bg-noc-surface">
+        <button type="button" @click="$emit('close')" class="px-3 py-1.5 rounded-md bg-noc-void border border-noc-border hover:border-noc-border-strong text-noc-sub hover:text-noc-text cursor-pointer">{{ t('btn_cancel') }}</button>
+        <button type="button" @click="savePolicy" :disabled="saving" class="px-4 py-1.5 rounded-md bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
           {{ saving ? t('btn_saving') : t('inc_autofix_save') }}
         </button>
       </div>

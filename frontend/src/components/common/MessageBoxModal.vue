@@ -6,9 +6,9 @@
     aria-modal="true"
     aria-label="Message Box"
   >
-    <div class="w-full max-w-2xl max-h-[85vh] bg-noc-surface border border-noc-border rounded-xl shadow-2xl flex flex-col overflow-hidden">
+    <div class="w-full max-w-4xl max-h-[88vh] bg-noc-surface border border-noc-border-strong rounded-xl shadow-2xl flex flex-col overflow-hidden">
       <!-- Header -->
-      <div class="px-4 py-3 border-b border-noc-border bg-noc-elevated flex items-center justify-between gap-3">
+      <div class="px-5 py-3.5 border-b border-noc-border bg-noc-surface flex items-center justify-between gap-3">
         <div class="flex items-center gap-2 min-w-0">
           <Mail :size="16" :stroke-width="2" class="text-noc-accent shrink-0" />
           <h3 class="text-sm font-bold text-noc-text tracking-wide uppercase">Message Box</h3>

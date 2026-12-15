@@ -1,11 +1,11 @@
 <template>
   <div v-if="isOpen" class="fixed inset-0 z-[100000] bg-black/75 flex items-center justify-center p-4" @keydown.esc="closeModal">
-    <div class="noc-panel rounded-lg max-w-2xl w-full max-h-[90vh] flex flex-col shadow-lg border border-slate-700/80 bg-noc-surface text-gray-200 overflow-hidden">
-      <div class="flex items-center justify-between border-b border-gray-800 px-5 py-3.5 shrink-0">
-        <h3 class="text-sm font-bold text-cyan-300 uppercase tracking-wider">
+    <div class="noc-panel rounded-xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-noc-border-strong bg-noc-surface text-noc-text overflow-hidden">
+      <div class="flex items-center justify-between border-b border-noc-border px-5 py-3.5 shrink-0 bg-noc-surface">
+        <h3 class="text-xs font-bold text-noc-accent uppercase tracking-wider">
           {{ isEdit ? 'Edit Endpoint' : 'Add Endpoint' }}
         </h3>
-        <button type="button" @click="closeModal" class="text-gray-400 hover:text-white cursor-pointer p-1" title="Close" aria-label="Close">
+        <button type="button" @click="closeModal" class="p-1.5 text-noc-muted hover:text-noc-text rounded-md hover:bg-noc-card transition-colors cursor-pointer" title="Close" aria-label="Close">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>

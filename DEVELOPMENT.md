@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.18
+
+- **Wider & Streamlined Modals:** Widened `ProblemDetailModal.vue`, `AiAdvisoryModal.vue`, and `MessageBoxModal.vue` to `max-w-4xl`, and `AutoFixPolicyModal.vue`, `AddHostModal.vue`, and `EndpointFormModal.vue` to `max-w-3xl`; standardized modal headers/borders/semantic tokens, placed Root Cause and Impact side-by-side on desktop, and collapsed raw JSON telemetry context by default.
+
+
 ### Versi v0.4.17
 
 - **Incident Detail Modal Redesign:** Redesigned `ProblemDetailModal.vue` with a structured incident header (ID, component, timestamp, duration), 2x2 metadata grid, monospace raw telemetry context block, and two-tier triage/action footer, aligned with `ProblemAiAnalysisPanel.vue`.
