@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.23
+
+### v0.4.23 - Perbaikan Pengumpul & Penampil Log (WorkspaceLogsTab, Backend, Agent)\n- **Kapasitas & RBAC Backend:** Kolom `log_requests.result` ditingkatkan ke `MEDIUMTEXT` (sinkronisasi otomatis di `schema_sync.py`) agar selaras dengan batas 120 KB agen, serta perbaikan izin `viewer` untuk permintaan baca log on-demand.\n- **Keandalan Agen:** `poll_log_requests` mengeksekusi permintaan log secara asinkron di thread terpisah agar tidak memblokir worker; `_tail_file` mendukung pembacaan mundur adaptif hingga 4 MB tanpa memotong baris UTF-8; `collect_available_logs` menyertakan fallback `journalctl` untuk host tanpa `rsyslog`, memindai `/var/log/*.log`, dan mensanitasi ID log terhadap `VALID_UNIT_RE`; `SYSTEM_ERRORS` diseragamkan kronologis.\n- **State & Filter Frontend:** `WorkspaceLogsTab.vue` kini mereset state saat berganti host, mendukung pembatalan/penggantian polling in-flight via `fetchSeq`, menampilkan pesan timeout 25 detik, menghindari fallback data `SYSTEM_ERRORS` saat memilih sumber log lain, serta memperbaiki akurasi filter level dan HTTP 4xx/5xx.
+
+
 ### Versi v0.4.22
 
 - **Smart Service Log AI Analysis:** Added `_condense_log_for_ai` in `ai_advisor_service.py` (consecutive-line deduplication and error/anomaly priority retention within 6000 chars), wired `AI Analysis` into `WorkspaceServiceLogModal.vue`, raised `AiAdvisoryModal.vue` z-index to `z-[100030]`, and added unit test coverage in `tools/test_ai_advisor.py`.

@@ -65,6 +65,11 @@ def ensure_schema_columns() -> None:
             db.execute(text("ALTER TABLE fim_paths ADD COLUMN excludes TEXT NULL"))
             db.commit()
 
+        log_res_col = db.execute(text("SHOW COLUMNS FROM log_requests LIKE 'result'")).first()
+        if log_res_col and str(log_res_col[1]).lower() == "text":
+            db.execute(text("ALTER TABLE log_requests MODIFY COLUMN result MEDIUMTEXT NULL"))
+            db.commit()
+
         db.execute(text(
             "CREATE TABLE IF NOT EXISTS sessions ("
             " id INT NOT NULL AUTO_INCREMENT,"

@@ -1,4 +1,5 @@
 from sqlalchemy import Column, Integer, String, Text, DateTime, TIMESTAMP, func
+from sqlalchemy.dialects.mysql import MEDIUMTEXT
 from core.database import Base
 
 class Command(Base):
@@ -24,7 +25,7 @@ class LogRequest(Base):
     lines = Column(Integer, default=50)
     detail = Column(String(128), nullable=True)
     status = Column(String(20), default="pending", index=True)
-    result = Column(Text, nullable=True)
+    result = Column(Text().with_variant(MEDIUMTEXT, "mysql"), nullable=True)
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
     input_data = Column(String(500), nullable=True)

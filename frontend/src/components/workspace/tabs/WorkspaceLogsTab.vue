@@ -22,10 +22,10 @@
           </svg>
           <span>AI Analysis</span>
         </button>
-        <button type="button" @click="fetchOnDemandLogs" :disabled="fetching || !serverOnline" class="w-[26px] h-[26px] p-0 flex items-center justify-center rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 text-gray-300 hover:text-cyan-300 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed" :title="serverOnline ? 'Refresh log output from agent' : 'Host is offline'">
+        <button type="button" @click="fetchOnDemandLogs" :disabled="!serverOnline" class="w-[26px] h-[26px] p-0 flex items-center justify-center rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 text-gray-300 hover:text-cyan-300 transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="serverOnline ? 'Refresh log output from agent' : 'Host is offline'">
           <svg class="w-3.5 h-3.5" :class="{ 'animate-spin': fetching }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
         </button>
-        <button type="button" @click="downloadLogs" :disabled="filteredLines.length === 0" class="w-[26px] h-[26px] p-0 flex items-center justify-center rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 text-gray-300 hover:text-cyan-300 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed" title="Download visible log lines (.log)">
+        <button type="button" @click="downloadLogs" :disabled="filteredLines.length === 0" class="w-[26px] h-[26px] p-0 flex items-center justify-center rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 text-gray-300 hover:text-cyan-300 transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="filteredLines.length === 0 ? 'No log lines to download' : 'Download visible log lines (.log)'">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         </button>
       </div>
@@ -128,9 +128,11 @@ const lineLimit = ref(200)
 const levelFilter = ref('all')
 const search = ref('')
 const rawLogText = ref('')
+const hasFetched = ref(false)
 const fetching = ref(false)
 const pollStatus = ref('')
 let pollCancelled = false
+let fetchSeq = 0
 
 const groupedSources = computed(() => {
   const groups = {}
@@ -143,6 +145,19 @@ const groupedSources = computed(() => {
     groups[g].push(s)
   }
   return groups
+})
+
+watch(() => props.serverId, (newId, oldId) => {
+  if (newId === oldId) return
+  fetchSeq++
+  rawLogText.value = ''
+  hasFetched.value = false
+  pollStatus.value = ''
+  fetching.value = false
+  search.value = ''
+  levelFilter.value = 'all'
+  selectedSource.value = props.initialSource || 'SYSTEM_ERRORS'
+  if (newId && props.serverOnline) fetchOnDemandLogs()
 })
 
 watch(() => props.initialSource, (src) => {
@@ -163,35 +178,46 @@ const rawLines = computed(() => {
   if (rawLogText.value) {
     return rawLogText.value.split('\n').filter((l, i, arr) => !(i === arr.length - 1 && l === ''))
   }
-  return (props.logsList || []).map(item => typeof item === 'string' ? item : `[${item.time || '-'}] ${item.unit || ''} ${item.msg || item.message || JSON.stringify(item)}`)
+  if (!hasFetched.value && !fetching.value && selectedSource.value === 'SYSTEM_ERRORS') {
+    return (props.logsList || []).map(item => typeof item === 'string' ? item : `[${item.time || '-'}] ${item.unit || ''} ${item.msg || item.message || JSON.stringify(item)}`)
+  }
+  return []
 })
+
+const RE_ERR = /\b(err|error|crit|critical|emerg|emergency|fatal|panic|fail|failed)\b/i
+const RE_WARN = /\b(warn|warning)\b/i
+const RE_HTTP_5XX = /(?:HTTP\/\d(?:\.\d)?"\s+|status[=:]\s*|"\s+)(5\d\d)\b/i
+const RE_HTTP_4XX = /(?:HTTP\/\d(?:\.\d)?"\s+|status[=:]\s*|"\s+)(4\d\d)\b/i
+const RE_HTTP_ERR = /(?:HTTP\/\d(?:\.\d)?"\s+|status[=:]\s*|"\s+)(4\d\d|5\d\d)\b/i
+const RE_INFO = /\b(info|notice)\b|(?:HTTP\/\d(?:\.\d)?"\s+|status[=:]\s*|"\s+)(200|201|204|301|302|304)\b/i
 
 const filteredLines = computed(() => {
   const q = search.value.toLowerCase().trim()
   const lvl = levelFilter.value
   const out = []
   rawLines.value.forEach((line, idx) => {
-    const low = line.toLowerCase()
-    if (lvl === 'err' && !(low.includes('err') || low.includes('crit') || low.includes('emerg') || low.includes('fatal') || low.includes('panic') || /\b5\d\d\b/.test(line))) return
-    if (lvl === 'warn' && !(low.includes('warn') || /\b4\d\d\b/.test(line))) return
-    if (lvl === 'http_err' && !/\b(4\d\d|5\d\d)\b/.test(line)) return
-    if (lvl === 'info' && !(low.includes('info') || low.includes('notice') || /\b(200|201|204)\b/.test(line))) return
-    if (q && !low.includes(q)) return
+    if (lvl === 'err' && !(RE_ERR.test(line) || RE_HTTP_5XX.test(line))) return
+    if (lvl === 'warn' && !(RE_WARN.test(line) || RE_HTTP_4XX.test(line))) return
+    if (lvl === 'http_err' && !RE_HTTP_ERR.test(line)) return
+    if (lvl === 'info' && !RE_INFO.test(line)) return
+    if (q && !line.toLowerCase().includes(q)) return
     out.push({ num: idx + 1, text: line })
   })
   return out
 })
 
 function lineColorClass(line) {
-  const l = line.toLowerCase()
-  if (l.includes('err') || l.includes('crit') || l.includes('fatal') || l.includes('panic')) return 'text-rose-300'
-  if (l.includes('warn')) return 'text-amber-300'
+  if (RE_ERR.test(line) || RE_HTTP_5XX.test(line)) return 'text-rose-300'
+  if (RE_WARN.test(line) || RE_HTTP_4XX.test(line)) return 'text-amber-300'
   return 'text-gray-300'
 }
 
 async function fetchOnDemandLogs() {
-  if (!props.serverId || !props.serverOnline || fetching.value) return
+  if (!props.serverId || !props.serverOnline) return
+  const seq = ++fetchSeq
   fetching.value = true
+  hasFetched.value = true
+  rawLogText.value = ''
   pollStatus.value = 'Dispatching log request...'
   pollCancelled = false
   try {
@@ -199,18 +225,29 @@ async function fetchOnDemandLogs() {
       method: 'POST',
       body: JSON.stringify({ server_id: props.serverId, unit: selectedSource.value, lines: lineLimit.value })
     })
-    const data = await res.json()
+    if (seq !== fetchSeq || pollCancelled) return
+    const data = await res.json().catch(() => ({}))
     if (!res.ok || !data.id) { pollStatus.value = data.detail || 'Request failed'; return }
     const deadline = Date.now() + 25000
-    while (!pollCancelled && Date.now() < deadline) {
+    let completed = false
+    while (!pollCancelled && seq === fetchSeq && Date.now() < deadline) {
       await new Promise(r => setTimeout(r, 1200))
+      if (pollCancelled || seq !== fetchSeq) return
       const pRes = await apiFetch(`/api/logs/request/${data.id}`)
-      const pData = await pRes.json()
-      if (pData.status === 'success') { rawLogText.value = pData.result || ''; pollStatus.value = ''; break }
-      if (pData.status === 'failed') { pollStatus.value = pData.result || 'Agent failed to read log'; break }
+      if (pollCancelled || seq !== fetchSeq) return
+      const pData = await pRes.json().catch(() => ({}))
+      if (pData.status === 'success') { rawLogText.value = pData.result || ''; pollStatus.value = ''; completed = true; break }
+      if (pData.status === 'failed') { pollStatus.value = pData.result || 'Agent failed to read log'; completed = true; break }
       pollStatus.value = pData.status === 'executing' ? 'Reading log file...' : 'Queued for agent...'
     }
-  } catch (e) { pollStatus.value = 'Network error' } finally { fetching.value = false }
+    if (!completed && !pollCancelled && seq === fetchSeq) {
+      pollStatus.value = 'Log request timed out (agent did not respond within 25s)'
+    }
+  } catch (e) {
+    if (seq === fetchSeq && !pollCancelled) pollStatus.value = 'Network error'
+  } finally {
+    if (seq === fetchSeq) fetching.value = false
+  }
 }
 
 function downloadLogs() {
@@ -221,8 +258,8 @@ function downloadLogs() {
   URL.revokeObjectURL(url)
 }
 
-onMounted(() => { if (props.serverId && props.serverOnline && rawLines.value.length === 0) fetchOnDemandLogs() })
-onUnmounted(() => { pollCancelled = true })
+onMounted(() => { if (props.serverId && props.serverOnline) fetchOnDemandLogs() })
+onUnmounted(() => { pollCancelled = true; fetchSeq++ })
 
 const {
   isOpen: aiOpen,

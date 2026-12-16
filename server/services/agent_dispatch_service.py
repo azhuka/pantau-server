@@ -370,7 +370,7 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
     elif unit in ("PKG_LIST", "PKG_LOGS"):
         if not (user.is_master_admin or user.is_viewer or user.has_perm("can_apt") or user.has_perm("can_audit") or user.has_perm("can_services")):
             raise HTTPException(status_code=403, detail="Permission can_apt, can_audit, or can_services is required")
-    elif not (user.is_master_admin or user.has_perm("can_audit") or user.has_perm("can_services")):
+    elif not (user.is_master_admin or user.is_viewer or user.has_perm("can_audit") or user.has_perm("can_services")):
         raise HTTPException(status_code=403, detail="Permission can_audit or can_services is required")
 
     server = db.query(Server).filter(Server.id == sid, Server.is_active == 1).first()
@@ -491,6 +491,7 @@ def poll_log_request_payload(db: Session, user: User, rid: int) -> dict:
         has_perm = (
             user.is_master_admin
             or (logreq.unit in _APT_UNITS and user.has_perm("can_apt"))
+            or (logreq.unit not in _APT_UNITS and user.is_viewer)
             or user.has_perm("can_audit")
             or user.has_perm("can_services")
         )

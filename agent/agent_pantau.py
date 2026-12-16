@@ -486,7 +486,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.4.22"
+AGENT_VERSION = "0.4.23"
 
 
 def tcp_health_check(port: int, addr: str) -> dict:
@@ -5218,7 +5218,7 @@ def fetch_log_lines(unit: str, lines: int) -> str:
         return "[System package history log file not found on this host]"
 
     if u_upper in ("SYSTEM_ERRORS", "JOURNAL_ERRORS"):
-        res = _run_cmd(["journalctl", "-p", "3", "-n", str(lines), "-r", "--no-pager", "-o", "short-iso"], timeout=20)
+        res = _run_cmd(["journalctl", "-p", "3", "-n", str(lines), "--no-pager", "-o", "short-iso"], timeout=20)
         return (res.stdout.rstrip() if res else "") or "[No critical system error entries found]"
 
     # 3. Pencarian Berkas Log dari Katalog Penemuan Dinamis
@@ -7631,6 +7631,27 @@ def collect_system_logs(lines: int = 25) -> list[dict]:
 _avail_logs_cache: dict = {"at": 0.0, "data": []}
 
 
+def _sanitize_log_id(raw_id: str, seen_ids: set) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9_.:@-]+", "_", raw_id).strip("_") or "LOG"
+    base = cleaned[:94]
+    cand = cleaned[:100]
+    idx = 2
+    while cand in seen_ids:
+        cand = f"{base}_{idx}"[:100]
+        idx += 1
+    seen_ids.add(cand)
+    return cand
+
+
+def _is_rotated_log_name(fname: str) -> bool:
+    low = fname.lower()
+    if low.startswith("."):
+        return True
+    if low.endswith((".gz", ".bz2", ".xz", ".zst", ".old", ".bak")):
+        return True
+    return bool(re.search(r"\.\d+(?:\.[a-z0-9]+)?$", low))
+
+
 def collect_available_logs() -> list[dict]:
     """Mendeteksi berkas log yang secara nyata ada di filesystem host klien secara dinamis (bebas hardcode kaku)."""
     now = time.monotonic()
@@ -7639,20 +7660,32 @@ def collect_available_logs() -> list[dict]:
 
     avail: list[dict] = []
     seen_paths = set()
+    seen_ids = set()
 
-    def _add_log(log_id: str, group: str, name: str, path: str):
-        if path and path not in seen_paths and os.path.isfile(path):
+    def _add_log(log_id: str, group: str, name: str, path: str, virtual: bool = False):
+        if not path:
+            return
+        if not virtual:
+            if path in seen_paths or not os.path.isfile(path):
+                return
             seen_paths.add(path)
-            avail.append({"id": log_id, "group": group, "name": name, "desc": path})
+        safe_id = _sanitize_log_id(log_id, seen_ids)
+        avail.append({"id": safe_id, "group": group, "name": name, "desc": path})
 
-    # 1. Log Keamanan & Sistem Baku
+    has_journalctl = bool(shutil.which("journalctl"))
+
+    # 1. Log Keamanan & Sistem Baku (dengan fallback journalctl untuk host tanpa rsyslog)
     auth_file = AUTH_FILE if os.path.isfile(AUTH_FILE) else ("/var/log/secure" if os.path.isfile("/var/log/secure") else "")
     if auth_file:
         _add_log("AUTH", "Security & System", "SSH & Sudo Authentication Log", auth_file)
+    elif has_journalctl:
+        _add_log("AUTH", "Security & System", "SSH & Sudo Authentication Log", "journalctl (ssh/sudo)", virtual=True)
 
     syslog_file = SYSLOG_FILE if os.path.isfile(SYSLOG_FILE) else ("/var/log/messages" if os.path.isfile("/var/log/messages") else "")
     if syslog_file:
         _add_log("SYSLOG", "Security & System", "System Syslog", syslog_file)
+    elif has_journalctl:
+        _add_log("SYSLOG", "Security & System", "System Syslog", "journalctl (system)", virtual=True)
 
     for pkg_cand, pkg_name in [
         ("/var/log/dpkg.log", "Package History (dpkg.log)"),
@@ -7665,11 +7698,17 @@ def collect_available_logs() -> list[dict]:
             _add_log("DPKG", "Security & System", pkg_name, pkg_cand)
             break
 
-    # 2. Penemuan Dinamis Berkas Log di /var/log/* (Web Server, Database, Layanan Aplikasi)
+    # 2. Penemuan Dinamis Berkas Log di /var/log/* (root .log + subdirektori layanan)
+    skip_dirs = {"journal", "private", "apt", "installer", "unattended-upgrades", "sysstat"}
     if os.path.isdir("/var/log"):
         try:
             for entry in os.scandir("/var/log"):
-                if entry.is_dir(follow_symlinks=False) and not entry.name.startswith("."):
+                if entry.name.startswith("."):
+                    continue
+                if entry.is_file(follow_symlinks=False) and entry.name.endswith(".log") and not _is_rotated_log_name(entry.name):
+                    stem = entry.name[:-4]
+                    _add_log(f"VARLOG_{stem.upper()}", "Security & System", f"{stem.capitalize()} Log", entry.path)
+                elif entry.is_dir(follow_symlinks=False) and entry.name.lower() not in skip_dirs:
                     sub_name = entry.name.lower()
                     if any(w in sub_name for w in ("nginx", "apache", "httpd", "caddy", "lighttpd", "traefik")):
                         grp = "Web Server"
@@ -7682,20 +7721,21 @@ def collect_available_logs() -> list[dict]:
 
                     try:
                         for sub_f in os.scandir(entry.path):
-                            if sub_f.is_file() and sub_f.name.endswith(".log") and not sub_f.name.startswith("."):
-                                f_lower = sub_f.name.lower()
-                                if any(f_lower.endswith(sfx) for sfx in (".gz", ".1", ".2", ".old", ".bak")):
-                                    continue
-                                clean_stem = sub_f.name[:-4].replace("-", "_").upper()
-                                log_id = f"{entry.name.upper()}_{clean_stem}"
-                                disp_name = f"{entry.name.capitalize()} {sub_f.name[:-4].capitalize()} Log"
-                                _add_log(log_id, grp, disp_name, sub_f.path)
+                            if not sub_f.is_file() or _is_rotated_log_name(sub_f.name):
+                                continue
+                            is_named_log = sub_f.name.endswith(".log") or sub_f.name in ("mainlog", "rejectlog", "paniclog")
+                            if not is_named_log:
+                                continue
+                            stem = sub_f.name[:-4] if sub_f.name.endswith(".log") else sub_f.name
+                            log_id = f"{entry.name.upper()}_{stem.upper()}"
+                            disp_name = f"{entry.name.capitalize()} {stem.capitalize()} Log"
+                            _add_log(log_id, grp, disp_name, sub_f.path)
                     except Exception:
                         pass
         except Exception:
             pass
 
-    avail.append({"id": "SYSTEM_ERRORS", "group": "Security & System", "name": "Critical System Error Journal", "desc": "journalctl -p 0..3"})
+    _add_log("SYSTEM_ERRORS", "Security & System", "Critical System Error Journal", "journalctl -p 0..3", virtual=True)
 
     _avail_logs_cache["at"] = now
     _avail_logs_cache["data"] = avail
@@ -9988,16 +10028,85 @@ def _collect_user_history(user: str, max_lines: int) -> list:
 
 def _tail_file(path: str, lines: int) -> str:
     try:
+        max_bytes = 4 * 1024 * 1024
         with open(path, "rb") as f:
             f.seek(0, 2)
             size = f.tell()
+            if size == 0:
+                return ""
             chunk = min(size, max(65536, lines * 512))
-            f.seek(size - chunk)
-            data = f.read().decode("utf-8", errors="replace")
-        out = data.splitlines()[-lines:]
-        return "\n".join(out)
+            while True:
+                offset = max(0, size - chunk)
+                f.seek(offset)
+                raw = f.read(size - offset)
+                split_lines = raw.decode("utf-8", errors="replace").splitlines()
+                if offset > 0 and len(split_lines) > 1:
+                    split_lines = split_lines[1:]
+                if len(split_lines) >= lines or offset == 0 or chunk >= max_bytes:
+                    return "\n".join(split_lines[-lines:])
+                chunk = min(size, max_bytes, chunk * 2)
     except OSError as e:
         return f"[failed to read {path}: {e}]"
+
+
+_LOG_DISPATCH_LOCK = threading.Lock()
+_ACTIVE_LOG_RIDS: set[int] = set()
+
+
+def _handle_log_request_async(cfg: dict, rid: int, unit: str, detail_val: str, lines: int) -> None:
+    try:
+        if unit == "PKG_LIST":
+            try:
+                pkgs = collect_installed_packages()
+                result = {"status": "success", "result": json.dumps(pkgs)}
+            except Exception as e:
+                result = {"status": "failed", "result": f"Failed to read package list: {e}"}
+        elif unit == "SYSTEMD_LIST":
+            try:
+                units = collect_systemd_units()
+                result = {"status": "success", "result": json.dumps(units)}
+            except Exception as e:
+                result = {"status": "failed", "result": f"Failed to read systemd units: {e}"}
+        elif unit == "PKG_CLEAR_CACHE":
+            try:
+                res_msg = clear_package_cache(detail_val.strip())
+                result = {"status": "success", "result": res_msg}
+            except Exception as e:
+                result = {"status": "failed", "result": f"Failed to clear package cache: {e}"}
+        elif unit == "PKG_LOGS":
+            try:
+                log_out = get_package_logs(detail_val.strip(), lines)
+                result = {"status": "success", "result": log_out}
+            except Exception as e:
+                result = {"status": "failed", "result": f"Failed to read package logs: {e}"}
+        elif unit == "USER_ACTIVITY":
+            try:
+                username = detail_val
+                logins = [
+                    e for e in collect_user_logins(500, target_user=username)
+                    if e.get("user") == username
+                    or e.get("user", "").endswith(" " + username)
+                ]
+                text = json.dumps({"logins": logins}, ensure_ascii=False)
+                while len(text) > 60000 and logins:
+                    step = max(1, len(logins) // 5)
+                    logins = logins[:-step]
+                    text = json.dumps({"logins": logins}, ensure_ascii=False)
+                result = {"status": "success", "result": text}
+                print(f"[LOG] User activity '{username}' -> {result['status']} ({len(logins)} login/sudo entries)")
+            except Exception as e:
+                result = {"status": "failed", "result": f"[internal error: {e}]"}
+        else:
+            try:
+                text = fetch_log_lines(unit, lines)
+                result = {"status": "success", "result": text[:120000]}
+            except Exception as e:
+                result = {"status": "failed", "result": f"[internal error: {e}]"}
+        print(f"[LOG] Log '{unit}' ({lines} lines) -> {result['status']}")
+        http_json_request(cfg, f"/api/logs/{rid}/result", "POST", result)
+    finally:
+        with _LOG_DISPATCH_LOCK:
+            _ACTIVE_LOG_RIDS.discard(rid)
 
 
 def poll_log_requests(cfg: dict):
@@ -10020,72 +10129,27 @@ def poll_log_requests(cfg: dict):
         http_json_request(cfg, f"/api/logs/{rid}/status", "POST", {"status": "executing"})
 
         if not re.fullmatch(r"[A-Za-z0-9@_.:+-]{1,100}", unit):
-            result = {"status": "failed", "result": "Invalid unit name"}
-        elif unit in ("APT_UPDATE", "APT_UPGRADE", "APT_UPGRADE_INTERACT", "APT_DIST_UPGRADE", "APT_FIX", "PKG_UPGRADE", "PKG_CLEAN"):
-            detail_val = str(req.get("detail", "") or "")
+            http_json_request(cfg, f"/api/logs/{rid}/result", "POST", {"status": "failed", "result": "Invalid unit name"})
+            continue
+        detail_val = str(req.get("detail", "") or "")
+        if unit in ("APT_UPDATE", "APT_UPGRADE", "APT_UPGRADE_INTERACT", "APT_DIST_UPGRADE", "APT_FIX", "PKG_UPGRADE", "PKG_CLEAN"):
             threading.Thread(
                 target=_run_apt_in_thread, args=(cfg, rid, unit, detail_val), daemon=True
             ).start()
             continue
-        elif unit == "PKG_LIST":
-            try:
-                pkgs = collect_installed_packages()
-                result = {"status": "success", "result": json.dumps(pkgs)}
-            except Exception as e:
-                result = {"status": "failed", "result": f"Failed to read package list: {e}"}
-        elif unit == "SYSTEMD_LIST":
-            try:
-                units = collect_systemd_units()
-                result = {"status": "success", "result": json.dumps(units)}
-            except Exception as e:
-                result = {"status": "failed", "result": f"Failed to read systemd units: {e}"}
-        elif unit == "PKG_CLEAR_CACHE":
-            try:
-                pkg_name = str(req.get("detail", "") or "").strip()
-                res_msg = clear_package_cache(pkg_name)
-                result = {"status": "success", "result": res_msg}
-            except Exception as e:
-                result = {"status": "failed", "result": f"Failed to clear package cache: {e}"}
-        elif unit == "PKG_LOGS":
-            try:
-                pkg_name = str(req.get("detail", "") or "").strip()
-                log_out = get_package_logs(pkg_name, lines)
-                result = {"status": "success", "result": log_out}
-            except Exception as e:
-                result = {"status": "failed", "result": f"Failed to read package logs: {e}"}
-        elif unit == "SHELL":
-            # Terminal Bawaan: shell root interaktif milik admin dashboard.
+        if unit == "SHELL":
             threading.Thread(
                 target=_run_shell_in_thread, args=(cfg, rid), daemon=True
             ).start()
             continue
-        elif unit == "USER_ACTIVITY":
-            try:
-                username = str(req.get("detail", "") or "")
-                logins = [
-                    e for e in collect_user_logins(500, target_user=username)
-                    if e.get("user") == username
-                    or e.get("user", "").endswith(" " + username)
-                ]
-                text = json.dumps({"logins": logins}, ensure_ascii=False)
-                while len(text) > 60000 and logins:
-                    # Trim oldest entries safely so JSON remains 100% valid
-                    step = max(1, len(logins) // 5)
-                    logins = logins[:-step]
-                    text = json.dumps({"logins": logins}, ensure_ascii=False)
-                result = {"status": "success", "result": text}
-                print(f"[LOG] User activity '{username}' -> {result['status']} "
-                      f"({len(logins)} login/sudo entries)")
-            except Exception as e:
-                result = {"status": "failed", "result": f"[internal error: {e}]"}
-        else:
-            try:
-                text = fetch_log_lines(unit, lines)
-                result = {"status": "success", "result": text[:120000]}
-            except Exception as e:
-                result = {"status": "failed", "result": f"[internal error: {e}]"}
-        print(f"[LOG] Log '{unit}' ({lines} lines) -> {result['status']}")
-        http_json_request(cfg, f"/api/logs/{rid}/result", "POST", result)
+
+        with _LOG_DISPATCH_LOCK:
+            if rid in _ACTIVE_LOG_RIDS:
+                continue
+            _ACTIVE_LOG_RIDS.add(rid)
+        threading.Thread(
+            target=_handle_log_request_async, args=(cfg, rid, unit, detail_val, lines), daemon=True
+        ).start()
 
 
 def _log_worker_loop(cfg: dict) -> None:
