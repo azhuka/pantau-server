@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.27
+
+### v0.4.27 - Agent Report Loop Hotfix\n- **agent/agent_pantau.py:** Memperbaiki NameError pada variabel new_ports di _run_once.
+
+
 ### Versi v0.4.26
 
 ### v0.4.26 - Syslog Hygiene & Zero False-Positive Log Analysis\n- **agent/agent_pantau.py:** Hanya mencetak tabel service saat startup atau perubahan port/service, menghentikan spam puluhan ribu baris per hari ke /var/log/syslog.\n- **server/services/ai_advisor_service.py:** Mempertegas _LOG_ANALYZE_SYSTEM_PROMPT agar log operasional normal mengembalikan root_causes/impacts/solutions kosong tanpa memicu alarm palsu.

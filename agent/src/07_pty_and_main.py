@@ -654,7 +654,7 @@ def _run_once(cfg: dict):
     for p in removed_ports:
         print(f"  [GONE] Service removed: {prev_services[p]} (port {p})")
 
-    services_changed = bool(added_ports or removed_ports)
+    services_changed = bool(new_ports or removed_ports)
     prev_services = current_ports
 
     total_conns = sum(s["active_connections"] for s in services)

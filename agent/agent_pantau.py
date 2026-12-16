@@ -489,7 +489,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.4.26"
+AGENT_VERSION = "0.4.27"
 
 
 def run_health_check(svc: dict) -> dict:
@@ -10673,7 +10673,7 @@ def _run_once(cfg: dict):
     for p in removed_ports:
         print(f"  [GONE] Service removed: {prev_services[p]} (port {p})")
 
-    services_changed = bool(added_ports or removed_ports)
+    services_changed = bool(new_ports or removed_ports)
     prev_services = current_ports
 
     total_conns = sum(s["active_connections"] for s in services)
