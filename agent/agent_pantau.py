@@ -489,7 +489,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.4.25"
+AGENT_VERSION = "0.4.26"
 
 
 def run_health_check(svc: dict) -> dict:
@@ -10673,16 +10673,17 @@ def _run_once(cfg: dict):
     for p in removed_ports:
         print(f"  [GONE] Service removed: {prev_services[p]} (port {p})")
 
+    services_changed = bool(added_ports or removed_ports)
     prev_services = current_ports
 
-    print(f"  {'Service':15s} {'Port':>6s} {'Status':6s} {'Conns':>5s} {'Resp(ms)':>9s}")
-    total_conns = 0
-    for s in services:
-        total_conns += s["active_connections"]
-        print(
-            f"  {s['service_name']:15s} {s['port']:>6d} {s['status']:6s} "
-            f"{s['active_connections']:>5d} {s['response_time_ms']:>9d}"
-        )
+    total_conns = sum(s["active_connections"] for s in services)
+    if _tick == 1 or services_changed:
+        print(f"  {'Service':15s} {'Port':>6s} {'Status':6s} {'Conns':>5s} {'Resp(ms)':>9s}")
+        for s in services:
+            print(
+                f"  {s['service_name']:15s} {s['port']:>6d} {s['status']:6s} "
+                f"{s['active_connections']:>5d} {s['response_time_ms']:>9d}"
+            )
 
     # Sesi pengguna, akun (SSH login/logout), dan unit layanan dilaporkan di setiap siklus
     accounts = collect_accounts()
@@ -10701,8 +10702,9 @@ def _run_once(cfg: dict):
     apt = last_apt
 
     if send_report(cfg, services, system, accounts, units, apt, pkg_changed):
-        print(f"[OK] Report sent ({len(services)} services, {total_conns} conns, "
-              f"CPU {system['cpu']:.0f}%)")
+        if _tick == 1 or services_changed:
+            print(f"[OK] Report sent ({len(services)} services, {total_conns} conns, "
+                  f"CPU {system['cpu']:.0f}%)")
     else:
         print("[FAIL] Failed to send report")
 
@@ -10711,8 +10713,6 @@ def _run_once(cfg: dict):
         poll_and_execute_commands(cfg)
     except Exception as e:
         print(f"[WARN] Polling command error: {e}")
-
-    print()
 
 
 if __name__ == "__main__":

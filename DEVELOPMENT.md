@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.26
+
+### v0.4.26 - Syslog Hygiene & Zero False-Positive Log Analysis\n- **agent/agent_pantau.py:** Hanya mencetak tabel service saat startup atau perubahan port/service, menghentikan spam puluhan ribu baris per hari ke /var/log/syslog.\n- **server/services/ai_advisor_service.py:** Mempertegas _LOG_ANALYZE_SYSTEM_PROMPT agar log operasional normal mengembalikan root_causes/impacts/solutions kosong tanpa memicu alarm palsu.
+
+
 ### Versi v0.4.25
 
 ### v0.4.25 - AI Log Analysis Time & Agent-Activity Awareness\n- **server/services/ai_advisor_service.py:** Menyertakan current_time_utc pada prompt analisis log dan mengarahkan AI membedakan kejadian historis vs aktif serta mengenali aktivitas sah agen Pantau (pantau, pantau-shell, runuser operator).

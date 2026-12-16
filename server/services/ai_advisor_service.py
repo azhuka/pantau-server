@@ -426,7 +426,10 @@ _HOST_HEALTH_SYSTEM_PROMPT = (
 
 _LOG_ANALYZE_SYSTEM_PROMPT = (
     _BASE_STRUCTURED_RULES
-    + "\n8. Analyze the provided log lines directly: compare log timestamps against `current_time_utc` to distinguish historical/stopped events from ongoing issues, treat Pantau Server's own legitimate activity (`pantau`, `pantau-shell`, `pantau-history`, `pantau-apt`, and `runuser` sessions for `operator` by `pantau`) as normal management operations rather than threats, note `[xN]` repetition counts, and suggest accurate read-only verification commands (use `sudo` when inspecting root crontabs or process sockets)."
+    + "\n8. Analyze the provided log lines objectively without inventing problems:"
+    + "\n   - If the log shows normal operational activity with no real errors, crashes, or security threats, state clearly in `summary` that the log is normal and return `root_causes: []`, `impacts: []`, `solutions: []`."
+    + "\n   - NEVER flag normal behavior as `high` or `medium` findings: e.g. `sshd` on a custom port (like 1122) without auth failures, normal `dpkg` transitions (`unpacked`, `half-configured`, `installed`) without `error`/`failed`, normal Docker `veth*`/bridge churn in kernel logs, old `cloud-init` `DataSourceNone` boot logs on on-prem VMs, historical events that stopped well before `current_time_utc`, or legitimate Pantau/admin activity (`pantau`, `pantau-shell`, `pantau-history`, `pantau-apt`, `sudo` by named admins)."
+    + "\n   - Note `[xN]` repetition counts accurately and suggest modern, context-appropriate read-only commands (`ss` instead of `netstat`, `docker` instead of `crictl` unless Kubernetes is present, and `sudo` for root crontabs/sockets)."
 )
 
 _BRIEFING_SYSTEM_PROMPT = (
