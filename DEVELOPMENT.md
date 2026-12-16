@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.28
+
+### v0.4.28 - Container & SSH Probe Noise Calibration\n- **server/services/ai_advisor_service.py:** Mengenali imklog /proc/kmsg pada kontainer LXC dan kex_exchange_identification reset sebagai noise non-kritis pada _LOG_ANALYZE_SYSTEM_PROMPT.
+
+
 ### Versi v0.4.27
 
 ### v0.4.27 - Agent Report Loop Hotfix\n- **agent/agent_pantau.py:** Memperbaiki NameError pada variabel new_ports di _run_once.
