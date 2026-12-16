@@ -347,6 +347,25 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.24
+
+### v0.4.24 - Local Probe Hygiene & AI Advisor Hardening\n- **agent/agent_pantau.py:** Menghapus  berulang tiap 5 detik pada port lokal non-HTTP (SSH, MySQL, PostgreSQL) yang memicu ribuan baris  di  dan menaikkan counter ; menggantinya dengan verifikasi pasif status  dari State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess                                       
+LISTEN 0      4096      127.0.0.54:53         0.0.0.0:*                                                 
+LISTEN 0      511        127.0.0.1:38675      0.0.0.0:*    users:(("MainThread",pid=2191609,fd=28))     
+LISTEN 0      4096       127.0.0.1:38431      0.0.0.0:*    users:(("language_server",pid=2191570,fd=12))
+LISTEN 0      4096   127.0.0.53%lo:53         0.0.0.0:*                                                 
+LISTEN 0      4096       127.0.0.1:46527      0.0.0.0:*    users:(("language_server",pid=2191570,fd=10))
+LISTEN 0      4096       127.0.0.1:35201      0.0.0.0:*    users:(("language_server",pid=2191570,fd=47))
+LISTEN 0      2048         0.0.0.0:8400       0.0.0.0:*    users:(("uvicorn",pid=2214669,fd=13))        
+LISTEN 0      4096         0.0.0.0:22         0.0.0.0:*                                                 
+LISTEN 0      511          0.0.0.0:80         0.0.0.0:*                                                 
+LISTEN 0      4096       127.0.0.1:20241      0.0.0.0:*                                                 
+LISTEN 0      80         127.0.0.1:3306       0.0.0.0:*                                                 
+LISTEN 0      4096       127.0.0.1:11434      0.0.0.0:*                                                 
+LISTEN 0      4096            [::]:22            [::]:*                                                 
+LISTEN 0      511             [::]:80            [::]:*                                                 , serta menambahkan cache 30 detik untuk  yang sehat.\n- **server/services/ai_advisor_service.py:** Memisahkan prompt sistem AI per mode (, , ), menyaring Gemini  parts dan menaikkan  JSON ke , menormalkan timestamp/PID/port pada , menyelaraskan  (, , ), memperkaya konteks host pada , dan mencegah  hook terpicu oleh pembaruan kolom .
+
+
 ### Versi v0.4.23
 
 ### v0.4.23 - Perbaikan Pengumpul & Penampil Log (WorkspaceLogsTab, Backend, Agent)\n- **Kapasitas & RBAC Backend:** Kolom `log_requests.result` ditingkatkan ke `MEDIUMTEXT` (sinkronisasi otomatis di `schema_sync.py`) agar selaras dengan batas 120 KB agen, serta perbaikan izin `viewer` untuk permintaan baca log on-demand.\n- **Keandalan Agen:** `poll_log_requests` mengeksekusi permintaan log secara asinkron di thread terpisah agar tidak memblokir worker; `_tail_file` mendukung pembacaan mundur adaptif hingga 4 MB tanpa memotong baris UTF-8; `collect_available_logs` menyertakan fallback `journalctl` untuk host tanpa `rsyslog`, memindai `/var/log/*.log`, dan mensanitasi ID log terhadap `VALID_UNIT_RE`; `SYSTEM_ERRORS` diseragamkan kronologis.\n- **State & Filter Frontend:** `WorkspaceLogsTab.vue` kini mereset state saat berganti host, mendukung pembatalan/penggantian polling in-flight via `fetchSeq`, menampilkan pesan timeout 25 detik, menghindari fallback data `SYSTEM_ERRORS` saat memilih sumber log lain, serta memperbaiki akurasi filter level dan HTTP 4xx/5xx.

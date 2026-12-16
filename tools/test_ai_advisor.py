@@ -302,6 +302,66 @@ class AiAdvisorTestCase(unittest.TestCase):
         self.assertIn("ERROR database connection refused on port 3306", condensed)
         self.assertIn("INFO trailing line 79", condensed)
 
+    def test_condense_log_for_ai_collapses_volatile_timestamp_pid_port_spam(self) -> None:
+        from services.ai_advisor_service import _condense_log_for_ai
+
+        spam = "\n".join([
+            "2026-12-17T01:08:48.066760+08:00 rj45 sshd[2218753]: Connection closed by 127.0.0.1 port 36916",
+            "2026-12-17T01:08:54.095338+08:00 rj45 sshd[2218819]: Connection closed by 127.0.0.1 port 56614",
+            "2026-12-17T01:08:59.284983+08:00 rj45 sshd[2218865]: Connection closed by 127.0.0.1 port 56630",
+        ])
+        out = _condense_log_for_ai(spam, max_chars=1000)
+        self.assertEqual(
+            out,
+            "2026-12-17T01:08:59.284983+08:00 rj45 sshd[2218865]: Connection closed by 127.0.0.1 port 56630 [x3]",
+        )
+
+    def test_host_health_fingerprint_tracks_is_maintenance_and_extras(self) -> None:
+        from services.ai_advisor_service import _compute_host_health_fingerprint
+
+        base_ctx = {
+            "host": {"is_online": True, "is_maintenance": False},
+            "recent_telemetry": [{"cpu_pct": 12.0, "mem_used_pct": 41.0}],
+            "active_incidents": [],
+            "host_extras": {"systemd_units": [{"unit": "ssh", "active": "active"}], "listening_ports": [22]},
+        }
+        fp1 = _compute_host_health_fingerprint(base_ctx)
+        maint_ctx = {**base_ctx, "host": {"is_online": True, "is_maintenance": True}}
+        self.assertNotEqual(fp1, _compute_host_health_fingerprint(maint_ctx))
+        unit_ctx = {
+            **base_ctx,
+            "host_extras": {"systemd_units": [{"unit": "ssh", "active": "failed"}], "listening_ports": [22]},
+        }
+        self.assertNotEqual(fp1, _compute_host_health_fingerprint(unit_ctx))
+
+    @patch("services.ai_advisor_service.httpx.Client")
+    def test_call_provider_text_ignores_gemini_thought_parts(self, mock_client_cls) -> None:
+        from services.ai_advisor_service import _call_provider_text
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            "candidates": [{
+                "content": {
+                    "parts": [
+                        {"text": "Internal reasoning...", "thought": True},
+                        {"text": '{"summary":"OK","root_causes":[],"impacts":[],"solutions":[]}'},
+                    ]
+                }
+            }]
+        }
+        mock_client_cls.return_value.__enter__.return_value.post.return_value = mock_resp
+        out = _call_provider_text(
+            provider="gemini",
+            endpoint_url="https://generativelanguage.googleapis.com/v1beta",
+            model="gemini-2.5-flash",
+            api_key="test-key",
+            system_prompt="sys",
+            user_prompt="usr",
+            expect_json=True,
+        )
+        self.assertEqual(out, '{"summary":"OK","root_causes":[],"impacts":[],"solutions":[]}')
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
