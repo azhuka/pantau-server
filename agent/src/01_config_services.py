@@ -460,6 +460,9 @@ SERVICE_DOWN_AFTER_FAILS = 3
 
 # Streak kegagalan probe per port (persist antar siklus proses agen).
 _svc_fail_streak: dict[int, int] = {}
+# Cache HTTP health check agar tidak membanjiri access log tiap 5 detik (probe ulang tiap 30s saat sehat).
+_HTTP_HEALTH_CACHE: dict[tuple[int, str], tuple[float, dict]] = {}
+HTTP_HEALTH_CACHE_SECS = 30.0
 
 # Wrapper sudo sempit yang dipasang install.sh (hak minimum, idempoten).
 PANTAU_APT_CMD = "/usr/local/sbin/pantau-apt"
@@ -489,32 +492,26 @@ SHELL_POST_MIN_SECS = 0.12
 AGENT_VERSION = "0.4.24"
 
 
-def tcp_health_check(port: int, addr: str) -> dict:
-    """TCP connect check: ukur response time."""
-    host = _connect_host(addr)
-    start = time.monotonic()
-    try:
-        with socket.create_connection((host, port), timeout=5):
-            elapsed = (time.monotonic() - start) * 1000
-            return {
-                "response_time_ms": int(elapsed),
-                "health_message": "TCP connect OK",
-                "healthy": True,
-            }
-    except (OSError, ValueError) as e:
-        elapsed = (time.monotonic() - start) * 1000
-        return {
-            "response_time_ms": int(elapsed),
-            "health_message": f"TCP connect failed: {e}",
-            "healthy": False,
-        }
-
-
 def run_health_check(svc: dict) -> dict:
-    """Health check sesuai jenis service."""
-    if is_web_port(svc["port"]):
-        return http_health_check(svc["port"], svc.get("bind_address", "0.0.0.0"))
-    return tcp_health_check(svc["port"], svc.get("bind_address", "0.0.0.0"))
+    """Health check sesuai jenis service tanpa memicu log spam lokal."""
+    port = svc["port"]
+    addr = svc.get("bind_address", "0.0.0.0")
+    if is_web_port(port):
+        key = (port, addr)
+        now = time.monotonic()
+        cached = _HTTP_HEALTH_CACHE.get(key)
+        if cached and cached[1].get("healthy") and (now - cached[0]) < HTTP_HEALTH_CACHE_SECS:
+            return cached[1]
+        res = http_health_check(port, addr)
+        _HTTP_HEALTH_CACHE[key] = (now, res)
+        return res
+    # Non-web local services (e.g. sshd, mysql, postgres): ss -tlnp already confirmed LISTEN state;
+    # opening/closing raw TCP connections every 5s pollutes auth.log and increments DB Aborted_connects.
+    return {
+        "response_time_ms": 0,
+        "health_message": "Socket listening (local)",
+        "healthy": True,
+    }
 
 
 def detect_all_services() -> list[dict]:
@@ -549,6 +546,8 @@ def detect_all_services() -> list[dict]:
 
     for stale in [p for p in _svc_fail_streak if p not in seen_ports]:
         del _svc_fail_streak[stale]
+    for stale_k in [k for k in _HTTP_HEALTH_CACHE if k[0] not in seen_ports]:
+        del _HTTP_HEALTH_CACHE[stale_k]
 
     return unique
 
