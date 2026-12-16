@@ -1,5 +1,5 @@
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-75 bg-black/85 flex items-center justify-center p-4 select-none">
+  <div v-if="isOpen" class="fixed inset-0 z-[100030] bg-black/85 flex items-center justify-center p-4 select-none">
     <div class="noc-panel rounded-xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-noc-border-strong bg-noc-surface text-noc-text overflow-hidden">
       <!-- Header -->
       <div class="flex items-center justify-between border-b border-noc-border px-5 py-3.5 shrink-0 gap-2 bg-noc-surface">

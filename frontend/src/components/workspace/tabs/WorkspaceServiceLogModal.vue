@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <div v-if="target" class="fixed inset-0 z-[100020] bg-black/75 flex items-center justify-center p-4 font-mono">
-      <div class="w-full max-w-5xl max-h-[85vh] flex flex-col rounded-xl bg-noc-surface border border-cyan-500/40 shadow-lg overflow-hidden">
+      <div class="w-full max-w-5xl max-h-[85vh] flex flex-col rounded-xl bg-noc-surface border border-noc-border-strong shadow-2xl overflow-hidden">
         <!-- 1. Header: Identity + Live Tail, Refresh, Copy, Download, Open in Logs Tab, Close -->
         <div class="flex items-center justify-between px-4 py-3 border-b border-cyan-500/20 bg-noc-void flex-wrap gap-2">
           <div class="flex items-center gap-2 flex-wrap">
@@ -18,6 +18,21 @@
           </div>
 
           <div class="flex items-center gap-1.5 flex-wrap">
+            <!-- AI Analysis -->
+            <button
+              type="button"
+              @click="analyzeServiceLogs"
+              :disabled="isViewer || filteredLines.length === 0 || aiLoading"
+              :title="isViewer ? 'Viewer accounts cannot request AI analysis' : (filteredLines.length === 0 ? 'No visible log lines to analyze' : 'Analyze visible service logs with AI Advisor')"
+              class="px-2.5 h-[26px] rounded bg-cyan-950/70 hover:bg-cyan-900/80 border border-cyan-500/40 text-cyan-200 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
+                <circle cx="9.5" cy="11.5" r="1"/><circle cx="14.5" cy="11.5" r="1"/>
+              </svg>
+              <span>{{ aiLoading ? 'Analyzing...' : 'AI Analysis' }}</span>
+            </button>
+
             <!-- Live Tail Toggle -->
             <button
               type="button"
@@ -163,16 +178,31 @@
         </div>
       </div>
     </div>
+
+    <AiAdvisoryModal
+      :is-open="aiOpen"
+      :title="`AI Service Log Analysis — ${displayTitle}`"
+      :loading="aiLoading"
+      :error-msg="aiError"
+      :analysis="aiAnalysis"
+      :meta-label="aiMeta"
+      :allow-refresh="true"
+      @close="closeAiModal"
+      @refresh="analyzeServiceLogs"
+    />
   </Teleport>
 </template>
 
 <script setup>
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { useServiceLogModal } from '../../../utils/useServiceLogModal'
+import { useAiAdvisoryModal } from '../../../utils/useAiAdvisoryModal'
+import AiAdvisoryModal from '../../common/AiAdvisoryModal.vue'
 
 const props = defineProps({
   serverId: { type: [Number, String], default: null },
   serverOnline: { type: Boolean, default: false },
+  isViewer: { type: Boolean, default: false },
   target: { type: Object, default: null },
   availableLogs: { type: Array, default: () => [] },
 })
@@ -188,5 +218,27 @@ const {
   lineColorClass, fetchLogs, copyLogs, downloadLogs, openInFullTab,
 } = useServiceLogModal({ props, emit })
 
-useModalEsc(() => Boolean(props.target), () => emit('close'))
+const {
+  isOpen: aiOpen,
+  loading: aiLoading,
+  errorMsg: aiError,
+  analysis: aiAnalysis,
+  metaLabel: aiMeta,
+  runRequest: runAiRequest,
+  closeModal: closeAiModal,
+} = useAiAdvisoryModal()
+
+function analyzeServiceLogs() {
+  if (props.isViewer || !props.serverId || filteredLines.value.length === 0) return
+  let logText = filteredLines.value.slice(-250).map(x => x.text).join('\n')
+  if (logText.length > 11500) {
+    logText = logText.slice(-11500)
+  }
+  runAiRequest(`/api/servers/${props.serverId}/ai-log-analyze`, {
+    source: selectedSource.value || props.target?.unit || 'service',
+    log_text: logText,
+  })
+}
+
+useModalEsc(() => Boolean(props.target) && !aiOpen.value, () => emit('close'))
 </script>

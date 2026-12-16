@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.22
+
+- **Smart Service Log AI Analysis:** Added `_condense_log_for_ai` in `ai_advisor_service.py` (consecutive-line deduplication and error/anomaly priority retention within 6000 chars), wired `AI Analysis` into `WorkspaceServiceLogModal.vue`, raised `AiAdvisoryModal.vue` z-index to `z-[100030]`, and added unit test coverage in `tools/test_ai_advisor.py`.
+
+
 ### Versi v0.4.21
 
 - **AI Single-Incident Isolation:** Removed `related_active_incidents` from `build_incident_context` and instructed `_ANALYZE_SYSTEM_PROMPT` to analyze strictly the primary `incident` without mixing unrelated host issues.

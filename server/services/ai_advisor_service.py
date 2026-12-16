@@ -1207,15 +1207,72 @@ def analyze_host_health(db: Session, server_id: int, user: Any, force_refresh: b
     return payload
 
 
+_LOG_PRIORITY_RE = re.compile(
+    r"(?i)\b(error|err|fail(?:ed|ure)?|fatal|panic|exception|traceback|oom|killed|denied|timeout|timed out|refused|warn(?:ing)?|crit(?:ical)?|500|502|503)\b"
+)
+
+
+def _condense_log_for_ai(raw_text: str, max_chars: int = 6000) -> str:
+    """Deduplicate consecutive repeated log lines and prioritize error/tail lines within max_chars."""
+    lines = [ln.rstrip() for ln in (raw_text or "").splitlines() if ln.strip()]
+    if not lines:
+        return ""
+
+    deduped: list[str] = []
+    prev = lines[0]
+    count = 1
+    for ln in lines[1:]:
+        if ln == prev:
+            count += 1
+        else:
+            deduped.append(f"{prev} [x{count}]" if count > 1 else prev)
+            prev = ln
+            count = 1
+    deduped.append(f"{prev} [x{count}]" if count > 1 else prev)
+
+    joined = "\n".join(deduped)
+    if len(joined) <= max_chars:
+        return joined
+
+    priority_budget = int(max_chars * 0.6)
+    tail_budget = max_chars - priority_budget - 32
+
+    priority_idxs: list[int] = []
+    p_len = 0
+    for idx, ln in enumerate(deduped):
+        if _LOG_PRIORITY_RE.search(ln):
+            cost = len(ln) + 1
+            if p_len + cost <= priority_budget:
+                priority_idxs.append(idx)
+                p_len += cost
+
+    priority_set = set(priority_idxs)
+    tail_idxs: list[int] = []
+    t_len = 0
+    for idx in range(len(deduped) - 1, -1, -1):
+        if idx in priority_set:
+            continue
+        cost = len(deduped[idx]) + 1
+        if t_len + cost > tail_budget:
+            break
+        tail_idxs.append(idx)
+        t_len += cost
+
+    selected = sorted(priority_set.union(tail_idxs))
+    omitted = len(deduped) - len(selected)
+    out = [deduped[i] for i in selected]
+    if omitted > 0:
+        out.insert(0, f"...[{omitted} low-priority lines omitted]...")
+    return "\n".join(out)[-max_chars:]
+
+
 def analyze_host_logs(db: Session, server_id: int, source: str, log_text: str, user: Any) -> dict[str, Any]:
     """Analyze a redacted host log snippet and return root causes + safe verification commands."""
     if not user.can_access_server(server_id):
         raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this host.")
     safe_source = redact_secrets((source or "system").strip())[:120]
-    trimmed = log_text.strip()
-    if len(trimmed) > 8000:
-        trimmed = "...[truncated]...\n" + trimmed[-8000:]
-    safe_logs = redact_secrets(trimmed)
+    condensed = _condense_log_for_ai(log_text, max_chars=6000)
+    safe_logs = redact_secrets(condensed)
 
     user_prompt = (
         f"Analyze this redacted Linux log snippet from source '{safe_source}' on host_id={server_id}.\n"

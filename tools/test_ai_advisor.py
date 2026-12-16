@@ -287,6 +287,21 @@ class AiAdvisorTestCase(unittest.TestCase):
         run_auto_assets_briefing("all")
         mock_call.assert_not_called()
 
+    def test_condense_log_for_ai_deduplicates_and_prioritizes_errors(self) -> None:
+        from services.ai_advisor_service import _condense_log_for_ai
+
+        repeated = "\n".join(["INFO heartbeat ok"] * 10)
+        self.assertEqual(_condense_log_for_ai(repeated, max_chars=900), "INFO heartbeat ok [x10]")
+
+        noise = "\n".join([f"INFO request {i} completed" for i in range(120)])
+        raw = f"{noise}\nERROR database connection refused on port 3306\n" + "\n".join(
+            [f"INFO trailing line {i} padding text for log tail" for i in range(80)]
+        )
+        condensed = _condense_log_for_ai(raw, max_chars=900)
+        self.assertLessEqual(len(condensed), 900)
+        self.assertIn("ERROR database connection refused on port 3306", condensed)
+        self.assertIn("INFO trailing line 79", condensed)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

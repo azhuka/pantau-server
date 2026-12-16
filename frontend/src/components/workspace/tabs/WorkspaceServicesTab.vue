@@ -4,6 +4,7 @@
     <WorkspaceServiceLogModal
       :server-id="serverId"
       :server-online="isOnline"
+      :is-viewer="isViewer"
       :target="logTarget"
       :available-logs="availableLogs"
       @close="logTarget = null"
