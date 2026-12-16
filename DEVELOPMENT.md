@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.25
+
+### v0.4.25 - AI Log Analysis Time & Agent-Activity Awareness\n- **server/services/ai_advisor_service.py:** Menyertakan current_time_utc pada prompt analisis log dan mengarahkan AI membedakan kejadian historis vs aktif serta mengenali aktivitas sah agen Pantau (pantau, pantau-shell, runuser operator).
+
+
 ### Versi v0.4.24
 
 ### v0.4.24 - Local Probe Hygiene & AI Advisor Hardening\n- **agent/agent_pantau.py:** Menghapus  berulang tiap 5 detik pada port lokal non-HTTP (SSH, MySQL, PostgreSQL) yang memicu ribuan baris  di  dan menaikkan counter ; menggantinya dengan verifikasi pasif status  dari State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess                                       

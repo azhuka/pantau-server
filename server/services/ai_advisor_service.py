@@ -426,7 +426,7 @@ _HOST_HEALTH_SYSTEM_PROMPT = (
 
 _LOG_ANALYZE_SYSTEM_PROMPT = (
     _BASE_STRUCTURED_RULES
-    + "\n8. Analyze the provided log lines directly: distinguish real errors/threats from benign/repetitive localhost noise (e.g. local health probes or expected daemon reloads), note any `[xN]` repetition counts, and suggest safe read-only verification commands."
+    + "\n8. Analyze the provided log lines directly: compare log timestamps against `current_time_utc` to distinguish historical/stopped events from ongoing issues, treat Pantau Server's own legitimate activity (`pantau`, `pantau-shell`, `pantau-history`, `pantau-apt`, and `runuser` sessions for `operator` by `pantau`) as normal management operations rather than threats, note `[xN]` repetition counts, and suggest accurate read-only verification commands (use `sudo` when inspecting root crontabs or process sockets)."
 )
 
 _BRIEFING_SYSTEM_PROMPT = (
@@ -1331,8 +1331,10 @@ def analyze_host_logs(db: Session, server_id: int, source: str, log_text: str, u
     host_label = redact_secrets(srv.hostname) if srv and srv.hostname else f"host_id={server_id}"
     os_label = redact_secrets(extras.os_label) if extras and extras.os_label else "Linux"
 
+    now_iso = utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
     user_prompt = (
-        f"Analyze this redacted Linux log snippet from source '{safe_source}' on host '{host_label}' (host_id={server_id}, OS={os_label}).\n"
+        f"Analyze this redacted Linux log snippet from source '{safe_source}' on host '{host_label}' "
+        f"(host_id={server_id}, OS={os_label}, current_time_utc={now_iso}).\n"
         "Explain anomalies or errors and suggest safe read-only verification commands.\n"
         "<TELEMETRY_DATA>\n"
         f"{safe_logs}\n"
