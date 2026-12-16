@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.29
+
+### v0.4.29 - Live Host State & Accurate NOC Log Analysis\n- **server/services/ai_advisor_service.py:** Menyertakan status online, uptime, dan jumlah insiden aktif pada analyze_host_logs serta mengkalibrasi aturan severity dan perintah verifikasi agar bebas perintah palsu.
+
+
 ### Versi v0.4.28
 
 ### v0.4.28 - Container & SSH Probe Noise Calibration\n- **server/services/ai_advisor_service.py:** Mengenali imklog /proc/kmsg pada kontainer LXC dan kex_exchange_identification reset sebagai noise non-kritis pada _LOG_ANALYZE_SYSTEM_PROMPT.

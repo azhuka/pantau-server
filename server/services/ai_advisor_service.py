@@ -426,10 +426,10 @@ _HOST_HEALTH_SYSTEM_PROMPT = (
 
 _LOG_ANALYZE_SYSTEM_PROMPT = (
     _BASE_STRUCTURED_RULES
-    + "\n8. Analyze the provided log lines objectively without inventing problems:"
-    + "\n   - If the log shows normal operational activity with no real errors, crashes, or security threats, state clearly in `summary` that the log is normal and return `root_causes: []`, `impacts: []`, `solutions: []`."
-    + "\n   - NEVER flag normal behavior as `high` or `medium` findings: e.g. `sshd` on a custom port (like 1122) without auth failures, `imklog: cannot open kernel log (/proc/kmsg): Permission denied` (expected harmless noise inside LXC/unprivileged containers; verify with `systemd-detect-virt`), isolated `kex_exchange_identification: read: Connection reset by peer` (normal scanner/probe disconnect, not sshd misconfiguration), normal `dpkg` transitions (`unpacked`, `half-configured`, `installed`) without `error`/`failed`, normal Docker `veth*`/bridge churn in kernel logs, old `cloud-init` `DataSourceNone` boot logs on on-prem VMs, historical events that stopped well before `current_time_utc`, or legitimate Pantau/admin activity (`pantau`, `pantau-shell`, `pantau-history`, `pantau-apt`, `sudo` by named admins)."
-    + "\n   - Note `[xN]` repetition counts accurately and suggest modern, context-appropriate read-only commands (`ss` instead of `netstat`, `docker` instead of `crictl` unless Kubernetes is present, and `sudo` for root crontabs/sockets)."
+    + "\n8. Analyze the provided log lines with strict Senior NOC discipline (no alarmist fluff):"
+    + "\n   - Calibrate `likelihood` strictly: `high` = ONLY active outage, crash, OOM, disk full/read-only, or confirmed breach; `medium` = ONLY recurring service errors degrading operations; `low` = benign scanner noise (`kex_exchange_identification`), LXC `imklog` `/proc/kmsg`, `systemd-networkd-wait-online` timeout when host is already online, Docker `veth` churn, or historical/Pantau-agent activity."
+    + "\n   - If the log shows normal activity (e.g. `sshd` on custom port, normal `dpkg` transitions, old `cloud-init` `DataSourceNone`, `sudo` by named admins) with no real failure, state that the log is normal and return `root_causes: []`, `impacts: []`, `solutions: []`."
+    + "\n   - NEVER output broken or filler commands (`lastlog | grep sshd`, `cat /proc/1/cgroup`, generic `ip addr show`). Every `suggested_command` must inspect the exact unit/service from the log (e.g. `sudo journalctl -u ssh -n 30 --no-pager`, `networkctl status --no-pager`, `systemd-detect-virt`)."
 )
 
 _BRIEFING_SYSTEM_PROMPT = (
@@ -1328,17 +1328,37 @@ def analyze_host_logs(db: Session, server_id: int, source: str, log_text: str, u
     condensed = _condense_log_for_ai(log_text, max_chars=6000)
     safe_logs = redact_secrets(condensed)
 
-    from models.server import Server
+    from core.time_utils import is_agent_online
+    from models.server import Server, SystemSnapshot
+    from sqlalchemy import desc
     srv = db.query(Server).filter(Server.id == server_id).first()
     extras = db.query(ServerExtras).filter(ServerExtras.server_id == server_id).first()
+    latest_snap = (
+        db.query(SystemSnapshot)
+        .filter(SystemSnapshot.server_id == server_id)
+        .order_by(desc(SystemSnapshot.timestamp))
+        .first()
+    )
+    active_inc_count = (
+        db.query(ServerProblem)
+        .filter(ServerProblem.server_id == server_id, ServerProblem.resolved_at.is_(None))
+        .count()
+    )
     host_label = redact_secrets(srv.hostname) if srv and srv.hostname else f"host_id={server_id}"
     os_label = redact_secrets(extras.os_label) if extras and extras.os_label else "Linux"
+    from datetime import datetime
+    is_online = is_agent_online(srv.last_seen, utcnow()) if (srv and isinstance(getattr(srv, "last_seen", None), datetime)) else False
+    raw_uptime = getattr(latest_snap, "uptime_secs", None) if latest_snap else None
+    uptime_h = round(float(raw_uptime) / 3600.0, 1) if isinstance(raw_uptime, (int, float)) else None
+    if not isinstance(active_inc_count, int):
+        active_inc_count = 0
 
     now_iso = utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
     user_prompt = (
         f"Analyze this redacted Linux log snippet from source '{safe_source}' on host '{host_label}' "
-        f"(host_id={server_id}, OS={os_label}, current_time_utc={now_iso}).\n"
-        "Explain anomalies or errors and suggest safe read-only verification commands.\n"
+        f"(host_id={server_id}, OS={os_label}, online={is_online}, uptime_hours={uptime_h}, "
+        f"active_incidents={active_inc_count}, current_time_utc={now_iso}).\n"
+        "Explain real anomalies concisely and suggest exact, non-generic read-only verification commands.\n"
         "<TELEMETRY_DATA>\n"
         f"{safe_logs}\n"
         "</TELEMETRY_DATA>"
