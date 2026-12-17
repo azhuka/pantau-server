@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.35
+
+### v0.4.35\n- **UI/UX Incident Detail Modal:** Memindahkan tombol `Analysis` / `Re-analyze` dari header ke footer `ProblemDetailModal.vue` agar sejajar dengan tombol aksi insiden lainnya.
+
+
 ### Versi v0.4.34
 
 ### v0.4.34\n- **UI/UX Incident Detail Modal:** Memindahkan tombol `Analysis` / `Re-analyze` ke header `ProblemDetailModal.vue` di sebelah badge Severity dan tombol Close, serta mengubah label panel chat interaktif menjadi `Asking AI` dan tombol kirim menjadi `Ask` pada `ProblemAiAnalysisPanel.vue`.

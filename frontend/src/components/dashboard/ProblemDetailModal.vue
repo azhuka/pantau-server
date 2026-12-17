@@ -32,21 +32,6 @@
             {{ normalizedSeverityLabel }}
           </span>
           <button
-            v-if="problem.id"
-            type="button"
-            @click="aiPanelRef?.runAnalysis(!!aiPanelRef?.hasResult)"
-            :disabled="Boolean(aiPanelRef?.isActionDisabled)"
-            :style="aiPanelRef?.isActionDisabled ? 'opacity: 0.38; cursor: not-allowed;' : ''"
-            :title="aiPanelRef?.disabledReason || (aiPanelRef?.hasResult ? 'Re-analyze this incident using the latest host telemetry and event context' : 'Run root-cause and impact analysis for this incident')"
-            class="px-2.5 py-1 rounded-md bg-cyan-950/70 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-900/70 text-[11px] font-bold transition flex items-center gap-1.5"
-            :class="aiPanelRef?.isActionDisabled ? '' : 'cursor-pointer'"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
-            <span>{{ aiPanelRef?.loading ? 'Analyzing...' : (aiPanelRef?.hasResult ? 'Re-analyze' : 'Analysis') }}</span>
-          </button>
-          <button
             type="button"
             class="p-1.5 text-noc-muted hover:text-noc-text rounded-md hover:bg-noc-card transition-colors cursor-pointer"
             :title="t('pdm_btn_close_tooltip')"
@@ -254,6 +239,22 @@
           >
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
             <span>{{ t('pdm_btn_open_workspace') }}</span>
+          </button>
+
+          <button
+            v-if="problem.id"
+            type="button"
+            @click="aiPanelRef?.runAnalysis(!!aiPanelRef?.hasResult)"
+            :disabled="Boolean(aiPanelRef?.isActionDisabled)"
+            :style="aiPanelRef?.isActionDisabled ? 'opacity: 0.38; cursor: not-allowed;' : ''"
+            :title="aiPanelRef?.disabledReason || (aiPanelRef?.hasResult ? 'Re-analyze this incident using the latest host telemetry and event context' : 'Run root-cause and impact analysis for this incident')"
+            class="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-md bg-cyan-950/70 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-900/70 text-[11px] font-bold transition"
+            :class="aiPanelRef?.isActionDisabled ? '' : 'cursor-pointer'"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <span>{{ aiPanelRef?.loading ? 'Analyzing...' : (aiPanelRef?.hasResult ? 'Re-analyze' : 'Analysis') }}</span>
           </button>
 
           <template v-if="!isViewer && !isClosed && isSshProblem">
