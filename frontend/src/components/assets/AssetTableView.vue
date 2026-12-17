@@ -29,7 +29,7 @@
         <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-noc-elevated text-noc-sub border border-noc-border">{{ (servers || []).length }}</span>
       </button>
       <button type="button" @click="assetCategory = 'endpoints'" class="px-3.5 py-1.5 rounded-md border transition cursor-pointer flex items-center gap-2" :class="assetCategory === 'endpoints' ? 'noc-accent-active font-semibold' : 'bg-noc-surface border-noc-border text-noc-muted hover:text-noc-text hover:border-noc-border-strong'">
-        <span>Endpoints &amp; Network</span>
+        <span>Endpoints</span>
         <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-noc-elevated text-noc-sub border border-noc-border">{{ endpointCount }}</span>
       </button>
       <button type="button" @click="assetCategory = 'network'" class="px-3.5 py-1.5 rounded-md border transition cursor-pointer flex items-center gap-2" :class="assetCategory === 'network' ? 'noc-accent-active font-semibold' : 'bg-noc-surface border-noc-border text-noc-muted hover:text-noc-text hover:border-noc-border-strong'">

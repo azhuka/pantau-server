@@ -3,7 +3,7 @@
 from datetime import datetime
 from core.time_utils import utcnow
 from fastapi import HTTPException, status
-from sqlalchemy import desc, or_
+from sqlalchemy import desc, func, or_
 from sqlalchemy.orm import Session
 from models.misc import AuditLog
 from models.probe import ProbeLog, ProbeTarget
@@ -22,8 +22,8 @@ def assert_probe_access(user: User, probe: ProbeTarget) -> None:
         )
 
 
-def probe_to_dict(p: ProbeTarget, servers_map: dict[int, str]) -> dict:
-    return {
+def probe_to_dict(p: ProbeTarget, servers_map: dict[int, str], recent_checks: list[dict] | None = None) -> dict:
+    data = {
         "id": p.id,
         "name": p.name,
         "probe_type": p.probe_type,
@@ -52,6 +52,9 @@ def probe_to_dict(p: ProbeTarget, servers_map: dict[int, str]) -> dict:
         "uptime_30d": round(p.uptime_30d, 2) if p.uptime_30d is not None else 100.0,
         "created_at": p.created_at.isoformat() if p.created_at else None,
     }
+    if recent_checks is not None:
+        data["recent_checks"] = recent_checks
+    return data
 
 
 def _probe_exec_params(probe: ProbeTarget) -> dict:
@@ -119,8 +122,32 @@ def list_probes_payload(
     lats = [p.last_latency_ms for p in all_probes if p.is_active and p.last_latency_ms is not None]
     uptimes_24 = [p.uptime_24h for p in all_probes if p.uptime_24h is not None and p.is_active and p.last_checked_at is not None]
 
+    recent_map: dict[int, list[dict]] = {}
+    filtered_ids = [p.id for p in filtered]
+    if filtered_ids:
+        subq = (
+            db.query(
+                ProbeLog.probe_id.label("probe_id"),
+                ProbeLog.status.label("status"),
+                ProbeLog.latency_ms.label("latency_ms"),
+                ProbeLog.checked_at.label("checked_at"),
+                func.row_number()
+                .over(partition_by=ProbeLog.probe_id, order_by=desc(ProbeLog.id))
+                .label("rn"),
+            )
+            .filter(ProbeLog.probe_id.in_(filtered_ids))
+            .subquery()
+        )
+        rows = db.query(subq).filter(subq.c.rn <= 24).order_by(subq.c.probe_id, desc(subq.c.rn)).all()
+        for r in rows:
+            recent_map.setdefault(r.probe_id, []).append({
+                "status": r.status,
+                "latency_ms": round(r.latency_ms, 1) if r.latency_ms is not None else None,
+                "checked_at": r.checked_at.isoformat() if r.checked_at else None,
+            })
+
     return {
-        "probes": [probe_to_dict(p, servers_map) for p in filtered],
+        "probes": [probe_to_dict(p, servers_map, recent_checks=recent_map.get(p.id, [])) for p in filtered],
         "servers": [{"id": sid, "hostname": h} for sid, h in sorted(servers_map.items(), key=lambda x: x[1].lower())],
         "summary": {
             "total": len(all_probes),

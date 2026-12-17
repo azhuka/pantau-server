@@ -110,8 +110,20 @@ export function useEndpointForm({ props, emit }) {
     }
   }
 
+  function autoFillName() {
+    if (form.value.name.trim()) return
+    const raw = form.value.target.trim()
+    if (!raw) return
+    try {
+      const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`)
+      if (u.hostname) form.value.name = u.hostname
+    } catch {
+      form.value.name = raw.split('/')[0].split(':')[0].slice(0, 100)
+    }
+  }
+
   return {
     typeOptions, form, activeCategory, saving, testing, testResult, isEdit,
-    selectType, runAdhocTest, submit, closeModal,
+    selectType, autoFillName, runAdhocTest, submit, closeModal,
   }
 }

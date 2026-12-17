@@ -54,6 +54,7 @@
               </label>
               <input
                 v-model="form.target"
+                @blur="autoFillName"
                 required
                 :placeholder="activeCategory === 'web' ? 'https://example.com or http://172.30.1.10:8080' : 'e.g. 172.30.1.1 or db.internal'"
                 class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none"
@@ -148,8 +149,8 @@
             type="button"
             @click="runAdhocTest"
             :disabled="testing || !form.target.trim()"
-            :title="!form.target.trim() ? 'Enter a target host or URL' : undefined"
-            class="px-3 py-1.5 rounded bg-gray-800 hover:bg-cyan-950 text-cyan-300 border border-cyan-700/50 font-bold cursor-pointer disabled:opacity-40"
+            :title="!form.target.trim() ? 'Enter a target host or URL first' : 'Test connection now'"
+            class="px-3 py-1.5 rounded bg-gray-800 hover:bg-cyan-950 text-cyan-300 border border-cyan-700/50 font-bold cursor-pointer disabled:opacity-38 disabled:cursor-not-allowed"
           >
             {{ testing ? 'Testing...' : 'Test Connection' }}
           </button>
@@ -179,7 +180,7 @@ const emit = defineEmits(['close', 'saved'])
 
 const {
   typeOptions, form, activeCategory, saving, testing, testResult, isEdit,
-  selectType, runAdhocTest, submit, closeModal,
+  selectType, autoFillName, runAdhocTest, submit, closeModal,
 } = useEndpointForm({ props, emit })
 
 useModalEsc(() => props.isOpen, closeModal)

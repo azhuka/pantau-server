@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.39
+
+### v0.4.39 - Antarmuka Split-Pane Endpoints & Heartbeat Timeline\n- **Penamaan Tab Jelas:** Mengubah label tab `Endpoints & Network` menjadi `Endpoints` di `AssetTableView.vue` agar tidak tumpang tindih dengan `Network Devices`.\n- **Split-Pane Master-Detail:** Mengganti tabel dan modal riwayat terpisah di `EndpointInventoryTab.vue` dengan tata letak dua panel bersama `EndpointDetailPane.vue`, lengkap dengan *heartbeat bar* (24/40 slot), tombol aksi langsung (*Check Now*, *Pause/Resume*, *Edit*, *Delete*), grafik latensi SVG, dan log pengecekan terbaru.\n- **Backend Recent Checks:** Menambahkan `recent_checks` (24 status terbaru per probe) pada `list_probes_payload` di `server/services/probe_crud_service.py`.\n- **Formulir Ringkas:** Menambahkan pengisian nama otomatis dari host/URL pada `EndpointFormModal.vue` dan `useEndpointForm.js`.
+
+
 ### Versi v0.4.38
 
 ### v0.4.38\n- **AI Analysis Cache Consistency:** Menambahkan `context_hash` pada `ai_advisor_service.py` dan reset state AI pada `problem_service.py` saat `severity`, `message`, atau `context` insiden aktif berubah sehingga ringkasan analisis tidak pernah tertinggal dari telemetri terbaru.\n- **UI/UX Incident Detail Footer:** Mengembalikan `Server Details` / `Endpoint History` ke grup kiri footer `ProblemDetailModal.vue` bersama `Acknowledge` dan `Ignore Incident`.

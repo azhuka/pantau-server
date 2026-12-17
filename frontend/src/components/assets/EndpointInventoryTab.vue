@@ -3,160 +3,164 @@
     <!-- KPI Strip -->
     <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 font-mono">
       <div class="noc-panel p-3 rounded-lg border-l-2 border-l-cyan-400">
-        <div class="text-[11px] text-gray-400 uppercase font-bold">Total Endpoints</div>
-        <div class="text-xl font-black text-gray-100 mt-0.5">{{ summary.total || 0 }}</div>
+        <div class="text-[11px] text-noc-muted uppercase font-bold">Total Endpoints</div>
+        <div class="text-xl font-black text-noc-text mt-0.5">{{ summary.total || 0 }}</div>
       </div>
       <div class="noc-panel p-3 rounded-lg border-l-2 border-l-emerald-400">
-        <div class="text-[11px] text-gray-400 uppercase font-bold">Up</div>
+        <div class="text-[11px] text-noc-muted uppercase font-bold">Up</div>
         <div class="text-xl font-black text-emerald-400 mt-0.5">{{ summary.up || 0 }}</div>
       </div>
       <div class="noc-panel p-3 rounded-lg border-l-2 border-l-rose-500">
-        <div class="text-[11px] text-gray-400 uppercase font-bold">Down</div>
+        <div class="text-[11px] text-noc-muted uppercase font-bold">Down</div>
         <div class="text-xl font-black text-rose-400 mt-0.5">{{ summary.down || 0 }}</div>
       </div>
       <div class="noc-panel p-3 rounded-lg border-l-2 border-l-amber-400">
-        <div class="text-[11px] text-gray-400 uppercase font-bold">Degraded</div>
+        <div class="text-[11px] text-noc-muted uppercase font-bold">Degraded</div>
         <div class="text-xl font-black text-amber-400 mt-0.5">{{ summary.degraded || 0 }}</div>
       </div>
       <div class="noc-panel p-3 rounded-lg border-l-2 border-l-purple-400">
-        <div class="text-[11px] text-gray-400 uppercase font-bold">Avg Latency</div>
-        <div class="text-xl font-black text-gray-100 mt-0.5">{{ summary.avg_latency_ms !== null && summary.avg_latency_ms !== undefined ? `${summary.avg_latency_ms} ms` : '-' }}</div>
+        <div class="text-[11px] text-noc-muted uppercase font-bold">Avg Latency</div>
+        <div class="text-xl font-black text-noc-text mt-0.5">{{ summary.avg_latency_ms !== null && summary.avg_latency_ms !== undefined ? `${summary.avg_latency_ms} ms` : '-' }}</div>
       </div>
       <div class="noc-panel p-3 rounded-lg border-l-2 border-l-sky-400">
-        <div class="text-[11px] text-gray-400 uppercase font-bold">24h Uptime</div>
+        <div class="text-[11px] text-noc-muted uppercase font-bold">24h Uptime</div>
         <div class="text-xl font-black text-sky-300 mt-0.5">{{ summary.avg_uptime_24h !== null && summary.avg_uptime_24h !== undefined ? `${summary.avg_uptime_24h}%` : '-' }}</div>
       </div>
     </div>
 
-    <!-- Endpoints Table (Unified Filter + Table) -->
-    <div class="noc-panel rounded-xl p-4 space-y-3 mb-8">
-
-      <div class="p-3 rounded-lg bg-noc-void/80 border border-gray-800/80 flex flex-wrap items-center justify-between gap-2.5 text-xs font-mono">
-        <div class="flex flex-wrap items-center gap-2 flex-1">
-          <input v-model="searchQuery" type="search" placeholder="Search endpoint, URL, IP..." class="bg-noc-void border border-gray-700 focus:border-cyan-500 rounded px-2.5 py-1.5 text-gray-100 flex-1 min-w-[180px] max-w-xs outline-none" />
-          <select v-model="typeFilter" class="bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
-            <option value="all">All Protocols</option>
-            <option value="web">Web (HTTP / HTTPS)</option>
-            <option value="icmp">Network Ping (ICMP)</option>
-            <option value="tcp">TCP Port</option>
-          </select>
-          <select v-model="statusFilter" class="bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
-            <option value="all">All Statuses</option>
-            <option value="up">UP</option>
-            <option value="down">DOWN</option>
-            <option value="degraded">Degraded</option>
-            <option value="paused">Paused</option>
-          </select>
-          <select v-model="serverFilter" class="bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 outline-none cursor-pointer">
-            <option value="all">All Servers</option>
-            <option value="standalone">Standalone (No Server)</option>
-            <option v-for="srv in serverOptions" :key="srv.id" :value="String(srv.id)">{{ srv.hostname }}</option>
-          </select>
-          <button v-if="searchQuery || typeFilter !== 'all' || statusFilter !== 'all' || serverFilter !== 'all'" type="button" @click="resetFilters" class="px-2.5 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-amber-300 font-bold cursor-pointer">Reset</button>
+    <!-- Split-Pane Master-Detail (Uptime Kuma Style) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start mb-8">
+      <!-- Left Pane: Search, Filter & Monitor List -->
+      <div class="lg:col-span-5 noc-panel rounded-xl p-3 space-y-3">
+        <div class="space-y-2 text-xs font-mono">
+          <div class="flex items-center gap-2">
+            <input
+              v-model="searchQuery"
+              type="search"
+              placeholder="Search endpoint, URL, IP..."
+              class="bg-noc-void border border-noc-border focus:border-cyan-500 rounded-md px-2.5 py-1.5 text-noc-text flex-1 min-w-0 outline-none"
+            />
+            <button
+              type="button"
+              @click="fetchProbes"
+              class="p-1.5 rounded-md bg-noc-void border border-noc-border hover:border-cyan-500 text-noc-sub hover:text-cyan-300 cursor-pointer shrink-0"
+              title="Refresh Endpoints"
+              aria-label="Refresh Endpoints"
+            >
+              <svg class="w-4 h-4" :class="loading ? 'animate-spin' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <select v-model="typeFilter" class="bg-noc-void border border-noc-border rounded px-2 py-1 text-noc-text outline-none cursor-pointer flex-1 min-w-[110px]">
+              <option value="all">All Protocols</option>
+              <option value="web">HTTP / HTTPS</option>
+              <option value="icmp">ICMP Ping</option>
+              <option value="tcp">TCP Port</option>
+            </select>
+            <select v-model="statusFilter" class="bg-noc-void border border-noc-border rounded px-2 py-1 text-noc-text outline-none cursor-pointer flex-1 min-w-[100px]">
+              <option value="all">All Statuses</option>
+              <option value="up">UP</option>
+              <option value="down">DOWN</option>
+              <option value="degraded">Degraded</option>
+              <option value="paused">Paused</option>
+            </select>
+            <select v-model="serverFilter" class="bg-noc-void border border-noc-border rounded px-2 py-1 text-noc-text outline-none cursor-pointer flex-1 min-w-[110px]">
+              <option value="all">All Hosts</option>
+              <option value="standalone">Standalone</option>
+              <option v-for="srv in serverOptions" :key="srv.id" :value="String(srv.id)">{{ srv.hostname }}</option>
+            </select>
+            <button
+              v-if="searchQuery || typeFilter !== 'all' || statusFilter !== 'all' || serverFilter !== 'all'"
+              type="button"
+              @click="resetFilters"
+              class="px-2 py-1 rounded bg-noc-elevated hover:bg-noc-card text-amber-300 font-bold cursor-pointer"
+            >Reset</button>
+          </div>
         </div>
-        <button type="button" @click="fetchProbes" class="px-2.5 py-1.5 rounded bg-noc-void border border-gray-700 hover:border-cyan-500 text-gray-300 hover:text-cyan-300 cursor-pointer" title="Refresh Endpoints">
-          Refresh
-        </button>
-      </div>
 
-      <div class="overflow-x-auto custom-scrollbar">
-        <table class="w-full text-left text-xs font-mono border-collapse">
-          <thead>
-            <tr class="bg-noc-surface/90 border-b border-cyan-500/20 text-gray-400 font-bold tracking-wider select-none">
-              <th class="py-2 pl-4 pr-3 w-24 text-center">{{ t('th_status') }}</th>
-              <th class="py-2 px-3 min-w-[200px]">{{ t('th_endpoint') }}</th>
-              <th class="py-2 px-3 min-w-[130px]">{{ t('th_linked_asset') }}</th>
-              <th class="py-2 px-3 text-right">{{ t('th_latency') }}</th>
-              <th class="py-2 px-3 text-center">{{ t('th_uptime_24h_30d') }}</th>
-              <th class="py-2 px-3 text-center">{{ t('th_interval') }}</th>
-              <th class="py-2 pl-3 pr-4 text-right w-28">{{ t('th_actions') }}</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-800/40 bg-noc-surface/40">
-            <tr v-for="p in paginatedProbes" :key="p.id" @click="historyTarget = p" class="hover:bg-cyan-950/25 transition-colors cursor-pointer">
-              <td class="py-2 pl-4 pr-3 text-center whitespace-nowrap">
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10.5px] font-bold uppercase" :class="statusBadgeClass(p.status)">
-                  {{ p.status }}
+        <!-- Monitor List -->
+        <div class="space-y-1.5 max-h-[600px] overflow-y-auto custom-scrollbar pr-0.5">
+          <button
+            v-for="p in probes"
+            :key="p.id"
+            type="button"
+            @click="selectProbe(p)"
+            class="w-full text-left p-2.5 rounded-lg border transition cursor-pointer block"
+            :class="selectedProbe?.id === p.id ? 'bg-cyan-950/35 border-cyan-500/70' : 'bg-noc-void/60 border-noc-border hover:border-noc-border-strong hover:bg-noc-surface/60'"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase shrink-0" :class="statusBadgeClass(p.status)">
+                  {{ p.uptime_24h ?? 100 }}%
                 </span>
-              </td>
-              <td class="py-2 px-3">
-                <div class="flex items-center gap-2">
-                  <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase bg-cyan-950/70 text-cyan-300 border border-cyan-700/50">{{ p.probe_type }}</span>
-                  <span class="font-bold text-gray-100">{{ p.name }}</span>
-                </div>
-                <div class="text-[11px] text-gray-400 mt-0.5 truncate max-w-md" :title="p.last_error || p.target">
-                  {{ p.target }}{{ p.port ? `:${p.port}` : '' }}
-                  <span v-if="p.last_error && p.status !== 'up'" class="text-rose-300 ml-1">: {{ p.last_error }}</span>
-                </div>
-              </td>
-              <td class="py-2 px-3 text-gray-300 whitespace-nowrap">{{ p.server_hostname || 'Standalone' }}</td>
-              <td class="py-2 px-3 text-right text-gray-200 whitespace-nowrap">{{ p.last_latency_ms !== null ? `${p.last_latency_ms} ms` : '-' }}</td>
-              <td class="py-2 px-3 text-center text-gray-300 whitespace-nowrap">{{ p.uptime_24h }}% / {{ p.uptime_30d }}%</td>
-              <td class="py-2 px-3 text-center text-gray-400 whitespace-nowrap">{{ p.interval_seconds }}s</td>
-              <td class="py-2 pl-3 pr-4 text-right whitespace-nowrap" @click.stop>
-                <button
-                  v-if="!canManage"
-                  @click="historyTarget = p"
-                  class="w-[26px] h-[26px] min-w-[26px] inline-flex items-center justify-center rounded bg-gray-800/80 hover:bg-cyan-950 text-gray-300 hover:text-cyan-300 border border-gray-700/80 cursor-pointer"
-                  title="View Check History"
-                >
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                </button>
-                <button
-                  v-else
-                  type="button"
-                  @click.stop="toggleDropdown(p, $event)"
-                  class="w-[26px] h-[26px] min-w-[26px] p-0 inline-flex items-center justify-center rounded bg-noc-card hover:bg-cyan-950/60 text-cyan-300 border border-gray-700 hover:border-cyan-500 transition cursor-pointer select-none"
-                  :title="`Actions for ${p.name}`"
-                  aria-label="Actions"
-                >
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
-                </button>
-              </td>
-            </tr>
-            <tr v-if="!loading && probes.length === 0">
-              <td colspan="7" class="py-12 px-4 text-center text-gray-400">
-                No endpoints configured yet. Click "+ Add Endpoint" to monitor HTTP/HTTPS, ICMP Ping, or TCP Port targets.
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                <span class="font-semibold text-xs text-noc-text truncate">{{ p.name }}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0 font-mono text-[10px]">
+                <span class="px-1.5 py-0.5 rounded bg-noc-elevated text-cyan-300 border border-noc-border uppercase font-bold">{{ p.probe_type }}</span>
+                <span class="text-noc-muted w-12 text-right">{{ p.last_latency_ms !== null ? `${Math.round(p.last_latency_ms)}ms` : '-' }}</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 mt-1.5">
+              <span class="text-[11px] font-mono text-noc-muted truncate">{{ p.target }}{{ p.port ? `:${p.port}` : '' }}</span>
+              <span class="text-[10px] font-mono text-noc-muted shrink-0">{{ p.server_hostname || 'Standalone' }}</span>
+            </div>
+
+            <!-- Compact 24-bar Heartbeat Strip -->
+            <div class="flex items-center gap-0.5 h-2.5 mt-2">
+              <div
+                v-for="(chk, idx) in padChecks(p.recent_checks)"
+                :key="idx"
+                class="flex-1 h-full rounded-[2px]"
+                :class="chk ? (chk.status === 'up' ? 'bg-emerald-400' : (chk.status === 'degraded' ? 'bg-amber-400' : 'bg-rose-500')) : 'bg-noc-elevated/60'"
+                :title="chk ? `${String(chk.status).toUpperCase()} · ${chk.latency_ms !== null ? Math.round(chk.latency_ms) + ' ms' : '-'}` : 'No data'"
+              ></div>
+            </div>
+          </button>
+
+          <div v-if="!loading && probes.length === 0" class="py-12 px-4 text-center text-xs text-noc-muted font-mono">
+            No endpoints match your filter. Click "+ Add Endpoint" above to monitor HTTP/HTTPS, ICMP Ping, or TCP Port targets.
+          </div>
+        </div>
       </div>
-      <NocTablePagination v-model:page="currentPage" v-model:pageSize="pageSize" :total="probes.length" unitLabel="endpoints" />
+
+      <!-- Right Pane: Selected Endpoint Detail & Controls -->
+      <div class="lg:col-span-7">
+        <EndpointDetailPane
+          :probe="selectedProbe"
+          :can-manage="canManage"
+          :testing-id="testingId"
+          :toggling-id="togglingId"
+          @test="testNow"
+          @toggle="toggleProbe"
+          @edit="(p) => $emit('edit-probe', p)"
+          @delete="deleteProbe"
+        />
+      </div>
     </div>
-
-    <Teleport to="body">
-      <div v-if="openMenuProbe" @click.stop :style="menuStyle" class="flex flex-col w-[178px] rounded-md bg-noc-surface border border-gray-700 shadow-lg py-1 z-[100005] text-xs font-mono">
-        <button @click="testNow(openMenuProbe); closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-cyan-950/50 text-cyan-300 cursor-pointer">Test Now</button>
-        <button @click="historyTarget = openMenuProbe; closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-gray-200 cursor-pointer border-t border-gray-800/60">History</button>
-        <button @click="toggleProbe(openMenuProbe); closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-amber-300 cursor-pointer border-t border-gray-800/60">{{ openMenuProbe.is_active ? 'Pause Monitoring' : 'Resume Monitoring' }}</button>
-        <button @click="$emit('edit-probe', openMenuProbe); closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-gray-800 text-gray-200 cursor-pointer border-t border-gray-800/60">Edit</button>
-        <button @click="deleteProbe(openMenuProbe); closeDropdown()" class="w-full text-left px-3 py-1.5 hover:bg-rose-950/50 text-rose-300 cursor-pointer border-t border-gray-800/60">Delete</button>
-      </div>
-    </Teleport>
-
-    <EndpointHistoryModal :probe="historyTarget" @close="historyTarget = null" />
   </div>
 </template>
 
 <script setup>
-import { useI18n } from '../../i18n'
 import { useEndpointInventory } from '../../utils/useEndpointInventory'
-import NocTablePagination from '../common/NocTablePagination.vue'
-import EndpointHistoryModal from './modals/EndpointHistoryModal.vue'
+import EndpointDetailPane from './EndpointDetailPane.vue'
 
 defineProps({
   canManage: { type: Boolean, default: false },
 })
 const emit = defineEmits(['edit-probe', 'count-updated'])
-const { t } = useI18n()
 
 const {
   probes, serverOptions, summary, loading, searchQuery, typeFilter, statusFilter, serverFilter,
-  currentPage, pageSize, historyTarget, openMenuProbe, menuStyle, paginatedProbes,
-  statusBadgeClass, fetchProbes, resetFilters, testNow, toggleProbe, deleteProbe,
-  toggleDropdown, closeDropdown,
+  selectedProbe, testingId, togglingId,
+  selectProbe, statusBadgeClass, fetchProbes, resetFilters, testNow, toggleProbe, deleteProbe,
 } = useEndpointInventory({ emit })
+
+function padChecks(checks) {
+  const list = Array.isArray(checks) ? checks.slice(-24) : []
+  const pad = Math.max(0, 24 - list.length)
+  return [...Array(pad).fill(null), ...list]
+}
 
 defineExpose({ fetchProbes })
 </script>

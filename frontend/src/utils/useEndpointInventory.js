@@ -3,7 +3,7 @@ import { apiFetch } from './api'
 import { useToast, confirmAction } from './useToast'
 
 /**
- * Manages endpoint probes inventory fetching, filtering, pagination, and actions.
+ * Manages endpoint probes inventory fetching, filtering, selection, and actions.
  */
 export function useEndpointInventory({ emit }) {
   const toast = useToast()
@@ -16,18 +16,18 @@ export function useEndpointInventory({ emit }) {
   const typeFilter = ref('all')
   const statusFilter = ref('all')
   const serverFilter = ref('all')
-  const currentPage = ref(1)
-  const pageSize = ref(10)
-  const historyTarget = ref(null)
-  const openMenuProbe = ref(null)
-  const menuStyle = ref({})
+  const selectedProbeId = ref(null)
+  const testingId = ref(null)
+  const togglingId = ref(null)
 
-  const paginatedProbes = computed(() => {
-    if (pageSize.value === 'all') return probes.value
-    const size = Number(pageSize.value) || 10
-    const start = (currentPage.value - 1) * size
-    return probes.value.slice(start, start + size)
+  const selectedProbe = computed(() => {
+    if (!probes.value.length) return null
+    return probes.value.find(p => p.id === selectedProbeId.value) || probes.value[0]
   })
+
+  function selectProbe(p) {
+    selectedProbeId.value = p?.id ?? null
+  }
 
   function statusBadgeClass(st) {
     if (st === 'up') return 'bg-emerald-950/80 text-emerald-300 border border-emerald-700/60'
@@ -50,6 +50,9 @@ export function useEndpointInventory({ emit }) {
       probes.value = data.probes || []
       serverOptions.value = data.servers || []
       summary.value = data.summary || summary.value
+      if (probes.value.length && !probes.value.some(p => p.id === selectedProbeId.value)) {
+        selectedProbeId.value = probes.value[0].id
+      }
       emit('count-updated', summary.value.total || 0)
     } catch (err) {
       toast.error(err.message)
@@ -66,6 +69,7 @@ export function useEndpointInventory({ emit }) {
   }
 
   async function testNow(p) {
+    testingId.value = p.id
     try {
       const res = await apiFetch(`/api/probes/${p.id}/test`, { method: 'POST' })
       const data = await res.json()
@@ -75,10 +79,13 @@ export function useEndpointInventory({ emit }) {
       await fetchProbes()
     } catch (err) {
       toast.error(err.message)
+    } finally {
+      testingId.value = null
     }
   }
 
   async function toggleProbe(p) {
+    togglingId.value = p.id
     try {
       const res = await apiFetch(`/api/probes/${p.id}/toggle`, { method: 'POST' })
       const data = await res.json()
@@ -87,6 +94,8 @@ export function useEndpointInventory({ emit }) {
       await fetchProbes()
     } catch (err) {
       toast.error(err.message)
+    } finally {
+      togglingId.value = null
     }
   }
 
@@ -98,44 +107,26 @@ export function useEndpointInventory({ emit }) {
       const data = await res.json()
       if (!res.ok) throw new Error(data.detail || 'Delete failed')
       toast.success(data.message)
+      if (selectedProbeId.value === p.id) selectedProbeId.value = null
       await fetchProbes()
     } catch (err) {
       toast.error(err.message)
     }
   }
 
-  function toggleDropdown(p, ev) {
-    if (openMenuProbe.value?.id === p.id) { openMenuProbe.value = null; return }
-    const rect = ev.currentTarget.getBoundingClientRect()
-    const vh = window.innerHeight
-    const vw = window.innerWidth
-    const spaceBelow = vh - rect.bottom
-    const isDropup = (spaceBelow < 223) && (rect.top > spaceBelow)
-    const rightOffset = Math.max(8, vw - rect.right)
-    menuStyle.value = isDropup
-      ? { position: 'fixed', bottom: `${vh - rect.top + 4}px`, right: `${rightOffset}px` }
-      : { position: 'fixed', top: `${rect.bottom + 4}px`, right: `${rightOffset}px` }
-    openMenuProbe.value = p
-  }
-
-  const closeDropdown = () => { openMenuProbe.value = null }
-
-  watch([typeFilter, statusFilter, serverFilter, searchQuery], () => { currentPage.value = 1; fetchProbes() })
+  watch([typeFilter, statusFilter, serverFilter, searchQuery], () => { fetchProbes() })
   let probePollTimer = null
   onMounted(() => {
     fetchProbes()
-    window.addEventListener('click', closeDropdown)
     probePollTimer = setInterval(() => { fetchProbes() }, 10000)
   })
   onUnmounted(() => {
-    window.removeEventListener('click', closeDropdown)
     if (probePollTimer) clearInterval(probePollTimer)
   })
 
   return {
     probes, serverOptions, summary, loading, searchQuery, typeFilter, statusFilter, serverFilter,
-    currentPage, pageSize, historyTarget, openMenuProbe, menuStyle, paginatedProbes,
-    statusBadgeClass, fetchProbes, resetFilters, testNow, toggleProbe, deleteProbe,
-    toggleDropdown, closeDropdown,
+    selectedProbeId, selectedProbe, testingId, togglingId,
+    selectProbe, statusBadgeClass, fetchProbes, resetFilters, testNow, toggleProbe, deleteProbe,
   }
 }
