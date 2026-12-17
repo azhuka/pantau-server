@@ -80,7 +80,7 @@
     <!-- AI Assets Briefing (Auto-updated) -->
     <AiSummaryBanner
       endpoint="/api/problems/ai-briefing"
-      title="AI Analysis • Assets Briefing"
+      title="Analysis Result • Assets Briefing"
       :is-viewer="isViewer"
     />
 
