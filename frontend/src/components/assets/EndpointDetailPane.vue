@@ -302,7 +302,8 @@ async function fetchHistory(pid) {
   }
 }
 
-watch(() => [props.probe?.id, props.probe?.last_checked_at], ([newId], [oldId]) => {
+watch(() => [props.probe?.id, props.probe?.last_checked_at], ([newId], oldVal) => {
+  const oldId = oldVal?.[0]
   if (newId !== oldId) logPage.value = 1
   if (newId) fetchHistory(newId)
 }, { immediate: true })

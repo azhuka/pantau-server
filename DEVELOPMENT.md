@@ -96,6 +96,7 @@ Dokumen ini adalah **rujukan arsitektur utama, spesifikasi fungsional, dan peta 
 | **Host** | Mesin atau server Linux fisik/virtual yang menjalankan `pantau-agent` dalam konteks telemetri kernel, layanan `systemd`, proses, firewall, sesi SSH, aksi daya, dan insiden host. |
 | **Endpoint** | Target layanan atau jaringan eksternal/internal yang dipantau secara sintetik melalui protokol **HTTP/HTTPS**, **ICMP Ping**, atau **TCP Port** (dapat berdiri sendiri atau tertaut ke suatu Host induk). |
 | **Network Device** | Perangkat jaringan (router, switch, gateway) yang dipantau secara pasif melalui protokol **SNMP** (`v2c` / `v3`), termasuk metrik CPU, memori, antarmuka WAN, dan ping gateway ISP. |
+| **Alat (`Tools`)** | Fitur spesifik yang digunakan operator untuk tugas pemantauan mendalam dan investigasi: (1) **Investigasi & Diagnostik Host** di *Host Workspace* (`Performance`, `Host Incidents`, `Services`, `Listening Ports`, `Process Manager`, `Firewall Rules`, `Users & SSH Sessions`, `Cron Jobs`, `FIM`, `OS Packages/APT`, `SSL/TLS Monitor`, `System Logs`, `Storage Analysis`, `Server Full Report`), (2) **Akses Langsung & Intervensi** (`Web Terminal`, `Remote File Manager`, `Maintenance Mode`, `Host Power Control`), (3) **Pemantauan Jaringan & Sintetik** (`Endpoint & Network Probing`, `Network Device SNMP Monitor`), dan (4) **Analisis & Mitigasi Cerdas** (`AI Advisor`, `Smart Auto-Fix`, `Early Warnings`). Tidak mencakup tampilan makro pasif (*Dashboard*), daftar inventaris (*Assets Inventory*), catatan kepatuhan (*Audit Trail*), maupun administrasi akun (*Settings & RBAC*). Istilah `Alat` digunakan dalam diskusi Bahasa Indonesia, sedangkan padanan UI/API Bahasa Inggris adalah `Tools` / `Tool`. |
 | **3-Card KPI Summary** | Tiga kartu ringkasan situasi utama di bagian atas Dasbor (`DashboardKpiBanner.vue`): (1) **Total Assets** (jumlah host terdaftar + hitungan `UP` / `DOWN`), (2) **Active Incidents** (total insiden aktif + 5 kotak rincian status `Danger`, `Critical`, `Warning`, `Info`, `Ignored`), dan (3) **System Clock** (hari, tanggal, dan jam presisi WITA beserta tooltip UTC). |
 | **Environment** | Klasifikasi kekritisan aset yang menentukan batas eskalasi keparahan insiden. Sistem memiliki **3 Environment** resmi: **`Production (Crucial / Core)`** (`tier=1`, eskalasi penuh hingga `Danger`), **`Production (Standard / Supporting)`** (`tier=3`, offline maksimal `Critical`, tidak pernah ke `Danger`), dan **`Non-Production (Staging / Test)`** (`tier=2`, seluruh gangguan dibatasi maksimal `Warning`). |
 | **Severity (4 Tingkat)** | Tingkat keparahan insiden terstandar: **`Info`** (biru, informasi non-ancaman), **`Warning`** (kuning amber, potensi gangguan), **`Critical`** (oranye, layanan inti terganggu atau host Production Standard offline), dan **`Danger`** (merah crimson, host Production Crucial offline >180s, disk read-only, kernel panic, atau pelanggaran keamanan SSH berat). |
@@ -346,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi v0.4.40
+
+### v0.4.40 - Perbaikan Render Awal Detail Endpoint\n- Memperbaiki destrukturisasi `oldVal` saat `watch(..., { immediate: true })` pertama kali berjalan di `EndpointDetailPane.vue` sehingga tidak memicu `TypeError: undefined is not iterable`.
+
 
 ### Versi v0.4.39
 
