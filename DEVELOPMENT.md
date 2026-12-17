@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.36
+
+### v0.4.36\n- **UI/UX Incident Detail Footer:** Menata ulang tata letak footer `ProblemDetailModal.vue` dengan pemisahan grup triase (kiri) dan kontrol navigasi/analisis/tutup (kanan) serta tinggi tombol seragam `30px`.
+
+
 ### Versi v0.4.35
 
 ### v0.4.35\n- **UI/UX Incident Detail Modal:** Memindahkan tombol `Analysis` / `Re-analyze` dari header ke footer `ProblemDetailModal.vue` agar sejajar dengan tombol aksi insiden lainnya.
