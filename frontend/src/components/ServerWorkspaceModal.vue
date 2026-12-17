@@ -65,70 +65,73 @@
         @trigger-reboot="aptRunnerOpen = false; aptRunnerMinimized = false; openGuardrailConfirm('reboot')"
       />
       <WorkspaceAptBanners :server="server" :apt-task-running="aptTaskRunning" :apt-runner-open="aptRunnerOpen" :apt-task-label="aptTaskLabel" :apt-elapsed-formatted="aptElapsedFormatted" @view-output="aptRunnerOpen = true" @view-packages="activeSubTab = 'packages'" />
-      <WorkspaceSubTabsBar :sub-tabs="subTabs" v-model:active-sub-tab="activeSubTab" />
 
-      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
-        <div v-if="loading && !server" class="py-24 text-center text-gray-400 text-xs font-mono">
-          <div class="mb-3 flex justify-center">
-            <svg class="w-8 h-8 animate-spin text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
+      <div class="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
+        <WorkspaceSubTabsBar :sub-tabs="subTabs" v-model:active-sub-tab="activeSubTab" />
+
+        <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 min-w-0">
+          <div v-if="loading && !server" class="py-24 text-center text-gray-400 text-xs font-mono">
+            <div class="mb-3 flex justify-center">
+              <svg class="w-8 h-8 animate-spin text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
+            </div>
+            <div>{{ t('ws_loading_telemetry') }}</div>
           </div>
-          <div>{{ t('ws_loading_telemetry') }}</div>
-        </div>
 
-        <WorkspaceTabsBody
-          v-else-if="server"
-          v-model:active-sub-tab="activeSubTab"
-          :server-id="currentServerId"
-          :server="server"
-          :current-user="currentUser"
-          :permissions="userPerms"
-          :is-online="isServerOnline(server)"
-          :action-busy="actionBusy"
-          :apt-task-running="aptTaskRunning"
-          :refreshing-packages="refreshingPackages"
-          :initial-log-source="initialLogSource"
-          :server-problems="serverProblems"
-          :services-list="servicesList"
-          :monitored-services-list="monitoredServicesList"
-          :available-logs-list="availableLogsList"
-          :ports-list="portsList"
-          :processes-list="processesList"
-          :firewall-data="firewallData"
-          :active-ssh-sessions="activeSSHSessions"
-          :accounts-list="accountsList"
-          :groups-list="groupsList"
-          :cron-data="cronData"
-          :fim-paths-list="fimPathsList"
-          :fim-events-list="fimEventsList"
-          :packages-list="packagesList"
-          :ssl-certs-list="sslCertsList"
-          :logs-list="logsList"
-          @open-report="childModalsRef?.openReportModal()"
-        @edit-server="childModalsRef?.openEditModal()"
-        @delete-server="childModalsRef?.openDeleteModal()"
-        @refresh="refreshData"
-          @refresh-problems="refreshData(); emit('refresh-problems')"
-          @open-file-manager="openFileManagerAtPath"
-          @terminate-ssh-problem="terminateSSHSessionFromProblem"
-          @ack-problem="handleWorkspaceProblemAck"
-          @service-action="handleServiceAction"
-          @monitored-updated="handleMonitoredUpdated"
-          @open-logs-tab="src => { initialLogSource = src; activeSubTab = 'logs' }"
-          @monitor-port="handleMonitorPort"
-          @kill-process="killProcess"
-          @firewall-port="handleFirewallPort"
-          @generic-action="handleGenericAction"
-          @terminate-ssh="terminateSSHSession"
-          @user-action="handleUserAction"
-          @fim-ack="handleFimAck"
-          @fim-unack="handleFimUnack"
-          @fim-ack-all="handleFimAckAll"
-          @upgrade-package="triggerPackageUpgrade"
-          @upgrade-all="triggerOSUpgrade"
-          @refresh-packages="refreshPackagesOnDemand"
-          @clear-cache="triggerClearPackageCache"
-          @view-logs="openPackageLogs"
-        />
+          <WorkspaceTabsBody
+            v-else-if="server"
+            v-model:active-sub-tab="activeSubTab"
+            :server-id="currentServerId"
+            :server="server"
+            :current-user="currentUser"
+            :permissions="userPerms"
+            :is-online="isServerOnline(server)"
+            :action-busy="actionBusy"
+            :apt-task-running="aptTaskRunning"
+            :refreshing-packages="refreshingPackages"
+            :initial-log-source="initialLogSource"
+            :server-problems="serverProblems"
+            :services-list="servicesList"
+            :monitored-services-list="monitoredServicesList"
+            :available-logs-list="availableLogsList"
+            :ports-list="portsList"
+            :processes-list="processesList"
+            :firewall-data="firewallData"
+            :active-ssh-sessions="activeSSHSessions"
+            :accounts-list="accountsList"
+            :groups-list="groupsList"
+            :cron-data="cronData"
+            :fim-paths-list="fimPathsList"
+            :fim-events-list="fimEventsList"
+            :packages-list="packagesList"
+            :ssl-certs-list="sslCertsList"
+            :logs-list="logsList"
+            @open-report="childModalsRef?.openReportModal()"
+          @edit-server="childModalsRef?.openEditModal()"
+          @delete-server="childModalsRef?.openDeleteModal()"
+          @refresh="refreshData"
+            @refresh-problems="refreshData(); emit('refresh-problems')"
+            @open-file-manager="openFileManagerAtPath"
+            @terminate-ssh-problem="terminateSSHSessionFromProblem"
+            @ack-problem="handleWorkspaceProblemAck"
+            @service-action="handleServiceAction"
+            @monitored-updated="handleMonitoredUpdated"
+            @open-logs-tab="src => { initialLogSource = src; activeSubTab = 'logs' }"
+            @monitor-port="handleMonitorPort"
+            @kill-process="killProcess"
+            @firewall-port="handleFirewallPort"
+            @generic-action="handleGenericAction"
+            @terminate-ssh="terminateSSHSession"
+            @user-action="handleUserAction"
+            @fim-ack="handleFimAck"
+            @fim-unack="handleFimUnack"
+            @fim-ack-all="handleFimAckAll"
+            @upgrade-package="triggerPackageUpgrade"
+            @upgrade-all="triggerOSUpgrade"
+            @refresh-packages="refreshPackagesOnDemand"
+            @clear-cache="triggerClearPackageCache"
+            @view-logs="openPackageLogs"
+          />
+        </div>
       </div>
 
       <div class="bg-noc-surface border-t border-cyan-500/20 px-4 py-2 flex items-center justify-between text-xs text-gray-400 font-mono shrink-0 select-none">
