@@ -32,6 +32,21 @@
             {{ normalizedSeverityLabel }}
           </span>
           <button
+            v-if="problem.id"
+            type="button"
+            @click="aiPanelRef?.runAnalysis(!!aiPanelRef?.hasResult)"
+            :disabled="Boolean(aiPanelRef?.isActionDisabled)"
+            :style="aiPanelRef?.isActionDisabled ? 'opacity: 0.38; cursor: not-allowed;' : ''"
+            :title="aiPanelRef?.disabledReason || (aiPanelRef?.hasResult ? 'Re-analyze this incident using the latest host telemetry and event context' : 'Run root-cause and impact analysis for this incident')"
+            class="px-2.5 py-1 rounded-md bg-cyan-950/70 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-900/70 text-[11px] font-bold transition flex items-center gap-1.5"
+            :class="aiPanelRef?.isActionDisabled ? '' : 'cursor-pointer'"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <span>{{ aiPanelRef?.loading ? 'Analyzing...' : (aiPanelRef?.hasResult ? 'Re-analyze' : 'Analysis') }}</span>
+          </button>
+          <button
             type="button"
             class="p-1.5 text-noc-muted hover:text-noc-text rounded-md hover:bg-noc-card transition-colors cursor-pointer"
             :title="t('pdm_btn_close_tooltip')"
@@ -178,6 +193,7 @@
         <!-- 4. AI Controls & Follow-up -->
         <ProblemAiAnalysisPanel
           v-if="problem.id"
+          ref="aiPanelRef"
           :problem-id="problem.id"
           :initial-status="problem.ai_status || ''"
           :initial-error="problem.ai_error || ''"
@@ -300,6 +316,7 @@ const isClosed = computed(() => Boolean(props.problem?.resolved_at))
 const isSshProblem = computed(() => (props.problem?.key || '').startsWith('ssh_active_session:'))
 const copied = ref(false)
 const copiedOrder = ref(null)
+const aiPanelRef = ref(null)
 const aiState = ref({ status: '', error: '', payload: null })
 const aiAnalysis = computed(() => aiState.value?.payload?.analysis || props.problem?.ai_analysis?.analysis || null)
 const sevBadgeClass = computed(() => severityBadgeClass(props.problem?.severity))

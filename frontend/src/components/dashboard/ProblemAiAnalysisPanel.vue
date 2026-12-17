@@ -6,27 +6,12 @@
           <path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
           <circle cx="9.5" cy="11.5" r="1"/><circle cx="14.5" cy="11.5" r="1"/>
         </svg>
-        <span>Analysis Results</span>
+        <span>Asking AI</span>
         <span v-if="statusBadgeText" class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase border" :class="statusBadgeClass">
           {{ statusBadgeText }}
         </span>
         <span v-if="metaLabel" class="text-[10px] font-normal text-noc-muted normal-case">({{ metaLabel }})</span>
       </div>
-
-      <button
-        type="button"
-        @click="runAnalysis(!!hasResult)"
-        :disabled="isActionDisabled"
-        :style="isActionDisabled ? 'opacity: 0.38; cursor: not-allowed;' : ''"
-        :title="disabledReason || (hasResult ? 'Re-analyze this incident using the latest host telemetry and event context' : 'Run root-cause and impact analysis for this incident')"
-        class="px-2.5 py-1 rounded bg-noc-void border border-noc-border hover:border-noc-border-strong text-noc-accent text-[11px] font-bold transition flex items-center gap-1.5"
-        :class="isActionDisabled ? '' : 'cursor-pointer'"
-      >
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-        <span>{{ loading ? 'Analyzing...' : (hasResult ? 'Re-analyze' : 'Analysis') }}</span>
-      </button>
     </div>
 
     <div v-if="errorMsg" class="p-2.5 rounded bg-noc-void border border-rose-500/40 text-rose-500 text-[11px]">
@@ -53,9 +38,10 @@
           @click="askFollowUp"
           :disabled="asking || !question.trim() || isViewer || !aiReady"
           :style="(asking || !question.trim() || isViewer || !aiReady) ? 'opacity: 0.38; cursor: not-allowed;' : ''"
+          :title="isViewer ? 'Viewer accounts cannot ask follow-up questions' : (!aiReady ? 'AI Advisor is not enabled or configured in Master Control Settings' : 'Submit follow-up question for this incident')"
           class="px-3 py-1.5 rounded bg-noc-void border border-noc-border hover:border-noc-border-strong text-noc-text text-[11px] font-bold cursor-pointer"
         >
-          {{ asking ? 'Asking...' : 'Ask AI' }}
+          {{ asking ? 'Asking...' : 'Ask' }}
         </button>
       </div>
       <div v-if="answer" class="p-2.5 rounded bg-noc-void border border-noc-border text-noc-text text-[11px] leading-relaxed whitespace-pre-wrap select-text">
@@ -242,4 +228,6 @@ onMounted(() => {
 })
 
 onUnmounted(stopPolling)
+
+defineExpose({ runAnalysis, loading, hasResult, isActionDisabled, disabledReason })
 </script>
