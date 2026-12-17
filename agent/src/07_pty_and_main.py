@@ -40,6 +40,21 @@ def _tail_file(path: str, lines: int) -> str:
             data = f.read().decode("utf-8", errors="replace")
         out = data.splitlines()[-lines:]
         return "\n".join(out)
+    except PermissionError as e:
+        if not IS_ROOT and path.startswith("/var/log/") and os.path.isfile(PANTAU_FILE_CMD):
+            try:
+                res = subprocess.run(
+                    ["/usr/bin/sudo", "-n", PANTAU_FILE_CMD],
+                    input=json.dumps({"action": "tail", "params": {"path": path, "lines": lines}}),
+                    capture_output=True, text=True, timeout=15,
+                )
+                if res.returncode == 0 and res.stdout:
+                    data = json.loads(res.stdout)
+                    if data.get("ok"):
+                        return str(data.get("content") or "")
+            except Exception:
+                pass
+        return f"[failed to read {path}: {e}]"
     except OSError as e:
         return f"[failed to read {path}: {e}]"
 

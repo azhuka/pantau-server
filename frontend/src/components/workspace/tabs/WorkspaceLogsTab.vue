@@ -84,7 +84,7 @@
     <!-- Precision Row-by-Row Log Viewport (Zero-Fake Data) -->
     <div class="bg-noc-void border border-cyan-900/60 rounded-lg max-h-[430px] overflow-y-auto">
       <div v-if="filteredLines.length === 0" class="py-10 px-4 text-center text-xs text-gray-400">
-        {{ fetching ? 'Loading logs...' : (rawLines.length === 0 ? 'Select a log source or click Refresh.' : 'No log lines match the active level/keyword filter.') }}
+        {{ fetching ? 'Loading logs...' : (rawLines.length === 0 ? (pollStatus || (hasFetched ? 'Log source is empty (0 lines).' : 'Select a log source or click Refresh.')) : 'No log lines match the active level/keyword filter.') }}
       </div>
       <div v-for="entry in filteredLines" :key="entry.num" class="noc-log-row">
         <div class="noc-log-num">{{ entry.num }}</div>

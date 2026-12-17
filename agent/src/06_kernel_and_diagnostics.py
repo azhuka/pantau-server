@@ -1995,8 +1995,38 @@ def main():
         action_reload_webserver(params.get("web_server", ""), params.get("action", "reload"))
     elif action == "scan_vhosts":
         action_scan_vhosts()
+    elif action == "tail":
+        action_tail(params.get("path", ""), params.get("lines", 200))
     else:
         err_exit(f"Unknown action: '{action}'")
+
+
+def action_tail(path: str, lines: int = 200) -> None:
+    real = validate_path(path, allow_nonexistent=False)
+    if not real.startswith("/var/log/"):
+        err_exit("tail is restricted to /var/log/")
+    if not os.path.isfile(real):
+        err_exit(f"Not a regular file: '{real}'")
+    n_lines = max(1, min(2000, int(lines or 200)))
+    max_bytes = 4 * 1024 * 1024
+    with open(real, "rb") as f:
+        f.seek(0, 2)
+        size = f.tell()
+        if size == 0:
+            ok_exit({"content": ""})
+            return
+        chunk = min(size, max(65536, n_lines * 512))
+        while True:
+            offset = max(0, size - chunk)
+            f.seek(offset)
+            raw = f.read(size - offset)
+            split_lines = raw.decode("utf-8", errors="replace").splitlines()
+            if offset > 0 and len(split_lines) > 1:
+                split_lines = split_lines[1:]
+            if len(split_lines) >= n_lines or offset == 0 or chunk >= max_bytes:
+                ok_exit({"content": "\n".join(split_lines[-n_lines:])})
+                return
+            chunk = min(size, max_bytes, chunk * 2)
 
 
 def action_test_webserver_config(raw_ws: str) -> None:
@@ -2128,7 +2158,7 @@ def ensure_pantau_file_updated(force: bool = False) -> bool:
                     cur_content = f.read()
             except Exception:
                 pass
-            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content and "_ncdu_scan_mount" in cur_content:
+            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "def action_tail" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content and "_ncdu_scan_mount" in cur_content:
                 return True
 
         content_to_write = PANTAU_FILE_SCRIPT_BODY.strip() + "\n"

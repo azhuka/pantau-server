@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.30
+
+### v0.4.30 - Complete Restricted Log Coverage & Accurate Empty State\n- **agent/agent_pantau.py:** Menambahkan action_tail (/var/log/*) pada pantau-file, fallback PermissionError pada _tail_file, serta penemuan log di direktori /var/log/* berizin terbatas via pantau-file ls.\n- **frontend/src/components/workspace/tabs/WorkspaceLogsTab.vue:** Menampilkan status akurat saat log kosong (0 lines) atau gagal dimuat.
+
+
 ### Versi v0.4.29
 
 ### v0.4.29 - Live Host State & Accurate NOC Log Analysis\n- **server/services/ai_advisor_service.py:** Menyertakan status online, uptime, dan jumlah insiden aktif pada analyze_host_logs serta mengkalibrasi aturan severity dan perintah verifikasi agar bebas perintah palsu.

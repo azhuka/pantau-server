@@ -489,7 +489,7 @@ SHELL_IDLE_POLL_SECS = 0.15            # jeda antar-pendelikan stdin dari dashbo
 SHELL_POST_MIN_SECS = 0.12
 
 # Versi agen, dikirim ke dashboard di tiap laporan (badge "agen vX.Y").
-AGENT_VERSION = "0.4.29"
+AGENT_VERSION = "0.4.30"
 
 
 def run_health_check(svc: dict) -> dict:
@@ -5224,7 +5224,7 @@ def fetch_log_lines(unit: str, lines: int) -> str:
     for log_item in collect_available_logs():
         if log_item["id"].upper() == u_upper:
             log_path = log_item.get("desc", "")
-            if log_path and os.path.isfile(log_path):
+            if log_path and (os.path.isfile(log_path) or log_path.startswith("/var/log/")):
                 return _tail_file(log_path, lines)
 
     # 4. Fallback Agnostik: Runtime Systemd Unit Journal
@@ -7661,11 +7661,11 @@ def collect_available_logs() -> list[dict]:
     seen_paths = set()
     seen_ids = set()
 
-    def _add_log(log_id: str, group: str, name: str, path: str, virtual: bool = False):
+    def _add_log(log_id: str, group: str, name: str, path: str, virtual: bool = False, skip_stat: bool = False):
         if not path:
             return
         if not virtual:
-            if path in seen_paths or not os.path.isfile(path):
+            if path in seen_paths or (not skip_stat and not os.path.isfile(path)):
                 return
             seen_paths.add(path)
         safe_id = _sanitize_log_id(log_id, seen_ids)
@@ -7729,6 +7729,28 @@ def collect_available_logs() -> list[dict]:
                             log_id = f"{entry.name.upper()}_{stem.upper()}"
                             disp_name = f"{entry.name.capitalize()} {stem.capitalize()} Log"
                             _add_log(log_id, grp, disp_name, sub_f.path)
+                    except PermissionError:
+                        if os.path.isfile(PANTAU_FILE_CMD):
+                            try:
+                                res_ls = subprocess.run(
+                                    ["/usr/bin/sudo", "-n", PANTAU_FILE_CMD],
+                                    input=json.dumps({"action": "ls", "params": {"path": entry.path}}),
+                                    capture_output=True, text=True, timeout=6,
+                                )
+                                if res_ls.returncode == 0 and res_ls.stdout:
+                                    ls_data = json.loads(res_ls.stdout)
+                                    for item in (ls_data.get("entries") or ls_data.get("items") or []):
+                                        fname = item.get("name", "")
+                                        if item.get("is_dir") or not fname or _is_rotated_log_name(fname):
+                                            continue
+                                        if not (fname.endswith(".log") or fname in ("mainlog", "rejectlog", "paniclog")):
+                                            continue
+                                        stem = fname[:-4] if fname.endswith(".log") else fname
+                                        log_id = f"{entry.name.upper()}_{stem.upper()}"
+                                        disp_name = f"{entry.name.capitalize()} {stem.capitalize()} Log"
+                                        _add_log(log_id, grp, disp_name, os.path.join(entry.path, fname), skip_stat=True)
+                            except Exception:
+                                pass
                     except Exception:
                         pass
         except Exception:
@@ -9776,8 +9798,38 @@ def main():
         action_reload_webserver(params.get("web_server", ""), params.get("action", "reload"))
     elif action == "scan_vhosts":
         action_scan_vhosts()
+    elif action == "tail":
+        action_tail(params.get("path", ""), params.get("lines", 200))
     else:
         err_exit(f"Unknown action: '{action}'")
+
+
+def action_tail(path: str, lines: int = 200) -> None:
+    real = validate_path(path, allow_nonexistent=False)
+    if not real.startswith("/var/log/"):
+        err_exit("tail is restricted to /var/log/")
+    if not os.path.isfile(real):
+        err_exit(f"Not a regular file: '{real}'")
+    n_lines = max(1, min(2000, int(lines or 200)))
+    max_bytes = 4 * 1024 * 1024
+    with open(real, "rb") as f:
+        f.seek(0, 2)
+        size = f.tell()
+        if size == 0:
+            ok_exit({"content": ""})
+            return
+        chunk = min(size, max(65536, n_lines * 512))
+        while True:
+            offset = max(0, size - chunk)
+            f.seek(offset)
+            raw = f.read(size - offset)
+            split_lines = raw.decode("utf-8", errors="replace").splitlines()
+            if offset > 0 and len(split_lines) > 1:
+                split_lines = split_lines[1:]
+            if len(split_lines) >= n_lines or offset == 0 or chunk >= max_bytes:
+                ok_exit({"content": "\n".join(split_lines[-n_lines:])})
+                return
+            chunk = min(size, max_bytes, chunk * 2)
 
 
 def action_test_webserver_config(raw_ws: str) -> None:
@@ -9909,7 +9961,7 @@ def ensure_pantau_file_updated(force: bool = False) -> bool:
                     cur_content = f.read()
             except Exception:
                 pass
-            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content and "_ncdu_scan_mount" in cur_content:
+            if "def action_storage_triage" in cur_content and "def get_parent_ownership" in cur_content and "action_truncate_log" in cur_content and "def action_duplicate" in cur_content and "def action_test_webserver_config" in cur_content and "def action_reload_webserver" in cur_content and "def action_scan_vhosts" in cur_content and "def action_tail" in cur_content and "/var/backups/pantau-vhost" in cur_content and "Path is required." in cur_content and "_ncdu_scan_mount" in cur_content:
                 return True
 
         content_to_write = PANTAU_FILE_SCRIPT_BODY.strip() + "\n"
@@ -10044,6 +10096,21 @@ def _tail_file(path: str, lines: int) -> str:
                 if len(split_lines) >= lines or offset == 0 or chunk >= max_bytes:
                     return "\n".join(split_lines[-lines:])
                 chunk = min(size, max_bytes, chunk * 2)
+    except PermissionError as e:
+        if not IS_ROOT and path.startswith("/var/log/") and os.path.isfile(PANTAU_FILE_CMD):
+            try:
+                res = subprocess.run(
+                    ["/usr/bin/sudo", "-n", PANTAU_FILE_CMD],
+                    input=json.dumps({"action": "tail", "params": {"path": path, "lines": lines}}),
+                    capture_output=True, text=True, timeout=15,
+                )
+                if res.returncode == 0 and res.stdout:
+                    data = json.loads(res.stdout)
+                    if data.get("ok"):
+                        return str(data.get("content") or "")
+            except Exception:
+                pass
+        return f"[failed to read {path}: {e}]"
     except OSError as e:
         return f"[failed to read {path}: {e}]"
 
