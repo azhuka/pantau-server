@@ -11,8 +11,18 @@
       :info-count="infoCount"
       :ignored-count="ignoredCount"
       :incident-dot-class="incidentDotClass"
+      :endpoint-summary="endpointSummary"
+      :network-summary="networkSummary"
       @nav="$emit('nav', $event)"
       @open-sev="openSevModal"
+    />
+
+    <DashboardResourceOverview
+      :servers="servers"
+      :endpoint-summary="endpointSummary"
+      :network-summary="networkSummary"
+      @inspect-node="$emit('inspect-node', $event)"
+      @nav="$emit('nav', $event)"
     />
 
     <DashboardIncidentsPanel
@@ -81,12 +91,14 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../../i18n'
 import SevDetailModal from './SevDetailModal.vue'
 import DashboardKpiBanner from './DashboardKpiBanner.vue'
+import DashboardResourceOverview from './DashboardResourceOverview.vue'
 import DashboardIncidentsPanel from './DashboardIncidentsPanel.vue'
 import DashboardAssetsToolbar from './DashboardAssetsToolbar.vue'
 import DashboardAssetGrid from './DashboardAssetGrid.vue'
 import DashboardAssetsTable from './DashboardAssetsTable.vue'
 import IgnoreProblemModal from './IgnoreProblemModal.vue'
 import EndpointHistoryModal from '../assets/modals/EndpointHistoryModal.vue'
+import { apiFetch } from '../../utils/api'
 import { extractGroupOptions, matchesGroupFilter, buildAssetSearchHaystack } from '../../utils/filterHelpers'
 import { useDashboardIncidents } from '../../utils/useDashboardIncidents'
 
@@ -124,8 +136,38 @@ function handleKeyDown(e) {
   else if (showSevModal.value) showSevModal.value = false
 }
 
-onMounted(() => window.addEventListener('keydown', handleKeyDown))
-onUnmounted(() => window.removeEventListener('keydown', handleKeyDown))
+const endpointSummary = ref({ total: 0, up: 0, down: 0, degraded: 0, avg_latency_ms: null, avg_uptime_24h: null })
+const networkSummary = ref({ total: 0, up: 0, degraded: 0, down: 0 })
+
+async function fetchInfraSummaries() {
+  try {
+    const [epRes, netRes] = await Promise.all([
+      apiFetch('/api/probes'),
+      apiFetch('/api/network-devices'),
+    ])
+    if (epRes.ok) {
+      const epData = await epRes.json()
+      if (epData.summary) endpointSummary.value = epData.summary
+    }
+    if (netRes.ok) {
+      const netData = await netRes.json()
+      if (netData.summary) networkSummary.value = netData.summary
+    }
+  } catch {
+    // Non-blocking passive summary fetch
+  }
+}
+
+let infraPollTimer = null
+onMounted(() => {
+  window.addEventListener('keydown', handleKeyDown)
+  fetchInfraSummaries()
+  infraPollTimer = setInterval(fetchInfraSummaries, 20000)
+})
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeyDown)
+  if (infraPollTimer) clearInterval(infraPollTimer)
+})
 
 const groupMeta = computed(() => extractGroupOptions(props.servers))
 const upCount = computed(() => props.servers.filter(s => s.is_online).length)

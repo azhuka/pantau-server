@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.43
+
+### v0.4.43\n- **Dasbor Infrastruktur Terpadu:** Penambahan ringkasan status **Endpoints** dan **Network Devices** pada `DashboardKpiBanner.vue` serta panel agregasi real-time **CPU, Memori, Storage, dan SLA 24 Jam** pada `DashboardResourceOverview.vue` dan `DashboardView.vue`.
+
+
 ### Versi v0.4.42
 
 ### v0.4.42\n- **UI/UX Split-Pane & Cockpit Sidebar:** Peningkatan ergonomi pada tab **Network Devices** (`NetworkDevicesTab.vue`, `NetworkDeviceDetailPane.vue`), **Active Incidents** (`ActiveIncidentsTable.vue`, `IncidentDetailPane.vue`), dan **Host Workspace** (`ServerWorkspaceModal.vue`, `WorkspaceSubTabsBar.vue`).

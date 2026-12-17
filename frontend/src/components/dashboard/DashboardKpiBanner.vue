@@ -43,6 +43,32 @@
           </span>
         </div>
       </div>
+
+      <!-- Endpoints & Network Devices Quick Summary -->
+      <div class="mt-2.5 pt-2 border-t border-noc-border/60 grid grid-cols-2 gap-2 text-[11px] font-mono">
+        <button
+          type="button"
+          @click.stop.prevent="navToCategory('endpoints')"
+          class="flex items-center justify-between px-2 py-1 rounded bg-noc-void/70 border border-noc-border hover:border-cyan-500/60 transition cursor-pointer text-left"
+          title="Open Asset Inventory -> Endpoints"
+        >
+          <span class="text-noc-muted font-semibold">Endpoints</span>
+          <span class="font-bold" :class="endpointSummary.down > 0 ? 'text-rose-400' : 'text-emerald-400'">
+            {{ endpointSummary.up || 0 }}/{{ endpointSummary.total || 0 }}
+          </span>
+        </button>
+        <button
+          type="button"
+          @click.stop.prevent="navToCategory('network')"
+          class="flex items-center justify-between px-2 py-1 rounded bg-noc-void/70 border border-noc-border hover:border-cyan-500/60 transition cursor-pointer text-left"
+          title="Open Asset Inventory -> Network Devices"
+        >
+          <span class="text-noc-muted font-semibold">Network</span>
+          <span class="font-bold" :class="networkSummary.down > 0 ? 'text-rose-400' : (networkSummary.degraded > 0 ? 'text-amber-400' : 'text-emerald-400')">
+            {{ networkSummary.up || 0 }}/{{ networkSummary.total || 0 }}
+          </span>
+        </button>
+      </div>
     </a>
 
     <!-- KARTU 2: THREAT & ANOMALY MATRIX (1fr - Memanjang & Fleksibel) -->
@@ -109,6 +135,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../../i18n'
+import { useControlPlaneStore } from '../../stores/controlPlane'
 
 const props = defineProps({
   totalServers: { type: Number, default: 0 },
@@ -120,12 +147,20 @@ const props = defineProps({
   warnCount: { type: Number, default: 0 },
   infoCount: { type: Number, default: 0 },
   ignoredCount: { type: Number, default: 0 },
-  incidentDotClass: { type: String, default: '' }
+  incidentDotClass: { type: String, default: '' },
+  endpointSummary: { type: Object, default: () => ({ total: 0, up: 0, down: 0, degraded: 0 }) },
+  networkSummary: { type: Object, default: () => ({ total: 0, up: 0, down: 0, degraded: 0 }) },
 })
 
-defineEmits(['nav', 'open-sev'])
+const emit = defineEmits(['nav', 'open-sev'])
 
 const { t, locale } = useI18n()
+const store = useControlPlaneStore()
+
+function navToCategory(category) {
+  store.requestedAssetCategory = category
+  emit('nav', 'assets')
+}
 
 const severityTiles = computed(() => [
   { key: 'danger', count: props.dangerCount, labelKey: 'sev_danger', activeClass: 'bg-rose-950/90 border-rose-500 text-rose-300 font-bold' },
