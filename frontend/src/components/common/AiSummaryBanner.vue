@@ -84,7 +84,7 @@ import { apiFetch } from '../../utils/api'
 
 const props = defineProps({
   endpoint: { type: String, required: true },
-  title: { type: String, default: 'Analysis Result' },
+  title: { type: String, default: 'Analysis Results' },
   watchKey: { type: [String, Number], default: '' },
   isViewer: { type: Boolean, default: false },
 })

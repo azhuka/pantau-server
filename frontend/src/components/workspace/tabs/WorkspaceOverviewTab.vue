@@ -4,7 +4,7 @@
     <AiSummaryBanner
       v-if="server?.id"
       :endpoint="`/api/servers/${server.id}/ai-health-summary`"
-      title="Analysis Result • Host Health"
+      title="Analysis Results • Host Health"
       :watch-key="server.id"
       :is-viewer="isViewer"
     />

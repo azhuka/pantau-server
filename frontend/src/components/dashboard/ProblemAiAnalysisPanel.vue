@@ -6,7 +6,7 @@
           <path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
           <circle cx="9.5" cy="11.5" r="1"/><circle cx="14.5" cy="11.5" r="1"/>
         </svg>
-        <span>Analysis Result</span>
+        <span>Analysis Results</span>
         <span v-if="statusBadgeText" class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase border" :class="statusBadgeClass">
           {{ statusBadgeText }}
         </span>
