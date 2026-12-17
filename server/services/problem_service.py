@@ -1118,14 +1118,22 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         if k in existing_map:
             prob = existing_map[k]
             old_sev = prob.severity
+            old_msg = prob.message
+            old_ctx = prob.context
+            new_ctx = inst.get("context")
             prob.severity = inst["severity"]
             prob.updated_at = now
             prob.last_active_at = now
             prob.message = inst["message"]
             if inst.get("tip"):
                 prob.tip = inst["tip"]
-            if inst.get("context"):
-                prob.context = inst["context"]
+            if new_ctx:
+                prob.context = new_ctx
+            if old_sev != inst["severity"] or old_msg != inst["message"] or (new_ctx and old_ctx != new_ctx):
+                prob.ai_status = None
+                prob.ai_analysis = None
+                prob.ai_error = None
+                prob.ai_analyzed_at = None
             prob.auto_fix_status = af_status
             prob.auto_fix_meta = af_meta_str
             if old_sev != inst["severity"]:

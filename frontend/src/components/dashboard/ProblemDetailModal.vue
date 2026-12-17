@@ -222,6 +222,26 @@
             <span>Ignore Incident</span>
           </button>
 
+          <button
+            v-if="problem.probe_id && !insideWorkspace"
+            type="button"
+            @click="$emit('open-endpoint-history', problem)"
+            class="h-[28px] inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 rounded bg-noc-void border border-noc-border text-noc-sub hover:text-noc-text hover:border-noc-border-strong text-[11px] font-semibold transition cursor-pointer"
+            title="Open Endpoint History & Latency Chart"
+          >
+            <span>Endpoint History</span>
+          </button>
+          <button
+            v-else-if="problem.server_id && !insideWorkspace"
+            type="button"
+            @click="$emit('open-server', problem.server_id)"
+            class="h-[28px] inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 rounded bg-noc-void border border-noc-border text-noc-sub hover:text-noc-text hover:border-noc-border-strong text-[11px] font-semibold transition cursor-pointer"
+            :title="t('pdm_btn_open_workspace_tooltip')"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            <span>{{ t('pdm_btn_open_workspace') }}</span>
+          </button>
+
           <template v-if="!isViewer && !isClosed && isSshProblem">
             <button
               type="button"
@@ -245,28 +265,8 @@
           </template>
         </div>
 
-        <!-- Right: Navigation, Analysis & Close -->
+        <!-- Right: Analysis & Close -->
         <div class="flex flex-wrap items-center gap-1.5 ml-auto">
-          <button
-            v-if="problem.probe_id && !insideWorkspace"
-            type="button"
-            @click="$emit('open-endpoint-history', problem)"
-            class="h-[28px] inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 rounded bg-noc-void border border-noc-border text-noc-sub hover:text-noc-text hover:border-noc-border-strong text-[11px] font-semibold transition cursor-pointer"
-            title="Open Endpoint History & Latency Chart"
-          >
-            <span>Endpoint History</span>
-          </button>
-          <button
-            v-else-if="problem.server_id && !insideWorkspace"
-            type="button"
-            @click="$emit('open-server', problem.server_id)"
-            class="h-[28px] inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 rounded bg-noc-void border border-noc-border text-noc-sub hover:text-noc-text hover:border-noc-border-strong text-[11px] font-semibold transition cursor-pointer"
-            :title="t('pdm_btn_open_workspace_tooltip')"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-            <span>{{ t('pdm_btn_open_workspace') }}</span>
-          </button>
-
           <button
             v-if="problem.id"
             type="button"

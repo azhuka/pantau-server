@@ -506,12 +506,20 @@ def _parse_analysis_json(raw_text: str) -> AiAdvisorAnalysis:
     )
 
 
+def _problem_context_hash(problem: ServerProblem) -> str:
+    raw = f"{getattr(problem, 'severity', '') or ''}|{getattr(problem, 'message', '') or ''}|{getattr(problem, 'context', '') or ''}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+
 def _load_persisted_analysis(problem: ServerProblem) -> Optional[dict[str, Any]]:
     if getattr(problem, "ai_status", None) != "ready" or not getattr(problem, "ai_analysis", None):
         return None
     try:
         data = json.loads(problem.ai_analysis)
         if isinstance(data, dict) and isinstance(data.get("analysis"), dict):
+            saved_hash = data.get("context_hash")
+            if saved_hash != _problem_context_hash(problem):
+                return None
             return data
     except Exception:
         return None
@@ -563,6 +571,7 @@ def _execute_problem_ai_analysis(
         "provider": cfg["provider"],
         "model": cfg["model"],
         "generated_at": utcnow().isoformat(),
+        "context_hash": _problem_context_hash(problem),
         "cached": False,
         "analysis": analysis.model_dump(),
     }
@@ -593,8 +602,9 @@ def analyze_incident(db: Session, problem_id: int, user: Any, force_refresh: boo
     now = time.monotonic()
 
     if not force_refresh:
+        cur_hash = _problem_context_hash(problem)
         cached = _ANALYSIS_CACHE.get(problem_id)
-        if cached and (now - cached[0]) < _CACHE_TTL_SECONDS:
+        if cached and (now - cached[0]) < _CACHE_TTL_SECONDS and cached[1].get("context_hash") == cur_hash:
             return {**cached[1], "cached": True}
         persisted = _load_persisted_analysis(problem)
         if persisted:
@@ -716,6 +726,9 @@ def register_auto_incident_ai_hooks() -> None:
             return
         sess = object_session(target)
         if sess is not None:
+            if target.id and getattr(target, "resolved_at", None) is None and ({"message", "context", "severity"} & changed_cols):
+                _ANALYSIS_CACHE.pop(int(target.id), None)
+                sess.info.setdefault("_pending_ai_problem_ids", []).append(int(target.id))
             if getattr(target, "server_id", None):
                 sess.info.setdefault("_pending_ai_health_server_ids", []).append(int(target.server_id))
             sess.info["_pending_ai_briefing"] = True

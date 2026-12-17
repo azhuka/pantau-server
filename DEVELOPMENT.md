@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.38
+
+### v0.4.38\n- **AI Analysis Cache Consistency:** Menambahkan `context_hash` pada `ai_advisor_service.py` dan reset state AI pada `problem_service.py` saat `severity`, `message`, atau `context` insiden aktif berubah sehingga ringkasan analisis tidak pernah tertinggal dari telemetri terbaru.\n- **UI/UX Incident Detail Footer:** Mengembalikan `Server Details` / `Endpoint History` ke grup kiri footer `ProblemDetailModal.vue` bersama `Acknowledge` dan `Ignore Incident`.
+
+
 ### Versi v0.4.37
 
 ### v0.4.37\n- **UI/UX Incident Detail Footer:** Menyempurnakan proporsi tombol footer `ProblemDetailModal.vue` menjadi `28px` seragam, merapikan jarak `gap-1.5`, serta menyesuaikan warna dan lebar minimum `Close` agar proporsional.
