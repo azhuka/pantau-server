@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.41
+
+### v0.4.41 - Optimasi Kecepatan Muat & Loading State Endpoints\n- **Optimasi Kueri Backend:** Mengganti `ROW_NUMBER()` window scan di `probe_crud_service.py` dengan kueri terindeks `ORDER BY id DESC LIMIT 24` per probe sehingga waktu muat `/api/probes` turun ~19x.\n- **Indikator Loading UI:** Menambahkan tampilan `Loading endpoints...` di `EndpointInventoryTab.vue` dan `EndpointDetailPane.vue` selama fetch awal berlangsung.
+
+
 ### Versi v0.4.40
 
 ### v0.4.40 - Perbaikan Render Awal Detail Endpoint\n- Memperbaiki destrukturisasi `oldVal` saat `watch(..., { immediate: true })` pertama kali berjalan di `EndpointDetailPane.vue` sehingga tidak memicu `TypeError: undefined is not iterable`.

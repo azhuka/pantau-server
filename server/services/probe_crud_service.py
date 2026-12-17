@@ -3,7 +3,7 @@
 from datetime import datetime
 from core.time_utils import utcnow
 from fastapi import HTTPException, status
-from sqlalchemy import desc, func, or_
+from sqlalchemy import desc, or_
 from sqlalchemy.orm import Session
 from models.misc import AuditLog
 from models.probe import ProbeLog, ProbeTarget
@@ -123,28 +123,22 @@ def list_probes_payload(
     uptimes_24 = [p.uptime_24h for p in all_probes if p.uptime_24h is not None and p.is_active and p.last_checked_at is not None]
 
     recent_map: dict[int, list[dict]] = {}
-    filtered_ids = [p.id for p in filtered]
-    if filtered_ids:
-        subq = (
-            db.query(
-                ProbeLog.probe_id.label("probe_id"),
-                ProbeLog.status.label("status"),
-                ProbeLog.latency_ms.label("latency_ms"),
-                ProbeLog.checked_at.label("checked_at"),
-                func.row_number()
-                .over(partition_by=ProbeLog.probe_id, order_by=desc(ProbeLog.id))
-                .label("rn"),
-            )
-            .filter(ProbeLog.probe_id.in_(filtered_ids))
-            .subquery()
+    for p in filtered:
+        rows = (
+            db.query(ProbeLog.status, ProbeLog.latency_ms, ProbeLog.checked_at)
+            .filter(ProbeLog.probe_id == p.id)
+            .order_by(desc(ProbeLog.id))
+            .limit(24)
+            .all()
         )
-        rows = db.query(subq).filter(subq.c.rn <= 24).order_by(subq.c.probe_id, desc(subq.c.rn)).all()
-        for r in rows:
-            recent_map.setdefault(r.probe_id, []).append({
-                "status": r.status,
-                "latency_ms": round(r.latency_ms, 1) if r.latency_ms is not None else None,
-                "checked_at": r.checked_at.isoformat() if r.checked_at else None,
-            })
+        recent_map[p.id] = [
+            {
+                "status": r[0],
+                "latency_ms": round(r[1], 1) if r[1] is not None else None,
+                "checked_at": r[2].isoformat() if r[2] else None,
+            }
+            for r in reversed(rows)
+        ]
 
     return {
         "probes": [probe_to_dict(p, servers_map, recent_checks=recent_map.get(p.id, [])) for p in filtered],

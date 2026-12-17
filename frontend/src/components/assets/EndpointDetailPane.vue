@@ -1,11 +1,11 @@
 <template>
   <div class="noc-panel rounded-xl p-4 flex flex-col min-h-[520px]">
     <div v-if="!probe" class="flex-1 flex flex-col items-center justify-center text-center py-16 px-4 text-noc-muted text-xs">
-      <svg class="w-10 h-10 mb-3 text-noc-border-strong" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <svg class="w-10 h-10 mb-3 text-noc-border-strong" :class="loading ? 'animate-pulse text-cyan-400' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
         <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
       </svg>
-      <p class="font-semibold text-noc-sub">No Endpoint Selected</p>
-      <p class="mt-1 max-w-xs">Select an endpoint from the list on the left to inspect its heartbeat timeline, latency chart, and recent check logs.</p>
+      <p class="font-semibold text-noc-sub">{{ loading ? 'Loading Endpoints...' : 'No Endpoint Selected' }}</p>
+      <p class="mt-1 max-w-xs">{{ loading ? 'Fetching live endpoint status and heartbeat history.' : 'Select an endpoint from the list on the left to inspect its heartbeat timeline, latency chart, and recent check logs.' }}</p>
     </div>
 
     <template v-else>
@@ -212,6 +212,7 @@ import NocTablePagination from '../common/NocTablePagination.vue'
 
 const props = defineProps({
   probe: { type: Object, default: null },
+  loading: { type: Boolean, default: false },
   canManage: { type: Boolean, default: false },
   testingId: { type: Number, default: null },
   togglingId: { type: Number, default: null },

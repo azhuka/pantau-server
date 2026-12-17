@@ -1,6 +1,6 @@
 # Pantau Server
 
-[![Version](https://img.shields.io/badge/version-v0.4.40-blue.svg)](file:///home/bos/pantau-server/server/config.py)
+[![Version](https://img.shields.io/badge/version-v0.4.41-blue.svg)](file:///home/bos/pantau-server/server/config.py)
 [![Backend](https://img.shields.io/badge/backend-FastAPI%20%7C%20Python%203.12-emerald.svg)](file:///home/bos/pantau-server/server/main.py)
 [![Frontend](https://img.shields.io/badge/frontend-Vue%203%20%7C%20Tailwind%20CSS-cyan.svg)](file:///home/bos/pantau-server/frontend/src/App.vue)
 [![Database](https://img.shields.io/badge/database-MySQL%208.0%2B%20%7C%20MariaDB-orange.svg)](file:///home/bos/pantau-server/server/models/)
@@ -12,22 +12,40 @@ Pantau Server is a self-hosted Linux infrastructure monitoring and operations co
 
 ## Key Capabilities
 
-* **Passive Macro Dashboard:** 24/7 situational awareness with KPI cards, active incident summary, and Table/Grid asset views (including linked endpoint status) with zero pagination on the main screen.
-* **Synthetic Endpoints & Network Probing:** Monitor HTTP/HTTPS, ICMP Ping, and TCP Port targets with immediate connection validation on save, interactive SVG latency charts, 24h/30d uptime tracking, and 3-tier environment severity mapping (`Production (Crucial)`, `Production (Standard)`, `Non-Production`).
+* **Passive Macro Dashboard:** 24/7 situational awareness with 3-card KPI summary, active incident summary, and Table/Grid asset views (including linked endpoint status) with zero pagination on the main screen.
 * **Smart Incident Triage & Controlled Auto-Heal:**
   - **4-Level Severity Taxonomy:** `Danger` (Red), `Critical` (Orange), `Warning` (Yellow), and `Info` (Blue).
   - **Agent vs Host Reachability Probe:** Automatically tests TCP/22 and ICMP Ping when a host heartbeat stops to distinguish `Agent down (Host Reachable)` from `HOST OFFLINE`.
   - **Automatic Root-Cause Extraction:** Captures `journalctl` error excerpts for failed services and correlates linked endpoint failures with host service outages.
   - **Opt-In Service Auto-Heal:** Bounded auto-restart (max 2 attempts per 15 minutes) for non-database services with strict guardrails (skipped during Maintenance Mode, intentional operator `stop`, or OOM events).
-* **Automatic Read-Only AI Analysis:** Supports Gemini, OpenAI-Compatible, and Ollama with encrypted API keys and secret redaction. Automatically analyzes new incidents in the background and keeps per-host Health Summaries and cross-asset Briefings updated (60s debounced on state changes) as default operator views with rule-based fallbacks.
-* **Asset Details Workspace:** Floating inspection modal (`Esc` to close) covering:
-  - **Overview & Performance:** Real-time CPU, RAM, Swap, Disk I/O, Load Average, and hardware specs.
-  - **System Services & Processes:** Audit `systemd` units, inspect logs, start/stop/restart services, and manage running processes.
-  - **Network, Firewall & Cron:** Inspect listening sockets, UFW firewall rules, crontabs, and systemd timers.
-  - **Users, SSH & Packages:** Monitor active SSH sessions with instant termination, local user accounts, and OS package updates (`apt update` / `apt upgrade`).
-  - **Proxmox HA Protection:** Prevents remote Power Off on Proxmox HA-protected nodes.
-* **Global Web Terminal & File Manager:** Multi-tab PTY terminal (`xterm.js`) with bottom-shelf keep-alive and remote file browser/editor.
-* **Granular RBAC, 2FA & Audit Log:** 3-role hierarchy (`master_admin`, `operator` with 16 granular permissions & per-server scope isolation, `viewer`), TOTP 2FA, and full chronological Audit Log.
+* **Granular RBAC, 2FA & Audit Log:** 3-role hierarchy (`master_admin`, `operator` with 16 granular permissions & per-server scope isolation, `viewer`), TOTP 2FA, Step-up Lease re-authentication, and full chronological Audit Log.
+
+---
+
+## Operator Tools
+
+Specific tools available to operators for deep monitoring, host investigation, remote intervention, network probing, and incident analysis:
+
+* **Host Investigation & Diagnostics (`Host Workspace` / `Server Details`):**
+  - **Performance:** Real-time CPU, RAM, Swap, Disk I/O, Load Average, and hardware specs.
+  - **Host Incidents:** Per-host active and resolved incidents with `Acknowledge`, `Ignore`, and `Terminate SSH Session` actions.
+  - **Services & Listening Ports:** Audit and control `systemd` units (`start`, `stop`, `restart`, `reload`, `enable`, `disable`), inspect service logs, and view listening ports and active network connections.
+  - **Process Manager:** Inspect running processes (PID, CPU, RAM) and send process signals (`SIGTERM`, `SIGKILL`, `SIGSTOP`, `SIGCONT`).
+  - **Firewall Rules & Cron Jobs:** Manage UFW rules (ports and IP blocks), crontabs, and systemd timers.
+  - **Users & Active SSH Sessions:** Audit local Linux accounts, groups, user activity history, and terminate active SSH sessions.
+  - **FIM & SSL/TLS Monitor:** SHA-256 File Integrity Monitoring on critical Linux paths and local SSL/TLS certificate expiration tracking.
+  - **OS Packages (APT) & System Logs:** Inspect installed/upgradable packages, run `Update OS` / `Upgrade OS`, and inspect system logs.
+  - **Storage Analysis & Server Full Report:** Disk usage/directory triage and complete technical host report view.
+* **Interactive Remote Access & Intervention:**
+  - **Web Terminal:** Multi-tab PTY `/bin/bash` terminal (`xterm.js`) with Step-up Lease + 2FA protection and bottom-shelf keep-alive.
+  - **Remote File Manager:** Remote file browser, upload/download, and text editor protected by Step-up Lease + 2FA.
+  - **Maintenance Mode & Host Power Control:** Alert suppression windows during maintenance, `Reboot`, and `Power OFF` (blocked on Proxmox HA-protected nodes).
+* **Network & Synthetic Probing Tools:**
+  - **Endpoint & Network Probing:** HTTP/HTTPS, ICMP Ping, and TCP Port synthetic monitoring with immediate validation on save, SVG latency charts, and 24h/30d uptime tracking.
+  - **Network Device SNMP Monitor:** Passive SNMP (`v2c` / `v3`) monitoring for routers, switches, and gateways (CPU, memory, WAN interfaces, ISP gateway ping).
+* **Intelligence & Mitigation Tools:**
+  - **AI Advisor (Read-Only):** LLM-assisted root-cause analysis for incidents and service logs (Gemini, OpenAI-Compatible, Ollama) with encrypted API keys and secret redaction.
+  - **Smart Auto-Fix & Early Warnings:** Rule-based deterministic remediation (`service_down`, `failed_logins`, `disk_usage`, `agent_outdated`) and early risk detection before full incidents trigger.
 
 ---
 
@@ -104,8 +122,8 @@ npm run build
 * `3`: Navigate to Assets
 * `4`: Navigate to Audit Log
 * `5`: Navigate to Settings
-* `[`: Switch to previous host in Asset Details
-* `]`: Switch to next host in Asset Details
+* `[`: Switch to previous host in Server Details (`Host Workspace`)
+* `]`: Switch to next host in Server Details (`Host Workspace`)
 * `ESC`: Close topmost active modal
 
 ---

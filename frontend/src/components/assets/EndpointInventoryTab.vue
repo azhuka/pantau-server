@@ -118,7 +118,10 @@
             </div>
           </button>
 
-          <div v-if="!loading && probes.length === 0" class="py-12 px-4 text-center text-xs text-noc-muted font-mono">
+          <div v-if="loading && probes.length === 0" class="py-12 px-4 text-center text-xs text-cyan-400 font-mono">
+            Loading endpoints...
+          </div>
+          <div v-else-if="!loading && probes.length === 0" class="py-12 px-4 text-center text-xs text-noc-muted font-mono">
             No endpoints match your filter. Click "+ Add Endpoint" above to monitor HTTP/HTTPS, ICMP Ping, or TCP Port targets.
           </div>
         </div>
@@ -128,6 +131,7 @@
       <div class="lg:col-span-7">
         <EndpointDetailPane
           :probe="selectedProbe"
+          :loading="loading"
           :can-manage="canManage"
           :testing-id="testingId"
           :toggling-id="togglingId"
