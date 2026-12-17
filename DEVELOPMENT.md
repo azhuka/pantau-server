@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.37
+
+### v0.4.37\n- **UI/UX Incident Detail Footer:** Menyempurnakan proporsi tombol footer `ProblemDetailModal.vue` menjadi `28px` seragam, merapikan jarak `gap-1.5`, serta menyesuaikan warna dan lebar minimum `Close` agar proporsional.
+
+
 ### Versi v0.4.36
 
 ### v0.4.36\n- **UI/UX Incident Detail Footer:** Menata ulang tata letak footer `ProblemDetailModal.vue` dengan pemisahan grup triase (kiri) dan kontrol navigasi/analisis/tutup (kanan) serta tinggi tombol seragam `30px`.

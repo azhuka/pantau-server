@@ -197,14 +197,14 @@
       </div>
 
       <!-- Structured Footer: Triage Actions (Left) | Diagnostic & Modal Controls (Right) -->
-      <div class="px-5 py-3 border-t border-noc-border flex flex-wrap items-center justify-between gap-2.5 shrink-0 bg-noc-surface">
+      <div class="px-5 py-2.5 border-t border-noc-border flex flex-wrap items-center justify-between gap-2 shrink-0 bg-noc-surface">
         <!-- Left: Incident Triage Actions -->
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
           <button
             v-if="!isViewer && !isClosed && !problem.acknowledged_by && !problem.is_ignored"
             type="button"
             @click="$emit('ack-problem', problem.id)"
-            class="h-[30px] inline-flex items-center gap-1.5 whitespace-nowrap px-3 rounded-md bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/70 text-[11px] font-bold transition cursor-pointer"
+            class="h-[28px] inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/70 text-[11px] font-semibold transition cursor-pointer"
             title="Acknowledge this incident"
           >
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
@@ -215,7 +215,7 @@
             v-if="!isViewer && !isClosed && !problem.is_ignored"
             type="button"
             @click="$emit('ignore-problem', problem)"
-            class="h-[30px] inline-flex items-center gap-1.5 whitespace-nowrap px-3 rounded-md bg-amber-950/50 border border-amber-500/40 text-amber-300 hover:bg-amber-900/70 text-[11px] font-bold transition cursor-pointer"
+            class="h-[28px] inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 rounded bg-amber-950/50 border border-amber-500/40 text-amber-300 hover:bg-amber-900/70 text-[11px] font-semibold transition cursor-pointer"
             title="Ignore this incident temporarily or permanently"
           >
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
@@ -226,7 +226,7 @@
             <button
               type="button"
               @click="$emit('approve-ssh', problem)"
-              class="h-[30px] inline-flex items-center gap-1.5 whitespace-nowrap px-3 rounded-md bg-emerald-950/70 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-800/80 hover:text-white text-[11px] font-bold transition cursor-pointer"
+              class="h-[28px] inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 rounded bg-emerald-950/70 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-800/80 hover:text-white text-[11px] font-semibold transition cursor-pointer"
               title="Approve this SSH user and IP as trusted so it no longer triggers incidents"
             >
               <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
@@ -236,7 +236,7 @@
             <button
               type="button"
               @click="$emit('terminate-ssh', problem)"
-              class="h-[30px] inline-flex items-center gap-1.5 whitespace-nowrap px-3 rounded-md bg-rose-950/70 border border-rose-500/50 text-rose-300 hover:bg-rose-800/80 hover:text-white text-[11px] font-bold transition cursor-pointer"
+              class="h-[28px] inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 rounded bg-rose-950/70 border border-rose-500/50 text-rose-300 hover:bg-rose-800/80 hover:text-white text-[11px] font-semibold transition cursor-pointer"
               title="Immediately kill this remote SSH session (terminates user connection)"
             >
               <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -246,12 +246,12 @@
         </div>
 
         <!-- Right: Navigation, Analysis & Close -->
-        <div class="flex flex-wrap items-center gap-2 ml-auto">
+        <div class="flex flex-wrap items-center gap-1.5 ml-auto">
           <button
             v-if="problem.probe_id && !insideWorkspace"
             type="button"
             @click="$emit('open-endpoint-history', problem)"
-            class="h-[30px] inline-flex items-center gap-1.5 whitespace-nowrap px-3 rounded-md bg-noc-void border border-noc-border text-noc-sub hover:text-noc-text hover:border-noc-border-strong text-[11px] font-bold transition cursor-pointer"
+            class="h-[28px] inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 rounded bg-noc-void border border-noc-border text-noc-sub hover:text-noc-text hover:border-noc-border-strong text-[11px] font-semibold transition cursor-pointer"
             title="Open Endpoint History & Latency Chart"
           >
             <span>Endpoint History</span>
@@ -260,7 +260,7 @@
             v-else-if="problem.server_id && !insideWorkspace"
             type="button"
             @click="$emit('open-server', problem.server_id)"
-            class="h-[30px] inline-flex items-center gap-1.5 whitespace-nowrap px-3 rounded-md bg-noc-void border border-noc-border text-noc-sub hover:text-noc-text hover:border-noc-border-strong text-[11px] font-bold transition cursor-pointer"
+            class="h-[28px] inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 rounded bg-noc-void border border-noc-border text-noc-sub hover:text-noc-text hover:border-noc-border-strong text-[11px] font-semibold transition cursor-pointer"
             :title="t('pdm_btn_open_workspace_tooltip')"
           >
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
@@ -274,7 +274,7 @@
             :disabled="Boolean(aiPanelRef?.isActionDisabled)"
             :style="aiPanelRef?.isActionDisabled ? 'opacity: 0.38; cursor: not-allowed;' : ''"
             :title="aiPanelRef?.disabledReason || (aiPanelRef?.hasResult ? 'Re-analyze this incident using the latest host telemetry and event context' : 'Run root-cause and impact analysis for this incident')"
-            class="h-[30px] inline-flex items-center gap-1.5 whitespace-nowrap px-3 rounded-md bg-cyan-950/70 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-900/70 text-[11px] font-bold transition"
+            class="h-[28px] inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 rounded bg-cyan-950/70 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-900/70 text-[11px] font-semibold transition"
             :class="aiPanelRef?.isActionDisabled ? '' : 'cursor-pointer'"
           >
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -283,12 +283,12 @@
             <span>{{ aiPanelRef?.loading ? 'Analyzing...' : (aiPanelRef?.hasResult ? 'Re-analyze' : 'Analysis') }}</span>
           </button>
 
-          <span class="hidden sm:block h-5 w-px bg-noc-border mx-0.5" aria-hidden="true"></span>
+          <span class="hidden sm:block h-4 w-px bg-noc-border mx-1" aria-hidden="true"></span>
 
           <button
             type="button"
             @click="$emit('close')"
-            class="h-[30px] inline-flex items-center justify-center px-4 rounded-md bg-cyan-700 hover:bg-cyan-600 text-white text-[11px] font-bold transition cursor-pointer"
+            class="h-[28px] min-w-[76px] inline-flex items-center justify-center px-3 rounded bg-noc-void border border-noc-border-strong text-noc-text hover:bg-noc-card text-[11px] font-semibold transition cursor-pointer"
             :title="t('pdm_btn_close_tooltip')"
           >
             {{ t('pdm_btn_close') }}
