@@ -19,7 +19,7 @@
             :disabled="loading"
             :style="loading ? 'opacity: 0.38; cursor: not-allowed;' : ''"
             class="px-2.5 py-1 rounded-md bg-cyan-950/70 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-900/70 text-[11px] font-bold transition cursor-pointer"
-            title="Re-run AI analysis with latest telemetry"
+            title="Re-analyze using the latest host telemetry and incident context"
           >
             {{ loading ? 'Analyzing...' : 'Re-analyze' }}
           </button>

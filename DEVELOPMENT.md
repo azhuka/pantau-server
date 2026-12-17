@@ -347,6 +347,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.31
+
+### v0.4.31\n- **UI/UX Analysis Buttons:** Standardisasi seluruh label tombol analisis (`IncidentView.vue`, `ProblemAiAnalysisPanel.vue`, `WorkspaceLogsTab.vue`, `WorkspaceServiceLogModal.vue`, `AiAdvisoryModal.vue`, `AiSummaryBanner.vue`) menjadi `Analysis` / `Re-analyze` tanpa label `AI`, disertai pembaruan tooltip yang informatif dan profesional.
+
+
 ### Versi v0.4.30
 
 ### v0.4.30 - Complete Restricted Log Coverage & Accurate Empty State\n- **agent/agent_pantau.py:** Menambahkan action_tail (/var/log/*) pada pantau-file, fallback PermissionError pada _tail_file, serta penemuan log di direktori /var/log/* berizin terbatas via pantau-file ls.\n- **frontend/src/components/workspace/tabs/WorkspaceLogsTab.vue:** Menampilkan status akurat saat log kosong (0 lines) atau gagal dimuat.

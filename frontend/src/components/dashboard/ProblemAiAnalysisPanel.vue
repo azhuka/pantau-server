@@ -18,14 +18,14 @@
         @click="runAnalysis(!!hasResult)"
         :disabled="isActionDisabled"
         :style="isActionDisabled ? 'opacity: 0.38; cursor: not-allowed;' : ''"
-        :title="disabledReason || 'Run or refresh AI analysis for this incident'"
+        :title="disabledReason || (hasResult ? 'Re-analyze this incident using the latest host telemetry and event context' : 'Run root-cause and impact analysis for this incident')"
         class="px-2.5 py-1 rounded bg-noc-void border border-noc-border hover:border-noc-border-strong text-noc-accent text-[11px] font-bold transition flex items-center gap-1.5"
         :class="isActionDisabled ? '' : 'cursor-pointer'"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
-        <span>{{ loading ? 'Analyzing...' : (hasResult ? 'Re-analyze' : 'AI Analysis') }}</span>
+        <span>{{ loading ? 'Analyzing...' : (hasResult ? 'Re-analyze' : 'Analysis') }}</span>
       </button>
     </div>
 
@@ -120,7 +120,7 @@ const fallbackNotice = computed(() => {
 })
 
 const disabledReason = computed(() => {
-  if (props.isViewer) return 'Viewer accounts cannot trigger new AI analysis requests'
+  if (props.isViewer) return 'Viewer accounts cannot trigger new analysis requests'
   if (!aiReady.value) return 'AI Advisor is not enabled or configured in Master Control Settings'
   return ''
 })

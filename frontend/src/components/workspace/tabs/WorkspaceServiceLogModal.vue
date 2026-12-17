@@ -18,19 +18,19 @@
           </div>
 
           <div class="flex items-center gap-1.5 flex-wrap">
-            <!-- AI Analysis -->
+            <!-- Log Analysis -->
             <button
               type="button"
               @click="analyzeServiceLogs"
               :disabled="isViewer || filteredLines.length === 0 || aiLoading"
-              :title="isViewer ? 'Viewer accounts cannot request AI analysis' : (filteredLines.length === 0 ? 'No visible log lines to analyze' : 'Analyze visible service logs with AI Advisor')"
+              :title="isViewer ? 'Viewer accounts cannot trigger log analysis' : (filteredLines.length === 0 ? 'No visible log lines available to analyze' : 'Analyze visible service log lines for failures, warnings, and remediation steps')"
               class="px-2.5 h-[26px] rounded bg-cyan-950/70 hover:bg-cyan-900/80 border border-cyan-500/40 text-cyan-200 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
                 <circle cx="9.5" cy="11.5" r="1"/><circle cx="14.5" cy="11.5" r="1"/>
               </svg>
-              <span>{{ aiLoading ? 'Analyzing...' : 'AI Analysis' }}</span>
+              <span>{{ aiLoading ? 'Analyzing...' : 'Analysis' }}</span>
             </button>
 
             <!-- Live Tail Toggle -->

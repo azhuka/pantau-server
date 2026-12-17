@@ -27,7 +27,7 @@
           @click="refreshNow"
           :disabled="isViewer || refreshing"
           :style="(isViewer || refreshing) ? 'opacity: 0.38; cursor: not-allowed;' : ''"
-          :title="isViewer ? 'Viewer accounts cannot trigger new AI analysis requests' : 'Re-analyze immediately with latest telemetry'"
+          :title="isViewer ? 'Viewer accounts cannot trigger new analysis requests' : 'Re-analyze immediately using the latest host telemetry and status'"
           class="px-2.5 py-1 rounded bg-noc-void border border-noc-border hover:border-noc-border-strong text-noc-accent text-[11px] font-bold transition flex items-center gap-1"
           :class="(isViewer || refreshing) ? '' : 'cursor-pointer'"
         >
