@@ -214,8 +214,9 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
                 seen_p.add(p_str)
                 fp = existing_paths.get(p_str)
                 if not fp:
-                    fp = FIMPath(server_id=srv.id, path=p_str)
+                    fp = FIMPath(server_id=srv.id, path=p_str, created_at=now, updated_at=now)
                     db.add(fp)
+                fp.updated_at = now
                 fp.category = str(item.get("category") or "system")[:20]
                 fp.status = str(item.get("status") or "VALID")[:20]
                 fp.size_bytes = int(item.get("size_bytes") or item.get("size") or 0)

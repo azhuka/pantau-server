@@ -1,5 +1,6 @@
 from sqlalchemy import Column, Integer, BigInteger, String, Text, DateTime, SmallInteger, func
 from core.database import Base
+from core.time_utils import utcnow
 
 class FIMPath(Base):
     __tablename__ = "fim_paths"
@@ -21,8 +22,8 @@ class FIMPath(Base):
     excludes = Column(Text, nullable=True)
     last_checked_at = Column(DateTime, nullable=True)
     is_active = Column(SmallInteger, default=1)
-    created_at = Column(DateTime, server_default=func.now())
-    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
+    created_at = Column(DateTime, default=utcnow, server_default=func.now())
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, server_default=func.now())
     created_by = Column(String(64), nullable=True)
 
 class FIMEvent(Base):

@@ -44,7 +44,7 @@
       />
 
       <div v-if="isTerminalOpen && server" class="px-4 bg-noc-surface border-b border-slate-800">
-        <ServerWorkspaceTerminal ref="workspaceTerminalRef" :server="server" :lease-seconds="terminalLeaseSeconds" @request-close="showTerminalCloseModal = true" @request-lock="showTerminalLockModal = true" @lease-expired="handleTerminalLeaseExpired" />
+        <ServerWorkspaceTerminal :key="server.id" ref="workspaceTerminalRef" :server="server" :lease-seconds="terminalLeaseSeconds" @request-close="showTerminalCloseModal = true" @request-lock="showTerminalLockModal = true" @lease-expired="handleTerminalLeaseExpired" />
       </div>
       <AptTaskRunnerModal
         :is-open="aptRunnerOpen"

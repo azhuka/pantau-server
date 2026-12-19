@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from config import settings
 from models.server import Server, Service, SystemSnapshot
 from models.problem import ServerProblem
-from models.command import Command
+from models.command import Command, LogRequest
 from models.fim import FIMPath
 from models.misc import AuditLog, SystemSetting
 from services.problem_helpers import (
@@ -112,7 +112,9 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
     # Caller (process_telemetry_report) commits the full unit of work atomically.
 
     ls = naive_utc(srv.last_seen)
-    sec_silent = (now - ls).total_seconds() if ls else 999999.0
+    if ls is None:
+        return
+    sec_silent = (now - ls).total_seconds()
     tier_val = int(getattr(srv, "tier", 1) or 1)
 
     active_stale_rows = (
@@ -743,7 +745,17 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         aliases = _SERVICE_ALIASES.get(name, (name,))
         return any(a in running_set for a in aliases)
 
-    restart_grace = _has_recent_pantau_action(db, srv, now, ("restart_service", "start_service", "reload_service", "restart"), window_seconds=60)
+    apt_grace = (
+        db.query(LogRequest.id)
+        .filter(
+            LogRequest.server_id == srv.id,
+            LogRequest.unit.in_(("APT_UPGRADE", "APT_UPGRADE_INTERACT", "APT_DIST_UPGRADE", "APT_FIX")),
+            (LogRequest.status.in_(("pending", "executing"))) | (LogRequest.updated_at >= now - timedelta(seconds=120)),
+        )
+        .first()
+        is not None
+    )
+    restart_grace = apt_grace or _has_recent_pantau_action(db, srv, now, ("restart_service", "start_service", "reload_service", "restart"), window_seconds=60)
     for svc_name, detect_hint in expected_services.items():
         u_meta = unit_meta_map.get(svc_name, {})
         if _is_service_running(svc_name) and svc_name not in failed_excerpts:
@@ -1253,7 +1265,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
 
 def run_retention_prune(db: Session) -> None:
     """Prune expired sessions, old audit/command/log/metric rows, and transient resolved incidents."""
-    from models.command import Command, LogRequest
+    from models.command import Command, LogRequest, LogRequest
     from models.user import AppSession
 
     now = utcnow()

@@ -118,15 +118,27 @@
               {{ regenerating ? 'Rotating...' : 'Regenerate API Key' }}
             </button>
           </div>
-          <div v-if="newApiKey" class="p-2.5 rounded bg-emerald-950/50 border border-emerald-700/60 flex items-center justify-between gap-2">
-            <code class="text-[11px] text-emerald-300 break-all select-all">{{ newApiKey }}</code>
-            <button
-              type="button"
-              @click="copyNewKey"
-              class="px-2 py-1 rounded bg-emerald-800 hover:bg-emerald-700 text-white text-[10px] font-bold shrink-0 cursor-pointer"
-            >
-              Copy
-            </button>
+          <div v-if="newApiKey" class="space-y-2">
+            <div class="p-2.5 rounded bg-emerald-950/50 border border-emerald-700/60 flex items-center justify-between gap-2">
+              <code class="text-[11px] text-emerald-300 break-all select-all">{{ newApiKey }}</code>
+              <button
+                type="button"
+                @click="copyNewKey"
+                class="px-2 py-1 rounded bg-emerald-800 hover:bg-emerald-700 text-white text-[10px] font-bold shrink-0 cursor-pointer"
+              >
+                Copy
+              </button>
+            </div>
+            <div class="p-2.5 rounded bg-noc-void border border-cyan-900/60 flex items-center justify-between gap-2">
+              <code class="text-[11px] text-cyan-300 break-all select-all">{{ installCmd }}</code>
+              <button
+                type="button"
+                @click="copyInstallCmd"
+                class="px-2 py-1 rounded bg-cyan-900 hover:bg-cyan-800 text-cyan-100 text-[10px] font-bold shrink-0 cursor-pointer"
+              >
+                Copy
+              </button>
+            </div>
           </div>
         </div>
 
@@ -158,7 +170,7 @@
 <script setup>
 import { apiFetch } from '../../../utils/api'
 import { useModalEsc } from '../../../utils/useModalEsc'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from '../../../i18n'
 import { confirmAction, useToast } from '../../../utils/useToast'
 import { copyToClipboard } from '../../../utils/clipboard'
@@ -183,6 +195,7 @@ const { t } = useI18n()
 const submitting = ref(false)
 const regenerating = ref(false)
 const newApiKey = ref('')
+const installCmd = computed(() => `curl -fsSL ${window.location.origin}/install | sudo bash -s -- --key ${newApiKey.value}`)
 const form = ref({
   hostname: '', ip_address: '', group_name: '', public_label: '', tier: 1, platform_override: 'auto', auto_fix_enabled: false
 })
@@ -253,6 +266,15 @@ async function copyNewKey() {
     toast.success('API key copied to clipboard')
   } else {
     toast.error('Failed to copy API key')
+  }
+}
+
+async function copyInstallCmd() {
+  if (!newApiKey.value) return
+  if (await copyToClipboard(installCmd.value)) {
+    toast.success('Install command copied to clipboard')
+  } else {
+    toast.error('Failed to copy install command')
   }
 }
 useModalEsc(() => props.isOpen, () => emit('close'))

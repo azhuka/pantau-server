@@ -11,7 +11,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
 def check_static_hygiene() -> list[str]:
-    """Scan server/, agent/src/, and frontend/src/ for forbidden lexicon, AI disclaimers, and non-English UI/API text."""
+    """Scan server/, agent-go/, and frontend/src/ for forbidden lexicon, AI disclaimers, and non-English UI/API text."""
     errors: list[str] = []
     rx_lex = re.compile(r"\b(fleet|armada)\b", re.I)
     rx_ai = re.compile(r"\b(excluding|pantau-initiated|self-action|self-heal|best-effort|heuristic|workaround)\b", re.I)
@@ -20,14 +20,14 @@ def check_static_hygiene() -> list[str]:
         re.I,
     )
 
-    for rel_root in ("server", "agent/src", "frontend/src"):
+    for rel_root in ("server", "agent-go", "frontend/src"):
         root = ROOT_DIR / rel_root
         if not root.exists():
             continue
         for dirpath, dirnames, filenames in os.walk(root):
             dirnames[:] = [d for d in dirnames if d not in ("__pycache__", "node_modules", "dist", "__tests__")]
             for fn in filenames:
-                if not fn.endswith((".py", ".vue", ".js", ".ts")) or fn == "id.js":
+                if not fn.endswith((".py", ".go", ".vue", ".js", ".ts")) or fn == "id.js":
                     continue
                 path = Path(dirpath) / fn
                 rel_path = path.relative_to(ROOT_DIR)
@@ -77,32 +77,11 @@ def check_behavioral_regressions() -> list[str]:
     if "network_device_id" not in use_inc_src:
         errors.append("[TEST] useIncidentView.js must handle network_device_id in handleOpenWorkspace")
 
-    # Verify agent FIM directory exclusion logic on a real temp directory
-    fim_src = (ROOT_DIR / "agent" / "src" / "05_security_fim_logs.py").read_text(encoding="utf-8")
-    ns: dict = {
-        "os": os, "stat": __import__("stat"), "hashlib": __import__("hashlib"),
-        "pwd": __import__("pwd"), "grp": __import__("grp"),
-        "_is_volatile_fim_file": lambda r, f: False,
-        "run_file_op": lambda *a, **kw: {"ok": False},
-    }
-    start = fim_src.index("def _normalize_fim_excludes(")
-    end = fim_src.index("def _inspect_fim_target(")
-    exec(fim_src[start:end], ns)
-
-    with tempfile.TemporaryDirectory() as tmp:
-        (Path(tmp) / "wp-config.php").write_text("<?php // cfg", encoding="utf-8")
-        (Path(tmp) / "debug.log").write_text("log line", encoding="utf-8")
-        wp_content = Path(tmp) / "wp-content"
-        wp_content.mkdir()
-        (wp_content / "object-cache.php").write_text("<?php // cache", encoding="utf-8")
-        cache_dir = wp_content / "cache"
-        cache_dir.mkdir()
-        (cache_dir / "page.html").write_text("cached", encoding="utf-8")
-
-        res = ns["_scan_dir_tree"](tmp, excludes=["wp-content/cache", "wp-content/object-cache.php", "*.log"])
-        files_found = set(res["files"].keys())
-        if files_found != {"wp-config.php"}:
-            errors.append(f"[TEST] FIM exclusions failed: expected {{'wp-config.php'}}, got {files_found}")
+    # Verify Go agent FIM tests pass
+    import subprocess
+    res = subprocess.run(["go", "test", "./internal/fim"], cwd=ROOT_DIR / "agent-go", capture_output=True, text=True)
+    if res.returncode != 0:
+        errors.append(f"[TEST] Go FIM test failed: {res.stderr.strip() or res.stdout.strip()}")
 
     return errors
 

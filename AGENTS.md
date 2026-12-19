@@ -10,7 +10,7 @@ Panduan operasional dan referensi teknis bagi asisten AI pada basis kode **Panta
 
 - **Backend:** Python 3.10+, FastAPI, SQLAlchemy, Pydantic, MySQL (`pantau_db`).
 - **Frontend:** Vue 3.5 SPA, Vite 8, Tailwind CSS v4, Lucide Icons, xterm.js (`xterm-addon-fit`).
-- **Klien Agen:** `agent/agent_pantau.py` (pustaka standar Python murni).
+- **Klien Agen:** `agent-go/` (Go static binary `pantau-agent`, instalasi satu baris `/install`, OTA binary `/api/agent/binary`).
 - **Otomasi Rilis:** `tools/sop_release.py` (SemVer sinkron, uji sintaksis/build, Git/GitHub Release).
 
 ```
@@ -31,7 +31,7 @@ frontend/               # Frontend Vue 3 SPA
   │    │     ├── workspace/   # Floating Workspace Modal & tab inspeksi host
   │    │     └── terminal/    # Global Multi-Tab xterm.js Dock
   │    └── i18n/        # Kamus antarmuka (English baku NOC)
-agent/                  # Klien telemetri node aset (agent_pantau.py)
+agent-go/               # Klien telemetri Go static binary (cmd/pantau-agent + internal/*)
 tools/                  # sop_release.py dan test suites
 .agents/skills/         # Panduan per domain (sop-pantau, ponytail, moli-*, antislop-*, security-audit)
 ```
@@ -42,7 +42,8 @@ tools/                  # sop_release.py dan test suites
 
 | Perintah | Lokasi | Tujuan |
 |---|---|---|
-| `env/bin/python3 -m py_compile server/config.py server/main.py agent/agent_pantau.py` | root | Uji sintaksis Python backend & agen |
+| `cd agent-go && go test ./... && CGO_ENABLED=0 go build -o pantau-agent ./cmd/pantau-agent` | `agent-go/` | Uji & kompilasi static binary agen Go |
+| `env/bin/python3 -m py_compile server/config.py server/main.py` | root | Uji sintaksis Python backend |
 | `source env/bin/activate && uvicorn main:app --app-dir server --host 0.0.0.0 --port 8401` | root | Menjalankan backend daemon FastAPI |
 | `npm run dev` | `frontend/` | Menjalankan Vite dev server frontend |
 | `npm run build` | `frontend/` | Kompilasi Vue 3 SPA ke aset produksi |
@@ -68,6 +69,7 @@ tools/                  # sop_release.py dan test suites
 - `Mark Handled` / `HANDLED` $\rightarrow$ `Acknowledge` / `ACKNOWLEDGED`
 - `fleet` / `armada` $\rightarrow$ `Assets` (dilarang total di UI, kode, dan dokumen)
 - `Asset Host` / `Asset Details` $\rightarrow$ `Host` / `Server Details` (`Assets` khusus entitas inventaris/grup/otorisasi; `Host` khusus mesin/server target telemetri, kontrol, dan insiden)
+- `Alat` (diskusi Indonesia) $\leftrightarrow$ `Tools` / `Tool` (UI/API Inggris) — fitur spesifik operator untuk pemantauan mendalam, investigasi host, akses jarak jauh, probing jaringan, dan analisis/mitigasi (bukan dasbor pasif, inventaris aset, audit trail, atau pengaturan RBAC)
 
 ---
 
@@ -76,7 +78,8 @@ tools/                  # sop_release.py dan test suites
 1. **Verifikasi Sintaksis & Build Produksi:**
    Wajib lulus sebelum rilis:
    ```bash
-   /home/bos/pantau-server/env/bin/python3 -m compileall -q /home/bos/pantau-server/server /home/bos/pantau-server/agent
+   /home/bos/pantau-server/env/bin/python3 -m compileall -q /home/bos/pantau-server/server
+   cd /home/bos/pantau-server/agent-go && go test ./... && CGO_ENABLED=0 go build -ldflags="-s -w" -o pantau-agent ./cmd/pantau-agent
    npm run build --prefix /home/bos/pantau-server/frontend
    ```
 2. **Verifikasi Lapangan Rilis (`pantau_db`):**

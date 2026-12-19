@@ -120,12 +120,12 @@
         </div>
 
         <div>
-          <label class="block text-gray-400 font-bold mb-1">Step 1: Write Agent Config (Linux)</label>
+          <label class="block text-gray-400 font-bold mb-1">One-Line Install (Linux)</label>
           <div class="flex gap-2">
-            <input :value="setupHint" readonly class="flex-1 bg-noc-surface border border-gray-800 rounded px-2.5 py-1.5 text-gray-300 select-all" />
-            <button type="button" @click="copyText(setupHint)" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-cyan-950 text-cyan-300 border border-gray-700 font-bold cursor-pointer">Copy</button>
+            <input :value="installCmd" readonly class="flex-1 bg-noc-surface border border-gray-800 rounded px-2.5 py-1.5 text-cyan-300 font-mono select-all" />
+            <button type="button" @click="copyText(installCmd)" class="px-3 py-1.5 rounded bg-gray-800 hover:bg-cyan-950 text-cyan-300 border border-gray-700 font-bold cursor-pointer">Copy</button>
           </div>
-          <p class="text-[11px] text-gray-400 mt-1.5">Step 2: Restart daemon on target host: <code class="text-cyan-300">sudo systemctl restart agent_pantau</code></p>
+          <p class="text-[11px] text-gray-400 mt-1.5">Or run <code class="text-cyan-300">curl -fsSL {{ originUrl }}/install | sudo bash</code> and paste the API key when prompted.</p>
         </div>
 
         <div class="flex justify-end pt-3 border-t border-gray-800">
@@ -169,7 +169,7 @@ const revealedKey = ref('')
 const revealedHostname = ref('')
 const form = ref(defaultForm())
 const originUrl = computed(() => window.location.origin)
-const setupHint = computed(() => `printf 'SERVER_URL="%s"\\nAPI_KEY="%s"\\n' '${originUrl.value}' '${revealedKey.value}' | sudo tee /etc/pantau/agent.conf`)
+const installCmd = computed(() => `curl -fsSL ${originUrl.value}/install | sudo bash -s -- --key ${revealedKey.value}`)
 
 const existingGroups = computed(() => {
   const set = new Set()

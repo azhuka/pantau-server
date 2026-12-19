@@ -348,6 +348,14 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.0
+
+- Migrate pantau-agent from Python to single static Go binary (agent-go/)
+- Add one-line installer GET /install and binary distribution /api/agent/binary
+- Enable automatic Go binary OTA and FIM self-sync
+- Fix FIMPath MySQL created_at/updated_at defaults and APT_UPGRADE incident suppression
+
+
 ### Versi v0.4.47
 
 - Menambahkan tema Midnight Glass dengan latar gradasi biru navy dan panel kaca semi-transparan.

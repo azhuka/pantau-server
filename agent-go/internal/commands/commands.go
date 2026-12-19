@@ -1,0 +1,786 @@
+package commands
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"golang.org/x/sys/unix"
+
+	"pantau-agent/internal/config"
+	"pantau-agent/internal/fim"
+	"pantau-agent/internal/httpclient"
+	"pantau-agent/internal/security"
+	"pantau-agent/internal/sysinfo"
+)
+
+var (
+	cmdMu            sync.Mutex
+	validProcessRe   = regexp.MustCompile(`^[a-zA-Z0-9@._:\-]{1,64}$`)
+	allowedSystemctl = map[string]bool{
+		"restart": true, "start": true, "stop": true,
+		"reload": true, "enable": true, "disable": true,
+	}
+)
+
+// Result matches command execution result sent to `/api/commands/{id}/result`.
+type Result struct {
+	OK       bool                   `json:"-"`
+	Output   string                 `json:"-"`
+	Firewall *security.FirewallInfo `json:"firewall,omitempty"`
+}
+
+// PollAndExecute fetches pending commands, executes them sequentially, and reports results.
+func PollAndExecute(client *httpclient.Client) bool {
+	cmdMu.Lock()
+	defer cmdMu.Unlock()
+
+	code, data := client.DoJSON("GET", "/api/commands", nil, 10*time.Second)
+	if code != 200 || data == nil {
+		return false
+	}
+	rawCmds, _ := data["commands"].([]any)
+	if len(rawCmds) == 0 {
+		return false
+	}
+
+	executed := false
+	for _, item := range rawCmds {
+		cmdMap, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		cmdID := asInt(cmdMap["id"])
+		action, _ := cmdMap["action"].(string)
+		if action == "" {
+			action = "restart"
+		}
+		fmt.Printf("[CMD] Executing '%s' (id=%d)\n", action, cmdID)
+		client.DoJSON("POST", fmt.Sprintf("/api/commands/%d/status", cmdID), map[string]any{"status": "executing"}, 10*time.Second)
+
+		res := execute(client, cmdMap)
+		fmt.Printf("[CMD] Result: %s\n", res.Output)
+
+		status := "failed"
+		if res.OK {
+			status = "success"
+		}
+		out := res.Output
+		if len(out) > 2000 {
+			out = out[:2000]
+		}
+		payload := map[string]any{"status": status, "result": out}
+		if res.Firewall != nil {
+			payload["firewall"] = res.Firewall
+		}
+		client.DoJSON("POST", fmt.Sprintf("/api/commands/%d/result", cmdID), payload, 10*time.Second)
+		executed = true
+	}
+	return executed
+}
+
+func execute(client *httpclient.Client, cmd map[string]any) Result {
+	action, _ := cmd["action"].(string)
+	params := extractParams(cmd["params"])
+
+	switch action {
+	case "block_ip":
+		return execBlockIP(params)
+	case "unblock_ip":
+		return execUnblockIP(params)
+	case "firewall_enable", "firewall_disable", "firewall_reload", "ufw_enable", "ufw_disable", "ufw_reload":
+		return execFirewallToggle(strings.Replace(action, "ufw_", "firewall_", 1))
+	case "firewall_port_rule":
+		return execFirewallPortRule(params)
+	case "kill_process":
+		return execKillProcess(params)
+	case "user_create", "user_lock", "user_unlock", "user_delete",
+		"create_user", "lock_user", "unlock_user", "delete_user",
+		"session_terminate", "terminate_session":
+		uMap := map[string]string{
+			"create_user": "user_create",
+			"lock_user":   "user_lock",
+			"unlock_user": "user_unlock",
+			"delete_user": "user_delete",
+		}
+		if mapped, ok := uMap[action]; ok {
+			action = mapped
+		}
+		return execUserAction(action, params)
+	case "cron_add", "cron_toggle", "cron_delete", "cron_run_now":
+		return execCronAction(action, params)
+	case "ssl_path_add", "ssl_path_remove":
+		return execSSLAction(action, params)
+	case "fim_path_add", "fim_path_update", "fim_path_remove", "fim_scan", "fim_rebaseline":
+		return execFIMAction(action, params)
+	case "restart_agent":
+		return execRestartAgent()
+	case "cleanup_disk_safe":
+		return execCleanupDiskSafe(params)
+	case "update_agent":
+		return execUpdateAgent(client, params)
+	case "reboot_host", "poweroff_host":
+		return execHostControl(action)
+	case "restart", "start", "stop", "reload", "enable", "disable",
+		"restart_service", "start_service", "stop_service",
+		"reload_service", "enable_service", "disable_service":
+		return execServiceAction(strings.TrimSuffix(action, "_service"), cmd, params)
+	default:
+		return Result{
+			OK:     false,
+			Output: fmt.Sprintf("Unknown action for this agent ('%s') — outdated agent detected.", action),
+		}
+	}
+}
+
+func runNative(label string, name string, args ...string) Result {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, name, args...)
+	var outBuf, errBuf strings.Builder
+	cmd.Stdout = &outBuf
+	cmd.Stderr = &errBuf
+	err := cmd.Run()
+	if ctx.Err() == context.DeadlineExceeded {
+		return Result{OK: false, Output: "Execution timeout: " + label}
+	}
+	rc := 0
+	if err != nil {
+		if ee, ok := err.(*exec.ExitError); ok {
+			rc = ee.ExitCode()
+		} else {
+			return Result{OK: false, Output: fmt.Sprintf("Failed to execute %s: %v", label, err)}
+		}
+	}
+	ok := rc == 0
+	stdout := strings.TrimSpace(outBuf.String())
+	stderr := strings.TrimSpace(errBuf.String())
+	out := stdout
+	if !ok && stderr != "" {
+		if stdout != "" {
+			out = stderr + "\n" + stdout
+		} else {
+			out = stderr
+		}
+	} else if out == "" {
+		out = stderr
+	}
+	if out == "" {
+		out = fmt.Sprintf("%s rc=%d", label, rc)
+	}
+	return Result{OK: ok, Output: out}
+}
+
+func runWrapper(wrapper string, args ...string) Result {
+	label := wrapper + " " + strings.Join(args, " ")
+	if os.Geteuid() == 0 {
+		if _, err := os.Stat(wrapper); err == nil {
+			return runNative(label, wrapper, args...)
+		}
+		if res, ok := runNativeFallback(wrapper, args...); ok {
+			return res
+		}
+		return Result{OK: false, Output: "Wrapper not found: " + wrapper}
+	}
+	sudoArgs := append([]string{"-n", wrapper}, args...)
+	return runNative("sudo -n "+label, "/usr/bin/sudo", sudoArgs...)
+}
+
+func runNativeFallback(wrapper string, args ...string) (Result, bool) {
+	switch wrapper {
+	case config.PantauRestartCmd:
+		if len(args) >= 2 && args[0] != "kill" {
+			return runNative("systemctl "+args[0]+" "+args[1], "systemctl", args[0], args[1]), true
+		}
+		if len(args) >= 3 && args[0] == "kill" {
+			return runNative("kill -"+args[2]+" "+args[1], "kill", "-"+args[2], args[1]), true
+		}
+	case config.PantauHostCmd:
+		if len(args) >= 1 {
+			switch args[0] {
+			case "check":
+				return Result{OK: true, Output: "systemd OK (root native)"}, true
+			case "reboot", "poweroff":
+				return runNative("systemctl "+args[0], "systemctl", args[0]), true
+			}
+		}
+	}
+	return Result{}, false
+}
+
+func validateIPv4(ipStr string) bool {
+	ip := net.ParseIP(strings.TrimSpace(ipStr))
+	if ip == nil || ip.To4() == nil {
+		return false
+	}
+	return !ip.IsLoopback() && !ip.IsLinkLocalUnicast() && !ip.IsMulticast() && !ip.IsUnspecified()
+}
+
+func execBlockIP(params map[string]any) Result {
+	ips := extractStringSlice(params, "ips", "ip", 10)
+	if len(ips) == 0 {
+		return Result{OK: false, Output: "No IP addresses provided to block."}
+	}
+	myIP := sysinfo.GetLocalIP()
+	okAll := true
+	anySuccess := false
+	outs := make([]string, 0, len(ips))
+	for _, ip := range ips {
+		if !validateIPv4(ip) {
+			outs = append(outs, ip+": Invalid or forbidden IP format")
+			okAll = false
+			continue
+		}
+		if ip == myIP {
+			outs = append(outs, ip+": Rejected (cannot block the server's own IP address)")
+			okAll = false
+			continue
+		}
+		var res Result
+		if os.Geteuid() == 0 {
+			res = runNative("iptables -I INPUT 1 -s "+ip+" -j DROP", "iptables", "-I", "INPUT", "1", "-s", ip, "-j", "DROP")
+			if _, err := exec.LookPath("ufw"); err == nil {
+				_, _ = exec.Command("ufw", "insert", "1", "deny", "from", ip, "to", "any").Output()
+			}
+		} else {
+			res = runWrapper(config.PantauFirewallCmd, "block", ip)
+		}
+		if !res.OK {
+			okAll = false
+		} else {
+			anySuccess = true
+		}
+		outs = append(outs, ip+": "+res.Output)
+	}
+	note := ""
+	if anySuccess {
+		note = " | rules applied"
+	}
+	fw := security.CollectFirewall()
+	return Result{OK: okAll, Output: strings.Join(outs, "; ") + note, Firewall: &fw}
+}
+
+func execUnblockIP(params map[string]any) Result {
+	ips := extractStringSlice(params, "ips", "ip", 10)
+	if len(ips) == 0 {
+		return Result{OK: false, Output: "No IP addresses provided to unblock."}
+	}
+	okAll := true
+	outs := make([]string, 0, len(ips))
+	for _, ip := range ips {
+		if !validateIPv4(ip) {
+			outs = append(outs, ip+": Invalid IP format")
+			okAll = false
+			continue
+		}
+		var res Result
+		if os.Geteuid() == 0 {
+			res = runNative("iptables -D INPUT -s "+ip+" -j DROP", "iptables", "-D", "INPUT", "-s", ip, "-j", "DROP")
+			if _, err := exec.LookPath("ufw"); err == nil {
+				_, _ = exec.Command("ufw", "delete", "deny", "from", ip, "to", "any").Output()
+			}
+		} else {
+			res = runWrapper(config.PantauFirewallCmd, "unblock", ip)
+		}
+		if !res.OK {
+			okAll = false
+		}
+		outs = append(outs, ip+": "+res.Output)
+	}
+	fw := security.CollectFirewall()
+	return Result{OK: okAll, Output: strings.Join(outs, "; "), Firewall: &fw}
+}
+
+func execFirewallToggle(action string) Result {
+	subMap := map[string]string{
+		"firewall_enable":  "enable",
+		"firewall_disable": "disable",
+		"firewall_reload":  "reload",
+	}
+	sub := subMap[action]
+	if sub == "" {
+		return Result{OK: false, Output: "Invalid firewall action: " + action}
+	}
+	res := runWrapper(config.PantauFirewallCmd, sub)
+	fw := security.CollectFirewall()
+	res.Firewall = &fw
+	return res
+}
+
+func execFirewallPortRule(params map[string]any) Result {
+	mode := strVal(params["mode"])
+	port := strVal(params["port"])
+	proto := strVal(params["proto"])
+	if proto == "" {
+		proto = "tcp"
+	}
+	if port == "" {
+		return Result{OK: false, Output: "Port is required."}
+	}
+	sub := "deny-port"
+	if mode == "allow" {
+		sub = "allow-port"
+	}
+	res := runWrapper(config.PantauFirewallCmd, sub, port+"/"+proto)
+	fw := security.CollectFirewall()
+	res.Firewall = &fw
+	return res
+}
+
+func execKillProcess(params map[string]any) Result {
+	pidStr := strVal(params["pid"])
+	sig := strings.ToUpper(strVal(params["signal"]))
+	if sig == "" {
+		sig = "TERM"
+	}
+	sig = strings.TrimPrefix(sig, "SIG")
+	switch sig {
+	case "TERM", "15", "KILL", "9", "STOP", "19", "CONT", "18":
+	default:
+		sig = "TERM"
+	}
+	pid, err := strconv.Atoi(pidStr)
+	if err != nil || pid <= 1 {
+		return Result{OK: false, Output: "Invalid or protected PID: " + pidStr}
+	}
+	if pid == os.Getpid() {
+		return Result{OK: false, Output: "Cannot terminate the monitor agent's own process!"}
+	}
+	return runWrapper(config.PantauRestartCmd, "kill", pidStr, sig)
+}
+
+func execUserAction(action string, params map[string]any) Result {
+	username := strVal(params["username"])
+	if username == "" {
+		username = strVal(params["user"])
+	}
+	switch action {
+	case "user_create":
+		shell := strVal(params["shell"])
+		if shell == "" {
+			shell = "/bin/bash"
+		}
+		isSudo := "0"
+		if b, ok := params["is_sudo"].(bool); ok && b {
+			isSudo = "1"
+		}
+		comment := strVal(params["comment"])
+		if comment == "" {
+			comment = "Created via Pantau Server"
+		}
+		password := strVal(params["password"])
+		return runWrapper(config.PantauUserCmd, "create", username, shell, isSudo, comment, password)
+	case "user_lock":
+		return runWrapper(config.PantauUserCmd, "lock", username)
+	case "user_unlock":
+		return runWrapper(config.PantauUserCmd, "unlock", username)
+	case "user_delete":
+		return runWrapper(config.PantauUserCmd, "delete", username)
+	case "session_terminate", "terminate_session":
+		tty := strVal(params["tty"])
+		pid := strVal(params["pid"])
+		return runWrapper(config.PantauUserCmd, "kill-session", tty, pid)
+	default:
+		return Result{OK: false, Output: "Unknown user action: " + action}
+	}
+}
+
+func execCronAction(action string, params map[string]any) Result {
+	switch action {
+	case "cron_add":
+		return runWrapper(config.PantauCronCmd, "add", strVal(params["ident"]), strVal(params["schedule"]), strVal(params["user"]), strVal(params["command"]))
+	case "cron_toggle":
+		return runWrapper(config.PantauCronCmd, "toggle", strVal(params["source"]))
+	case "cron_delete":
+		return runWrapper(config.PantauCronCmd, "delete", strVal(params["source"]))
+	case "cron_run_now":
+		return runWrapper(config.PantauCronCmd, "run-now", strVal(params["user"]), strVal(params["command"]))
+	default:
+		return Result{OK: false, Output: "Unknown cron action: " + action}
+	}
+}
+
+func execSSLAction(action string, params map[string]any) Result {
+	certPath := strVal(params["path"])
+	if certPath == "" {
+		return Result{OK: false, Output: "SSL certificate file path is required."}
+	}
+	sub := "remove-path"
+	if action == "ssl_path_add" {
+		sub = "add-path"
+	}
+	return runWrapper(config.PantauSSLCmd, sub, certPath)
+}
+
+func execFIMAction(action string, params map[string]any) Result {
+	targetPath := strVal(params["path"])
+	switch action {
+	case "fim_path_add":
+		if targetPath == "" {
+			return Result{OK: false, Output: "File/directory path is required."}
+		}
+		scope := strVal(params["scope"])
+		if scope == "" {
+			scope = "single_file"
+		}
+		excludes := extractStringSlice(params, "excludes", "", 100)
+		custom := fim.LoadCustomPaths()
+		found := false
+		for i := range custom {
+			if custom[i].Path == targetPath {
+				custom[i].Excludes = excludes
+				found = true
+				break
+			}
+		}
+		if !found {
+			custom = append(custom, fim.FIMPathSpec{Path: targetPath, Scope: scope, Category: "custom", Excludes: excludes})
+		}
+		fim.SaveCustomPaths(custom)
+		fim.RebaselinePath(targetPath)
+		fim.CollectFIM(true)
+		return Result{OK: true, Output: fmt.Sprintf("Path '%s' added to FIM monitoring.", targetPath)}
+	case "fim_path_update":
+		if targetPath == "" {
+			return Result{OK: false, Output: "File/directory path is required."}
+		}
+		excludes := extractStringSlice(params, "excludes", "", 100)
+		custom := fim.LoadCustomPaths()
+		found := false
+		for i := range custom {
+			if custom[i].Path == targetPath {
+				custom[i].Excludes = excludes
+				found = true
+				break
+			}
+		}
+		if !found {
+			return Result{OK: false, Output: fmt.Sprintf("Custom path '%s' not found.", targetPath)}
+		}
+		fim.SaveCustomPaths(custom)
+		fim.RebaselinePath(targetPath)
+		fim.CollectFIM(true)
+		return Result{OK: true, Output: fmt.Sprintf("Exclusions updated and baseline refreshed for '%s'.", targetPath)}
+	case "fim_path_remove":
+		if targetPath == "" {
+			return Result{OK: false, Output: "File/directory path is required."}
+		}
+		custom := fim.LoadCustomPaths()
+		filtered := make([]fim.FIMPathSpec, 0, len(custom))
+		for _, p := range custom {
+			if p.Path != targetPath {
+				filtered = append(filtered, p)
+			}
+		}
+		fim.SaveCustomPaths(filtered)
+		fim.RemoveBaseline(targetPath)
+		fim.CollectFIM(true)
+		return Result{OK: true, Output: fmt.Sprintf("Path '%s' removed from FIM monitoring.", targetPath)}
+	case "fim_scan":
+		data := fim.CollectFIM(true)
+		return Result{OK: true, Output: fmt.Sprintf("Integrity scan completed. %d path(s) checked.", len(data.Paths))}
+	case "fim_rebaseline":
+		fim.RebaselinePath(targetPath)
+		fim.CollectFIM(true)
+		disp := targetPath
+		if disp == "" {
+			disp = "all paths"
+		}
+		return Result{OK: true, Output: fmt.Sprintf("Baseline updated for %s.", disp)}
+	default:
+		return Result{OK: false, Output: "Unknown FIM action: " + action}
+	}
+}
+
+func execRestartAgent() Result {
+	cmd := exec.Command("/bin/sh", "-c", fmt.Sprintf("sleep 4; kill -TERM %d", os.Getpid()))
+	cmd.SysProcAttr = &unix.SysProcAttr{Setsid: true}
+	if err := cmd.Start(); err != nil {
+		return Result{OK: false, Output: fmt.Sprintf("Failed to schedule agent restart: %v", err)}
+	}
+	return Result{OK: true, Output: "Agent restart (agent_pantau) scheduled automatically (systemd will restart it)."}
+}
+
+func execUpdateAgent(client *httpclient.Client, params map[string]any) Result {
+	mode := strVal(params["mode"])
+	binaryURL := strVal(params["binary_url"])
+	expectedSHA := strings.ToLower(strVal(params["binary_sha256"]))
+	if mode != "binary" && binaryURL == "" && expectedSHA == "" {
+		return Result{
+			OK:     false,
+			Output: "OTA skipped: pantau-agent is running as a Go binary (Python source OTA ignored safely).",
+		}
+	}
+
+	arch := runtime.GOARCH
+	if binaryURL == "" {
+		binaryURL = "/api/agent/binary?arch=" + arch
+	}
+	data, code, err := client.DownloadBytes(binaryURL, 60*time.Second)
+	if err != nil || code != 200 || len(data) < 100_000 {
+		return Result{OK: false, Output: fmt.Sprintf("Binary OTA download failed (http=%d, err=%v)", code, err)}
+	}
+	// Verify ELF magic header so non-binary payloads can never overwrite the executable
+	if len(data) < 4 || string(data[:4]) != "\x7fELF" {
+		return Result{OK: false, Output: "Binary OTA rejected: downloaded payload is not a valid Linux ELF binary."}
+	}
+
+	sum := sha256.Sum256(data)
+	actualSHA := hex.EncodeToString(sum[:])
+	if expectedSHA == "" {
+		if shaBytes, sCode, sErr := client.DownloadBytes("/api/agent/binary/sha256?arch="+arch, 10*time.Second); sErr == nil && sCode == 200 {
+			fields := strings.Fields(string(shaBytes))
+			if len(fields) > 0 {
+				expectedSHA = strings.ToLower(fields[0])
+			}
+		}
+	}
+	if expectedSHA != "" && expectedSHA != actualSHA {
+		return Result{OK: false, Output: fmt.Sprintf("Binary OTA SHA-256 mismatch (expected=%s, actual=%s)", expectedSHA, actualSHA)}
+	}
+
+	exePath, err := os.Executable()
+	if err != nil {
+		return Result{OK: false, Output: "Failed to resolve executable path: " + err.Error()}
+	}
+	exePath, _ = filepath.EvalSymlinks(exePath)
+	tmpPath := exePath + ".new"
+
+	if os.Geteuid() == 0 {
+		if err := os.WriteFile(tmpPath, data, 0o755); err != nil {
+			return Result{OK: false, Output: "Failed to write staged binary: " + err.Error()}
+		}
+		if err := os.Rename(tmpPath, exePath); err != nil {
+			_ = os.Remove(tmpPath)
+			return Result{OK: false, Output: "Failed to replace binary atomically: " + err.Error()}
+		}
+	} else {
+		if err := replaceBinaryViaWrapper(tmpPath, exePath, data); err != nil {
+			return Result{OK: false, Output: err.Error()}
+		}
+	}
+	_ = execRestartAgent()
+	return Result{OK: true, Output: fmt.Sprintf("Go binary OTA staged (%s) and restart scheduled.", actualSHA[:12])}
+}
+
+func replaceBinaryViaWrapper(tmpPath, exePath string, data []byte) error {
+	b64 := base64.StdEncoding.EncodeToString(data)
+	steps := []map[string]any{
+		{"action": "write_binary", "params": map[string]any{"path": tmpPath, "data_b64": b64}},
+		{"action": "chmod", "params": map[string]any{"path": tmpPath, "mode": "0755"}},
+		{"action": "rename", "params": map[string]any{"old_path": tmpPath, "new_path": exePath}},
+	}
+	for _, st := range steps {
+		payload, _ := json.Marshal(st)
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		cmd := exec.CommandContext(ctx, "/usr/bin/sudo", "-n", config.PantauFileCmd)
+		cmd.Stdin = strings.NewReader(string(payload))
+		out, err := cmd.Output()
+		cancel()
+		if err != nil {
+			return fmt.Errorf("wrapper %s failed: %v", st["action"], err)
+		}
+		var res map[string]any
+		if json.Unmarshal(out, &res) != nil || res["ok"] != true {
+			return fmt.Errorf("wrapper %s rejected: %s", st["action"], strings.TrimSpace(string(out)))
+		}
+	}
+	return nil
+}
+
+func execHostControl(action string) Result {
+	sub := "poweroff"
+	verb := "power off"
+	if action == "reboot_host" {
+		sub = "reboot"
+		verb = "reboot"
+	}
+	chk := runWrapper(config.PantauHostCmd, "check")
+	if !chk.OK {
+		return Result{
+			OK:     false,
+			Output: fmt.Sprintf("Command %s CANCELLED: pantau-host wrapper is not installed/authorized. %s", sub, chk.Output),
+		}
+	}
+	label := config.PantauHostCmd + " " + sub
+	if os.Geteuid() != 0 {
+		label = "/usr/bin/sudo -n " + label
+	}
+	cmd := exec.Command("/bin/sh", "-c", "sleep 4; "+label)
+	cmd.SysProcAttr = &unix.SysProcAttr{Setsid: true}
+	if err := cmd.Start(); err != nil {
+		return Result{OK: false, Output: fmt.Sprintf("Failed to schedule %s: %v", sub, err)}
+	}
+	return Result{
+		OK:     true,
+		Output: fmt.Sprintf("Command accepted: server will %s in ~4 seconds. Dashboard connection to this host will be interrupted.", verb),
+	}
+}
+
+func execCleanupDiskSafe(params map[string]any) Result {
+	mount := strVal(params["mount"])
+	if mount == "" {
+		mount = "/"
+	}
+	if _, err := os.Stat(mount); err != nil {
+		mount = "/"
+	}
+	freeBytes := func(p string) uint64 {
+		var st unix.Statfs_t
+		if unix.Statfs(p, &st) != nil {
+			return 0
+		}
+		return st.Bavail * uint64(st.Frsize)
+	}
+	before := freeBytes(mount)
+	var steps []string
+	if _, err := exec.LookPath("journalctl"); err == nil {
+		_ = exec.Command("journalctl", "--vacuum-size=200M").Run()
+		steps = append(steps, "journal_vacuum")
+	}
+	if _, err := exec.LookPath("apt-get"); err == nil {
+		_ = exec.Command("apt-get", "clean").Run()
+		steps = append(steps, "apt_clean")
+	} else if _, err := exec.LookPath("dnf"); err == nil {
+		_ = exec.Command("dnf", "clean", "all").Run()
+		steps = append(steps, "dnf_clean")
+	}
+	if _, err := os.Stat("/tmp"); err == nil {
+		_ = exec.Command("find", "/tmp", "-xdev", "-type", "f", "-atime", "+7", "-delete").Run()
+		steps = append(steps, "tmp_prune")
+	}
+	after := freeBytes(mount)
+	freedMB := 0.0
+	if after > before {
+		freedMB = float64(after-before) / (1024 * 1024)
+	}
+	stepStr := strings.Join(steps, ",")
+	if stepStr == "" {
+		stepStr = "none"
+	}
+	return Result{
+		OK:     true,
+		Output: fmt.Sprintf("Safe disk cleanup completed on %s: freed %.1f MB (steps=%s).", mount, freedMB, stepStr),
+	}
+}
+
+func execServiceAction(action string, cmdMap, params map[string]any) Result {
+	if !allowedSystemctl[action] {
+		return Result{OK: false, Output: "Action not allowed: " + action}
+	}
+	procName := strVal(cmdMap["process_name"])
+	if procName == "" {
+		procName = strVal(params["process_name"])
+	}
+	svcName := strVal(cmdMap["service_name"])
+	for _, k := range []string{"service_name", "name", "unit"} {
+		if svcName == "" {
+			svcName = strVal(params[k])
+		}
+	}
+
+	var candidates []string
+	seen := map[string]bool{}
+	addCand := func(n string) {
+		if n != "" && validProcessRe.MatchString(n) && !seen[n] {
+			seen[n] = true
+			candidates = append(candidates, n)
+		}
+	}
+	for _, n := range []string{procName, svcName} {
+		addCand(n)
+		if strings.Contains(n, "_") {
+			addCand(strings.ReplaceAll(n, "_", "-"))
+		}
+	}
+	if len(candidates) == 0 {
+		return Result{OK: false, Output: "Process/service name is empty or invalid"}
+	}
+
+	var last Result
+	for _, cand := range candidates {
+		last = runWrapper(config.PantauRestartCmd, action, cand)
+		if last.OK {
+			return last
+		}
+	}
+	return last
+}
+
+func extractParams(raw any) map[string]any {
+	switch v := raw.(type) {
+	case map[string]any:
+		return v
+	case string:
+		var m map[string]any
+		if json.Unmarshal([]byte(v), &m) == nil && m != nil {
+			return m
+		}
+	}
+	return map[string]any{}
+}
+
+func extractStringSlice(params map[string]any, listKey, singleKey string, max int) []string {
+	var out []string
+	if arr, ok := params[listKey].([]any); ok {
+		for _, item := range arr {
+			s := strings.TrimSpace(strVal(item))
+			if s != "" {
+				out = append(out, s)
+				if len(out) >= max {
+					return out
+				}
+			}
+		}
+	}
+	if len(out) == 0 && singleKey != "" {
+		if s := strings.TrimSpace(strVal(params[singleKey])); s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func strVal(v any) string {
+	if v == nil {
+		return ""
+	}
+	switch s := v.(type) {
+	case string:
+		return s
+	case float64:
+		return strconv.FormatInt(int64(s), 10)
+	case int:
+		return strconv.Itoa(s)
+	case bool:
+		if s {
+			return "true"
+		}
+		return "false"
+	default:
+		return fmt.Sprintf("%v", v)
+	}
+}
+
+func asInt(v any) int {
+	switch n := v.(type) {
+	case float64:
+		return int(n)
+	case int:
+		return n
+	}
+	return 0
+}

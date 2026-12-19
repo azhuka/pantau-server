@@ -2,7 +2,7 @@
 
 import asyncio
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Request
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from sqlalchemy.orm import Session
 from core.database import get_db
 from core.security import _get_cached_server_id
@@ -13,11 +13,12 @@ from services.agent_dispatch_service import (
     append_log_progress_entry,
     create_log_request_entry,
     get_active_apt_task_payload,
-    get_latest_agent_meta,
+    get_go_agent_binary_meta,
     get_pending_commands_payload,
     get_pending_logs_payload,
     poll_log_request_payload,
     pop_log_input_payload,
+    render_go_install_script,
     save_command_result_entry,
     save_log_result_entry,
     send_log_input_entry,
@@ -50,17 +51,43 @@ def agent_report(request: Request, body: dict = Body(...), x_api_key: str = Head
     return {"ok": True}
 
 
-@router.get("/api/agent/latest-code")
-def api_agent_latest_code(server: Server = Depends(get_server_by_agent_key)):
-    _, _, code = get_latest_agent_meta()
-    if not code:
-        raise HTTPException(status_code=404, detail="Agent source not found")
-    return PlainTextResponse(content=code, media_type="text/x-python")
+@router.get("/install")
+def api_agent_install_script(request: Request):
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    server_url = f"{proto}://{host}".rstrip("/")
+    return PlainTextResponse(content=render_go_install_script(server_url), media_type="text/x-shellscript")
+
+
+@router.get("/api/agent/binary")
+def api_agent_binary(arch: str = "amd64"):
+    bin_path, ver, sha = get_go_agent_binary_meta(arch)
+    if not bin_path:
+        raise HTTPException(status_code=404, detail=f"Agent binary not found for arch={arch}")
+    return FileResponse(
+        path=bin_path,
+        media_type="application/octet-stream",
+        filename="pantau-agent",
+        headers={"X-Agent-Version": ver, "X-Agent-SHA256": sha},
+    )
+
+
+@router.get("/api/agent/binary/sha256")
+def api_agent_binary_sha256(arch: str = "amd64"):
+    bin_path, _, sha = get_go_agent_binary_meta(arch)
+    if not bin_path or not sha:
+        raise HTTPException(status_code=404, detail=f"Agent binary not found for arch={arch}")
+    return PlainTextResponse(content=f"{sha}  pantau-agent\n")
 
 
 @router.get("/api/commands")
-def api_commands_pending(server: Server = Depends(get_server_by_agent_key), db: Session = Depends(get_db)):
-    return get_pending_commands_payload(db, server)
+def api_commands_pending(
+    request: Request,
+    server: Server = Depends(get_server_by_agent_key),
+    db: Session = Depends(get_db),
+):
+    is_go = (request.headers.get("x-agent-runtime") or "").strip().lower() == "go"
+    return get_pending_commands_payload(db, server, is_go_agent=is_go)
 
 
 @router.post("/api/commands/{cmd_id}/status")

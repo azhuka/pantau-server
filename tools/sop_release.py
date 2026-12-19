@@ -116,19 +116,19 @@ def update_version_files(new_ver: str, changelog_block: str = None) -> list:
                 f4.write_text(c4_new, encoding="utf-8")
                 modified_files.append(str(f4.relative_to(ROOT_DIR)))
 
-    # 5. agent/src/01_config_services.py & agent/agent_pantau.py (Unified Single Version with Server)
-    for f6 in (ROOT_DIR / "agent" / "src" / "01_config_services.py", ROOT_DIR / "agent" / "agent_pantau.py"):
-        if f6.exists():
-            c6 = f6.read_text(encoding="utf-8")
-            c6_new = re.sub(
-                r'(AGENT_VERSION\s*=\s*["\'])[^"\']+(["\'])',
-                rf'\g<1>{new_ver}\g<2>',
-                c6,
-                count=1
-            )
-            if c6 != c6_new:
-                f6.write_text(c6_new, encoding="utf-8")
-                modified_files.append(str(f6.relative_to(ROOT_DIR)))
+    # 5. agent-go/internal/config/config.go (Unified Single Version with Server)
+    f6 = ROOT_DIR / "agent-go" / "internal" / "config" / "config.go"
+    if f6.exists():
+        c6 = f6.read_text(encoding="utf-8")
+        c6_new = re.sub(
+            r'(AgentVersion\s*=\s*["\'])[^"\']+(["\'])',
+            rf'\g<1>{new_ver}\g<2>',
+            c6,
+            count=1
+        )
+        if c6 != c6_new:
+            f6.write_text(c6_new, encoding="utf-8")
+            modified_files.append(str(f6.relative_to(ROOT_DIR)))
 
     return modified_files
 
@@ -208,7 +208,9 @@ def main():
     else:
         py_exec = str(py_exec)
 
-    run_cmd([py_exec, "-m", "compileall", "-q", "server", "agent"])
+    run_cmd([py_exec, "-m", "compileall", "-q", "server"])
+    run_cmd(["go", "test", "./..."], cwd=ROOT_DIR / "agent-go")
+    run_cmd(["env", "CGO_ENABLED=0", "go", "build", "-ldflags=-s -w", "-o", "pantau-agent", "./cmd/pantau-agent"], cwd=ROOT_DIR / "agent-go")
     run_cmd([py_exec, "tools/quality_gate.py"], cwd=ROOT_DIR)
     run_cmd(["npm", "run", "build"], cwd=ROOT_DIR / "frontend")
     print("  -> Seluruh sintaks Python, quality gate, dan build produksi frontend lulus verifikasi 100%.")

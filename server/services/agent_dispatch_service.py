@@ -19,23 +19,13 @@ logger = logging.getLogger("pantau.agent_dispatch")
 from models.user import User
 
 VALID_UNIT_RE = re.compile(r"^[A-Za-z0-9_.:@-]{1,100}$")
-_AGENT_FILE_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "agent", "agent_pantau.py"))
+_GO_AGENT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "agent-go"))
+_GO_CONFIG_FILE = os.path.join(_GO_AGENT_DIR, "internal", "config", "config.go")
+_GO_BINARY_CACHE: dict[str, tuple[float, int, str, str]] = {}
 _APT_UNITS = {"APT_UPDATE", "APT_UPGRADE", "APT_UPGRADE_INTERACT", "APT_DIST_UPGRADE", "APT_FIX", "PKG_UPGRADE", "PKG_CLEAN"}
 _SHELL_UNIT = "SHELL"
 _INTERACTIVE_UNITS = _APT_UNITS | {_SHELL_UNIT}
 _CLEAN_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-
-
-def get_latest_agent_meta() -> tuple[str, str, str]:
-    """Read local agent_pantau.py version, SHA-256 checksum, and source code."""
-    if not os.path.isfile(_AGENT_FILE_PATH):
-        return "", "", ""
-    with open(_AGENT_FILE_PATH, "r", encoding="utf-8") as f:
-        code = f.read()
-    m = re.search(r'^AGENT_VERSION\s*=\s*"([^"]+)"', code, re.M)
-    ver = m.group(1) if m else ""
-    sha = hashlib.sha256(code.encode("utf-8")).hexdigest()
-    return ver, sha, code
 
 
 def _ver_tuple(v: str) -> tuple[int, ...]:
@@ -53,7 +43,7 @@ def _clean_stream_output(raw: str, max_chars: int = 120000, max_lines: int = 150
     return out[-max_chars:] if len(out) > max_chars else out
 
 
-def get_pending_commands_payload(db: Session, server: Server) -> dict:
+def get_pending_commands_payload(db: Session, server: Server, is_go_agent: bool = False) -> dict:
     """Auto-heal stale OTA tasks, queue OTA if needed, and return pending commands."""
     now = utcnow()
     stale_ota_cutoff = now - timedelta(minutes=2)
@@ -76,7 +66,13 @@ def get_pending_commands_payload(db: Session, server: Server) -> dict:
         )
         needs_commit = True
 
-    latest_ver, sha256, _ = get_latest_agent_meta()
+    if is_go_agent:
+        _, latest_ver, sha256 = get_go_agent_binary_meta("amd64")
+        ota_params = {"version": latest_ver, "mode": "binary", "binary_sha256": sha256}
+    else:
+        latest_ver, sha256 = "", ""
+        ota_params = {}
+
     if latest_ver and sha256:
         extras = db.query(ServerExtras).filter(ServerExtras.server_id == server.id).first()
         cur_ver = extras.agent_version if extras else None
@@ -90,7 +86,7 @@ def get_pending_commands_payload(db: Session, server: Server) -> dict:
                 db.add(Command(
                     server_id=server.id,
                     action="update_agent",
-                    params=json.dumps({"version": latest_ver, "sha256": sha256}),
+                    params=json.dumps(ota_params),
                     status="pending",
                     issued_by="System",
                     created_at=now,
@@ -507,3 +503,248 @@ def poll_log_request_payload(db: Session, user: User, rid: int) -> dict:
         "created_at": logreq.created_at.isoformat() if logreq.created_at else None,
         "updated_at": logreq.updated_at.isoformat() if logreq.updated_at else None,
     }
+
+
+def _read_go_agent_version() -> str:
+    if os.path.isfile(_GO_CONFIG_FILE):
+        try:
+            with open(_GO_CONFIG_FILE, "r", encoding="utf-8") as f:
+                m = re.search(r'AgentVersion\s*=\s*"([^"]+)"', f.read())
+                if m:
+                    return m.group(1)
+        except OSError:
+            pass
+    return "0.4.46"
+
+
+def get_go_agent_binary_meta(arch: str = "amd64") -> tuple[str, str, str]:
+    """Return (binary_path, version, sha256) for compiled Go pantau-agent."""
+    norm_arch = "arm64" if arch in ("arm64", "aarch64") else "amd64"
+    candidates = [
+        os.path.join(_GO_AGENT_DIR, f"pantau-agent-{norm_arch}"),
+        os.path.join(_GO_AGENT_DIR, "pantau-agent") if norm_arch == "amd64" else "",
+    ]
+    bin_path = next((p for p in candidates if p and os.path.isfile(p)), "")
+    if not bin_path:
+        return "", "", ""
+
+    st = os.stat(bin_path)
+    cached = _GO_BINARY_CACHE.get(bin_path)
+    if cached and cached[0] == st.st_mtime and cached[1] == st.st_size:
+        return bin_path, cached[2], cached[3]
+
+    h = hashlib.sha256()
+    with open(bin_path, "rb") as f:
+        while chunk := f.read(65536):
+            h.update(chunk)
+    sha = h.hexdigest()
+    ver = _read_go_agent_version()
+    _GO_BINARY_CACHE[bin_path] = (st.st_mtime, st.st_size, ver, sha)
+    return bin_path, ver, sha
+
+
+def render_go_install_script(server_url: str) -> str:
+    """Render one-line curl | sudo bash installer script for pantau-agent (Go)."""
+    clean_url = (server_url or "").strip().rstrip("/")
+    return f'''#!/usr/bin/env bash
+set -euo pipefail
+
+SERVER_URL="{clean_url}"
+API_KEY="${{MONITOR_API_KEY:-}}"
+INSTALL_DIR="/opt/pantau/agent"
+CONFIG_DIR="/etc/pantau"
+BIN_PATH="${{INSTALL_DIR}}/pantau-agent"
+CONFIG_PATH="${{CONFIG_DIR}}/config.json"
+SERVICE_PATH="/etc/systemd/system/agent_pantau.service"
+SUDOERS_PATH="/etc/sudoers.d/pantau-agent"
+
+info()  {{ printf '\\033[1;36m[pantau]\\033[0m %s\\n' "$*"; }}
+ok()    {{ printf '\\033[1;32m[OK]\\033[0m %s\\n' "$*"; }}
+fail()  {{ printf '\\033[1;31m[ERROR]\\033[0m %s\\n' "$*" >&2; exit 1; }}
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --key|-k)
+            [ "$#" -ge 2 ] || fail "Missing value for $1"
+            API_KEY="$2"
+            shift 2
+            ;;
+        --url|-u)
+            [ "$#" -ge 2 ] || fail "Missing value for $1"
+            SERVER_URL="${{2%/}}"
+            shift 2
+            ;;
+        --help|-h)
+            echo "Usage: curl -fsSL ${{SERVER_URL}}/install | sudo bash -s -- --key <API_KEY>"
+            exit 0
+            ;;
+        *)
+            fail "Unknown argument: $1"
+            ;;
+    esac
+done
+
+[ "$(id -u)" -eq 0 ] || fail "Root privileges required. Run with: curl -fsSL ${{SERVER_URL}}/install | sudo bash -s -- --key <API_KEY>"
+[ "$(uname -s)" = "Linux" ] || fail "Unsupported OS: $(uname -s) (Linux required)"
+command -v systemctl >/dev/null 2>&1 || fail "systemd is required on this host"
+
+RAW_ARCH="$(uname -m)"
+case "$RAW_ARCH" in
+    x86_64|amd64) ARCH="amd64" ;;
+    aarch64|arm64) ARCH="arm64" ;;
+    *) fail "Unsupported CPU architecture: $RAW_ARCH" ;;
+esac
+
+if [ -z "$API_KEY" ] && [ -f "$SERVICE_PATH" ]; then
+    API_KEY="$(sed -n 's/.*MONITOR_API_KEY=\\([^"[:space:]]*\\).*/\\1/p' "$SERVICE_PATH" | head -n1 || true)"
+fi
+
+if [ -z "$API_KEY" ] && [ -f "/etc/pantau/agent.conf" ]; then
+    API_KEY="$(sed -n 's/^[[:space:]]*API_KEY[[:space:]]*=[[:space:]]*//p' /etc/pantau/agent.conf | head -n1 | tr -d "'" | tr -d '"' | tr -d '[:space:]' || true)"
+fi
+
+if [ -z "$API_KEY" ] && [ -f "$CONFIG_PATH" ]; then
+    API_KEY="$(sed -n 's/.*"api_key"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p' "$CONFIG_PATH" | head -n1 || true)"
+fi
+
+if [ -z "$API_KEY" ]; then
+    if [ -r /dev/tty ]; then
+        printf 'Enter Agent API Key: ' > /dev/tty
+        IFS= read -r API_KEY < /dev/tty || true
+    fi
+fi
+
+API_KEY="$(printf '%s' "$API_KEY" | tr -d '[:space:]')"
+[ -n "$API_KEY" ] || fail "API Key is required. Pass --key <API_KEY> or set MONITOR_API_KEY."
+[ -n "$SERVER_URL" ] || fail "Server URL is required."
+
+if command -v curl >/dev/null 2>&1; then
+    KEY_CODE="$(curl -sS -o /dev/null -w '%{{http_code}}' --connect-timeout 5 -H "X-Api-Key: $API_KEY" "${{SERVER_URL}}/api/commands" || echo "000")"
+    if [ "$KEY_CODE" = "401" ]; then
+        if [ -r /dev/tty ]; then
+            printf '\\033[1;33m[WARN]\\033[0m Existing/provided API Key rejected (401 Unauthorized).\\n' > /dev/tty
+            printf 'Enter new Agent API Key: ' > /dev/tty
+            IFS= read -r API_KEY < /dev/tty || true
+            API_KEY="$(printf '%s' "$API_KEY" | tr -d '[:space:]')"
+            [ -n "$API_KEY" ] || fail "API Key is required."
+            KEY_CODE="$(curl -sS -o /dev/null -w '%{{http_code}}' --connect-timeout 5 -H "X-Api-Key: $API_KEY" "${{SERVER_URL}}/api/commands" || echo "000")"
+        fi
+        [ "$KEY_CODE" != "401" ] || fail "API Key rejected by server (401 Unauthorized). Pass --key <NEW_API_KEY>."
+    fi
+fi
+
+fetch_file() {{
+    local url="$1" dest="$2"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL --retry 3 --connect-timeout 10 "$url" -o "$dest"
+    elif command -v wget >/dev/null 2>&1; then
+        wget -qO "$dest" "$url"
+    else
+        fail "Neither curl nor wget is installed"
+    fi
+}}
+
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+info "Downloading pantau-agent (${{ARCH}}) from ${{SERVER_URL}}..."
+fetch_file "${{SERVER_URL}}/api/agent/binary?arch=${{ARCH}}" "${{TMP_DIR}}/pantau-agent"
+fetch_file "${{SERVER_URL}}/api/agent/binary/sha256?arch=${{ARCH}}" "${{TMP_DIR}}/pantau-agent.sha256"
+
+EXPECTED_SHA="$(awk '{{print $1}}' "${{TMP_DIR}}/pantau-agent.sha256")"
+ACTUAL_SHA="$(sha256sum "${{TMP_DIR}}/pantau-agent" | awk '{{print $1}}')"
+[ -n "$EXPECTED_SHA" ] && [ "$EXPECTED_SHA" = "$ACTUAL_SHA" ] || fail "SHA-256 verification failed (expected=${{EXPECTED_SHA}}, actual=${{ACTUAL_SHA}})"
+ok "Binary checksum verified (${{ACTUAL_SHA:0:12}}...)"
+
+SVC_USER="root"
+SVC_GROUP="root"
+if command -v sudo >/dev/null 2>&1 && [ -x /usr/local/sbin/pantau-restart ] && [ -x /usr/local/sbin/pantau-apt ]; then
+    SVC_USER="pantau"
+    SVC_GROUP="pantau"
+    if ! id -u pantau >/dev/null 2>&1; then
+        info "Creating system user 'pantau'..."
+        useradd --system --no-create-home --shell /usr/sbin/nologin pantau
+    fi
+    for grp in adm systemd-journal; do
+        if getent group "$grp" >/dev/null 2>&1; then
+            usermod -aG "$grp" pantau >/dev/null 2>&1 || true
+        fi
+    done
+else
+    info "Running service as root (sudo or pantau-* wrappers not present)"
+fi
+
+mkdir -p "$INSTALL_DIR" "$CONFIG_DIR"
+chown "root:${{SVC_GROUP}}" "$INSTALL_DIR" "$CONFIG_DIR"
+chmod 0750 "$INSTALL_DIR" "$CONFIG_DIR"
+
+install -m 0755 -o root -g "$SVC_GROUP" "${{TMP_DIR}}/pantau-agent" "${{BIN_PATH}}.new"
+mv -f "${{BIN_PATH}}.new" "$BIN_PATH"
+
+ESC_URL="${{SERVER_URL//\\"/\\\\\\"}}"
+ESC_KEY="${{API_KEY//\\"/\\\\\\"}}"
+printf '{{\n  "server_url": "%s",\n  "api_key": "%s",\n  "interval_seconds": 5,\n  "exclude_ports": []\n}}\n' "$ESC_URL" "$ESC_KEY" > "${{TMP_DIR}}/config.json"
+install -m 0640 -o root -g "$SVC_GROUP" "${{TMP_DIR}}/config.json" "$CONFIG_PATH"
+
+if [ "$SVC_USER" = "pantau" ]; then
+cat <<'SUDOEOF' > "${{TMP_DIR}}/pantau-agent.sudoers"
+Defaults:pantau !requiretty, !syslog, !pam_session
+pantau ALL=(root) NOPASSWD:/usr/bin/ss
+pantau ALL=(root) NOPASSWD:/usr/local/sbin/pantau-restart
+pantau ALL=(root) NOPASSWD:/usr/local/sbin/pantau-history
+pantau ALL=(root) NOPASSWD:/usr/local/sbin/pantau-apt
+pantau ALL=(root) NOPASSWD:/usr/local/sbin/pantau-firewall
+pantau ALL=(root) NOPASSWD:/usr/local/sbin/pantau-host
+pantau ALL=(root) NOPASSWD:/usr/local/sbin/pantau-shell
+pantau ALL=(root) NOPASSWD:/usr/local/sbin/pantau-file
+pantau ALL=(root) NOPASSWD:/usr/local/sbin/pantau-user
+pantau ALL=(root) NOPASSWD:/usr/local/sbin/pantau-cron
+pantau ALL=(root) NOPASSWD:/usr/local/sbin/pantau-ssl
+pantau ALL=(root) NOPASSWD:/usr/sbin/smartctl, /usr/bin/smartctl
+pantau ALL=(root) NOPASSWD:/usr/sbin/nvme, /usr/bin/nvme
+pantau ALL=(root) NOPASSWD:/usr/bin/systemd-detect-virt, /bin/systemd-detect-virt
+SUDOEOF
+if command -v visudo >/dev/null 2>&1; then
+    if visudo -cf "${{TMP_DIR}}/pantau-agent.sudoers" >/dev/null 2>&1; then
+        install -m 0440 -o root -g root "${{TMP_DIR}}/pantau-agent.sudoers" "$SUDOERS_PATH"
+    fi
+else
+    install -m 0440 -o root -g root "${{TMP_DIR}}/pantau-agent.sudoers" "$SUDOERS_PATH"
+fi
+fi
+
+cat <<SVCEOF > "$SERVICE_PATH"
+[Unit]
+Description=Pantau Monitoring Agent (agent_pantau)
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=${{SVC_USER}}
+Group=${{SVC_GROUP}}
+ExecStart=/opt/pantau/agent/pantau-agent
+Restart=always
+RestartSec=5
+Nice=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+SVCEOF
+
+systemctl daemon-reload
+systemctl enable agent_pantau.service >/dev/null 2>&1
+systemctl restart --no-block agent_pantau.service
+
+for _ in $(seq 1 10); do
+    if systemctl is-active --quiet agent_pantau.service; then
+        ok "pantau-agent installed and running (agent_pantau.service active)"
+        exit 0
+    fi
+    sleep 1
+done
+fail "agent_pantau.service failed to start. Check: journalctl -u agent_pantau -n 30 --no-pager"
+'''
