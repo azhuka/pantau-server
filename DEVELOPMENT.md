@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.45
+
+### v0.4.45\n- **Titlebar Cleanup:** Menghapus grup tombol report/edit/delete dari `WorkspaceTitlebar.vue` dan memindahkan akses `Download Report` ke `WorkspaceSettingsTab.vue`.
+
+
 ### Versi v0.4.44
 
 ### v0.4.44\n- **Host Workspace Settings:** Penambahan sub-tab `Settings` (`WorkspaceSettingsTab.vue`) pada sidebar `WorkspaceSubTabsBar.vue` beserta dukungan baca/simpan `custom_thresholds` dan `platform_override` di `server_inventory_service.py`.

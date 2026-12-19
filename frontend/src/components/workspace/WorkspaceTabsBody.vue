@@ -128,6 +128,7 @@
       :permissions="permissions"
       @refresh="$emit('refresh')"
       @delete-server="$emit('delete-server')"
+      @open-report="$emit('open-report')"
     />
   </div>
 </template>
@@ -181,6 +182,6 @@ defineEmits([
   'refresh', 'refresh-problems', 'update:activeSubTab', 'terminate-ssh-problem', 'ack-problem',
   'service-action', 'monitored-updated', 'open-logs-tab', 'monitor-port', 'kill-process',
   'firewall-port', 'generic-action', 'terminate-ssh', 'user-action', 'fim-ack', 'fim-unack',
-  'fim-ack-all', 'upgrade-package', 'upgrade-all', 'refresh-packages', 'clear-cache', 'view-logs', 'open-file-manager', 'delete-server'
+  'fim-ack-all', 'upgrade-package', 'upgrade-all', 'refresh-packages', 'clear-cache', 'view-logs', 'open-file-manager', 'delete-server', 'open-report'
 ])
 </script>

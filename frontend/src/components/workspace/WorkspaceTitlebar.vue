@@ -94,38 +94,6 @@
         </button>
       </div>
 
-      <div class="flex items-center bg-noc-void border border-slate-800 rounded-md p-0.5 gap-0.5 shrink-0">
-        <button
-          type="button"
-          @click="$emit('open-report')"
-          class="w-[26px] h-[26px] rounded text-cyan-300 hover:text-white hover:bg-cyan-950/60 transition cursor-pointer flex items-center justify-center"
-          title="Download Server Report (CSV / PDF)"
-          aria-label="Download Server Report"
-        >
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        </button>
-        <button
-          v-if="permissions.can_manage_servers"
-          type="button"
-          @click="$emit('edit-server')"
-          class="w-[26px] h-[26px] rounded text-gray-300 hover:text-cyan-300 hover:bg-cyan-950/60 transition cursor-pointer flex items-center justify-center"
-          title="Edit server configuration"
-          aria-label="Edit Server"
-        >
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
-        </button>
-        <button
-          v-if="permissions.can_manage_servers"
-          type="button"
-          @click="$emit('delete-server')"
-          class="w-[26px] h-[26px] rounded text-rose-400 hover:text-rose-300 hover:bg-rose-950/60 transition cursor-pointer flex items-center justify-center"
-          title="Delete server from Pantau"
-          aria-label="Delete Server"
-        >
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-        </button>
-      </div>
-
       <div class="flex items-center gap-1 border-l border-cyan-500/30 pl-2">
         <button @click="$emit('minimize')" class="p-1.5 rounded text-gray-400 hover:text-white hover:bg-gray-800/80 transition cursor-pointer" :title="t('ws_minimize')">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>

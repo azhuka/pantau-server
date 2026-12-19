@@ -124,7 +124,19 @@
       </div>
     </div>
 
-    <!-- 3. Danger Zone -->
+    <!-- 3. Reports & Danger Zone -->
+    <div class="noc-panel rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 class="text-sm font-bold text-noc-text uppercase tracking-wider">Host Report</h3>
+        <p class="text-[11px] text-noc-muted mt-0.5">Export a full server diagnostic and compliance report (CSV / PDF).</p>
+      </div>
+      <button
+        type="button"
+        @click="$emit('open-report')"
+        class="px-3.5 py-1.5 rounded-md bg-noc-void border border-noc-border hover:border-cyan-500 text-cyan-300 font-semibold transition cursor-pointer"
+      >Download Report</button>
+    </div>
+
     <div v-if="canDelete" class="noc-panel rounded-lg p-4 border border-rose-800/60 bg-rose-950/15 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h3 class="text-sm font-bold text-rose-300 uppercase tracking-wider">Danger Zone</h3>
@@ -151,7 +163,7 @@ const props = defineProps({
   permissions: { type: Object, default: () => ({}) },
 })
 
-const emit = defineEmits(['refresh', 'delete-server'])
+const emit = defineEmits(['refresh', 'delete-server', 'open-report'])
 const toast = useToast()
 
 const canManage = computed(() => Boolean(props.currentUser?.is_master_admin || props.permissions?.can_manage_servers || props.permissions?.can_server_control))
