@@ -12,7 +12,7 @@ from models.problem import ServerProblem
 from models.probe import ProbeTarget
 from models.server import Server, ServerExtras, Service, SystemSnapshot
 from models.user import User
-from services.problem_service import sync_maintenance_state
+from services.problem_service import DEFAULT_THRESHOLDS, sync_maintenance_state
 
 
 def classify_platform(platform_dict: dict | None, override: str | None = None) -> dict:
@@ -331,6 +331,8 @@ def get_server_detail_payload(db: Session, sid: int) -> dict | None:
             "is_proxmox_ha": bool(server.is_proxmox_ha),
             "is_isolated_net": bool(server.is_isolated_net),
             "auto_fix_enabled": bool(getattr(server, "auto_fix_enabled", 0)),
+            "platform_override": server.platform_override or "auto",
+            "custom_thresholds": _parse_json_safe(server.custom_thresholds) or {},
             "tags": server.tags,
             "public_label": server.public_label or "",
             "notes": server.notes,
@@ -490,6 +492,20 @@ def update_server_entry(db: Session, sid: int, body: dict, username: str) -> dic
     if "auto_fix_enabled" in body or "auto_heal_enabled" in body:
         val = body.get("auto_fix_enabled") if "auto_fix_enabled" in body else body.get("auto_heal_enabled")
         server.auto_fix_enabled = 1 if val else 0
+    if "custom_thresholds" in body:
+        raw_th = body["custom_thresholds"]
+        if not raw_th or not isinstance(raw_th, dict):
+            server.custom_thresholds = None
+        else:
+            cleaned_th = {}
+            for k in DEFAULT_THRESHOLDS:
+                v = raw_th.get(k)
+                if v is not None and str(v).strip() != "":
+                    try:
+                        cleaned_th[k] = int(v) if "fail" in k else float(v)
+                    except (ValueError, TypeError):
+                        pass
+            server.custom_thresholds = json.dumps(cleaned_th) if cleaned_th else None
 
     db.add(AuditLog(
         server_id=sid,

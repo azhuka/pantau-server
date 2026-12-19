@@ -49,7 +49,8 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
       packages: Boolean(p.can_apt || isViewer),
       ssl: Boolean(p.can_ssl || isViewer),
       logs: Boolean(p.can_audit || p.can_services || isViewer),
-      fim: Boolean(p.can_audit || isViewer)
+      fim: Boolean(p.can_audit || isViewer),
+      settings: Boolean(props.currentUser?.is_master_admin || p.can_manage_servers || p.can_server_control)
     }
     return rules[tabId] ?? true
   }
@@ -81,7 +82,8 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
       { id: 'fim', label: t('tab_fim') },
       { id: 'packages', label: t('tab_packages') },
       { id: 'ssl', label: t('tab_ssl') },
-      { id: 'logs', label: t('tab_logs') }
+      { id: 'logs', label: t('tab_logs') },
+      { id: 'settings', label: 'Settings' }
     ]
     return allTabs.filter(tab => canAccessTab(tab.id))
   })

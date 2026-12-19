@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.44
+
+### v0.4.44\n- **Host Workspace Settings:** Penambahan sub-tab `Settings` (`WorkspaceSettingsTab.vue`) pada sidebar `WorkspaceSubTabsBar.vue` beserta dukungan baca/simpan `custom_thresholds` dan `platform_override` di `server_inventory_service.py`.
+
+
 ### Versi v0.4.43
 
 ### v0.4.43\n- **Dasbor Infrastruktur Terpadu:** Penambahan ringkasan status **Endpoints** dan **Network Devices** pada `DashboardKpiBanner.vue` serta panel agregasi real-time **CPU, Memori, Storage, dan SLA 24 Jam** pada `DashboardResourceOverview.vue` dan `DashboardView.vue`.

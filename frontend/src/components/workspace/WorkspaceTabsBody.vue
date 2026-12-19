@@ -121,6 +121,14 @@
       :available-logs="availableLogsList"
       :initial-source="initialLogSource"
     />
+    <WorkspaceSettingsTab
+      v-else-if="activeSubTab === 'settings'"
+      :server="server"
+      :current-user="currentUser"
+      :permissions="permissions"
+      @refresh="$emit('refresh')"
+      @delete-server="$emit('delete-server')"
+    />
   </div>
 </template>
 
@@ -138,6 +146,7 @@ const WorkspaceFimTab = defineAsyncComponent(() => import('./tabs/WorkspaceFimTa
 const WorkspacePackagesTab = defineAsyncComponent(() => import('./tabs/WorkspacePackagesTab.vue'))
 const WorkspaceSslTab = defineAsyncComponent(() => import('./tabs/WorkspaceSslTab.vue'))
 const WorkspaceLogsTab = defineAsyncComponent(() => import('./tabs/WorkspaceLogsTab.vue'))
+const WorkspaceSettingsTab = defineAsyncComponent(() => import('./tabs/WorkspaceSettingsTab.vue'))
 
 defineProps({
   activeSubTab: { type: String, default: 'overview' },
@@ -172,6 +181,6 @@ defineEmits([
   'refresh', 'refresh-problems', 'update:activeSubTab', 'terminate-ssh-problem', 'ack-problem',
   'service-action', 'monitored-updated', 'open-logs-tab', 'monitor-port', 'kill-process',
   'firewall-port', 'generic-action', 'terminate-ssh', 'user-action', 'fim-ack', 'fim-unack',
-  'fim-ack-all', 'upgrade-package', 'upgrade-all', 'refresh-packages', 'clear-cache', 'view-logs', 'open-file-manager'
+  'fim-ack-all', 'upgrade-package', 'upgrade-all', 'refresh-packages', 'clear-cache', 'view-logs', 'open-file-manager', 'delete-server'
 ])
 </script>
