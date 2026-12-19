@@ -581,6 +581,7 @@ func replaceBinaryViaWrapper(tmpPath, exePath string, data []byte) error {
 	steps := []map[string]any{
 		{"action": "write_binary", "params": map[string]any{"path": tmpPath, "data_b64": b64}},
 		{"action": "chmod", "params": map[string]any{"path": tmpPath, "mode": "0755"}},
+		{"action": "rm", "params": map[string]any{"path": exePath}},
 		{"action": "rename", "params": map[string]any{"old_path": tmpPath, "new_path": exePath}},
 	}
 	for _, st := range steps {

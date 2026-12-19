@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.1
+
+- Fix replaceBinaryViaWrapper in agent-go to remove target binary before pantau-file rename
+
+
 ### Versi v0.5.0
 
 - Migrate pantau-agent from Python to single static Go binary (agent-go/)
