@@ -1,6 +1,6 @@
 # Pantau Server
 
-[![Version](https://img.shields.io/badge/version-v0.4.46-blue.svg)](file:///home/bos/pantau-server/server/config.py)
+[![Version](https://img.shields.io/badge/version-v0.4.47-blue.svg)](file:///home/bos/pantau-server/server/config.py)
 [![Backend](https://img.shields.io/badge/backend-FastAPI%20%7C%20Python%203.12-emerald.svg)](file:///home/bos/pantau-server/server/main.py)
 [![Frontend](https://img.shields.io/badge/frontend-Vue%203%20%7C%20Tailwind%20CSS-cyan.svg)](file:///home/bos/pantau-server/frontend/src/App.vue)
 [![Database](https://img.shields.io/badge/database-MySQL%208.0%2B%20%7C%20MariaDB-orange.svg)](file:///home/bos/pantau-server/server/models/)
@@ -54,7 +54,7 @@ Specific tools available to operators for deep monitoring, host investigation, r
 * **Backend:** FastAPI (Python 3.12+), SQLAlchemy 2.0 ORM, Uvicorn ASGI server.
 * **Frontend:** Vue 3 (Composition API), Vite 8, Tailwind CSS v4, `xterm.js`.
 * **Database:** MySQL 8.0+ / MariaDB 10.6+ InnoDB with normalized relational schemas.
-* **Client Agent:** Standalone Python daemon (`agent/agent_pantau.py`) using Python 3.10+ standard library only (zero external dependencies).
+* **Client Agent:** Go static binary (`agent-go/`, zero runtime dependencies, one-line installer `GET /install`, binary OTA via `/api/agent/binary`).
 
 ---
 

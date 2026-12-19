@@ -82,11 +82,11 @@
 
   /* High-contrast tactical selection highlight */
   ::selection {
-    background-color: rgba(56, 189, 248, 0.45);
+    background-color: var(--accent-border, rgba(56, 189, 248, 0.45));
     color: #ffffff;
   }
   ::-moz-selection {
-    background-color: rgba(56, 189, 248, 0.45);
+    background-color: var(--accent-border, rgba(56, 189, 248, 0.45));
     color: #ffffff;
   }
 
@@ -570,11 +570,14 @@
 
 :root[data-theme="obsidian"] {
   --bg-void: #000000;
-  --bg-surface: #050507;
-  --bg-card: #0a0a0e;
-  --bg-card-hover: #121218;
-  --bg-elevated: #14141c;
-  --card-bg: #0a0a0e;
+  --bg-surface: #060609;
+  --bg-card: #0b0b10;
+  --bg-card-hover: #13131b;
+  --bg-elevated: #161620;
+  --border-default: rgba(148, 163, 184, 0.18);
+  --border-strong: rgba(148, 163, 184, 0.32);
+  --tip-bg: rgba(8, 8, 12, 0.98);
+  --tip-border: rgba(148, 163, 184, 0.32);
 }
 :root[data-theme="obsidian"] body,
 :root[data-theme="obsidian"] #app > div {
@@ -587,11 +590,45 @@
   --bg-card: #0c1b38;
   --bg-card-hover: #13284f;
   --bg-elevated: #162e59;
-  --card-bg: #0c1b38;
+  --border-default: rgba(125, 165, 235, 0.18);
+  --border-strong: rgba(125, 165, 235, 0.34);
+  --tip-bg: rgba(6, 15, 34, 0.98);
+  --tip-border: rgba(125, 165, 235, 0.32);
 }
 :root[data-theme="navy"] body,
 :root[data-theme="navy"] #app > div {
   background-color: #040b1a;
+}
+
+:root[data-theme="midnight"] {
+  --bg-void: #090e1d;
+  --bg-surface: rgba(13, 22, 44, 0.76);
+  --bg-card: rgba(18, 30, 58, 0.72);
+  --bg-card-hover: rgba(28, 46, 86, 0.80);
+  --bg-elevated: #142244;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #8ea4c8;
+  --border-default: rgba(148, 175, 220, 0.16);
+  --border-strong: rgba(148, 175, 220, 0.30);
+  --border-tactical: rgba(125, 165, 235, 0.22);
+  --tip-bg: rgba(10, 18, 38, 0.98);
+  --tip-border: rgba(148, 175, 220, 0.28);
+}
+:root[data-theme="midnight"] body,
+:root[data-theme="midnight"] #app > div {
+  background-color: #090e1d;
+  background-image:
+    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(30, 58, 128, 0.48) 0%, rgba(15, 28, 64, 0.24) 52%, transparent 100%),
+    linear-gradient(160deg, #090e1d 0%, #0f1b38 48%, #091022 100%);
+  background-attachment: fixed;
+}
+:root[data-theme="midnight"] .noc-panel {
+  background: rgba(14, 24, 48, 0.62);
+  border-color: rgba(148, 175, 220, 0.15);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 28px rgba(3, 7, 18, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 :root[data-theme="light"] {

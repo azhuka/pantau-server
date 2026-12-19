@@ -348,6 +348,13 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.47
+
+- Menambahkan tema Midnight Glass dengan latar gradasi biru navy dan panel kaca semi-transparan.
+- Menambahkan pratinjau palet warna pada setiap kartu tema di UI Theme & Density.
+- Menyelaraskan token batas serta tooltip pada Obsidian OLED dan Deep Space, serta sorotan seleksi teks mengikuti aksen aktif.
+
+
 ### Versi v0.4.46
 
 ### v0.4.46
@@ -2789,3 +2796,14 @@ Memperbaiki kalkulasi posisi dropdown menu aksi pada Remote File Manager agar ot
   - `POST /api/problems/{pid}/ai-analyze` (mengembalikan JSON terstruktur: `summary`, `root_causes[]`, `impacts[]`, `solutions[]` berurutan, dengan cache TTL 10 menit & rate limit per user) serta `POST /api/problems/{pid}/ai-ask` (tanya jawab lanjutan berbasis konteks insiden).
 - **Antarmuka Frontend (`MasterControlAiAdvisorCard.vue`, `ProblemAiAnalysisPanel.vue`):**
   - Pengaturan penyedia AI terintegrasi di `MasterControlSection.vue`, dan tombol `Analyze with AI` + panel hasil terstruktur + tanya jawab lanjutan terintegrasi di `ProblemDetailModal.vue` (`<= 250` baris per berkas `.vue`).
+
+### Agen Go (`agent-go/`) & One-Line Installer (`/install`)
+
+- **Arsitektur `agent-go/` (Single Static Binary):**
+  - Implementasi ulang `pantau-agent` dalam bahasa Go (`cmd/pantau-agent/main.go` + paket modular di `internal/`: `config`, `httpclient`, `services`, `sysinfo`, `packages`, `accounts`, `security`, `fim`, `report`, `commands`, `logs`, `filemgr`, `interactive`) dengan kompatibilitas penuh terhadap seluruh payload dan worker `pantau-server`.
+  - Mendukung eksekusi non-root (via `/usr/local/sbin/pantau-*` + `sudo`) maupun fallback native root secara langsung pada host Linux minimal tanpa `sudo` atau wrapper Python (termasuk `APT_*` JSON envelope, `USER_ACTIVITY`, `storage_triage`, operasi berkas lengkap, indikator `busy` PTY via `TIOCGPGRP`, dan OTA binary self-update).
+- **Distribusi & One-Line Installer (`GET /install`, `GET /api/agent/binary`, `GET /api/agent/binary/sha256`):**
+  - `server/routers/api_agent.py` & `server/services/agent_dispatch_service.py` melayani skrip instalasi satu baris (`curl -fsSL <server>/install | sudo bash -s -- --key <API_KEY>`), verifikasi SHA-256 otomatis, pembuatan user `pantau`/`root` adaptif, dan konfigurasi `agent_pantau.service`.
+  - `AddHostModal.vue` dan `EditHostModal.vue` menampilkan perintah instalasi satu baris siap salin (*Copy*).
+- **Peredam Insiden Host Baru & `APT_UPGRADE` (`server/services/problem_service.py`):**
+  - Host yang baru didaftarkan (`last_seen IS NULL`) tidak memicu insiden `agent_stale` sebelum agen terhubung pertama kali; tugas `APT_UPGRADE`, `APT_DIST_UPGRADE`, dan `APT_FIX` di `log_requests` tercakup ke dalam jendela `restart_grace` agar restart layanan selama pembaruan OS tidak memicu insiden palsu `service_down`.
