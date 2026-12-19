@@ -186,15 +186,17 @@ class AiAdvisorTestCase(unittest.TestCase):
     @patch("services.ai_advisor_service.build_incident_context")
     def test_viewer_can_read_persisted_incident_ai_analysis(self, mock_ctx) -> None:
         from datetime import datetime, timezone
-        from services.ai_advisor_service import _ANALYSIS_CACHE, get_incident_ai_status
+        from services.ai_advisor_service import _ANALYSIS_CACHE, _problem_context_hash, get_incident_ai_status
 
         _ANALYSIS_CACHE.pop(777, None)
+        prob_stub = SimpleNamespace(severity="critical", message="Disk usage critical on /var.", context=None)
         persisted = {
             "ok": True,
             "problem_id": 777,
             "provider": "gemini",
             "model": "gemini-2.5-flash",
             "generated_at": "2026-12-14T10:00:00",
+            "context_hash": _problem_context_hash(prob_stub),
             "cached": False,
             "analysis": {
                 "summary": "Disk usage critical on /var.",
@@ -205,6 +207,9 @@ class AiAdvisorTestCase(unittest.TestCase):
         }
         prob = SimpleNamespace(
             id=777,
+            severity=prob_stub.severity,
+            message=prob_stub.message,
+            context=prob_stub.context,
             ai_status="ready",
             ai_error=None,
             ai_analyzed_at=datetime.now(timezone.utc),

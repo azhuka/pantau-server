@@ -111,7 +111,7 @@
     <ThemeCustomizerModal :is-open="store.themeModalOpen" @close="store.themeModalOpen = false" />
     <ProblemDetailModal
       :is-open="Boolean(store.incidentDetailProblem)"
-      :problem="store.incidentDetailProblem"
+      :problem="store.incidentDetailProblem ?? undefined"
       :current-user="store.currentUser"
       :inside-workspace="store.incidentDetailInsideWorkspace"
       @close="store.closeIncidentDetail"
@@ -124,19 +124,19 @@
     />
     <IgnoreProblemModal
       :is-open="Boolean(incidentToIgnore)"
-      :problem="incidentToIgnore"
+      :problem="incidentToIgnore ?? undefined"
       :current-user="store.currentUser"
       @close="incidentToIgnore = null"
       @ignored="handleIncidentIgnored"
     />
     <ApproveSshModal
       :is-open="Boolean(incidentToApproveSsh)"
-      :problem="incidentToApproveSsh"
+      :problem="incidentToApproveSsh ?? undefined"
       :current-user="store.currentUser"
       @close="incidentToApproveSsh = null"
       @approved="store.fetchServers(); store.fetchProblems()"
     />
-    <EndpointHistoryModal :probe="incidentHistoryProbe" @close="incidentHistoryProbe = null" />
+    <EndpointHistoryModal :probe="incidentHistoryProbe ?? undefined" @close="incidentHistoryProbe = null" />
     <MessageBoxModal
       :is-open="store.messageBoxOpen"
       @close="store.messageBoxOpen = false"

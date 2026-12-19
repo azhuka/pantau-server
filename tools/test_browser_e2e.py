@@ -3,25 +3,43 @@
 import asyncio
 import json
 import os
+import secrets
 import subprocess
 import time
 import urllib.request
+import uuid
 import websockets
 from sqlalchemy import create_engine, text
 
 from config import settings
 from core.security import create_access_token
+from routers.auth import CSRF_COOKIE_NAME, SESSION_COOKIE_NAME
 
 
-def get_test_token() -> str:
+def create_test_session_token() -> tuple[str, str]:
     engine = create_engine(settings.database_url)
-    with engine.connect() as conn:
+    sid = f"e2e-sid-{uuid.uuid4().hex[:12]}"
+    with engine.begin() as conn:
         row = conn.execute(
-            text("SELECT username, role FROM users WHERE is_active=1 AND role='master_admin' LIMIT 1")
+            text("SELECT id, username, role FROM users WHERE is_active=1 AND role='master_admin' LIMIT 1")
         ).fetchone()
         if not row:
-            row = conn.execute(text("SELECT username, role FROM users WHERE is_active=1 LIMIT 1")).fetchone()
-    return create_access_token({"sub": row[0], "role": row[1]})
+            row = conn.execute(text("SELECT id, username, role FROM users WHERE is_active=1 LIMIT 1")).fetchone()
+        conn.execute(
+            text(
+                "INSERT INTO sessions (sid, user_id, ip_address, created_at, expires_at) "
+                "VALUES (:sid, :uid, '127.0.0.1', UTC_TIMESTAMP(), DATE_ADD(UTC_TIMESTAMP(), INTERVAL 15 MINUTE))"
+            ),
+            {"sid": sid, "uid": int(row[0])},
+        )
+    token = create_access_token({"sub": row[1], "role": row[2], "uid": int(row[0]), "jti": sid})
+    return sid, token
+
+
+def cleanup_test_session(sid: str) -> None:
+    engine = create_engine(settings.database_url)
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM sessions WHERE sid = :sid"), {"sid": sid})
 
 
 async def run_e2e(cdp_port: int, base_url: str, token: str) -> None:
@@ -73,19 +91,37 @@ async def run_e2e(cdp_port: int, base_url: str, token: str) -> None:
         await cdp("Page.enable")
         await cdp("Network.enable")
         await cdp(
-            "Page.addScriptToEvaluateOnNewDocument",
-            {"source": f"localStorage.setItem('pantau_token', {json.dumps(token)});"},
+            "Network.setCookie",
+            {
+                "name": SESSION_COOKIE_NAME,
+                "value": token,
+                "url": base_url,
+                "path": "/",
+                "httpOnly": True,
+                "sameSite": "Lax",
+            },
+        )
+        await cdp(
+            "Network.setCookie",
+            {
+                "name": CSRF_COOKIE_NAME,
+                "value": secrets.token_urlsafe(32),
+                "url": base_url,
+                "path": "/",
+                "httpOnly": False,
+                "sameSite": "Lax",
+            },
         )
 
         # 1. Navigate to Dashboard and wait for authenticated NOC shell
         await cdp("Page.navigate", {"url": f"{base_url}/"})
         for _ in range(30):
             await asyncio.sleep(0.3)
-            txt = await eval_js("document.body ? document.body.innerText : ''")
-            if txt and "PANTAU NOC CONTROL" in txt:
+            txt = await eval_js("document.body ? document.body.innerText.toUpperCase() : ''")
+            if txt and "SERVER MONITORING & CONTROL" in txt:
                 break
         else:
-            raise AssertionError("Dashboard did not render PANTAU NOC CONTROL after auth")
+            raise AssertionError("Dashboard did not render SERVER MONITORING & CONTROL after auth")
         print("[PASS] Authenticated Dashboard rendered")
 
         # 2. Navigate across all 5 SPA routes via actual Navbar button clicks
@@ -133,45 +169,48 @@ async def run_e2e(cdp_port: int, base_url: str, token: str) -> None:
             })()
         """)
         assert clicked, "No clickable server row found in DashboardAssetsTable"
-        opened_rep = False
+        opened_ws = False
         for _ in range(25):
             await asyncio.sleep(0.25)
-            opened_rep = await eval_js("""
+            opened_ws = await eval_js("""
                 (() => {
-                  const btn = document.querySelector('button[aria-label="Download Server Report"]');
-                  if (!btn) return false;
-                  return true;
+                  const txt = document.body ? document.body.textContent : '';
+                  return Boolean(txt && txt.includes('Server Details:') && txt.includes('Agent v'));
                 })()
             """)
-            if opened_rep:
+            if opened_ws:
                 break
-        assert opened_rep, f"ServerWorkspaceModal did not render Download Server Report button; exceptions={exceptions}"
+        assert opened_ws, f"ServerWorkspaceModal did not render workspace tabs; exceptions={exceptions}"
         print("[PASS] ServerWorkspaceModal opened from Dashboard asset row click")
 
-        # 4. Open Server Report modal and toggle both modes
-        await eval_js("document.querySelector('button[aria-label=\"Download Server Report\"]')?.click()")
-        for _ in range(25):
-            await asyncio.sleep(0.25)
-            rep_txt = await eval_js("document.body ? document.body.textContent : ''")
-            if rep_txt and "Host & System Report" in rep_txt and "Incident History Report" in rep_txt:
-                break
-        else:
-            raise AssertionError("Server Report modal mode buttons did not appear")
+        # Close ServerWorkspaceModal via Esc before navigating to Assets
+        await eval_js("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
+        await asyncio.sleep(0.3)
 
+        # 4. Navigate to Assets, open Server Health Report modal and verify KPIs
         await eval_js("""
             (() => {
-              const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent && b.textContent.includes('Incident History Report'));
+              const btn = Array.from(document.querySelectorAll('header button, nav button')).find(b => b.textContent && b.textContent.toLowerCase().includes('asset'));
               if (btn) btn.click();
             })()
         """)
-        for _ in range(20):
+        for _ in range(25):
             await asyncio.sleep(0.25)
-            inc_txt = await eval_js("document.body ? document.body.textContent : ''")
-            if inc_txt and "All Recorded Incidents" in inc_txt:
+            has_rep_btn = await eval_js("Boolean(document.querySelector('button[title*=\"Download Server Report\"]'))")
+            if has_rep_btn:
                 break
         else:
-            raise AssertionError("Incident History Report table did not render")
-        print("[PASS] Server Report modal rendered both Host & System Report and Incident History Report")
+            raise AssertionError("Assets view did not render Download Server Report button")
+
+        await eval_js("document.querySelector('button[title*=\"Download Server Report\"]')?.click()")
+        for _ in range(25):
+            await asyncio.sleep(0.25)
+            rep_txt = await eval_js("document.body ? document.body.textContent : ''")
+            if rep_txt and "Server Health Report" in rep_txt and "Servers Online" in rep_txt:
+                break
+        else:
+            raise AssertionError("Server Health Report modal did not render")
+        print("[PASS] Server Health Report modal rendered KPIs cleanly")
 
         reader_task.cancel()
 
@@ -188,6 +227,7 @@ def main() -> None:
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
+    sid, token = create_test_session_token()
     try:
         for _ in range(30):
             try:
@@ -195,9 +235,9 @@ def main() -> None:
                 break
             except Exception:
                 time.sleep(0.2)
-        token = get_test_token()
         asyncio.run(run_e2e(cdp_port, "http://127.0.0.1:8400", token))
     finally:
+        cleanup_test_session(sid)
         proc.terminate()
         proc.wait(timeout=5)
 

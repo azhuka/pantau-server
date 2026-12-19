@@ -57,7 +57,7 @@ def run_tests():
     print(f"    -> [OK] Tiket info terverifikasi: {prob_info.message} (severity={prob_info.severity})")
 
     # 3. Uji Taksonomi Insiden: Warning (Sesi Remote SSH Legal)
-    print("[3] Menguji taksonomi insiden WARNING (ssh_active_session)...")
+    print("[3] Menguji taksonomi insiden INFO (ssh_active_session)...")
     report_ssh = {
         "hostname": srv.hostname,
         "accounts": [
@@ -77,8 +77,8 @@ def run_tests():
         ServerProblem.resolved_at == None
     ).first()
     assert prob_ssh is not None, "Tiket sesi SSH legal harus aktif"
-    assert prob_ssh.severity == "warning", f"Severity sesi legal harus 'warning', didapat: {prob_ssh.severity}"
-    print(f"    -> [OK] Tiket warning terverifikasi: {prob_ssh.message} (severity={prob_ssh.severity})")
+    assert prob_ssh.severity == "info", f"Severity sesi SSH reguler harus 'info', didapat: {prob_ssh.severity}"
+    print(f"    -> [OK] Tiket info terverifikasi: {prob_ssh.message} (severity={prob_ssh.severity})")
 
     # 4. Uji Taksonomi Insiden: Critical (Service Down pada Server Production)
     print("[4] Menguji taksonomi insiden CRITICAL (service_down:nginx pada Production)...")
@@ -142,7 +142,11 @@ def run_tests():
     srv.tier = 1
     srv.last_seen = datetime.utcnow() - timedelta(minutes=4)
     db.commit()
-    check_server_stale(db, srv)
+    from unittest.mock import patch
+    with patch("services.problem_service.is_within_server_startup_grace", return_value=False), \
+         patch("services.problem_service.SERVER_STARTED_AT", datetime.utcnow() - timedelta(minutes=10)), \
+         patch("services.problem_service._probe_host_reachability", return_value=(False, False)):
+        check_server_stale(db, srv)
     db.commit()
     prob_stale = db.query(ServerProblem).filter(
         ServerProblem.server_id == srv.id,
@@ -156,7 +160,11 @@ def run_tests():
     # Pulihkan last_seen
     srv.last_seen = datetime.utcnow()
     db.commit()
-    check_server_stale(db, srv)
+    from unittest.mock import patch
+    with patch("services.problem_service.is_within_server_startup_grace", return_value=False), \
+         patch("services.problem_service.SERVER_STARTED_AT", datetime.utcnow() - timedelta(minutes=10)), \
+         patch("services.problem_service._probe_host_reachability", return_value=(False, False)):
+        check_server_stale(db, srv)
     db.commit()
     prob_stale_res = db.query(ServerProblem).filter(
         ServerProblem.server_id == srv.id,

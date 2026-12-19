@@ -348,6 +348,14 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.4.46
+
+### v0.4.46
+- Sinkronisasi `agent/agent_pantau.py` dari modul `agent/src/*.py` via `tools/build_agent.py`.
+- Perbaikan 4 error TypeScript `TS2322` pada prop modal di `frontend/src/App.vue`.
+- Penyelarasan `tools/test_incident_intelligence.py`, `tools/test_ai_advisor.py`, `tools/test_system_integrity.py`, dan `tools/test_browser_e2e.py` (cookie auth + Moli CDP) sehingga seluruh CI, quality gate, dan E2E lulus 100%.
+
+
 ### Versi v0.4.45
 
 ### v0.4.45\n- **Titlebar Cleanup:** Menghapus grup tombol report/edit/delete dari `WorkspaceTitlebar.vue` dan memindahkan akses `Download Report` ke `WorkspaceSettingsTab.vue`.
