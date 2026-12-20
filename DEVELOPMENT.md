@@ -348,6 +348,13 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.7
+
+- Menambahkan 3 tema non-biru baru: Emerald Slate, Velvet Dusk, dan Amber Carbon.
+- Mengubah Midnight Glass menjadi Graphite Glass bernuansa arang netral dengan header hampir solid (94% + blur) agar teks di bawahnya tidak pernah tembus saat di-scroll.
+- Menyusun ulang pemilih tema menjadi grid 8 tema seimbang dengan pratinjau palet warna.
+
+
 ### Versi v0.5.6
 
 ### v0.5.6\n- **Perbaikan OTA Storm Per-Host (`server/services/agent_dispatch_service.py`):** Menambahkan `_in_per_host_ota_cooldown` berbasis `binary_sha256` target (60 detik setelah `success`/staged, 300 detik setelah `failed`) agar agent sempat restart tanpa memicu badai perintah beruntun, tanpa cooldown global yang memblokir host lain atau rilis baru.\n- **Penggantian Binary Atomik Aman (`agent-go/internal/commands/commands.go`):** Menghapus langkah `rm` sebelum `rename` agar binary lama tidak pernah hilang bila `rename` gagal, membersihkan suffix ` (deleted)` pada `os.Executable()`, serta menyertakan output error lengkap saat wrapper gagal.

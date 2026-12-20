@@ -29,7 +29,7 @@
               type="button"
               @click="selectedTheme = th.id; applyPreferences()"
               :class="[
-                'p-3 rounded-lg border text-left transition cursor-pointer flex items-center justify-between gap-3',
+                'p-2.5 rounded-lg border text-left transition cursor-pointer flex items-center justify-between gap-3',
                 selectedTheme === th.id
                   ? 'noc-accent-active'
                   : 'border-noc-border bg-noc-void text-noc-sub hover:border-noc-border-strong'
@@ -122,10 +122,13 @@ const props = defineProps({ isOpen: Boolean })
 const emit = defineEmits(['close'])
 
 const THEMES = [
-  { id: 'dark', label: 'Dark', desc: 'Slate', swatches: ['#0b0e14', '#161c28', '#38bdf8'] },
+  { id: 'dark', label: 'Slate', desc: 'Classic neutral dark', swatches: ['#0b0e14', '#161c28', '#94a3b8'] },
   { id: 'obsidian', label: 'Obsidian OLED', desc: 'Pure high-contrast black', swatches: ['#000000', '#0b0b10', '#e2e8f0'] },
-  { id: 'navy', label: 'Deep Space', desc: 'Cool deep blue', swatches: ['#040b1a', '#0c1b38', '#38bdf8'] },
-  { id: 'midnight', label: 'Midnight Glass', desc: 'Translucent deep navy gradient', swatches: ['#090e1d', 'linear-gradient(135deg, #1b2b56, #0f1b38)', '#60a5fa'] },
+  { id: 'midnight', label: 'Graphite Glass', desc: 'Frosted neutral charcoal', swatches: ['#0d0f14', 'rgba(38, 44, 58, 0.9)', '#cbd5e1'] },
+  { id: 'navy', label: 'Deep Space', desc: 'Cool deep navy', swatches: ['#040b1a', '#0c1b38', '#38bdf8'] },
+  { id: 'emerald', label: 'Emerald Slate', desc: 'Deep forest charcoal', swatches: ['#07120f', '#11241f', '#34d399'] },
+  { id: 'dusk', label: 'Velvet Dusk', desc: 'Warm aubergine plum', swatches: ['#0f0b14', '#1d1628', '#c084fc'] },
+  { id: 'carbon', label: 'Amber Carbon', desc: 'Warm bronze espresso', swatches: ['#110e0b', '#221c15', '#fbbf24'] },
   { id: 'light', label: 'Light Mode', desc: 'Bright daytime contrast', swatches: ['#f1f5f9', '#ffffff', '#0284c7'] },
 ]
 
