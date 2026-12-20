@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.9
+
+- Menambahkan mekanisme pemulihan otomatis berbasis filemgr untuk agen non-root yang tertahan error wrapper rename already exists agar langsung ter-upgrade ke v0.5.9.
+
+
 ### Versi v0.5.8
 
 - Memperbaiki kegagalan OTA pada agen non-root (Target already exists) dengan memindahkan biner lama sementara sebelum rename biner baru via pantau-file.

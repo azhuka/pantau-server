@@ -1,10 +1,13 @@
 """Domain service for agent command dispatch, OTA auto-heal, and interactive log/APT task RPC."""
 
+import asyncio
+import base64
 import hashlib
 import json
 import logging
 import os
 import re
+import time
 from datetime import datetime, timedelta
 from core.time_utils import utcnow, is_agent_online
 from fastapi import HTTPException
@@ -26,6 +29,8 @@ _APT_UNITS = {"APT_UPDATE", "APT_UPGRADE", "APT_UPGRADE_INTERACT", "APT_DIST_UPG
 _SHELL_UNIT = "SHELL"
 _INTERACTIVE_UNITS = _APT_UNITS | {_SHELL_UNIT}
 _CLEAN_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+_V056_RESCUE_COOLDOWN: dict[int, float] = {}
+_V056_AGENT_BIN = "/opt/pantau/agent/pantau-agent"
 
 
 def _ver_tuple(v: str) -> tuple[int, ...]:
@@ -68,6 +73,84 @@ def _in_per_host_ota_cooldown(db: Session, server_id: int, target_sha256: str, n
         return False
     wait_seconds = 60 if last_ota.status == "success" else 300
     return (now - ref_time).total_seconds() < wait_seconds
+
+
+def _should_rescue_v056(server_id: int) -> bool:
+    """Return True if host is on v0.5.6 and its latest OTA failed with rename target-exists."""
+    from database import SessionLocal
+    db = SessionLocal()
+    try:
+        extras = db.query(ServerExtras).filter(ServerExtras.server_id == server_id).first()
+        if not extras or (extras.agent_version or "").strip().lstrip("v") != "0.5.6":
+            return False
+        last_ota = (
+            db.query(Command)
+            .filter(Command.server_id == server_id, Command.action == "update_agent")
+            .order_by(Command.id.desc())
+            .first()
+        )
+        return bool(last_ota and last_ota.status == "failed" and "already exists" in (last_ota.result or ""))
+    finally:
+        db.close()
+
+
+async def _rescue_v056_via_filemgr(server_id: int) -> None:
+    """Swap pantau-agent binary via filemgr wrapper and queue restart_agent for v0.5.6 hosts."""
+    from database import SessionLocal
+    from services.file_manager_service import file_dispatcher
+
+    bin_path, latest_ver, _ = get_go_agent_binary_meta("amd64")
+    if not bin_path or not os.path.isfile(bin_path):
+        return
+    with open(bin_path, "rb") as fh:
+        b64 = base64.b64encode(fh.read()).decode("ascii")
+
+    new_path = f"{_V056_AGENT_BIN}.new"
+    bak_path = f"{_V056_AGENT_BIN}.bak.{int(time.time())}"
+    steps = [
+        ("write_binary", {"path": new_path, "data_b64": b64}, 60.0),
+        ("chmod", {"path": new_path, "mode": "0755"}, 15.0),
+        ("rename", {"old_path": _V056_AGENT_BIN, "new_path": bak_path}, 15.0),
+        ("rename", {"old_path": new_path, "new_path": _V056_AGENT_BIN}, 15.0),
+    ]
+    moved_aside = False
+    for idx, (action, params, timeout) in enumerate(steps):
+        res = await file_dispatcher.dispatch(server_id, action, params, timeout=timeout)
+        if not res or not res.get("ok"):
+            logger.warning("v0.5.6 OTA rescue failed on server %s step=%s: %s", server_id, action, res)
+            if moved_aside:
+                await file_dispatcher.dispatch(server_id, "rename", {"old_path": bak_path, "new_path": _V056_AGENT_BIN}, timeout=15.0)
+            return
+        if idx == 2:
+            moved_aside = True
+
+    await file_dispatcher.dispatch(server_id, "delete", {"path": bak_path}, timeout=15.0)
+    db = SessionLocal()
+    try:
+        db.add(Command(
+            server_id=server_id,
+            action="restart_agent",
+            params="{}",
+            status="pending",
+            issued_by="System",
+            created_at=utcnow(),
+        ))
+        db.commit()
+        logger.info("v0.5.6 OTA rescue staged v%s on server %s; restart_agent queued.", latest_ver, server_id)
+    except Exception:
+        db.rollback()
+    finally:
+        db.close()
+
+
+async def maybe_schedule_v056_ota_rescue(server_id: int) -> None:
+    """Schedule non-blocking filemgr binary swap once per 120s for hosts stuck on v0.5.6."""
+    now_mono = time.monotonic()
+    if now_mono - _V056_RESCUE_COOLDOWN.get(server_id, 0.0) < 120.0:
+        return
+    _V056_RESCUE_COOLDOWN[server_id] = now_mono
+    if await asyncio.to_thread(_should_rescue_v056, server_id):
+        asyncio.create_task(_rescue_v056_via_filemgr(server_id))
 
 
 def get_pending_commands_payload(db: Session, server: Server, is_go_agent: bool = False) -> dict:
