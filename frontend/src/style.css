@@ -601,34 +601,54 @@
 }
 
 :root[data-theme="midnight"] {
-  --bg-void: #090e1d;
-  --bg-surface: rgba(13, 22, 44, 0.76);
-  --bg-card: rgba(18, 30, 58, 0.72);
-  --bg-card-hover: rgba(28, 46, 86, 0.80);
-  --bg-elevated: #142244;
+  --bg-void: #0a1024;
+  --bg-surface: rgba(14, 23, 46, 0.82);
+  --bg-card: rgba(18, 29, 58, 0.86);
+  --bg-card-hover: rgba(30, 48, 92, 0.55);
+  --bg-elevated: #162449;
   --text-primary: #f1f5f9;
   --text-secondary: #cbd5e1;
-  --text-muted: #8ea4c8;
-  --border-default: rgba(148, 175, 220, 0.16);
-  --border-strong: rgba(148, 175, 220, 0.30);
+  --text-muted: #8fa6cc;
+  --border-default: rgba(148, 178, 232, 0.13);
+  --border-strong: rgba(148, 178, 232, 0.28);
   --border-tactical: rgba(125, 165, 235, 0.22);
   --tip-bg: rgba(10, 18, 38, 0.98);
-  --tip-border: rgba(148, 175, 220, 0.28);
+  --tip-border: rgba(148, 178, 232, 0.28);
 }
 :root[data-theme="midnight"] body,
 :root[data-theme="midnight"] #app > div {
-  background-color: #090e1d;
+  background-color: #0a1024;
   background-image:
-    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(30, 58, 128, 0.48) 0%, rgba(15, 28, 64, 0.24) 52%, transparent 100%),
-    linear-gradient(160deg, #090e1d 0%, #0f1b38 48%, #091022 100%);
+    radial-gradient(ellipse 75% 50% at 52% -5%, rgba(45, 82, 168, 0.45) 0%, rgba(24, 46, 104, 0.20) 50%, transparent 100%),
+    radial-gradient(ellipse 45% 45% at 88% 35%, rgba(37, 68, 145, 0.22) 0%, transparent 70%),
+    linear-gradient(155deg, #0b1124 0%, #121d3d 48%, #090f20 100%);
   background-attachment: fixed;
 }
+:root[data-theme="midnight"] header.bg-noc-surface {
+  background-color: rgba(11, 18, 38, 0.58);
+  border-color: rgba(148, 178, 232, 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
 :root[data-theme="midnight"] .noc-panel {
-  background: rgba(14, 24, 48, 0.62);
-  border-color: rgba(148, 175, 220, 0.15);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 8px 28px rgba(3, 7, 18, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  background: rgba(15, 24, 48, 0.48);
+  border-color: rgba(148, 178, 232, 0.14);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(3, 7, 18, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+:root[data-theme="midnight"] .noc-panel .bg-noc-surface,
+:root[data-theme="midnight"] .noc-panel tbody.bg-noc-surface {
+  background-color: transparent;
+}
+:root[data-theme="midnight"] .noc-panel thead tr.bg-noc-surface {
+  background-color: rgba(11, 18, 38, 0.35);
+}
+:root[data-theme="midnight"] .noc-panel .bg-noc-void {
+  background-color: rgba(8, 14, 32, 0.42);
+}
+:root[data-theme="midnight"] .noc-panel .bg-noc-void\/70 {
+  background-color: rgba(8, 14, 32, 0.38);
 }
 
 :root[data-theme="light"] {

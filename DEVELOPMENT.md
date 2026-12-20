@@ -348,6 +348,12 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.4
+
+- Mempertajam gradasi atmosferik biru-indigo dan transparansi panel kaca (.noc-panel) pada tema Midnight Glass.
+- Menghilangkan lapisan ganda buram di dalam tabel, grid aset, dan header navigasi agar efek kaca menyatu mulus dengan latar.
+
+
 ### Versi v0.5.3
 
 - **Fix (`agent-go/internal/fim/fim.go`):** Added `describeChanges()` to report exact file-level diffs (`Modified`/`Added`/`Deleted`), size, SHA256, permissions, and owner changes instead of generic checksum text; cleared `Events` when returning cached 60s results to stop 5s event replay spam.
