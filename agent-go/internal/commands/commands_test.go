@@ -23,4 +23,8 @@ func TestValidateIPv4AndSafeOTA(t *testing.T) {
 	if res.OK {
 		t.Fatal("expected non-binary update_agent to be safely skipped")
 	}
+
+	if got := cleanExePath("/opt/pantau/agent/pantau-agent (deleted)"); got != "/opt/pantau/agent/pantau-agent" {
+		t.Fatalf("cleanExePath failed: got %q", got)
+	}
 }

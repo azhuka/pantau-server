@@ -43,6 +43,33 @@ def _clean_stream_output(raw: str, max_chars: int = 120000, max_lines: int = 150
     return out[-max_chars:] if len(out) > max_chars else out
 
 
+def _in_per_host_ota_cooldown(db: Session, server_id: int, target_sha256: str, now: datetime) -> bool:
+    """Prevent per-host OTA storms for the same binary hash without blocking other hosts or new releases."""
+    last_ota = (
+        db.query(Command)
+        .filter(
+            Command.server_id == server_id,
+            Command.action == "update_agent",
+            Command.status.in_(["success", "failed"]),
+        )
+        .order_by(Command.id.desc())
+        .first()
+    )
+    if not last_ota:
+        return False
+    try:
+        last_sha = json.loads(last_ota.params or "{}").get("binary_sha256")
+    except Exception:
+        return False
+    if not last_sha or last_sha != target_sha256:
+        return False
+    ref_time = last_ota.executed_at or last_ota.created_at
+    if not ref_time:
+        return False
+    wait_seconds = 60 if last_ota.status == "success" else 300
+    return (now - ref_time).total_seconds() < wait_seconds
+
+
 def get_pending_commands_payload(db: Session, server: Server, is_go_agent: bool = False) -> dict:
     """Auto-heal stale OTA tasks, queue OTA if needed, and return pending commands."""
     now = utcnow()
@@ -82,7 +109,7 @@ def get_pending_commands_payload(db: Session, server: Server, is_go_agent: bool 
                 Command.action == "update_agent",
                 Command.status.in_(["pending", "executing"]),
             ).first()
-            if not active_ota:
+            if not active_ota and not _in_per_host_ota_cooldown(db, server.id, sha256, now):
                 db.add(Command(
                     server_id=server.id,
                     action="update_agent",

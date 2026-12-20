@@ -556,7 +556,7 @@ func execUpdateAgent(client *httpclient.Client, params map[string]any) Result {
 	if err != nil {
 		return Result{OK: false, Output: "Failed to resolve executable path: " + err.Error()}
 	}
-	exePath, _ = filepath.EvalSymlinks(exePath)
+	exePath = cleanExePath(exePath)
 	tmpPath := exePath + ".new"
 
 	if os.Geteuid() == 0 {
@@ -576,12 +576,20 @@ func execUpdateAgent(client *httpclient.Client, params map[string]any) Result {
 	return Result{OK: true, Output: fmt.Sprintf("Go binary OTA staged (%s) and restart scheduled.", actualSHA[:12])}
 }
 
+func cleanExePath(exePath string) string {
+	exePath = strings.TrimSuffix(exePath, " (deleted)")
+	if resolved, err := filepath.EvalSymlinks(exePath); err == nil && resolved != "" {
+		return strings.TrimSuffix(resolved, " (deleted)")
+	}
+	return exePath
+}
+
 func replaceBinaryViaWrapper(tmpPath, exePath string, data []byte) error {
 	b64 := base64.StdEncoding.EncodeToString(data)
 	steps := []map[string]any{
 		{"action": "write_binary", "params": map[string]any{"path": tmpPath, "data_b64": b64}},
 		{"action": "chmod", "params": map[string]any{"path": tmpPath, "mode": "0755"}},
-		{"action": "rm", "params": map[string]any{"path": exePath}},
+		// Atomic rename replaces exePath without deleting it first if rename fails.
 		{"action": "rename", "params": map[string]any{"old_path": tmpPath, "new_path": exePath}},
 	}
 	for _, st := range steps {
@@ -589,9 +597,13 @@ func replaceBinaryViaWrapper(tmpPath, exePath string, data []byte) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		cmd := exec.CommandContext(ctx, "/usr/bin/sudo", "-n", config.PantauFileCmd)
 		cmd.Stdin = strings.NewReader(string(payload))
-		out, err := cmd.Output()
+		out, err := cmd.CombinedOutput()
 		cancel()
 		if err != nil {
+			detail := strings.TrimSpace(string(out))
+			if detail != "" {
+				return fmt.Errorf("wrapper %s failed: %v (%s)", st["action"], err, detail)
+			}
 			return fmt.Errorf("wrapper %s failed: %v", st["action"], err)
 		}
 		var res map[string]any
