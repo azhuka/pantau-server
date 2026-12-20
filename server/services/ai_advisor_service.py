@@ -416,7 +416,9 @@ CRITICAL RULES:
 
 _ANALYZE_SYSTEM_PROMPT = (
     _BASE_STRUCTURED_RULES
-    + "\n8. Analyze ONLY the primary incident in `incident`; do not mix in unrelated issues."
+    + "\n8. Analyze ONLY the primary incident in `incident` (and `fim_details` when present). Every root_cause, impact, and solution MUST directly address that exact incident entity."
+    + "\n   - NEVER drift into unrelated services, open ports, firewall rules (e.g., `ufw deny`), SSH config, or generic host hardening that did not trigger this incident."
+    + "\n   - Calibrate severity/likelihood honestly: for `severity: info` FIM changes (such as web root `/var/www/html` edits), treat routine deployment/content updates as plausible unless explicit tampering evidence is present; recommend verifying modified files on the exact path (e.g., `find <path> -type f -mtime -2 -ls`, `stat <path>`)."
 )
 
 _HOST_HEALTH_SYSTEM_PROMPT = (
@@ -506,8 +508,11 @@ def _parse_analysis_json(raw_text: str) -> AiAdvisorAnalysis:
     )
 
 
+_INCIDENT_PROMPT_VERSION = "v2"
+
+
 def _problem_context_hash(problem: ServerProblem) -> str:
-    raw = f"{getattr(problem, 'severity', '') or ''}|{getattr(problem, 'message', '') or ''}|{getattr(problem, 'context', '') or ''}"
+    raw = f"{_INCIDENT_PROMPT_VERSION}|{getattr(problem, 'severity', '') or ''}|{getattr(problem, 'message', '') or ''}|{getattr(problem, 'context', '') or ''}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
 

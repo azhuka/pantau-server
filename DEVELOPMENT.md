@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.2
+
+### v0.5.2 — AI Incident Context Scoping (FIM)\n- **Fix ():** Separated  from // context buckets so FIM incidents no longer receive unrelated , truncated , or stale ; added dedicated  lookup from / and skipped noisy .\n- **Fix ():** Tightened  rule #8 to forbid off-topic service/port/firewall hardening and bumped  in  to auto-invalidate stale persisted analyses.
+
+
 ### Versi v0.5.1
 
 - Fix replaceBinaryViaWrapper in agent-go to remove target binary before pantau-file rename

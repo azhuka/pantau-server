@@ -13,6 +13,7 @@ from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
 from core.time_utils import utcnow, is_agent_online
+from models.fim import FIMEvent, FIMPath
 from models.network_device import NetworkDevice
 from models.probe import ProbeTarget
 from models.problem import ServerProblem
@@ -111,11 +112,18 @@ def _select_extras_for_incident(key: str, extras: ServerExtras) -> dict[str, Any
         selected["kernel_events"] = _trim_tail(extras.kernel_events, 700)
         selected["system_logs"] = _trim_tail(extras.system_logs, 700)
 
-    if any(t in k for t in ("ssh", "auth", "fim", "sec", "firewall", "port")):
+    if k.startswith("fim_anomaly:") or "fim" in k:
+        # Keep FIM incidents strictly scoped to the changed path; do not leak
+        # unrelated firewall/listening_ports/system_logs noise into the prompt.
+        return selected
+
+    if any(t in k for t in ("ssh", "auth", "sec")):
         selected["security"] = _safe_json_slice(extras.security, 700)
+        selected["system_logs"] = _trim_tail(extras.system_logs, 700)
+
+    if any(t in k for t in ("firewall", "port")):
         selected["firewall"] = _safe_json_slice(extras.firewall, 600)
         selected["listening_ports"] = _safe_json_slice(extras.listening_ports, 600)
-        selected["system_logs"] = _trim_tail(extras.system_logs, 700)
 
     if any(t in k for t in ("svc", "service", "unit", "agent", "offline", "down")):
         selected["systemd_units"] = _safe_json_slice(extras.systemd_units, 800)
@@ -188,17 +196,50 @@ def build_incident_context(db: Session, problem_id: int, user: User | None = Non
                 "is_maintenance": bool(srv.is_maintenance),
                 "last_seen": _iso(srv.last_seen),
             }
-            snaps = (
-                db.query(SystemSnapshot)
-                .filter(SystemSnapshot.server_id == srv.id)
-                .order_by(desc(SystemSnapshot.timestamp))
-                .limit(3)
-                .all()
-            )
-            ctx["recent_telemetry"] = _serialize_telemetry_snapshots(snaps, include_net=True)
+            if not (problem.key or "").startswith("fim_anomaly:"):
+                snaps = (
+                    db.query(SystemSnapshot)
+                    .filter(SystemSnapshot.server_id == srv.id)
+                    .order_by(desc(SystemSnapshot.timestamp))
+                    .limit(3)
+                    .all()
+                )
+                ctx["recent_telemetry"] = _serialize_telemetry_snapshots(snaps, include_net=True)
             extras = db.query(ServerExtras).filter(ServerExtras.server_id == srv.id).first()
             if extras:
                 ctx["host_extras"] = _select_extras_for_incident(problem.key, extras)
+
+    if problem.key and problem.key.startswith("fim_anomaly:") and problem.server_id is not None:
+        fim_path = problem.key.split("fim_anomaly:", 1)[1]
+        fp = (
+            db.query(FIMPath)
+            .filter(FIMPath.server_id == problem.server_id, FIMPath.path == fim_path)
+            .first()
+        )
+        ev = (
+            db.query(FIMEvent)
+            .filter(FIMEvent.server_id == problem.server_id, FIMEvent.path == fim_path)
+            .order_by(desc(FIMEvent.detected_at))
+            .first()
+        )
+        fim_details: dict[str, Any] = {"path": fim_path}
+        if fp:
+            fim_details.update({
+                "status": fp.status,
+                "category": fp.category,
+                "size_human": fp.size_human,
+                "size_detail": fp.size_detail,
+                "permissions": fp.permissions,
+                "owner_group": fp.owner_group,
+                "last_checked_at": _iso(fp.last_checked_at),
+            })
+        if ev:
+            fim_details["latest_event"] = {
+                "event_type": ev.event_type,
+                "details": ev.details,
+                "detected_at": _iso(ev.detected_at),
+            }
+        ctx["fim_details"] = fim_details
 
     if problem.probe_id is not None:
         probe = db.query(ProbeTarget).filter(ProbeTarget.id == problem.probe_id).first()

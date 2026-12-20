@@ -367,6 +367,48 @@ class AiAdvisorTestCase(unittest.TestCase):
         )
         self.assertEqual(out, '{"summary":"OK","root_causes":[],"impacts":[],"solutions":[]}')
 
+    def test_fim_incident_extras_exclude_unrelated_firewall_and_ports(self) -> None:
+        from services.ai_context_service import _select_extras_for_incident
+
+        extras = SimpleNamespace(
+            os_label="Ubuntu 24.04.5 LTS",
+            kernel="7.0.14-25-pve",
+            arch="x86_64",
+            agent_version="0.5.1",
+            security='{"failed":0,"accepted_logins":[]}',
+            firewall='{"backend":"ufw","status":"inactive","rules":[]}',
+            listening_ports='[{"proto":"udp","port":33046,"pname":"meshagent","is_public":true}]',
+            system_logs='[{"unit":"rsyslog","message":"imklog denied"}]',
+            top_procs="[]",
+            systemd_units="[]",
+            kernel_events="",
+        )
+        selected = _select_extras_for_incident("fim_anomaly:/var/www/html", extras)
+        self.assertNotIn("firewall", selected)
+        self.assertNotIn("listening_ports", selected)
+        self.assertNotIn("security", selected)
+        self.assertNotIn("system_logs", selected)
+        self.assertEqual(selected["os_label"], "Ubuntu 24.04.5 LTS")
+
+        ssh_selected = _select_extras_for_incident("ssh_bruteforce", extras)
+        self.assertIn("security", ssh_selected)
+        self.assertIn("system_logs", ssh_selected)
+        self.assertNotIn("firewall", ssh_selected)
+        self.assertNotIn("listening_ports", ssh_selected)
+
+        fw_selected = _select_extras_for_incident("firewall_disabled", extras)
+        self.assertIn("firewall", fw_selected)
+        self.assertIn("listening_ports", fw_selected)
+
+    def test_problem_context_hash_invalidates_stale_prompt_version(self) -> None:
+        import hashlib
+        from services.ai_advisor_service import _ANALYZE_SYSTEM_PROMPT, _problem_context_hash
+
+        problem = SimpleNamespace(severity="info", message="FIM changed", context='{"path":"/var/www/html"}')
+        legacy_hash = hashlib.sha256(b"info|FIM changed|{\"path\":\"/var/www/html\"}").hexdigest()[:16]
+        self.assertNotEqual(_problem_context_hash(problem), legacy_hash)
+        self.assertIn("NEVER drift into unrelated services", _ANALYZE_SYSTEM_PROMPT)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
