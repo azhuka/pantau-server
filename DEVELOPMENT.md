@@ -348,6 +348,12 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.5
+
+- Meningkatkan kecerahan gradasi radial biru-indigo pada latar tema Midnight Glass.
+- Menambahkan efek frosted halus pada kotak internal dan batas hairline putih transparan agar selaras dengan estetika glassmorphism.
+
+
 ### Versi v0.5.4
 
 - Mempertajam gradasi atmosferik biru-indigo dan transparansi panel kaca (.noc-panel) pada tema Midnight Glass.

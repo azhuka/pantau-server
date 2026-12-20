@@ -601,54 +601,52 @@
 }
 
 :root[data-theme="midnight"] {
-  --bg-void: #0a1024;
-  --bg-surface: rgba(14, 23, 46, 0.82);
-  --bg-card: rgba(18, 29, 58, 0.86);
-  --bg-card-hover: rgba(30, 48, 92, 0.55);
-  --bg-elevated: #162449;
-  --text-primary: #f1f5f9;
+  --bg-void: #0b1122;
+  --bg-surface: rgba(17, 26, 52, 0.84);
+  --bg-card: rgba(21, 32, 62, 0.88);
+  --bg-card-hover: rgba(255, 255, 255, 0.045);
+  --bg-elevated: #192852;
+  --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
-  --text-muted: #8fa6cc;
-  --border-default: rgba(148, 178, 232, 0.13);
-  --border-strong: rgba(148, 178, 232, 0.28);
-  --border-tactical: rgba(125, 165, 235, 0.22);
-  --tip-bg: rgba(10, 18, 38, 0.98);
-  --tip-border: rgba(148, 178, 232, 0.28);
+  --text-muted: #93a8cc;
+  --border-default: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-tactical: rgba(148, 184, 255, 0.18);
+  --tip-bg: rgba(12, 20, 42, 0.96);
+  --tip-border: rgba(255, 255, 255, 0.14);
 }
 :root[data-theme="midnight"] body,
 :root[data-theme="midnight"] #app > div {
-  background-color: #0a1024;
+  background-color: #0b1122;
   background-image:
-    radial-gradient(ellipse 75% 50% at 52% -5%, rgba(45, 82, 168, 0.45) 0%, rgba(24, 46, 104, 0.20) 50%, transparent 100%),
-    radial-gradient(ellipse 45% 45% at 88% 35%, rgba(37, 68, 145, 0.22) 0%, transparent 70%),
-    linear-gradient(155deg, #0b1124 0%, #121d3d 48%, #090f20 100%);
+    radial-gradient(ellipse 70% 55% at 50% 8%, rgba(54, 88, 168, 0.52) 0%, rgba(30, 52, 112, 0.28) 48%, transparent 100%),
+    radial-gradient(ellipse 40% 40% at 90% 25%, rgba(62, 92, 172, 0.25) 0%, transparent 70%),
+    linear-gradient(155deg, #0b1020 0%, #162244 45%, #0c1328 100%);
   background-attachment: fixed;
 }
 :root[data-theme="midnight"] header.bg-noc-surface {
-  background-color: rgba(11, 18, 38, 0.58);
-  border-color: rgba(148, 178, 232, 0.12);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background-color: rgba(14, 22, 46, 0.52);
+  border-color: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 :root[data-theme="midnight"] .noc-panel {
-  background: rgba(15, 24, 48, 0.48);
-  border-color: rgba(148, 178, 232, 0.14);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 10px 30px rgba(3, 7, 18, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: rgba(19, 29, 56, 0.50);
+  border-color: rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 12px 32px rgba(4, 8, 22, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 :root[data-theme="midnight"] .noc-panel .bg-noc-surface,
 :root[data-theme="midnight"] .noc-panel tbody.bg-noc-surface {
   background-color: transparent;
 }
 :root[data-theme="midnight"] .noc-panel thead tr.bg-noc-surface {
-  background-color: rgba(11, 18, 38, 0.35);
+  background-color: rgba(255, 255, 255, 0.025);
 }
-:root[data-theme="midnight"] .noc-panel .bg-noc-void {
-  background-color: rgba(8, 14, 32, 0.42);
-}
+:root[data-theme="midnight"] .noc-panel .bg-noc-void,
 :root[data-theme="midnight"] .noc-panel .bg-noc-void\/70 {
-  background-color: rgba(8, 14, 32, 0.38);
+  background-color: rgba(255, 255, 255, 0.03);
 }
 
 :root[data-theme="light"] {
