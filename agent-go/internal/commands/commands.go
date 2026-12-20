@@ -585,31 +585,50 @@ func cleanExePath(exePath string) string {
 }
 
 func replaceBinaryViaWrapper(tmpPath, exePath string, data []byte) error {
+	return replaceBinaryWithRunner(tmpPath, exePath, data, runFileWrapper)
+}
+
+func replaceBinaryWithRunner(tmpPath, exePath string, data []byte, runner func(string, map[string]any) error) error {
 	b64 := base64.StdEncoding.EncodeToString(data)
-	steps := []map[string]any{
-		{"action": "write_binary", "params": map[string]any{"path": tmpPath, "data_b64": b64}},
-		{"action": "chmod", "params": map[string]any{"path": tmpPath, "mode": "0755"}},
-		// Atomic rename replaces exePath without deleting it first if rename fails.
-		{"action": "rename", "params": map[string]any{"old_path": tmpPath, "new_path": exePath}},
+	bakPath := fmt.Sprintf("%s.bak.%d", exePath, time.Now().UnixNano())
+
+	if err := runner("write_binary", map[string]any{"path": tmpPath, "data_b64": b64}); err != nil {
+		return err
 	}
-	for _, st := range steps {
-		payload, _ := json.Marshal(st)
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		cmd := exec.CommandContext(ctx, "/usr/bin/sudo", "-n", config.PantauFileCmd)
-		cmd.Stdin = strings.NewReader(string(payload))
-		out, err := cmd.CombinedOutput()
-		cancel()
-		if err != nil {
-			detail := strings.TrimSpace(string(out))
-			if detail != "" {
-				return fmt.Errorf("wrapper %s failed: %v (%s)", st["action"], err, detail)
-			}
-			return fmt.Errorf("wrapper %s failed: %v", st["action"], err)
+	if err := runner("chmod", map[string]any{"path": tmpPath, "mode": "0755"}); err != nil {
+		_ = runner("delete", map[string]any{"path": tmpPath})
+		return err
+	}
+	// pantau-file's rename rejects existing targets, so move exePath aside first.
+	if err := runner("rename", map[string]any{"old_path": exePath, "new_path": bakPath}); err != nil {
+		_ = runner("delete", map[string]any{"path": tmpPath})
+		return err
+	}
+	if err := runner("rename", map[string]any{"old_path": tmpPath, "new_path": exePath}); err != nil {
+		_ = runner("rename", map[string]any{"old_path": bakPath, "new_path": exePath})
+		return err
+	}
+	_ = runner("delete", map[string]any{"path": bakPath})
+	return nil
+}
+
+func runFileWrapper(action string, params map[string]any) error {
+	payload, _ := json.Marshal(map[string]any{"action": action, "params": params})
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "/usr/bin/sudo", "-n", config.PantauFileCmd)
+	cmd.Stdin = strings.NewReader(string(payload))
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		detail := strings.TrimSpace(string(out))
+		if detail != "" {
+			return fmt.Errorf("wrapper %s failed: %v (%s)", action, err, detail)
 		}
-		var res map[string]any
-		if json.Unmarshal(out, &res) != nil || res["ok"] != true {
-			return fmt.Errorf("wrapper %s rejected: %s", st["action"], strings.TrimSpace(string(out)))
-		}
+		return fmt.Errorf("wrapper %s failed: %v", action, err)
+	}
+	var res map[string]any
+	if json.Unmarshal(out, &res) != nil || res["ok"] != true {
+		return fmt.Errorf("wrapper %s rejected: %s", action, strings.TrimSpace(string(out)))
 	}
 	return nil
 }

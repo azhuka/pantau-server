@@ -348,6 +348,12 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.8
+
+- Memperbaiki kegagalan OTA pada agen non-root (Target already exists) dengan memindahkan biner lama sementara sebelum rename biner baru via pantau-file.
+- Menambahkan unit test TestReplaceBinaryWithRunner untuk memverifikasi alur tukar atomik biner agen.
+
+
 ### Versi v0.5.7
 
 - Menambahkan 3 tema non-biru baru: Emerald Slate, Velvet Dusk, dan Amber Carbon.
