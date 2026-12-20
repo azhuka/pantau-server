@@ -94,6 +94,22 @@ Access the control console at `http://<SERVER_IP>:8400`.
 
 ---
 
+## Client Agent Installation (`pantau-agent`)
+
+Register the target Linux host in the Pantau Server web console (`Assets` → `Add Host`) to obtain its `API_KEY`, then run the one-line installer on the client host (`x86_64`/`amd64` or `arm64`/`aarch64` with `systemd`):
+
+```bash
+curl -fsSL http://<SERVER_IP>:8400/install | sudo bash -s -- --key <API_KEY>
+```
+
+**Installer Options & Behavior:**
+- `--key <API_KEY>` (`-k`): Host API key from Pantau Server. If omitted on an already-configured host, the installer reuses the existing key from `agent_pantau.service` or `/etc/pantau/config.json`. If the key is missing or rejected (`401`), an interactive prompt (`/dev/tty`) is shown.
+- `--url <SERVER_URL>` (`-u`): Override the Pantau Server URL (defaults to the URL used to fetch `/install`).
+- Automatically downloads the static Go binary (`/opt/pantau/agent/pantau-agent`), verifies its SHA-256 checksum via `/api/agent/binary/sha256`, configures `pantau` non-root user + `/etc/sudoers.d/pantau-agent` + `/usr/local/sbin/pantau-*` wrappers, and enables `agent_pantau.service`.
+- Subsequent agent updates are delivered automatically over-the-air (OTA) from `/api/agent/binary`.
+
+---
+
 ## Development Setup
 
 ### 1. Backend
@@ -111,6 +127,13 @@ uvicorn main:app --app-dir server --host 0.0.0.0 --port 8400 --reload
 cd frontend
 npm install
 npm run build
+```
+
+### 3. Client Agent (Go)
+```bash
+cd agent-go
+go test ./...
+CGO_ENABLED=0 go build -ldflags="-s -w" -o pantau-agent ./cmd/pantau-agent
 ```
 
 ---
