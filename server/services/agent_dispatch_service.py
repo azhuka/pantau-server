@@ -77,7 +77,7 @@ def _in_per_host_ota_cooldown(db: Session, server_id: int, target_sha256: str, n
 
 def _should_rescue_v056(server_id: int) -> bool:
     """Return True if host is on v0.5.6 and its latest OTA failed with rename target-exists."""
-    from database import SessionLocal
+    from core.database import SessionLocal
     db = SessionLocal()
     try:
         extras = db.query(ServerExtras).filter(ServerExtras.server_id == server_id).first()
@@ -96,7 +96,7 @@ def _should_rescue_v056(server_id: int) -> bool:
 
 async def _rescue_v056_via_filemgr(server_id: int) -> None:
     """Swap pantau-agent binary via filemgr wrapper and queue restart_agent for v0.5.6 hosts."""
-    from database import SessionLocal
+    from core.database import SessionLocal
     from services.file_manager_service import file_dispatcher
 
     bin_path, latest_ver, _ = get_go_agent_binary_meta("amd64")
