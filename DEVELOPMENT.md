@@ -350,7 +350,8 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ### Versi v0.5.2
 
-### v0.5.2 — AI Incident Context Scoping (FIM)\n- **Fix ():** Separated  from // context buckets so FIM incidents no longer receive unrelated , truncated , or stale ; added dedicated  lookup from / and skipped noisy .\n- **Fix ():** Tightened  rule #8 to forbid off-topic service/port/firewall hardening and bumped  in  to auto-invalidate stale persisted analyses.
+- **Fix (`server/services/ai_context_service.py`):** Separated `fim_anomaly:*` from `ssh`/`firewall`/`port` context buckets so FIM incidents no longer receive unrelated `firewall`, truncated `listening_ports`, or stale `system_logs`; added dedicated `fim_details` lookup from `FIMPath`/`FIMEvent` and skipped noisy `recent_telemetry`.
+- **Fix (`server/services/ai_advisor_service.py`):** Tightened `_ANALYZE_SYSTEM_PROMPT` rule #8 to forbid off-topic service/port/firewall hardening and bumped `_INCIDENT_PROMPT_VERSION = "v2"` in `_problem_context_hash` to auto-invalidate stale persisted analyses.
 
 
 ### Versi v0.5.1
