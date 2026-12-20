@@ -391,6 +391,103 @@ func formatSizeHuman(b int64) string {
 	}
 }
 
+func shortHash(h string) string {
+	if len(h) > 8 {
+		return h[:8]
+	}
+	return h
+}
+
+func formatPathList(paths []string, limit int) string {
+	sort.Strings(paths)
+	if len(paths) <= limit {
+		return strings.Join(paths, ", ")
+	}
+	return fmt.Sprintf("%s (+%d more)", strings.Join(paths[:limit], ", "), len(paths)-limit)
+}
+
+func extractFileHashes(prevMap map[string]any) map[string]string {
+	out := map[string]string{}
+	raw, ok := prevMap["files"].(map[string]any)
+	if !ok {
+		return out
+	}
+	for k, v := range raw {
+		if m, ok := v.(map[string]any); ok {
+			if h, _ := m["sha256"].(string); h != "" {
+				out[k] = h
+			}
+		}
+	}
+	return out
+}
+
+func describeChanges(prevMap map[string]any, cur targetInfo) string {
+	var parts []string
+	prevPerm, _ := prevMap["permissions"].(string)
+	prevOwner, _ := prevMap["owner_group"].(string)
+	prevHash, _ := prevMap["sha256"].(string)
+	prevSize := int64(0)
+	if f, ok := prevMap["size"].(float64); ok {
+		prevSize = int64(f)
+	}
+
+	if cur.IsDir {
+		prevFiles := extractFileHashes(prevMap)
+		if len(prevFiles) > 0 {
+			var added, modified, deleted []string
+			for rel, fm := range cur.Files {
+				oldHash, existed := prevFiles[rel]
+				if !existed {
+					added = append(added, rel)
+				} else if oldHash != fm.SHA256 {
+					modified = append(modified, rel)
+				}
+			}
+			for rel := range prevFiles {
+				if _, exists := cur.Files[rel]; !exists {
+					deleted = append(deleted, rel)
+				}
+			}
+			if len(modified) > 0 {
+				parts = append(parts, "Modified: "+formatPathList(modified, 5))
+			}
+			if len(added) > 0 {
+				parts = append(parts, "Added: "+formatPathList(added, 5))
+			}
+			if len(deleted) > 0 {
+				parts = append(parts, "Deleted: "+formatPathList(deleted, 5))
+			}
+		}
+		if prevSize != cur.Size {
+			parts = append(parts, fmt.Sprintf("Size %s -> %s", formatSizeHuman(prevSize), formatSizeHuman(cur.Size)))
+		}
+	} else {
+		if prevHash != "" && prevHash != cur.SHA256 {
+			detail := fmt.Sprintf("SHA256 %s -> %s", shortHash(prevHash), shortHash(cur.SHA256))
+			if prevSize != cur.Size {
+				detail = fmt.Sprintf("Size %s -> %s, %s", formatSizeHuman(prevSize), formatSizeHuman(cur.Size), detail)
+			}
+			parts = append(parts, detail)
+		}
+	}
+
+	if prevPerm != "" && cur.Permissions != "" && prevPerm != cur.Permissions {
+		parts = append(parts, fmt.Sprintf("Permissions %s -> %s", prevPerm, cur.Permissions))
+	}
+	if prevOwner != "" && cur.OwnerGroup != "" && prevOwner != cur.OwnerGroup {
+		parts = append(parts, fmt.Sprintf("Owner %s -> %s", prevOwner, cur.OwnerGroup))
+	}
+
+	if len(parts) == 0 {
+		if prevHash != "" && prevHash != cur.SHA256 {
+			return fmt.Sprintf("Checksum changed (%s -> %s)", shortHash(prevHash), shortHash(cur.SHA256))
+		}
+		return "Content/checksum changed since last scan"
+	}
+	return strings.Join(parts, " | ")
+}
+
 // RebaselinePath resets the FIM baseline for a target path (or all if empty).
 func RebaselinePath(targetPath string) {
 	fimMu.Lock()
@@ -423,7 +520,9 @@ func CollectFIM(force bool) FIMResult {
 	now := time.Now()
 	fimMu.Lock()
 	if !force && fimCacheData != nil && now.Sub(fimCacheAt) < 60*time.Second {
+		// Return cached path statuses without replaying events on every 5s report tick.
 		c := *fimCacheData
+		c.Events = []FIMEvent{}
 		fimMu.Unlock()
 		return c
 	}
@@ -535,24 +634,38 @@ func CollectFIM(force bool) FIMResult {
 				}
 			}
 		} else {
-			if hasLast {
-				if prevHash, _ := lastMap["sha256"].(string); prevHash != "" && prevHash != info.SHA256 {
-					eventsOut = append(eventsOut, FIMEvent{
-						Path: spec.Path, EventType: "MODIFIED", Severity: "warning",
-						Details: "Content/checksum changed since last scan", DetectedAt: nowISO,
-					})
+			prevHash, _ := lastMap["sha256"].(string)
+			changed := !hasLast || (prevHash != "" && prevHash != info.SHA256)
+			if hasLast && prevHash != "" && prevHash != info.SHA256 {
+				eventsOut = append(eventsOut, FIMEvent{
+					Path: spec.Path, EventType: "MODIFIED", Severity: "warning",
+					Details: describeChanges(lastMap, info), DetectedAt: nowISO,
+				})
+			}
+			// Only rewrite lastState when something actually changed (or first scan),
+			// keeping per-file map available for exact file-level diffs without unnecessary disk churn.
+			if changed || !hasLast {
+				nextLast := map[string]any{
+					"exists":      true,
+					"is_dir":      info.IsDir,
+					"sha256":      info.SHA256,
+					"size":        info.Size,
+					"mtime":       info.MTime,
+					"permissions": info.Permissions,
+					"owner_group": info.OwnerGroup,
+				}
+				if info.IsDir {
+					nextLast["files"] = info.Files
+				}
+				lastState[spec.Path] = nextLast
+				needsSaveLast = true
+			} else if info.IsDir {
+				if _, hasFiles := lastMap["files"]; !hasFiles {
+					lastMap["files"] = info.Files
+					lastState[spec.Path] = lastMap
+					needsSaveLast = true
 				}
 			}
-			lastState[spec.Path] = map[string]any{
-				"exists":      true,
-				"is_dir":      info.IsDir,
-				"sha256":      info.SHA256,
-				"size":        info.Size,
-				"mtime":       info.MTime,
-				"permissions": info.Permissions,
-				"owner_group": info.OwnerGroup,
-			}
-			needsSaveLast = true
 
 			if !hasBase {
 				baseline[spec.Path] = map[string]any{

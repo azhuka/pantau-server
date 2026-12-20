@@ -223,6 +223,7 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
                 fp.size_human = str(item.get("size_human") or "")[:50] or None
                 fp.size_detail = str(item.get("size_detail") or "")[:100] or None
                 fp.sha256_hash = str(item.get("sha256") or item.get("sha256_hash") or "")[:64] or None
+                fp.last_sha256_hash = str(item.get("last_sha256_hash") or "")[:64] or None
                 fp.permissions = str(item.get("permissions") or "")[:30] or None
                 fp.owner_group = str(item.get("owner_group") or "")[:60] or None
                 raw_excl = item.get("excludes")
@@ -238,19 +239,34 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
 
         raw_events = fim_payload.get("events") or []
         if isinstance(raw_events, list):
+            dedup_cutoff = now - timedelta(seconds=65)
             for ev in raw_events[:100]:
                 if not isinstance(ev, dict):
                     continue
                 epath = str(ev.get("path") or "").strip()[:500]
                 etype = str(ev.get("event_type") or "MODIFIED").strip()[:50]
+                edetails = str(ev.get("details") or "")[:1000] or None
                 if not epath:
+                    continue
+                recent_dup = (
+                    db.query(FIMEvent.id)
+                    .filter(
+                        FIMEvent.server_id == srv.id,
+                        FIMEvent.path == epath,
+                        FIMEvent.event_type == etype,
+                        FIMEvent.details == edetails,
+                        FIMEvent.detected_at >= dedup_cutoff,
+                    )
+                    .first()
+                )
+                if recent_dup:
                     continue
                 db.add(FIMEvent(
                     server_id=srv.id,
                     path=epath,
                     event_type=etype,
                     severity=str(ev.get("severity") or "warning")[:20],
-                    details=str(ev.get("details") or "")[:1000] or None,
+                    details=edetails,
                     detected_at=now,
                     acknowledged=0,
                 ))

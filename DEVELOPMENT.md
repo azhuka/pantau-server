@@ -348,6 +348,12 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.3
+
+- **Fix (`agent-go/internal/fim/fim.go`):** Added `describeChanges()` to report exact file-level diffs (`Modified`/`Added`/`Deleted`), size, SHA256, permissions, and owner changes instead of generic checksum text; cleared `Events` when returning cached 60s results to stop 5s event replay spam.
+- **Fix (`server/services/telemetry_service.py`):** Persisted `last_sha256_hash` on `FIMPath` and deduplicated identical `FIMEvent` records within a 65-second window.
+
+
 ### Versi v0.5.2
 
 - **Fix (`server/services/ai_context_service.py`):** Separated `fim_anomaly:*` from `ssh`/`firewall`/`port` context buckets so FIM incidents no longer receive unrelated `firewall`, truncated `listening_ports`, or stale `system_logs`; added dedicated `fim_details` lookup from `FIMPath`/`FIMEvent` and skipped noisy `recent_telemetry`.
