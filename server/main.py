@@ -175,6 +175,8 @@ if os.path.exists(frontend_dist):
     @app.get("/{full_path:path}")
     def serve_spa(full_path: str):
         clean_rel = full_path.lstrip("/")
+        if clean_rel == "api" or clean_rel.startswith("api/"):
+            return JSONResponse(status_code=404, content={"detail": "API endpoint not found"})
         target_real = os.path.realpath(os.path.join(dist_real, clean_rel))
         if (
             os.path.commonpath([dist_real, target_real]) == dist_real

@@ -64,7 +64,7 @@
         @trigger-fix="startAptTask('APT_FIX')"
         @trigger-reboot="aptRunnerOpen = false; aptRunnerMinimized = false; openGuardrailConfirm('reboot')"
       />
-      <WorkspaceAptBanners :server="server" :apt-task-running="aptTaskRunning" :apt-runner-open="aptRunnerOpen" :apt-task-label="aptTaskLabel" :apt-elapsed-formatted="aptElapsedFormatted" @view-output="aptRunnerOpen = true" @view-packages="activeSubTab = 'packages'" />
+      <WorkspaceAptBanners :server="server" :apt-task-running="aptTaskRunning" :apt-runner-open="aptRunnerOpen" :apt-task-label="aptTaskLabel" :apt-elapsed-formatted="aptElapsedFormatted" :active-sub-tab="activeSubTab" @view-output="aptRunnerOpen = true" @view-packages="activeSubTab = 'packages'" />
 
       <div class="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
         <WorkspaceSubTabsBar :sub-tabs="subTabs" v-model:active-sub-tab="activeSubTab" />

@@ -26,7 +26,7 @@
         </svg>
         <span class="truncate">{{ server.apt_upgradable }} OS package(s) upgradable on {{ server.hostname }}</span>
       </div>
-      <button type="button" @click="$emit('view-packages')" class="px-2.5 py-0.5 rounded bg-amber-900/60 hover:bg-amber-800/80 border border-amber-500/40 text-amber-200 font-bold text-[11px] cursor-pointer transition shrink-0">View Packages</button>
+      <button v-if="activeSubTab !== 'packages'" type="button" @click="$emit('view-packages')" class="px-2.5 py-0.5 rounded bg-amber-900/60 hover:bg-amber-800/80 border border-amber-500/40 text-amber-200 font-bold text-[11px] cursor-pointer transition shrink-0">View Packages</button>
     </div>
   </div>
 </template>
@@ -37,7 +37,8 @@ defineProps({
   aptTaskRunning: { type: Boolean, default: false },
   aptRunnerOpen: { type: Boolean, default: false },
   aptTaskLabel: { type: String, default: '' },
-  aptElapsedFormatted: { type: String, default: '00:00' }
+  aptElapsedFormatted: { type: String, default: '00:00' },
+  activeSubTab: { type: String, default: '' }
 })
 
 defineEmits(['view-output', 'view-packages'])
