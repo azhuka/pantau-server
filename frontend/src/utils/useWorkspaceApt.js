@@ -92,10 +92,15 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
       const res = await apiFetch(`/api/servers/${currentServerId.value}/apt/active`, { headers: authHeaders() })
       const data = await res.json().catch(() => ({}))
       if (res.ok && data?.active?.id) {
+        const sameTask = aptTaskId.value === data.active.id
         aptTaskId.value = data.active.id
         aptTaskUnit.value = data.active.unit
         aptTaskDetail.value = data.active.detail || ''
-        aptTaskStartedAt.value = data.active.created_at || Date.now()
+        if (data.active.created_at) {
+          aptTaskStartedAt.value = data.active.created_at
+        } else if (!sameTask || !aptTaskStartedAt.value) {
+          aptTaskStartedAt.value = Date.now()
+        }
         aptTaskRunning.value = true
         startAptBgPoll()
       } else {
@@ -121,10 +126,15 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
           const activeRes = await apiFetch(`/api/servers/${currentServerId.value}/apt/active`, { headers: authHeaders() })
           const activeData = await activeRes.json().catch(() => ({}))
           if (activeData?.active?.id) {
+            const sameTask = aptTaskId.value === activeData.active.id
             aptTaskId.value = activeData.active.id
             aptTaskUnit.value = activeData.active.unit
             aptTaskDetail.value = activeData.active.detail || ''
-            aptTaskStartedAt.value = activeData.active.created_at || Date.now()
+            if (activeData.active.created_at) {
+              aptTaskStartedAt.value = activeData.active.created_at
+            } else if (!sameTask || !aptTaskStartedAt.value) {
+              aptTaskStartedAt.value = Date.now()
+            }
             aptTaskRunning.value = true
             aptRunnerMinimized.value = false
             aptRunnerOpen.value = true

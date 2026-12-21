@@ -121,7 +121,7 @@ waitLoop:
 				if len(tail) > 200_000 {
 					tail = tail[len(tail)-200_000:]
 				}
-				client.DoJSON("POST", fmt.Sprintf("/api/logs/%d/progress", rid), map[string]any{"output": tail}, 10*time.Second)
+				client.DoJSON("POST", fmt.Sprintf("/api/logs/%d/progress", rid), map[string]any{"chunk": tail, "replace": true}, 10*time.Second)
 			}
 		}
 	}
@@ -271,7 +271,7 @@ waitLoop:
 				if len(tail) > 250_000 {
 					tail = tail[len(tail)-250_000:]
 				}
-				client.DoJSON("POST", fmt.Sprintf("/api/logs/%d/progress", rid), map[string]any{"output": tail}, 10*time.Second)
+				client.DoJSON("POST", fmt.Sprintf("/api/logs/%d/progress", rid), map[string]any{"chunk": tail, "replace": true}, 10*time.Second)
 			}
 		}
 	}
@@ -299,19 +299,15 @@ func pollLogStdin(client *httpclient.Client, rid int, stdin io.WriteCloser, done
 			return
 		case <-time.After(interval):
 		}
-		code, data := client.DoJSON("GET", fmt.Sprintf("/api/logs/%d/stdin", rid), nil, 10*time.Second)
+		code, data := client.DoJSON("GET", fmt.Sprintf("/api/logs/%d/input", rid), nil, 10*time.Second)
 		if code == 404 || code == 410 {
 			return
 		}
 		if code != 200 || data == nil {
 			continue
 		}
-		if input, _ := data["input"].(string); input != "" {
+		if input, _ := data["data"].(string); input != "" {
 			_, _ = io.WriteString(stdin, input)
-		}
-		if closed, _ := data["closed"].(bool); closed {
-			_ = stdin.Close()
-			return
 		}
 	}
 }

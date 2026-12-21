@@ -349,7 +349,8 @@ def save_log_result_entry(db: Session, server: Server, req_id: int, body: dict) 
                 .first()
             )
             if not recent_pkg_req:
-                db.add(LogRequest(server_id=server.id, unit="PKG_LIST", status="pending"))
+                now = utcnow()
+                db.add(LogRequest(server_id=server.id, unit="PKG_LIST", status="pending", created_at=now, updated_at=now))
     elif req.unit == "PKG_LIST" and req.status == "success":
         raw_res = (req.result or "").strip()
         if raw_res.startswith("[") and raw_res.endswith("]"):
@@ -429,7 +430,7 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
         if busy:
             raise HTTPException(status_code=409, detail="Another package operation is already running on this host")
 
-    logreq = LogRequest(server_id=sid, unit=unit, lines=lines, detail=detail, status="pending")
+    logreq = LogRequest(server_id=sid, unit=unit, lines=lines, detail=detail, status="pending", created_at=now, updated_at=now)
     db.add(logreq)
 
     if is_shell:
