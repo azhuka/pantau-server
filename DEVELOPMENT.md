@@ -348,6 +348,12 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.15
+
+- Mem-parse current_version ([upgradable from: ...]) langsung dari apt list --upgradable pada agen Go agar versi lama selalu akurat.
+- Memperbaiki server_workspace_inspect_service agar memprioritaskan current_version dari apt_packages dan tidak melabeli pustaka sistem sebagai App.
+
+
 ### Versi v0.5.14
 
 - Memperbaiki logika lastAptUpdateTime agar tidak terpengaruh /var/cache/apt (pkgcache.bin) dan file lock/partial saat mendeteksi umur indeks paket.

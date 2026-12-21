@@ -14,8 +14,9 @@ import (
 
 // UpgradablePkg matches an item in `apt.packages`.
 type UpgradablePkg struct {
-	Name    string `json:"name"`
-	Version string `json:"version"`
+	Name           string `json:"name"`
+	Version        string `json:"version"`
+	CurrentVersion string `json:"current_version,omitempty"`
 }
 
 // AptStatus matches `apt` in /api/report.
@@ -127,6 +128,36 @@ func RefreshIndexIfStale(maxAge time.Duration) bool {
 	return cmd.Run() == nil
 }
 
+func parseAptUpgradableLine(line string) (UpgradablePkg, bool) {
+	line = strings.TrimSpace(line)
+	low := strings.ToLower(line)
+	if line == "" || !strings.Contains(line, "/") || strings.HasPrefix(low, "listing") {
+		return UpgradablePkg{}, false
+	}
+	if !strings.Contains(low, "upgradable") && !strings.Contains(low, "upgradeable") {
+		return UpgradablePkg{}, false
+	}
+	fields := strings.Fields(line)
+	if len(fields) == 0 {
+		return UpgradablePkg{}, false
+	}
+	name, _, _ := strings.Cut(fields[0], "/")
+	if name == "" {
+		return UpgradablePkg{}, false
+	}
+	ver := ""
+	if len(fields) > 1 {
+		ver = fields[1]
+	}
+	curVer := ""
+	if idx := strings.Index(low, "upgradable from:"); idx >= 0 {
+		rest := strings.TrimSpace(line[idx+len("upgradable from:"):])
+		rest, _, _ = strings.Cut(rest, "]")
+		curVer = strings.TrimSpace(rest)
+	}
+	return UpgradablePkg{Name: name, Version: ver, CurrentVersion: curVer}, true
+}
+
 func findBin(preferred, fallback string) string {
 	if _, err := os.Stat(preferred); err == nil {
 		return preferred
@@ -154,24 +185,9 @@ func CollectAPT() *AptStatus {
 		out, _ := exec.CommandContext(ctx, binApt, "list", "--upgradable", "-qq").Output()
 		cancel()
 		for _, line := range strings.Split(string(out), "\n") {
-			line = strings.TrimSpace(line)
-			low := strings.ToLower(line)
-			if line == "" || !strings.Contains(line, "/") || strings.HasPrefix(low, "listing") {
-				continue
-			}
-			if strings.Contains(low, "upgradable") || strings.Contains(low, "upgradeable") {
-				fields := strings.Fields(line)
-				if len(fields) > 0 {
-					name, _, _ := strings.Cut(fields[0], "/")
-					ver := ""
-					if len(fields) > 1 {
-						ver = fields[1]
-					}
-					if name != "" {
-						apt.Upgradable++
-						apt.Packages = append(apt.Packages, UpgradablePkg{Name: name, Version: ver})
-					}
-				}
+			if pkg, ok := parseAptUpgradableLine(line); ok {
+				apt.Upgradable++
+				apt.Packages = append(apt.Packages, pkg)
 			}
 		}
 		return apt

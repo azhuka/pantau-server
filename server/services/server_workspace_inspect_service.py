@@ -352,7 +352,7 @@ def get_server_packages_payload(db: Session, sid: int) -> dict:
         upg = apt_map.get(name)
         packages.append({
             "name": name,
-            "current_version": pkg.get("version") or "-",
+            "current_version": (upg.get("current_version") if upg else None) or pkg.get("version") or "-",
             "candidate_version": (upg.get("new_version") or upg.get("candidate_version") or upg.get("version")) if upg else None,
             "arch": pkg.get("arch") or "",
             "size_kb": pkg.get("size_kb") or 0,
@@ -371,7 +371,7 @@ def get_server_packages_payload(db: Session, sid: int) -> dict:
                 "arch": "",
                 "size_kb": 0,
                 "summary": ", ".join(upg.get("services") or []),
-                "is_user": True,
+                "is_user": False,
                 "is_upgradable": True,
                 "status": "installed",
             })

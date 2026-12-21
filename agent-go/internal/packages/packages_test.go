@@ -42,3 +42,13 @@ func TestLastAptUpdateTimeIgnoresLockAndPartial(t *testing.T) {
 		t.Fatalf("expected %v (ignoring lock), got %v", oldTime, got)
 	}
 }
+
+func TestParseAptUpgradableLine(t *testing.T) {
+	pkg, ok := parseAptUpgradableLine("bind9-libs/noble-updates,noble-security 1:9.18.39-0ubuntu0.24.04.9 amd64 [upgradable from: 1:9.18.39-0ubuntu0.24.04.8]")
+	if !ok {
+		t.Fatal("expected upgradable line to parse")
+	}
+	if pkg.Name != "bind9-libs" || pkg.Version != "1:9.18.39-0ubuntu0.24.04.9" || pkg.CurrentVersion != "1:9.18.39-0ubuntu0.24.04.8" {
+		t.Fatalf("unexpected parsed package: %+v", pkg)
+	}
+}
