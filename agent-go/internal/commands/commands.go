@@ -590,8 +590,15 @@ func replaceBinaryViaWrapper(tmpPath, exePath string, data []byte) error {
 
 func replaceBinaryWithRunner(tmpPath, exePath string, data []byte, runner func(string, map[string]any) error) error {
 	b64 := base64.StdEncoding.EncodeToString(data)
-	bakPath := fmt.Sprintf("%s.bak.%d", exePath, time.Now().UnixNano())
 
+	// Prefer single-step atomic replace_binary when pantau-file supports it.
+	if err := runner("replace_binary", map[string]any{"path": exePath, "data_b64": b64}); err == nil {
+		return nil
+	} else if !isUnsupportedWrapperAction(err) {
+		return err
+	}
+
+	bakPath := fmt.Sprintf("%s.bak.%d", exePath, time.Now().UnixNano())
 	if err := runner("write_binary", map[string]any{"path": tmpPath, "data_b64": b64}); err != nil {
 		return err
 	}
@@ -599,7 +606,7 @@ func replaceBinaryWithRunner(tmpPath, exePath string, data []byte, runner func(s
 		_ = runner("delete", map[string]any{"path": tmpPath})
 		return err
 	}
-	// pantau-file's rename rejects existing targets, so move exePath aside first.
+	// Legacy pantau-file rejects rename when target exists, so move exePath aside first.
 	if err := runner("rename", map[string]any{"old_path": exePath, "new_path": bakPath}); err != nil {
 		_ = runner("delete", map[string]any{"path": tmpPath})
 		return err
@@ -610,6 +617,11 @@ func replaceBinaryWithRunner(tmpPath, exePath string, data []byte, runner func(s
 	}
 	_ = runner("delete", map[string]any{"path": bakPath})
 	return nil
+}
+
+func isUnsupportedWrapperAction(err error) bool {
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "unknown action") || strings.Contains(msg, "unsupported") || strings.Contains(msg, "invalid action")
 }
 
 func runFileWrapper(action string, params map[string]any) error {

@@ -348,6 +348,13 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.11
+
+- Menambahkan prioritas aksi replace_binary atomik di agen Go dengan fallback aman untuk wrapper pantau-file lama.
+- Menghapus kode jembatan pemulihan darurat lama setelah seluruh host aktif stabil.
+- Menambahkan unit test backend (tools/test_ota_dispatch.py) dan Go (TestReplaceBinaryWithRunnerAtomic & LegacyFallback).
+
+
 ### Versi v0.5.10
 
 - Memperbaiki import SessionLocal (core.database) pada mekanisme pemulihan OTA agen non-root.

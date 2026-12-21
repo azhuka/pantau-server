@@ -29,12 +29,28 @@ func TestValidateIPv4AndSafeOTA(t *testing.T) {
 	}
 }
 
-func TestReplaceBinaryWithRunner(t *testing.T) {
+func TestReplaceBinaryWithRunnerAtomic(t *testing.T) {
+	var actions []string
+	runner := func(action string, params map[string]any) error {
+		actions = append(actions, action)
+		return nil
+	}
+	if err := replaceBinaryWithRunner("/opt/pantau/agent/pantau-agent.new", "/opt/pantau/agent/pantau-agent", []byte("ELF"), runner); err != nil {
+		t.Fatalf("expected atomic replace_binary to succeed, got: %v", err)
+	}
+	if len(actions) != 1 || actions[0] != "replace_binary" {
+		t.Fatalf("expected single replace_binary call, got: %v", actions)
+	}
+}
+
+func TestReplaceBinaryWithRunnerLegacyFallback(t *testing.T) {
 	var actions []string
 	files := map[string]bool{"/opt/pantau/agent/pantau-agent": true}
 	runner := func(action string, params map[string]any) error {
 		actions = append(actions, action)
 		switch action {
+		case "replace_binary":
+			return &osErr{msg: "wrapper replace_binary rejected: unknown action"}
 		case "write_binary":
 			files[params["path"].(string)] = true
 		case "rename":
@@ -52,13 +68,13 @@ func TestReplaceBinaryWithRunner(t *testing.T) {
 	}
 
 	if err := replaceBinaryWithRunner("/opt/pantau/agent/pantau-agent.new", "/opt/pantau/agent/pantau-agent", []byte("ELF"), runner); err != nil {
-		t.Fatalf("expected atomic swap to succeed, got: %v", err)
+		t.Fatalf("expected legacy fallback swap to succeed, got: %v", err)
 	}
 	if !files["/opt/pantau/agent/pantau-agent"] || len(files) != 1 {
 		t.Fatalf("unexpected files state after swap: %v", files)
 	}
-	if len(actions) != 5 {
-		t.Fatalf("expected 5 wrapper steps, got %d: %v", len(actions), actions)
+	if len(actions) != 6 {
+		t.Fatalf("expected 6 calls (replace_binary + 5 fallback steps), got %d: %v", len(actions), actions)
 	}
 }
 

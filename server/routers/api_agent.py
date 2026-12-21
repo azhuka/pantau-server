@@ -16,7 +16,6 @@ from services.agent_dispatch_service import (
     get_go_agent_binary_meta,
     get_pending_commands_payload,
     get_pending_logs_payload,
-    maybe_schedule_v056_ota_rescue,
     poll_log_request_payload,
     pop_log_input_payload,
     render_go_install_script,
@@ -137,7 +136,6 @@ async def api_agent_file_requests(x_api_key: str = Header(alias="X-Api-Key")):
     if not server_id:
         raise HTTPException(status_code=401, detail="Invalid API key")
 
-    await maybe_schedule_v056_ota_rescue(server_id)
     reqs = await file_dispatcher.pop_pending(server_id)
     if reqs:
         return {"requests": reqs}
