@@ -86,8 +86,12 @@ func PollAndExecute(client *httpclient.Client, h Handlers) {
 			b, _ := json.Marshal(units)
 			client.DoJSON("POST", fmt.Sprintf("/api/logs/%d/result", rid), map[string]any{"status": "success", "result": string(b)}, 15*time.Second)
 		case "PKG_CLEAR_CACHE":
-			msg := clearPackageCache(detail)
-			client.DoJSON("POST", fmt.Sprintf("/api/logs/%d/result", rid), map[string]any{"status": "success", "result": msg}, 15*time.Second)
+			msg, err := clearPackageCache(detail)
+			status := "success"
+			if err != nil {
+				status = "failed"
+			}
+			client.DoJSON("POST", fmt.Sprintf("/api/logs/%d/result", rid), map[string]any{"status": status, "result": msg}, 15*time.Second)
 		case "PKG_LOGS":
 			out := getPackageLogs(detail, lines)
 			client.DoJSON("POST", fmt.Sprintf("/api/logs/%d/result", rid), map[string]any{"status": "success", "result": out}, 15*time.Second)
@@ -169,18 +173,26 @@ func fetchLogLines(unit string, lines int) string {
 	switch unit {
 	case "AUTH":
 		if _, err := os.Stat(config.AuthFile); err == nil {
-			return tailFile(config.AuthFile, lines)
+			if out := tailFile(config.AuthFile, lines); strings.TrimSpace(out) != "" {
+				return out
+			}
 		}
 		if _, err := os.Stat("/var/log/secure"); err == nil {
-			return tailFile("/var/log/secure", lines)
+			if out := tailFile("/var/log/secure", lines); strings.TrimSpace(out) != "" {
+				return out
+			}
 		}
 		return runJournal("-u", "ssh", "-u", "sshd", "-n", strconv.Itoa(lines), "--no-pager")
 	case "SYSLOG":
 		if _, err := os.Stat(config.SyslogFile); err == nil {
-			return tailFile(config.SyslogFile, lines)
+			if out := tailFile(config.SyslogFile, lines); strings.TrimSpace(out) != "" {
+				return out
+			}
 		}
 		if _, err := os.Stat("/var/log/messages"); err == nil {
-			return tailFile("/var/log/messages", lines)
+			if out := tailFile("/var/log/messages", lines); strings.TrimSpace(out) != "" {
+				return out
+			}
 		}
 		return runJournal("-n", strconv.Itoa(lines), "--no-pager")
 	case "DPKG":
@@ -285,14 +297,33 @@ func collectSystemdUnits(limit int) []map[string]any {
 	return out
 }
 
-func clearPackageCache(pkg string) string {
+func clearPackageCache(pkg string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	if _, err := exec.LookPath("apt-get"); err == nil {
-		out, _ := exec.CommandContext(ctx, "apt-get", "clean").CombinedOutput()
-		return strings.TrimSpace(string(out))
+	var cmd *exec.Cmd
+	if _, err := os.Stat(config.PantauAptCmd); err == nil {
+		if os.Geteuid() == 0 {
+			cmd = exec.CommandContext(ctx, config.PantauAptCmd, "pkg-clean")
+		} else {
+			cmd = exec.CommandContext(ctx, "/usr/bin/sudo", "-n", config.PantauAptCmd, "pkg-clean")
+		}
+	} else if _, err := exec.LookPath("apt-get"); err == nil {
+		cmd = exec.CommandContext(ctx, "apt-get", "clean")
+	} else {
+		return "apt-get not available on this host", fmt.Errorf("apt-get not available")
 	}
-	return "Package cache clean completed"
+	out, err := cmd.CombinedOutput()
+	msg := strings.TrimSpace(string(out))
+	if err != nil {
+		if msg == "" {
+			msg = fmt.Sprintf("Failed to clear package cache: %v", err)
+		}
+		return msg, err
+	}
+	if msg == "" {
+		msg = "Package cache cleared."
+	}
+	return msg, nil
 }
 
 func getPackageLogs(pkg string, lines int) string {
