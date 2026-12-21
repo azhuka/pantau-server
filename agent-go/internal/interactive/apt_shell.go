@@ -15,6 +15,7 @@ import (
 	"pantau-agent/internal/config"
 	"pantau-agent/internal/httpclient"
 	"pantau-agent/internal/packages"
+	"pantau-agent/internal/report"
 )
 
 var validPkgRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.+_-]{0,127}$`)
@@ -168,6 +169,7 @@ waitLoop:
 
 func collectAPTWithReboot() map[string]any {
 	aptStatus := packages.CollectAPT()
+	report.UpdateAptCache(aptStatus)
 	res := map[string]any{
 		"upgradable":      0,
 		"packages":        []packages.UpgradablePkg{},

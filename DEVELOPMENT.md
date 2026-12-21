@@ -348,6 +348,12 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.13
+
+- Memperbarui cache paket agen Go seketika setelah APT_UPDATE/APT_UPGRADE selesai agar laporan berikutnya tidak menutup-buka insiden pkg_updates.
+- Menyamakan format pesan insiden pkg_updates di agent_dispatch_service dengan problem_service.
+
+
 ### Versi v0.5.12
 
 - Menambahkan penyegaran otomatis indeks paket OS (pantau-apt update / apt-get update) setiap >6 jam di latar belakang agen Go tanpa melakukan upgrade otomatis.

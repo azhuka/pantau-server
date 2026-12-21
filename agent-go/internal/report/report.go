@@ -49,6 +49,16 @@ type Payload struct {
 	Groups          []accounts.GroupInfo        `json:"groups"`
 }
 
+// UpdateAptCache refreshes the cached APT snapshot immediately after an interactive APT task.
+func UpdateAptCache(apt *packages.AptStatus) {
+	if apt == nil {
+		return
+	}
+	aptMu.Lock()
+	lastApt = apt
+	aptMu.Unlock()
+}
+
 // Build constructs a full /api/report payload.
 // Accounts and units are always included on every cycle; APT scan is cached and refreshed when refreshApt is true.
 func Build(refreshApt bool, pkgChanged bool) Payload {

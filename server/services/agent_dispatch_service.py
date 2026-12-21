@@ -314,7 +314,7 @@ def _sync_apt_state_from_result(db: Session, server: Server, raw_result: str) ->
             p.resolved_at = now
             p.updated_at = now
     elif getattr(server, "is_isolated_net", 0) != 1:
-        msg = f"{upg_cnt} OS package(s) available for upgrade"
+        msg = f"{upg_cnt} OS package updates available"
         if active_probs:
             for p in active_probs:
                 p.message = msg
