@@ -6,7 +6,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
+
+	"pantau-agent/internal/config"
 )
 
 // UpgradablePkg matches an item in `apt.packages`.
@@ -32,7 +35,12 @@ type InstalledPkg struct {
 	Description string `json:"description"`
 }
 
-func lastAptUpdateISO() *string {
+var (
+	indexRefreshMu     sync.Mutex
+	lastRefreshAttempt time.Time
+)
+
+func lastAptUpdateTime() time.Time {
 	dirs := []string{
 		"/var/lib/apt/lists", "/var/cache/apt",
 		"/var/cache/dnf", "/var/cache/yum", "/var/lib/dnf",
@@ -54,11 +62,60 @@ func lastAptUpdateISO() *string {
 			}
 		}
 	}
+	return latest
+}
+
+func lastAptUpdateISO() *string {
+	latest := lastAptUpdateTime()
 	if latest.IsZero() {
 		return nil
 	}
 	s := latest.Format("2006-01-02T15:04:05")
 	return &s
+}
+
+// NeedsIndexRefresh reports whether the local package index is missing or older than maxAge.
+func NeedsIndexRefresh(lastUpdate, now time.Time, maxAge time.Duration) bool {
+	if lastUpdate.IsZero() {
+		return true
+	}
+	return now.Sub(lastUpdate) >= maxAge
+}
+
+// RefreshIndexIfStale runs a non-destructive package index refresh when the local index is older than maxAge.
+func RefreshIndexIfStale(maxAge time.Duration) bool {
+	indexRefreshMu.Lock()
+	now := time.Now()
+	if !lastRefreshAttempt.IsZero() && now.Sub(lastRefreshAttempt) < maxAge {
+		indexRefreshMu.Unlock()
+		return false
+	}
+	if !NeedsIndexRefresh(lastAptUpdateTime(), now, maxAge) {
+		indexRefreshMu.Unlock()
+		return false
+	}
+	lastRefreshAttempt = now
+	indexRefreshMu.Unlock()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	defer cancel()
+
+	var cmd *exec.Cmd
+	if _, err := os.Stat(config.PantauAptCmd); err == nil {
+		if os.Geteuid() == 0 {
+			cmd = exec.CommandContext(ctx, config.PantauAptCmd, "update")
+		} else {
+			cmd = exec.CommandContext(ctx, "/usr/bin/sudo", "-n", config.PantauAptCmd, "update")
+		}
+	} else if os.Geteuid() == 0 {
+		if binApt := findBin("/usr/bin/apt-get", "apt-get"); binApt != "" {
+			cmd = exec.CommandContext(ctx, binApt, "update", "-qq")
+		}
+	}
+	if cmd == nil {
+		return false
+	}
+	return cmd.Run() == nil
 }
 
 func findBin(preferred, fallback string) string {

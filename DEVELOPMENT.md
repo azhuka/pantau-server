@@ -348,6 +348,12 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.12
+
+- Menambahkan penyegaran otomatis indeks paket OS (pantau-apt update / apt-get update) setiap >6 jam di latar belakang agen Go tanpa melakukan upgrade otomatis.
+- Menambahkan unit test TestNeedsIndexRefresh pada internal/packages.
+
+
 ### Versi v0.5.11
 
 - Menambahkan prioritas aksi replace_binary atomik di agen Go dengan fallback aman untuk wrapper pantau-file lama.

@@ -125,6 +125,16 @@ func main() {
 	go filemgr.RunLoop(client)
 	go interactive.RunTerminalWorkerLoop(client)
 
+	go func() {
+		time.Sleep(15 * time.Second)
+		for {
+			if packages.RefreshIndexIfStale(6 * time.Hour) {
+				runOnce(client, true)
+			}
+			time.Sleep(30 * time.Minute)
+		}
+	}()
+
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
 
