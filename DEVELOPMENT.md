@@ -348,6 +348,13 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.16
+
+- Membuat bilah footer pada tema Graphite Glass solid-blur (94%) agar baris tabel di bawahnya tidak tembus.
+- Memisahkan pemotongan hostname dan persentase pada label Peak di kartu sumber daya dasbor.
+- Menyesuaikan max-height tabel Packages agar bilah paginasi tampil utuh di atas footer modal.
+
+
 ### Versi v0.5.15
 
 - Mem-parse current_version ([upgradable from: ...]) langsung dari apt list --upgradable pada agen Go agar versi lama selalu akurat.

@@ -89,7 +89,7 @@
     <div v-if="paginatedPackages.length === 0" class="text-xs text-gray-400 py-8 text-center">
       {{ (packagesList || []).length === 0 ? 'No package list cached. Click Refresh to scan.' : 'No packages match the selected criteria.' }}
     </div>
-    <div v-else class="overflow-x-auto max-h-[430px]">
+    <div v-else class="overflow-x-auto max-h-[380px]">
       <table class="w-full text-left text-xs border-collapse">
         <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20 text-gray-400 font-bold">
           <tr>

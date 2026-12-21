@@ -2,10 +2,11 @@
   <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 font-mono">
     <!-- 1. Avg Host CPU -->
     <div class="noc-panel p-3 px-4 rounded-lg space-y-2">
-      <div class="flex items-center justify-between text-[11px] text-noc-muted uppercase font-bold">
-        <span>Avg Host CPU</span>
-        <span v-if="peakCpu" @click="$emit('inspect-node', peakCpu.id)" class="text-cyan-300 hover:underline cursor-pointer normal-case font-semibold truncate max-w-[130px]" :title="`Peak CPU: ${peakCpu.hostname} (${peakCpu.val}%)`">
-          Peak: {{ peakCpu.hostname }} ({{ peakCpu.val }}%)
+      <div class="flex items-center justify-between gap-2 text-[11px] text-noc-muted uppercase font-bold">
+        <span class="shrink-0">Avg Host CPU</span>
+        <span v-if="peakCpu" @click="$emit('inspect-node', peakCpu.id)" class="text-cyan-300 hover:underline cursor-pointer normal-case font-semibold inline-flex items-center min-w-0" :title="`Peak CPU: ${peakCpu.hostname} (${peakCpu.val}%)`">
+          <span class="truncate">Peak: {{ peakCpu.hostname }}</span>
+          <span class="shrink-0 ml-1">({{ peakCpu.val }}%)</span>
         </span>
       </div>
       <div class="flex items-baseline justify-between gap-2">
@@ -19,10 +20,11 @@
 
     <!-- 2. Avg Host Memory -->
     <div class="noc-panel p-3 px-4 rounded-lg space-y-2">
-      <div class="flex items-center justify-between text-[11px] text-noc-muted uppercase font-bold">
-        <span>Avg Host Memory</span>
-        <span v-if="peakMem" @click="$emit('inspect-node', peakMem.id)" class="text-cyan-300 hover:underline cursor-pointer normal-case font-semibold truncate max-w-[130px]" :title="`Peak Memory: ${peakMem.hostname} (${peakMem.val}%)`">
-          Peak: {{ peakMem.hostname }} ({{ peakMem.val }}%)
+      <div class="flex items-center justify-between gap-2 text-[11px] text-noc-muted uppercase font-bold">
+        <span class="shrink-0">Avg Host Memory</span>
+        <span v-if="peakMem" @click="$emit('inspect-node', peakMem.id)" class="text-cyan-300 hover:underline cursor-pointer normal-case font-semibold inline-flex items-center min-w-0" :title="`Peak Memory: ${peakMem.hostname} (${peakMem.val}%)`">
+          <span class="truncate">Peak: {{ peakMem.hostname }}</span>
+          <span class="shrink-0 ml-1">({{ peakMem.val }}%)</span>
         </span>
       </div>
       <div class="flex items-baseline justify-between gap-2">
@@ -36,10 +38,11 @@
 
     <!-- 3. Avg Host Storage -->
     <div class="noc-panel p-3 px-4 rounded-lg space-y-2">
-      <div class="flex items-center justify-between text-[11px] text-noc-muted uppercase font-bold">
-        <span>Avg Host Storage</span>
-        <span v-if="peakDisk" @click="$emit('inspect-node', peakDisk.id)" class="text-cyan-300 hover:underline cursor-pointer normal-case font-semibold truncate max-w-[130px]" :title="`Peak Storage: ${peakDisk.hostname} (${peakDisk.val}%)`">
-          Peak: {{ peakDisk.hostname }} ({{ peakDisk.val }}%)
+      <div class="flex items-center justify-between gap-2 text-[11px] text-noc-muted uppercase font-bold">
+        <span class="shrink-0">Avg Host Storage</span>
+        <span v-if="peakDisk" @click="$emit('inspect-node', peakDisk.id)" class="text-cyan-300 hover:underline cursor-pointer normal-case font-semibold inline-flex items-center min-w-0" :title="`Peak Storage: ${peakDisk.hostname} (${peakDisk.val}%)`">
+          <span class="truncate">Peak: {{ peakDisk.hostname }}</span>
+          <span class="shrink-0 ml-1">({{ peakDisk.val }}%)</span>
         </span>
       </div>
       <div class="flex items-baseline justify-between gap-2">

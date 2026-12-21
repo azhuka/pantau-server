@@ -623,7 +623,8 @@
     linear-gradient(160deg, #0c0e13 0%, #141821 48%, #0b0d12 100%);
   background-attachment: fixed;
 }
-:root[data-theme="midnight"] header.bg-noc-surface {
+:root[data-theme="midnight"] header.bg-noc-surface,
+:root[data-theme="midnight"] footer {
   background-color: rgba(13, 15, 20, 0.94);
   border-color: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(12px);
