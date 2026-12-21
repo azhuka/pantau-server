@@ -348,6 +348,12 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.14
+
+- Memperbaiki logika lastAptUpdateTime agar tidak terpengaruh /var/cache/apt (pkgcache.bin) dan file lock/partial saat mendeteksi umur indeks paket.
+- Menambahkan dukungan fallback dnf makecache untuk host RHEL/RPM serta unit test TestLastAptUpdateTimeIgnoresLockAndPartial.
+
+
 ### Versi v0.5.13
 
 - Memperbarui cache paket agen Go seketika setelah APT_UPDATE/APT_UPGRADE selesai agar laporan berikutnya tidak menutup-buka insiden pkg_updates.

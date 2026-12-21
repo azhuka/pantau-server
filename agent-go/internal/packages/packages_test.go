@@ -1,6 +1,8 @@
 package packages
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -17,5 +19,26 @@ func TestNeedsIndexRefresh(t *testing.T) {
 	}
 	if !NeedsIndexRefresh(now.Add(-6*time.Hour), now, maxAge) {
 		t.Fatal("expected 6h-old index to require refresh")
+	}
+}
+
+func TestLastAptUpdateTimeIgnoresLockAndPartial(t *testing.T) {
+	dir := t.TempDir()
+	pkgFile := filepath.Join(dir, "archive_InRelease")
+	lockFile := filepath.Join(dir, "lock")
+	if err := os.WriteFile(pkgFile, []byte("ok"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(lockFile, []byte(""), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	oldTime := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)
+	newTime := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	_ = os.Chtimes(pkgFile, oldTime, oldTime)
+	_ = os.Chtimes(lockFile, newTime, newTime)
+
+	got := lastAptUpdateTimeFromDirs([]string{dir})
+	if !got.Equal(oldTime) {
+		t.Fatalf("expected %v (ignoring lock), got %v", oldTime, got)
 	}
 }

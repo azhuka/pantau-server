@@ -41,11 +41,14 @@ var (
 )
 
 func lastAptUpdateTime() time.Time {
-	dirs := []string{
-		"/var/lib/apt/lists", "/var/cache/apt",
+	return lastAptUpdateTimeFromDirs([]string{
+		"/var/lib/apt/lists",
 		"/var/cache/dnf", "/var/cache/yum", "/var/lib/dnf",
 		"/var/lib/pacman/sync",
-	}
+	})
+}
+
+func lastAptUpdateTimeFromDirs(dirs []string) time.Time {
 	var latest time.Time
 	for _, base := range dirs {
 		entries, err := os.ReadDir(base)
@@ -53,8 +56,12 @@ func lastAptUpdateTime() time.Time {
 			continue
 		}
 		for _, e := range entries {
-			info, err := os.Stat(filepath.Join(base, e.Name()))
-			if err != nil {
+			name := e.Name()
+			if name == "lock" || name == "partial" || name == "auxfiles" {
+				continue
+			}
+			info, err := os.Stat(filepath.Join(base, name))
+			if err != nil || info.IsDir() {
 				continue
 			}
 			if info.ModTime().After(latest) {
@@ -110,6 +117,8 @@ func RefreshIndexIfStale(maxAge time.Duration) bool {
 	} else if os.Geteuid() == 0 {
 		if binApt := findBin("/usr/bin/apt-get", "apt-get"); binApt != "" {
 			cmd = exec.CommandContext(ctx, binApt, "update", "-qq")
+		} else if binDNF := findBin("/usr/bin/dnf", "dnf"); binDNF != "" {
+			cmd = exec.CommandContext(ctx, binDNF, "makecache", "-q")
 		}
 	}
 	if cmd == nil {
