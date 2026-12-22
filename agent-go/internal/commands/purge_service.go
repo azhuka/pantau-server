@@ -140,6 +140,17 @@ func parseDpkgOwner(out string) string {
 	return ""
 }
 
+func unitPathVariants(p string) []string {
+	clean := filepath.Clean(p)
+	out := []string{clean}
+	if strings.HasPrefix(clean, "/usr/lib/") {
+		out = append(out, "/lib/"+strings.TrimPrefix(clean, "/usr/lib/"))
+	} else if strings.HasPrefix(clean, "/lib/") {
+		out = append(out, "/usr/lib/"+strings.TrimPrefix(clean, "/lib/"))
+	}
+	return out
+}
+
 func detectServiceOrigin(unit string) serviceOrigin {
 	if isProtectedPurgeService(unit) {
 		return serviceOrigin{
@@ -158,23 +169,29 @@ func detectServiceOrigin(unit string) serviceOrigin {
 		}
 	}
 
-	// Check dpkg ownership (Debian/Ubuntu)
+	pathVariants := unitPathVariants(fragPath)
+
+	// Check dpkg ownership (Debian/Ubuntu, handling usrmerge /lib vs /usr/lib)
 	if _, err := exec.LookPath("dpkg-query"); err == nil {
-		out, rc, _ := runTimedCmd(10*time.Second, nil, "dpkg-query", "-S", fragPath)
-		if rc == 0 {
-			if pkg := parseDpkgOwner(out); pkg != "" {
-				return serviceOrigin{Kind: "package_apt", Unit: unit, Package: pkg, UnitPath: fragPath}
+		for _, cand := range pathVariants {
+			out, rc, _ := runTimedCmd(10*time.Second, nil, "dpkg-query", "-S", cand)
+			if rc == 0 {
+				if pkg := parseDpkgOwner(out); pkg != "" {
+					return serviceOrigin{Kind: "package_apt", Unit: unit, Package: pkg, UnitPath: fragPath}
+				}
 			}
 		}
 	}
 
 	// Check rpm ownership (RHEL/CentOS/Alma/Rocky)
 	if _, err := exec.LookPath("rpm"); err == nil {
-		out, rc, _ := runTimedCmd(10*time.Second, nil, "rpm", "-qf", "--qf", "%{NAME}", fragPath)
-		if rc == 0 {
-			pkg := strings.TrimSpace(out)
-			if pkg != "" && !strings.Contains(pkg, " ") {
-				return serviceOrigin{Kind: "package_rpm", Unit: unit, Package: pkg, UnitPath: fragPath}
+		for _, cand := range pathVariants {
+			out, rc, _ := runTimedCmd(10*time.Second, nil, "rpm", "-qf", "--qf", "%{NAME}", cand)
+			if rc == 0 {
+				pkg := strings.TrimSpace(out)
+				if pkg != "" && !strings.Contains(pkg, " ") {
+					return serviceOrigin{Kind: "package_rpm", Unit: unit, Package: pkg, UnitPath: fragPath}
+				}
 			}
 		}
 	}

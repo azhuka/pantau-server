@@ -45,3 +45,14 @@ func TestParseDpkgOwner(t *testing.T) {
 		t.Fatalf("expected empty owner for non-package unit, got %q", got)
 	}
 }
+
+func TestUnitPathVariants(t *testing.T) {
+	v1 := unitPathVariants("/usr/lib/systemd/system/zabbix-agent2.service")
+	if len(v1) != 2 || v1[1] != "/lib/systemd/system/zabbix-agent2.service" {
+		t.Fatalf("unexpected variants for /usr/lib path: %v", v1)
+	}
+	v2 := unitPathVariants("/lib/systemd/system/nginx.service")
+	if len(v2) != 2 || v2[1] != "/usr/lib/systemd/system/nginx.service" {
+		t.Fatalf("unexpected variants for /lib path: %v", v2)
+	}
+}
