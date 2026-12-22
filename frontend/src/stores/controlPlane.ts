@@ -138,11 +138,13 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
   let serversController: AbortController | null = null
   let problemsController: AbortController | null = null
   let messagesController: AbortController | null = null
+  let serversInFlight = false
+  let problemsInFlight = false
 
   async function fetchServers() {
-    if (!currentUser.value) return
+    if (!currentUser.value || serversInFlight) return
     const gen = fetchGen
-    if (serversController) serversController.abort()
+    serversInFlight = true
     serversController = new AbortController()
     try {
       const res = await apiFetch('/api/servers', { signal: serversController.signal })
@@ -156,13 +158,15 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
       }
     } catch (err: any) {
       if (err?.name !== 'AbortError') console.error('Fetch servers error:', err)
+    } finally {
+      if (gen === fetchGen) serversInFlight = false
     }
   }
 
   async function fetchProblems() {
-    if (!currentUser.value) return
+    if (!currentUser.value || problemsInFlight) return
     const gen = fetchGen
-    if (problemsController) problemsController.abort()
+    problemsInFlight = true
     problemsController = new AbortController()
     try {
       const res = await apiFetch('/api/problems?active_only=true', { signal: problemsController.signal })
@@ -176,6 +180,8 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
       }
     } catch (err: any) {
       if (err?.name !== 'AbortError') console.error('Fetch problems error:', err)
+    } finally {
+      if (gen === fetchGen) problemsInFlight = false
     }
   }
 
@@ -277,6 +283,8 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
 
   async function handleLogout(navigateTo?: (tab: TabName) => void) {
     fetchGen++
+    serversInFlight = false
+    problemsInFlight = false
     if (serversController) { serversController.abort(); serversController = null }
     if (problemsController) { problemsController.abort(); problemsController = null }
     if (messagesController) { messagesController.abort(); messagesController = null }

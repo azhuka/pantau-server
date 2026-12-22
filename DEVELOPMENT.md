@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.29
+
+### v0.5.29 (2026-12-22)\n- **Fix (Dashboard 0 HOST Deadlock):** Added `serversInFlight` / `problemsInFlight` guards to `fetchServers()` and `fetchProblems()` in `frontend/src/stores/controlPlane.ts` so the 3-second polling interval never aborts an in-flight request (which previously left `servers.value` empty forever whenever `/api/servers` took >3s over a slow link). Flags reset on `handleLogout`.
+
+
 ### Versi v0.5.28
 
 ### v0.5.28 (2026-12-22)\n- **Perf (Dashboard & Services API):** Replaced full-range `MAX(id) GROUP BY` queries on `metrics` in `server/services/server_inventory_service.py` and `server/services/workspace_service.py` with indexed `ORDER BY timestamp DESC, id DESC LIMIT 1` lookups using `idx_metrics_service_ts`, cutting `GET /api/servers` latency from ~11s to <0.5s (fixing the blank `0 HOST` flash during load).
