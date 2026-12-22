@@ -8,7 +8,7 @@ class Command(Base):
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     server_id = Column(Integer, index=True, nullable=False)
     service_id = Column(Integer, nullable=True)
-    action = Column(String(20), nullable=False)
+    action = Column(String(50), nullable=False)
     params = Column(Text, nullable=True)
     issued_by = Column(String(100), nullable=True)
     status = Column(String(20), default="pending", index=True)  # pending, executed, failed, canceled

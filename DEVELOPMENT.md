@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.36
+
+- **Fix (server/models/command.py, server/core/schema_sync.py):** Widened commands.action from VARCHAR(20) to VARCHAR(50) with idempotent startup migration so purge_service_preview (21 chars) succeeds.
+
+
 ### Versi v0.5.35
 
 - **Fix ():** Fixed singular  URL typo to  for both  and  requests.

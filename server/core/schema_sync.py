@@ -70,6 +70,11 @@ def ensure_schema_columns() -> None:
             db.execute(text("ALTER TABLE log_requests MODIFY COLUMN result MEDIUMTEXT NULL"))
             db.commit()
 
+        cmd_action_col = db.execute(text("SHOW COLUMNS FROM commands LIKE 'action'")).first()
+        if cmd_action_col and str(cmd_action_col[1]).lower() == "varchar(20)":
+            db.execute(text("ALTER TABLE commands MODIFY COLUMN action VARCHAR(50) NOT NULL"))
+            db.commit()
+
         db.execute(text(
             "CREATE TABLE IF NOT EXISTS sessions ("
             " id INT NOT NULL AUTO_INCREMENT,"
