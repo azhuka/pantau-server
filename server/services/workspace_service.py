@@ -4,6 +4,7 @@ import json
 import logging
 from datetime import datetime, timedelta
 from core.time_utils import utcnow
+from core.utils import get_masked_master_names, mask_master_actor
 from sqlalchemy import func, desc
 from sqlalchemy.orm import Session
 
@@ -66,8 +67,9 @@ def _extract_net_bps(net_raw) -> tuple[float, float]:
     return round(rx, 1), round(tx, 1)
 
 
-def get_server_services_payload(db: Session, sid: int) -> dict:
+def get_server_services_payload(db: Session, sid: int, user=None) -> dict:
     """Return normalized systemd units and monitored services with 24h covering-index uptime."""
+    masked_names = get_masked_master_names(db, user)
     server = db.query(Server).filter(Server.id == sid).first()
     extras = db.query(ServerExtras).filter(ServerExtras.server_id == sid).first()
 
@@ -194,7 +196,7 @@ def get_server_services_payload(db: Session, sid: int) -> dict:
                 "is_core": bool(s.is_core),
                 "is_ignored": bool(s.is_ignored),
                 "ignored_until": s.ignored_until.isoformat() if s.ignored_until else None,
-                "ignored_by": s.ignored_by,
+                "ignored_by": mask_master_actor(s.ignored_by, masked_names),
                 "ignored_reason": s.ignored_reason,
                 "status": svc_status,
                 "connections": svc_conns,

@@ -176,28 +176,45 @@ func CollectHardwareSpecs() HardwareSpecs {
 		}
 	} else {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		out, err := exec.CommandContext(ctx, "lsblk", "-d", "-n", "-o", "NAME,SIZE,TYPE,ROTA,TRAN,MODEL").Output()
+		out, err := exec.CommandContext(ctx, "lsblk", "-J", "-d", "-o", "NAME,SIZE,TYPE,ROTA,TRAN,MODEL").Output()
 		cancel()
 		if err == nil {
-			for _, line := range strings.Split(string(out), "\n") {
-				fields := strings.Fields(line)
-				if len(fields) >= 3 && fields[2] == "disk" {
-					name := fields[0]
-					size := fields[1]
+			var parsed struct {
+				BlockDevices []struct {
+					Name  string `json:"name"`
+					Size  string `json:"size"`
+					Type  string `json:"type"`
+					Rota  any    `json:"rota"`
+					Model string `json:"model"`
+				} `json:"blockdevices"`
+			}
+			if json.Unmarshal(out, &parsed) == nil {
+				for _, bd := range parsed.BlockDevices {
+					if bd.Type != "disk" || bd.Name == "" {
+						continue
+					}
 					dtype := "HDD"
-					if len(fields) > 3 && fields[3] == "0" {
-						dtype = "SSD"
+					switch v := bd.Rota.(type) {
+					case bool:
+						if !v {
+							dtype = "SSD"
+						}
+					case float64:
+						if v == 0 {
+							dtype = "SSD"
+						}
+					case string:
+						if v == "0" || strings.EqualFold(v, "false") {
+							dtype = "SSD"
+						}
 					}
-					model := ""
-					if len(fields) > 5 {
-						model = strings.Join(fields[5:], " ")
-					}
+					model := strings.TrimSpace(bd.Model)
 					specs.Disks = append(specs.Disks, HWDisk{
-						Name:  name,
-						Size:  size,
+						Name:  bd.Name,
+						Size:  bd.Size,
 						Type:  dtype,
 						Model: model,
-						Smart: CollectDiskSmartHealth(name, model, specs.Platform.PlatformType),
+						Smart: CollectDiskSmartHealth(bd.Name, model, specs.Platform.PlatformType),
 					})
 				}
 			}

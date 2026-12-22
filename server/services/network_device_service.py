@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from core.crypto import encrypt_secret
 from core.database import SessionLocal
 from core.time_utils import utcnow
+from core.utils import get_masked_master_names, mask_master_actor
 from models.misc import AuditLog
 from models.network_device import NetworkDevice, NetworkInterface, NetworkMetric
 from models.problem import ServerProblem
@@ -149,7 +150,7 @@ def list_devices_payload(db: Session, search: Optional[str] = None, status_filte
     }
 
 
-def get_device_detail_payload(db: Session, device_id: int) -> dict[str, Any]:
+def get_device_detail_payload(db: Session, device_id: int, user: User | None = None) -> dict[str, Any]:
     dev = db.query(NetworkDevice).filter(NetworkDevice.id == device_id).first()
     if not dev:
         raise HTTPException(status_code=404, detail="Network device not found")
@@ -167,6 +168,7 @@ def get_device_detail_payload(db: Session, device_id: int) -> dict[str, Any]:
         .limit(50)
         .all()
     )
+    masked_names = get_masked_master_names(db, user)
     wan_ifaces = [i for i in ifaces if i.is_wan]
     active_count = sum(1 for p in incidents if p.resolved_at is None)
     return {
@@ -181,7 +183,7 @@ def get_device_detail_payload(db: Session, device_id: int) -> dict[str, Any]:
                 "tip": p.tip,
                 "started_at": p.started_at.isoformat() if p.started_at else None,
                 "resolved_at": p.resolved_at.isoformat() if p.resolved_at else None,
-                "acknowledged_by": p.acknowledged_by,
+                "acknowledged_by": mask_master_actor(p.acknowledged_by, masked_names),
             }
             for p in incidents
         ],
@@ -326,12 +328,12 @@ def update_interface_config(db: Session, user: User, device_id: int, iface_id: i
     return {"status": "ok", "interface": _serialize_interface(iface)}
 
 
-async def poll_device_now_entry(db: Session, device_id: int) -> dict[str, Any]:
+async def poll_device_now_entry(db: Session, device_id: int, user: User | None = None) -> dict[str, Any]:
     dev = db.query(NetworkDevice).filter(NetworkDevice.id == device_id).first()
     if not dev:
         raise HTTPException(status_code=404, detail="Network device not found")
     await poll_single_network_device(SessionLocal, device_id)
-    return get_device_detail_payload(db, device_id)
+    return get_device_detail_payload(db, device_id, user)
 
 
 def get_device_metrics_payload(db: Session, device_id: int, interface_id: Optional[int] = None, hours: int = 6) -> dict[str, Any]:

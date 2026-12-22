@@ -173,6 +173,8 @@ def list_problems_payload(
         if getattr(prob, "auto_fix_meta", None):
             try:
                 af_meta_obj = json.loads(prob.auto_fix_meta)
+                if isinstance(af_meta_obj, dict) and af_meta_obj.get("triggered_by"):
+                    af_meta_obj["triggered_by"] = _mask_actor(af_meta_obj.get("triggered_by"))
             except Exception:
                 af_meta_obj = None
 

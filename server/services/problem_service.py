@@ -366,7 +366,7 @@ def _collect_operator_stopped_services(db: Session, srv: Server, now: datetime) 
             db.query(Command)
             .filter(
                 Command.server_id == srv.id,
-                Command.action.in_(["stop", "start"]),
+                Command.action.in_(["stop", "start", "stop_service", "start_service"]),
                 Command.created_at >= cutoff,
             )
             .order_by(desc(Command.id))
@@ -386,7 +386,7 @@ def _collect_operator_stopped_services(db: Session, srv: Server, now: datetime) 
                 clean = tgt[:-8].lower() if tgt.lower().endswith(".service") else tgt.lower()
                 if clean not in seen:
                     seen.add(clean)
-                    if cmd.action == "stop" and cmd.status in ("pending", "executing", "success", "executed"):
+                    if cmd.action in ("stop", "stop_service") and cmd.status in ("pending", "executing", "success", "executed"):
                         by = cmd.issued_by or "operator"
                         op_map[clean] = by
                         op_map[tgt.lower()] = by
@@ -822,7 +822,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
     recent_snaps = (
         db.query(SystemSnapshot)
         .filter(SystemSnapshot.server_id == srv.id)
-        .order_by(desc(SystemSnapshot.id))
+        .order_by(desc(SystemSnapshot.timestamp), desc(SystemSnapshot.id))
         .limit(3)
         .all()
     )

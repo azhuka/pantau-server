@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from core.time_utils import utcnow
+from core.utils import get_masked_master_names, mask_master_actor
 from models.network_device import NetworkDevice
 from models.probe import ProbeTarget
 from models.problem import EarlyWarningDismissal, OperatorMessage, ServerProblem
@@ -239,7 +240,7 @@ def prune_operator_messages(db: Session) -> None:
         logger.exception("Failed to prune operator messages")
 
 
-def _serialize_message(m: OperatorMessage) -> dict:
+def _serialize_message(m: OperatorMessage, masked_names: set[str] | None = None) -> dict:
     return {
         "id": m.id,
         "source_type": m.source_type,
@@ -253,12 +254,13 @@ def _serialize_message(m: OperatorMessage) -> dict:
         "workspace_tab": m.workspace_tab,
         "status": m.status,
         "is_read": bool(m.is_read),
-        "read_by": m.read_by,
+        "read_by": mask_master_actor(m.read_by, masked_names or set()),
         "created_at": m.created_at.isoformat() if m.created_at else None,
     }
 
 
 def list_messages_payload(db: Session, user: User, limit: int = 100) -> dict:
+    masked_names = get_masked_master_names(db, user)
     rows = (
         db.query(OperatorMessage)
         .filter(OperatorMessage.is_deleted == 0)
@@ -267,7 +269,7 @@ def list_messages_payload(db: Session, user: User, limit: int = 100) -> dict:
         .all()
     )
     visible = [
-        _serialize_message(m)
+        _serialize_message(m, masked_names)
         for m in rows
         if m.asset_type != "server" or not m.asset_id or user.can_access_server(m.asset_id)
     ]

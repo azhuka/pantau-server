@@ -27,3 +27,20 @@ func TestCollectHardwareSpecs(t *testing.T) {
 		t.Fatal("expected non-empty hostname")
 	}
 }
+
+func TestCollectNetHasIPAddrs(t *testing.T) {
+	ifaces := CollectNet()
+	if len(ifaces) == 0 {
+		t.Fatal("expected at least one non-loopback interface")
+	}
+	hasIP := false
+	for _, ifc := range ifaces {
+		if len(ifc.IPAddrs) > 0 {
+			hasIP = true
+			break
+		}
+	}
+	if !hasIP {
+		t.Fatalf("expected at least one interface with ip_addrs, got %+v", ifaces)
+	}
+}

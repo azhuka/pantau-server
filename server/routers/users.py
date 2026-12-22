@@ -110,7 +110,7 @@ class UserProfileResponse(BaseModel):
 def get_user_metadata(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if not (user.is_master_admin or user.has_perm("can_manage_users") or user.has_perm("can_manage_viewers")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
-    return get_user_metadata_payload(db)
+    return get_user_metadata_payload(db, user)
 
 
 @router.get("/profile", response_model=UserProfileResponse)

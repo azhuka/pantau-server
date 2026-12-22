@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from config import settings
 from core.database import SessionLocal
+from core.utils import parse_allowed_server_ids
 from core.time_utils import utcnow
 from models.misc import AuditLog, SystemSetting
 from models.problem import ServerProblem
@@ -874,9 +875,10 @@ _INFLIGHT_BRIEFINGS: set[str] = set()
 
 
 def _scope_key_for_user(user: Any) -> str:
-    if user is None or getattr(user, "allowed_server_ids", None) is None:
+    allowed_ids = parse_allowed_server_ids(user)
+    if allowed_ids is None:
         return "all"
-    return ",".join(str(x) for x in sorted(user.allowed_server_ids))
+    return ",".join(str(x) for x in sorted(allowed_ids))
 
 
 def _briefing_setting_key(scope_key: str) -> str:
@@ -1402,7 +1404,7 @@ def get_assets_briefing_ai_status(db: Session, user: Any) -> dict[str, Any]:
     status = record.get("status")
     payload = record.get("payload") if isinstance(record.get("payload"), dict) else None
     if status is None:
-        allowed_ids = list(user.allowed_server_ids) if getattr(user, "allowed_server_ids", None) is not None else None
+        allowed_ids = parse_allowed_server_ids(user)
         schedule_assets_briefing_ai(scope_key, delay=1.0, allowed_ids=allowed_ids)
         status = "pending"
     elif status == "ready" and payload:

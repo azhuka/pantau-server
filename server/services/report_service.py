@@ -69,7 +69,7 @@ def _collect_incident_stats(db: Session, srv_ids: list[int], server_id: Optional
             "mttr_minutes": None,
             "severity": {"danger": 0, "critical": 0, "warning": 0, "info": 0},
         }, {}
-    is_active_expr = case((and_(ServerProblem.is_active == 1, ServerProblem.resolved_at.is_(None)), 1), else_=0)
+    is_active_expr = case((ServerProblem.resolved_at.is_(None), 1), else_=0)
     is_resolved_expr = case((ServerProblem.resolved_at.is_not(None), 1), else_=0)
     mttr_sec_expr = case(
         (ServerProblem.resolved_at.is_not(None), func.timestampdiff(text("SECOND"), ServerProblem.started_at, ServerProblem.resolved_at)),
@@ -317,18 +317,16 @@ def build_server_full_report_payload(
             .group_by(Metric.service_id)
             .all()
         )
-        max_m_ids = [
-            mid for _, mid in (
-                db.query(Metric.service_id, func.max(Metric.id))
-                .filter(Metric.service_id.in_(svc_ids))
-                .group_by(Metric.service_id)
-                .all()
-            ) if mid is not None
-        ]
-        latest_m_map = {
-            m.service_id: m
-            for m in (db.query(Metric).filter(Metric.id.in_(max_m_ids)).all() if max_m_ids else [])
-        }
+        latest_m_map = {}
+        for sv_id in svc_ids:
+            m_row = (
+                db.query(Metric)
+                .filter(Metric.service_id == sv_id)
+                .order_by(desc(Metric.timestamp), desc(Metric.id))
+                .first()
+            )
+            if m_row:
+                latest_m_map[sv_id] = m_row
         for s in svc_rows:
             latest_m = latest_m_map.get(s.id)
             tot_n = int(tot_map.get(s.id, 0) or 0)

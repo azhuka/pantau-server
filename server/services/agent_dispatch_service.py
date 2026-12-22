@@ -439,7 +439,7 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
             username=user.username,
             action="terminal_shell_request",
             target=server.hostname,
-            details="Interactive shell request queued",
+            meta="Interactive shell request queued",
         ))
     elif is_apt or unit == "PKG_CLEAR_CACHE":
         action_map = {

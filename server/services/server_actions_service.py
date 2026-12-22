@@ -261,11 +261,11 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
             raise HTTPException(status_code=400, detail=f"System account '{target_uname}' is protected and cannot be modified.")
 
     if db_action == "update_agent":
-        from services.agent_dispatch_service import get_latest_agent_meta
-        latest_ver, sha256, _ = get_latest_agent_meta()
+        from services.agent_dispatch_service import get_go_agent_binary_meta
+        _, latest_ver, sha256 = get_go_agent_binary_meta("amd64")
         if not sha256:
-            raise HTTPException(status_code=404, detail="Agent source not found for OTA push")
-        params = {"version": latest_ver, "sha256": sha256}
+            raise HTTPException(status_code=404, detail="Agent binary not found for OTA push")
+        params = {"version": latest_ver, "mode": "binary", "binary_sha256": sha256}
 
     if action in ("kill_process", "suspend_process"):
         try:

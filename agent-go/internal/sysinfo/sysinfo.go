@@ -568,38 +568,26 @@ func CollectNet() []NetIface {
 
 func collectFibTrieIPs() map[string][]string {
 	ipMap := map[string][]string{}
-	raw, err := os.ReadFile("/proc/net/fib_trie")
+	ifaces, err := net.Interfaces()
 	if err != nil {
 		return ipMap
 	}
-	curIface := ""
-	for _, ln := range strings.Split(string(raw), "\n") {
-		ln = strings.TrimSpace(ln)
-		if strings.HasPrefix(ln, "Ifa:") {
-			parts := strings.Fields(ln)
-			if len(parts) > 1 {
-				curIface = parts[len(parts)-1]
-			}
-		} else if curIface != "" && strings.HasPrefix(ln, "LOCAL") {
-			parts := strings.Fields(ln)
-			if len(parts) == 0 {
+	for _, ifc := range ifaces {
+		addrs, err := ifc.Addrs()
+		if err != nil {
+			continue
+		}
+		for _, a := range addrs {
+			ipNet, ok := a.(*net.IPNet)
+			if !ok || ipNet.IP == nil {
 				continue
 			}
-			ipStr := parts[len(parts)-1]
-			ip := net.ParseIP(ipStr)
-			if ip == nil || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsMulticast() || ip.IsUnspecified() {
+			ip := ipNet.IP
+			if ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsMulticast() || ip.IsUnspecified() {
 				continue
 			}
-			exists := false
-			for _, existing := range ipMap[curIface] {
-				if existing == ipStr {
-					exists = true
-					break
-				}
-			}
-			if !exists {
-				ipMap[curIface] = append(ipMap[curIface], ipStr)
-			}
+			ipStr := ip.String()
+			ipMap[ifc.Name] = append(ipMap[ifc.Name], ipStr)
 		}
 	}
 	return ipMap
@@ -620,7 +608,7 @@ func runPS(sortFlag string, limit int) []ProcEntry {
 	out := []ProcEntry{}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	raw, err := exec.CommandContext(ctx, "ps", "-eo", "pid,user,comm,state,%cpu,%mem", sortFlag).Output()
+	raw, err := exec.CommandContext(ctx, "ps", "-eo", "pid,user,state,%cpu,%mem,comm", sortFlag).Output()
 	if err != nil {
 		return out
 	}
@@ -640,13 +628,13 @@ func runPS(sortFlag string, limit int) []ProcEntry {
 		if err != nil {
 			continue
 		}
-		cpuVal, _ := strconv.ParseFloat(fields[4], 64)
-		memVal, _ := strconv.ParseFloat(fields[5], 64)
+		cpuVal, _ := strconv.ParseFloat(fields[3], 64)
+		memVal, _ := strconv.ParseFloat(fields[4], 64)
 		out = append(out, ProcEntry{
 			PID:   pid,
 			User:  fields[1],
-			Comm:  fields[2],
-			State: fields[3],
+			Comm:  strings.Join(fields[5:], " "),
+			State: fields[2],
 			CPU:   cpuVal,
 			Mem:   memVal,
 		})

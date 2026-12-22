@@ -237,7 +237,7 @@ func CollectFirewall() FirewallInfo {
 		ctx2, c2 := context.WithTimeout(context.Background(), 5*time.Second)
 		iOut, _ := exec.CommandContext(ctx2, "iptables", "-L", "INPUT", "-n", "-v", "--line-numbers").Output()
 		c2()
-		rawOutput = string(uOut) + "\n" + string(iOut)
+		rawOutput = string(uOut) + "\n--- IPTABLES\n" + string(iOut)
 	}
 
 	if rawOutput != "" {
@@ -430,8 +430,9 @@ func parseListeningPorts(output string) []ListeningPort {
 			continue
 		}
 		seen[dedupKey] = true
-		isLB := ip == "127.0.0.1" || ip == "::1" || ip == "127.0.0.53" || ip == "127.0.0.54" ||
-			strings.HasPrefix(ip, "127.0.0.") || strings.HasSuffix(ip, "%lo")
+		cleanIP := strings.Trim(ip, "[]")
+		isLB := cleanIP == "127.0.0.1" || cleanIP == "::1" || cleanIP == "127.0.0.53" || cleanIP == "127.0.0.54" ||
+			strings.HasPrefix(cleanIP, "127.0.0.") || strings.HasSuffix(cleanIP, "%lo")
 		ports = append(ports, ListeningPort{
 			Proto:      proto,
 			IP:         ip,

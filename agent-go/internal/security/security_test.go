@@ -34,4 +34,14 @@ tcp LISTEN 0 128 0.0.0.0:22 0.0.0.0:* users:(("sshd",pid=200,fd=3))`
 	if len(ports) != 3 {
 		t.Fatalf("expected 3 unique listening ports, got %d: %+v", len(ports), ports)
 	}
+
+	v6 := `Netid State Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+tcp LISTEN 0 128 [::1]:8400 [::]:* users:(("uvicorn",pid=300,fd=5))
+tcp LISTEN 0 128 [::1%lo]:53 [::]:* users:(("systemd-resolve",pid=301,fd=6))`
+	v6Ports := parseListeningPorts(v6)
+	for _, p := range v6Ports {
+		if !p.IsLoopback || p.IsPublic {
+			t.Fatalf("expected IPv6 loopback %s to be IsLoopback=true IsPublic=false, got %+v", p.IP, p)
+		}
+	}
 }

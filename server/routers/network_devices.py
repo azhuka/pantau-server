@@ -49,7 +49,7 @@ def get_network_device(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return get_device_detail_payload(db, device_id)
+    return get_device_detail_payload(db, device_id, user)
 
 
 @router.post("/api/network-devices/test-adhoc")
@@ -99,7 +99,7 @@ async def poll_network_device_now(
     db: Session = Depends(get_db),
 ):
     _require_network_manage(user)
-    return await poll_device_now_entry(db, device_id)
+    return await poll_device_now_entry(db, device_id, user)
 
 
 @router.put("/api/network-devices/{device_id}/interfaces/{iface_id}")

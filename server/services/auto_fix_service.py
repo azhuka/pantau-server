@@ -305,6 +305,7 @@ def evaluate_auto_fix_plan(
             return _plan("blocked", "service_down", "core_os_unit", f"Core OS unit '{svc_name}' is excluded from Auto-Fix restart")
         if root_cause == "config_error":
             return _plan("blocked", "service_down", root_cause, f"Config or permission error in '{svc_name}' logs; fix config before restarting")
+        if root_cause == "port_conflict":
             return _plan("blocked", "service_down", "port_conflict", f"Port conflict for '{svc_name}'; check Listening Ports before restarting")
 
         win_mins = int(policy.get("service_window_minutes", 15))

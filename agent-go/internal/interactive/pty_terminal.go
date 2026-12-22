@@ -218,8 +218,15 @@ func isTerminalBusy(ptmx *os.File, shellPGID int) bool {
 	if shellPGID <= 0 {
 		return false
 	}
-	fgPGID, err := unix.IoctlGetInt(int(ptmx.Fd()), unix.TIOCGPGRP)
+	raw, err := ptmx.SyscallConn()
 	if err != nil {
+		return false
+	}
+	var fgPGID int
+	var ioctlErr error
+	if ctrlErr := raw.Control(func(fd uintptr) {
+		fgPGID, ioctlErr = unix.IoctlGetInt(int(fd), unix.TIOCGPGRP)
+	}); ctrlErr != nil || ioctlErr != nil {
 		return false
 	}
 	return fgPGID > 0 && fgPGID != shellPGID

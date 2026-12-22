@@ -91,14 +91,15 @@ def get_authorized_target_user(db: Session, actor: User, user_id: int) -> User:
     return target
 
 
-def get_user_metadata_payload(db: Session) -> dict:
-    """Return granular permission definitions and active host list."""
-    servers = (
-        db.query(Server.id, Server.hostname, Server.ip_address)
-        .filter(Server.is_active == 1)
-        .order_by(Server.hostname.asc())
-        .all()
-    )
+def get_user_metadata_payload(db: Session, user: User | None = None) -> dict:
+    """Return granular permission definitions and active host list scoped to actor."""
+    q = db.query(Server.id, Server.hostname, Server.ip_address).filter(Server.is_active == 1)
+    allowed = user.get_allowed_server_ids() if user is not None else None
+    if allowed is not None:
+        if not allowed:
+            return {"permissions": OPERATOR_PERMISSIONS, "servers": []}
+        q = q.filter(Server.id.in_(allowed))
+    servers = q.order_by(Server.hostname.asc()).all()
     return {
         "permissions": OPERATOR_PERMISSIONS,
         "servers": [{"id": s.id, "hostname": s.hostname, "ip_address": s.ip_address} for s in servers],

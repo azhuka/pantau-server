@@ -13,6 +13,7 @@ from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
 from core.time_utils import utcnow, is_agent_online
+from core.utils import parse_allowed_server_ids
 from models.fim import FIMEvent, FIMPath
 from models.network_device import NetworkDevice
 from models.probe import ProbeTarget
@@ -166,8 +167,9 @@ def build_incident_context(db: Session, problem_id: int, user: User | None = Non
     if not problem:
         raise HTTPException(status_code=404, detail="Incident not found.")
 
-    if user is not None and problem.server_id is not None and user.allowed_server_ids is not None:
-        if problem.server_id not in user.allowed_server_ids:
+    allowed_ids = parse_allowed_server_ids(user)
+    if allowed_ids is not None and problem.server_id is not None:
+        if problem.server_id not in allowed_ids:
             raise HTTPException(status_code=403, detail="Access denied: You do not have permission for this host.")
 
     ctx: dict[str, Any] = {
@@ -350,15 +352,16 @@ def build_assets_briefing_context(db: Session, user: User | None = None) -> dict
     """Assemble RBAC-filtered, secret-redacted macro summary across monitored assets."""
     srv_q = db.query(Server)
     prob_q = db.query(ServerProblem).filter(ServerProblem.resolved_at.is_(None))
-    if user is not None and user.allowed_server_ids is not None:
-        if not user.allowed_server_ids:
+    allowed_ids = parse_allowed_server_ids(user)
+    if allowed_ids is not None:
+        if not allowed_ids:
             return {
                 "assets_summary": {"total": 0, "online": 0, "offline": 0, "maintenance": 0},
                 "offline_hosts": [],
                 "active_incidents": [],
             }
-        srv_q = srv_q.filter(Server.id.in_(user.allowed_server_ids))
-        prob_q = prob_q.filter(ServerProblem.server_id.in_(user.allowed_server_ids))
+        srv_q = srv_q.filter(Server.id.in_(allowed_ids))
+        prob_q = prob_q.filter(ServerProblem.server_id.in_(allowed_ids))
 
     now = utcnow()
     servers = srv_q.order_by(Server.id).all()

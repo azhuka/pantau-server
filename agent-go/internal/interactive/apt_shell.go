@@ -54,6 +54,7 @@ func RunAPT(client *httpclient.Client, rid int, kind, detail string) {
 		return
 	}
 
+	cmd.WaitDelay = 2 * time.Second
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		client.DoJSON("POST", fmt.Sprintf("/api/logs/%d/result", rid), map[string]any{
@@ -110,6 +111,9 @@ waitLoop:
 	for {
 		select {
 		case <-readDone:
+			break waitLoop
+		case <-ctx.Done():
+			_ = stdout.Close()
 			break waitLoop
 		case <-ticker.C:
 			mu.Lock()
@@ -209,6 +213,7 @@ func RunShell(client *httpclient.Client, rid int) {
 	} else {
 		cmd = exec.CommandContext(ctx, "/usr/bin/sudo", "-n", config.PantauShellCmd)
 	}
+	cmd.WaitDelay = 2 * time.Second
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		client.DoJSON("POST", fmt.Sprintf("/api/logs/%d/result", rid), map[string]any{
@@ -260,6 +265,9 @@ waitLoop:
 	for {
 		select {
 		case <-readDone:
+			break waitLoop
+		case <-ctx.Done():
+			_ = stdout.Close()
 			break waitLoop
 		case <-ticker.C:
 			mu.Lock()

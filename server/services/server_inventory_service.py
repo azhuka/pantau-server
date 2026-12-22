@@ -331,7 +331,7 @@ def get_server_detail_payload(db: Session, sid: int) -> dict | None:
     latest_snap = (
         db.query(SystemSnapshot)
         .filter(SystemSnapshot.server_id == sid)
-        .order_by(SystemSnapshot.id.desc())
+        .order_by(SystemSnapshot.timestamp.desc(), SystemSnapshot.id.desc())
         .first()
     )
 

@@ -3,6 +3,7 @@
 import json
 from datetime import datetime
 from core.time_utils import utcnow
+from core.utils import get_masked_master_names, mask_master_actor
 from fastapi import HTTPException
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
@@ -10,8 +11,9 @@ from models.fim import FIMEvent, FIMPath
 from models.misc import AuditLog
 
 
-def get_server_fim_payload(db: Session, sid: int) -> dict:
+def get_server_fim_payload(db: Session, sid: int, user=None) -> dict:
     """Return active FIM monitored paths and recent change events for a host."""
+    masked_names = get_masked_master_names(db, user)
     paths = (
         db.query(FIMPath)
         .filter(FIMPath.server_id == sid, FIMPath.is_active == 1)
@@ -53,7 +55,7 @@ def get_server_fim_payload(db: Session, sid: int) -> dict:
                 "details": ev.details,
                 "detected_at": ev.detected_at.isoformat() if ev.detected_at else None,
                 "acknowledged": bool(ev.acknowledged),
-                "acknowledged_by": ev.acknowledged_by,
+                "acknowledged_by": mask_master_actor(ev.acknowledged_by, masked_names),
             }
             for ev in events
         ],

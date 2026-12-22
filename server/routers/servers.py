@@ -92,7 +92,7 @@ def get_server_services(sid: int, user: User = Depends(get_current_user), db: Se
     check_server_access(user, sid)
     if not (user.is_master_admin or user.is_viewer or user.has_perm("can_services")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Service Control permission (can_services) is required")
-    return get_server_services_payload(db, sid)
+    return get_server_services_payload(db, sid, user)
 
 
 @router.post("/{sid}/services/add")
@@ -126,6 +126,8 @@ def unignore_monitored_service(sid: int, svc_id: int, user: User = Depends(get_c
 @router.get("/{sid}/services/{svc_id}/history")
 def get_monitored_service_history(sid: int, svc_id: int, range: str = "24h", user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
+    if not (user.is_master_admin or user.is_viewer or user.has_perm("can_services")):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Service Control permission (can_services) is required")
     return get_monitored_service_history_payload(db, sid, svc_id, range)
 
 
@@ -229,7 +231,7 @@ def get_server_fim(sid: int, user: User = Depends(get_current_user), db: Session
     check_server_access(user, sid)
     if not (user.is_master_admin or user.is_viewer or user.has_perm("can_audit")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Security/FIM audit permission is required")
-    return get_server_fim_payload(db, sid)
+    return get_server_fim_payload(db, sid, user)
 
 
 @router.post("/{sid}/fim/{event_id}/ack")
@@ -259,6 +261,8 @@ def acknowledge_all_fim_events(sid: int, user: User = Depends(get_current_user),
 @router.post("")
 def create_server(body: dict = Body(...), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     _require_server_manage(user, "Access denied: Server management permission is required")
+    if not user.is_master_admin and user.get_allowed_server_ids() is not None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Scoped operators cannot register global servers")
     try:
         return create_server_entry(db, body, user.username)
     except ValueError as e:
