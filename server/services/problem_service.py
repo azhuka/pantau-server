@@ -807,6 +807,8 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         k = f"service_down:{svc_name}"
         if restart_grace and k not in existing_map:
             continue
+        if svc_name in ("pantau-server", "agent_pantau", "pantau-agent") and is_within_server_startup_grace(now, 120):
+            continue
         active_state = str(u_meta.get("active") or ("failed" if svc_name in failed_excerpts else "inactive")).strip().lower()
         sub_state = str(u_meta.get("sub") or ("failed" if svc_name in failed_excerpts else "dead")).strip().lower()
         if svc_name in op_action_map:

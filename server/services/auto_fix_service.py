@@ -46,6 +46,7 @@ _NON_FIXABLE_DB_SERVICES = frozenset({
 
 _NON_FIXABLE_CORE_SERVICES = frozenset({
     "sshd", "ssh", "dbus", "networking", "networkmanager",
+    "pantau-server", "agent_pantau", "pantau-agent",
     "systemd-journald", "systemd-udevd", "systemd-logind", "systemd-networkd",
 })
 

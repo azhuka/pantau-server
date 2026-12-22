@@ -48,10 +48,14 @@ class AutoFixEngineTests(unittest.TestCase):
         srv = _mock_server(auto_fix_enabled=1)
         db = _mock_db()
 
-        # Database service must be blocked
+        # Database service and Pantau self-services must be blocked
         plan_db = evaluate_auto_fix_plan(db, srv, "service_down:mysql", {}, now, policy=DEFAULT_AUTO_FIX_POLICY)
         self.assertEqual(plan_db["status"], "blocked")
         self.assertEqual(plan_db["root_cause"], "stateful_database")
+
+        plan_self = evaluate_auto_fix_plan(db, srv, "service_down:pantau-server", {}, now, policy=DEFAULT_AUTO_FIX_POLICY)
+        self.assertEqual(plan_self["status"], "blocked")
+        self.assertEqual(plan_self["root_cause"], "core_os_unit")
 
         # Config error must be blocked
         plan_cfg = evaluate_auto_fix_plan(

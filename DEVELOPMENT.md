@@ -348,6 +348,12 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.32
+
+- Exclude pantau-server, agent_pantau, and pantau-agent from Auto-Fix restart execution.
+- Suppress spurious service_down alerts for pantau-server/agent units during server startup grace window.
+
+
 ### Versi v0.5.31
 
 - Enrich pantau-agent systemd unit telemetry with boot state, memory usage, description, and stopped/failed units.
