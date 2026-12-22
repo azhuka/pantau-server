@@ -150,16 +150,32 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
             if not isinstance(svc_item, dict):
                 continue
             sname = str(svc_item.get("service_name") or svc_item.get("name") or "").strip()[:100]
-            if not sname or sname.startswith("(") or sname.startswith("port-") or sname == "systemd":
-                continue
             sport = svc_item.get("port")
             try:
                 sport = int(sport) if sport is not None else None
             except (TypeError, ValueError):
                 sport = None
-            seen_svc_names.add(sname)
             if sport is not None:
                 seen_svc_ports.add(sport)
+            if not sname or sname.startswith("(") or sname.startswith("port-"):
+                continue
+            if sname == "systemd":
+                # Socket-activated port (e.g. cockpit.socket on 9090): never insert a 'systemd' row,
+                # and keep the existing core service on that port marked up while the socket listens.
+                if sport is not None:
+                    for ex_svc in existing_svcs.values():
+                        if ex_svc.port == sport and ex_svc.is_core:
+                            db.add(Metric(
+                                service_id=ex_svc.id,
+                                timestamp=now,
+                                status="up",
+                                active_connections=int(svc_item.get("active_connections") or svc_item.get("connections") or 0),
+                                response_time_ms=int(svc_item.get("response_time_ms") or 0),
+                                health_message="Socket listening (systemd)",
+                            ))
+                            seen_svc_names.add(ex_svc.service_name)
+                continue
+            seen_svc_names.add(sname)
             sproc = str(svc_item.get("process_name") or svc_item.get("process") or "")[:100] or None
             svc_obj = existing_svcs.get(sname)
             if not svc_obj:
