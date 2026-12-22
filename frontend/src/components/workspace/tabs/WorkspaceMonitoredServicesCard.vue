@@ -98,7 +98,7 @@ const emit = defineEmits([
             <td class="py-2 px-3 text-center text-gray-300">{{ ms.port || '-' }}</td>
             <td class="py-2 px-3 text-gray-400">{{ ms.process_name || '-' }}</td>
             <td class="py-2 px-3 text-center">
-              <span class="px-2 py-0.5 rounded text-[10px] uppercase font-bold" :class="ms.status === 'up' ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : (ms.status === 'stopped' ? 'bg-slate-800 text-slate-300 border border-slate-600' : (ms.is_ignored ? 'bg-gray-800 text-gray-400' : 'bg-rose-950 text-rose-300 border border-rose-800'))">
+              <span class="px-2 py-0.5 rounded text-[10px] uppercase font-bold" :class="ms.status === 'up' ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : (ms.status === 'stopped' || ms.status === 'offline' ? 'bg-slate-800 text-slate-300 border border-slate-600' : (ms.is_ignored ? 'bg-gray-800 text-gray-400' : 'bg-rose-950 text-rose-300 border border-rose-800'))">
                 {{ ms.status === 'oom_killed' ? 'OOM KILLED' : (ms.status || 'unknown') }}
               </span>
             </td>

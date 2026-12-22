@@ -18,6 +18,7 @@
       :service-id="activeHistoryService.id"
       :service-name="activeHistoryService.service_name"
       :services="monitoredServices"
+      :is-online="isOnline"
       @select-service="id => { const found = monitoredServices.find(s => s.id === id); if (found) historyTarget = found }"
       @close="historyTarget = null"
     />

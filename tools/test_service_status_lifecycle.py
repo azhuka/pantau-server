@@ -172,6 +172,27 @@ class ServiceStatusLifecycleTestCase(unittest.TestCase):
         self.assertEqual(by_name["sshd"]["status"], "up")
         self.assertEqual(by_name["sshd"]["connections"], 2)
 
+    def test_workspace_services_marks_offline_host_services_offline(self) -> None:
+        now = datetime(2026, 12, 22, 2, 35, 0)
+        srv = SimpleNamespace(id=39, last_seen=now - timedelta(days=15))
+        extras = SimpleNamespace(server_id=39, units="[]", systemd_units="[]")
+        mariadb = SimpleNamespace(
+            id=154, service_name="mariadb", port=3306, process_name="mariadb",
+            is_core=1, is_ignored=0, ignored_until=None, ignored_by=None, ignored_reason=None,
+        )
+        db = _FakeDB({
+            Server: [srv],
+            ServerExtras: [extras],
+            Service: [mariadb],
+            Metric: [],
+        })
+        with patch("services.workspace_service.utcnow", return_value=now):
+            out = get_server_services_payload(db, 39)
+        by_name = {item["service_name"]: item for item in out["monitored_services"]}
+        self.assertEqual(by_name["mariadb"]["status"], "offline")
+        self.assertEqual(by_name["mariadb"]["connections"], 0)
+        self.assertEqual(by_name["mariadb"]["health_message"], "Host offline")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -87,6 +87,7 @@ const props = defineProps({
   title: { type: String, default: 'Analysis Results' },
   watchKey: { type: [String, Number], default: '' },
   isViewer: { type: Boolean, default: false },
+  isHostOffline: { type: Boolean, default: false },
 })
 
 const status = ref('')
@@ -107,7 +108,7 @@ const metaLabel = computed(() => {
 
 const badgeText = computed(() => {
   if (refreshing.value || status.value === 'pending') return 'Updating'
-  if (hasAnalysis.value) return 'Live'
+  if (hasAnalysis.value) return props.isHostOffline ? 'Cached' : 'Live'
   if (status.value === 'unavailable') return 'Unavailable'
   if (status.value === 'failed') return 'Error'
   return 'Standby'
@@ -115,7 +116,11 @@ const badgeText = computed(() => {
 
 const badgeClass = computed(() => {
   if (refreshing.value || status.value === 'pending') return 'bg-noc-void text-noc-accent border-noc-border'
-  if (hasAnalysis.value) return 'bg-noc-void text-emerald-500 border-emerald-500/40'
+  if (hasAnalysis.value) {
+    return props.isHostOffline
+      ? 'bg-noc-void text-amber-400 border-amber-500/40'
+      : 'bg-noc-void text-emerald-500 border-emerald-500/40'
+  }
   if (status.value === 'failed') return 'bg-noc-void text-rose-500 border-rose-500/40'
   return 'bg-noc-void text-amber-500 border-amber-500/40'
 })

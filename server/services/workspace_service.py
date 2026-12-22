@@ -3,7 +3,7 @@
 import json
 import logging
 from datetime import datetime, timedelta
-from core.time_utils import is_agent_online, utcnow
+from core.time_utils import is_agent_online, mysql_utc_unix_ts, utc_timestamp, utcnow
 from core.utils import get_masked_master_names, mask_master_actor
 from sqlalchemy import func, desc
 from sqlalchemy.orm import Session
@@ -178,7 +178,14 @@ def get_server_services_payload(db: Session, sid: int, user=None) -> dict:
             )
             if s.port is not None and s.port in active_ports and (is_stale_up or (latest and latest.status == "down")):
                 continue
-            if is_stale_up:
+            now_ts = utcnow()
+            host_online = bool(server and is_agent_online(server.last_seen, now_ts))
+            if not host_online:
+                svc_status = "offline"
+                svc_conns = 0
+                svc_rt = None
+                svc_msg = f"Host offline (last: {latest.status})" if latest else "Host offline"
+            elif is_stale_up:
                 svc_status = "down"
                 svc_conns = 0
                 svc_rt = None
@@ -188,8 +195,6 @@ def get_server_services_payload(db: Session, sid: int, user=None) -> dict:
                 svc_conns = latest.active_connections if latest else 0
                 svc_rt = latest.response_time_ms if latest else None
                 svc_msg = latest.health_message if latest else None
-            now_ts = utcnow()
-            host_online = bool(server and is_agent_online(server.last_seen, now_ts))
             stale_cutoff = (server.last_seen - timedelta(minutes=15)) if (server and server.last_seen) else None
             is_stale_entry = bool(
                 host_online and (
@@ -259,7 +264,7 @@ def get_server_perf_history_payload(db: Session, sid: int, range_key: str) -> di
         for h in hour_rows:
             mem_pct = round((h.mem_used_avg / h.mem_total) * 100.0, 1) if h.mem_total and h.mem_used_avg is not None else None
             points.append({
-                "t": int(h.bucket.timestamp()),
+                "t": int(utc_timestamp(h.bucket)),
                 "cpu": round(h.cpu_avg, 1) if h.cpu_avg is not None else None,
                 "mem_pct": mem_pct,
                 "disk": round(h.disk_max_pct, 1) if h.disk_max_pct is not None else None,
@@ -272,7 +277,7 @@ def get_server_perf_history_payload(db: Session, sid: int, range_key: str) -> di
     step_secs = max(int(span.total_seconds() / 120), 30)
     raw_rows = (
         db.query(
-            (func.floor(func.unix_timestamp(SystemSnapshot.timestamp) / step_secs) * step_secs).label("tb"),
+            (func.floor(mysql_utc_unix_ts(SystemSnapshot.timestamp) / step_secs) * step_secs).label("tb"),
             func.avg(SystemSnapshot.cpu),
             func.avg(SystemSnapshot.load1),
             func.avg(SystemSnapshot.load5),

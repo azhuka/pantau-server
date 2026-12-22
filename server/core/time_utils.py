@@ -1,6 +1,7 @@
 """UTC naive datetime helpers (project standard: store/compare as naive UTC)."""
 
 from datetime import datetime, timezone
+from sqlalchemy import func, text
 
 
 def utcnow() -> datetime:
@@ -15,6 +16,20 @@ def naive_utc(dt: datetime | None) -> datetime | None:
     if dt.tzinfo is not None:
         return dt.astimezone(timezone.utc).replace(tzinfo=None)
     return dt
+
+
+def utc_timestamp(dt: datetime | None) -> float | None:
+    """Convert a naive-UTC or aware datetime to true UTC Unix epoch seconds."""
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc).timestamp()
+    return dt.astimezone(timezone.utc).timestamp()
+
+
+def mysql_utc_unix_ts(col):
+    """Convert a naive-UTC MySQL DATETIME column to true UTC Unix epoch seconds."""
+    return func.unix_timestamp(func.convert_tz(col, "+00:00", text("@@session.time_zone")))
 
 
 AGENT_ONLINE_SECONDS = 90

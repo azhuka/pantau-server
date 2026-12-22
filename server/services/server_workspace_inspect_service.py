@@ -2,7 +2,7 @@
 
 import json
 from datetime import datetime, timedelta
-from core.time_utils import is_agent_online, utcnow
+from core.time_utils import is_agent_online, mysql_utc_unix_ts, utc_timestamp, utcnow
 from fastapi import HTTPException
 from sqlalchemy import desc, func
 from sqlalchemy.orm import Session
@@ -254,7 +254,7 @@ def get_monitored_service_history_payload(db: Session, sid: int, svc_id: int, ra
     step_secs = max(int(span.total_seconds() / 120), 30)
     rows = (
         db.query(
-            (func.floor(func.unix_timestamp(Metric.timestamp) / step_secs) * step_secs).label("tb"),
+            (func.floor(mysql_utc_unix_ts(Metric.timestamp) / step_secs) * step_secs).label("tb"),
             func.count(Metric.id),
             func.sum(getattr(func, "if")(Metric.status == "up", 1, 0)),
             func.avg(Metric.active_connections),
@@ -281,8 +281,8 @@ def get_monitored_service_history_payload(db: Session, sid: int, svc_id: int, ra
         "ok": True,
         "service": {"id": svc.id, "name": svc.service_name, "port": svc.port},
         "range": range_str,
-        "from": int(start.timestamp()),
-        "to": int(now.timestamp()),
+        "from": int(utc_timestamp(start)),
+        "to": int(utc_timestamp(now)),
         "now": {
             "status": latest.status if latest else "unknown",
             "connections": latest.active_connections if latest else 0,

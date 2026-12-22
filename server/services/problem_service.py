@@ -3,7 +3,7 @@ import logging
 import re
 import threading
 from datetime import datetime, timedelta
-from core.time_utils import SERVER_STARTED_AT, utcnow, naive_utc, is_within_server_startup_grace
+from core.time_utils import SERVER_STARTED_AT, utcnow, naive_utc, utc_timestamp, is_within_server_startup_grace
 from typing import Optional
 from sqlalchemy import desc, text
 from sqlalchemy.orm import Session
@@ -639,7 +639,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         except Exception:
             ke_raw = None
     if isinstance(ke_raw, dict):
-        now_ts = now.timestamp()
+        now_ts = utc_timestamp(now)
         for ev in (ke_raw.get("events") or []):
             if not isinstance(ev, dict):
                 continue

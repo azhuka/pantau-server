@@ -51,9 +51,12 @@
     <template v-else>
       <div class="flex items-center justify-between text-[11px] text-gray-400 flex-wrap gap-2">
         <div>
-          Current: <span class="font-bold uppercase" :class="nowStatus === 'up' ? 'text-emerald-400' : 'text-rose-400'">{{ nowStatus }}</span>
-          · Connections: <span class="text-gray-200 font-semibold">{{ nowConns }}</span>
-          · Response: <span class="text-gray-200 font-semibold">{{ nowRt !== null ? `${nowRt} ms` : '-' }}</span>
+          Current:
+          <span class="font-bold uppercase" :class="!isOnline ? 'text-slate-300' : (nowStatus === 'up' ? 'text-emerald-400' : 'text-rose-400')">
+            {{ !isOnline ? `offline (last: ${nowStatus})` : nowStatus }}
+          </span>
+          · Connections: <span class="text-gray-200 font-semibold">{{ !isOnline ? 0 : nowConns }}</span>
+          · Response: <span class="text-gray-200 font-semibold">{{ !isOnline || nowRt === null ? '-' : `${nowRt} ms` }}</span>
         </div>
         <div class="flex items-center gap-3 text-[10px]">
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-emerald-500"></span> Up</span>
@@ -102,7 +105,7 @@
 
 <script setup>
 import { apiFetch } from '../../../utils/api'
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { PERF_RANGES } from '../../../utils/usePerfCharts'
 import NocChartCard from './NocChartCard.vue'
 
@@ -111,6 +114,7 @@ const props = defineProps({
   serviceId: { type: [Number, String], required: true },
   serviceName: { type: String, default: '' },
   services: { type: Array, default: () => [] },
+  isOnline: { type: Boolean, default: true },
 })
 
 defineEmits(['close', 'select-service'])
@@ -123,28 +127,47 @@ const points = ref([])
 const nowStatus = ref('unknown')
 const nowConns = ref(0)
 const nowRt = ref(null)
+let abortCtrl = null
+let fetchSeq = 0
+
+function resetHistoryState() {
+  points.value = []
+  nowStatus.value = 'unknown'
+  nowConns.value = 0
+  nowRt.value = null
+}
 
 async function fetchHistory() {
   if (!props.serverId || !props.serviceId) return
+  if (abortCtrl) abortCtrl.abort()
+  abortCtrl = new AbortController()
+  const { signal } = abortCtrl
+  const seq = ++fetchSeq
+  resetHistoryState()
   loading.value = true
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/services/${props.serviceId}/history?range=${selectedRange.value}`)
-    const data = await res.json()
-    if (data.ok) {
+    const res = await apiFetch(
+      `/api/servers/${props.serverId}/services/${props.serviceId}/history?range=${selectedRange.value}`,
+      { signal }
+    )
+    const data = await res.json().catch(() => ({}))
+    if (seq !== fetchSeq || signal.aborted) return
+    if (res.ok && data.ok) {
       points.value = data.points || []
       nowStatus.value = data.now?.status || 'unknown'
       nowConns.value = data.now?.connections ?? 0
       nowRt.value = data.now?.response_time_ms ?? null
     }
   } catch (err) {
-    console.error('Failed to load service history:', err)
+    if (err?.name !== 'AbortError') console.error('Failed to load service history:', err)
   } finally {
-    loading.value = false
+    if (seq === fetchSeq) loading.value = false
   }
 }
 
-watch([() => props.serviceId, selectedRange], fetchHistory)
+watch([() => props.serverId, () => props.serviceId, selectedRange], fetchHistory)
 onMounted(fetchHistory)
+onUnmounted(() => { if (abortCtrl) abortCtrl.abort() })
 
 const uptimePct = computed(() => {
   const valid = points.value.filter(p => p.up_ratio !== null)

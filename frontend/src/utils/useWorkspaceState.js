@@ -108,7 +108,14 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
     const seq = ++loadSeq
     const sid = currentServerId.value
 
-    if (!silent) loading.value = true
+    if (!silent) {
+      loading.value = true
+      if (server.value && server.value.id !== sid) {
+        servicesList.value = []
+        monitoredServicesList.value = []
+        serverProblems.value = []
+      }
+    }
     try {
       const res = await apiFetch(`/api/servers/${sid}`, { signal })
       const data = await res.json().catch(() => ({}))

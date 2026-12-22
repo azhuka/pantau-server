@@ -7,6 +7,7 @@
       title="Analysis Results • Host Health"
       :watch-key="server.id"
       :is-viewer="isViewer"
+      :is-host-offline="!isServerOnline(server)"
     />
 
     <!-- Top 2-Column Row: Real-Time Metrics + 10m Sparklines (Left) & Notes (Right) -->
@@ -141,7 +142,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useI18n } from '../../../i18n'
-import { formatBytes, getUsageToneClass, getBarFillClass } from '../../../utils/formatters'
+import { formatBytes, getUsageToneClass, getBarFillClass, isServerOnline } from '../../../utils/formatters'
 import { useThresholds } from '../../../utils/useThresholds'
 
 const { thresholds, loadThresholds } = useThresholds()

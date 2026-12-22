@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.34
+
+- **Perbaikan Race Condition Riwayat Layanan & Sparkline:** Menambahkan `AbortController`, penjaga urutan request, dan reset state saat pergantian host/layanan pada `WorkspaceServiceHistoryPanel.vue`, `WorkspaceMetricsStrip.vue`, dan `useWorkspaceState.js` sehingga respons lambat dari host sebelumnya tidak lagi menimpa host aktif.\n- **Perbaikan Konversi Epoch UTC (-8 Jam):** Menambahkan helper `utc_timestamp` dan `mysql_utc_unix_ts` pada `server/core/time_utils.py` serta menerapkannya di `workspace_service.py`, `server_workspace_inspect_service.py`, dan `problem_service.py` agar `DATETIME` naive UTC dikonversi akurat menjadi epoch UTC tanpa tergeser zona waktu sesi MySQL/OS.\n- **Konsistensi Status Host Offline:** Mengganti badge statis `LIVE`/`Connected`/`UP` menjadi `LAST SNAPSHOT`/`Cached`/`OFFLINE` pada `WorkspaceMetricsStrip.vue`, `WorkspaceNetworkCard.vue`, `AiSummaryBanner.vue`, `WorkspaceMonitoredServicesCard.vue`, `WorkspaceServiceHistoryPanel.vue`, dan `ServerWorkspaceModal.vue` serta memetakan layanan host offline ke status `offline` di backend.
+
+
 ### Versi v0.5.33
 
 - **Services Lifecycle (Backend, Go Agent & Frontend):**

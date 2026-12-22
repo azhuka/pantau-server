@@ -1,7 +1,7 @@
 <script setup>
 import { apiFetch } from '../../../utils/api'
-import { ref, computed, watch, onMounted } from 'vue'
-import { formatBytes, formatUptime, getBarFillClass } from '../../../utils/formatters'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { formatBytes, formatUptime, getBarFillClass, isServerOnline, parseUtcDate } from '../../../utils/formatters'
 import { useThresholds } from '../../../utils/useThresholds'
 
 const { thresholds, loadThresholds } = useThresholds()
@@ -12,8 +12,17 @@ const props = defineProps({
   processesCount: { type: Number, default: 0 },
 })
 
+const isOnline = computed(() => isServerOnline(props.server))
+const lastSeenTitle = computed(() => {
+  const ls = props.server?.last_seen
+  if (!ls) return 'Host offline: showing last recorded snapshot'
+  return `Host offline since ${parseUtcDate(ls).toLocaleString()} (showing last snapshot)`
+})
+
 const recentPts = ref([])
 const hoverIdx = ref(null)
+let trendAbortCtrl = null
+let trendSeq = 0
 
 function onSparkHover(ev) {
   const n = recentPts.value.length
@@ -25,18 +34,29 @@ function onSparkHover(ev) {
 
 async function fetchRecentTrend(sid) {
   if (!sid) return
+  if (trendAbortCtrl) trendAbortCtrl.abort()
+  trendAbortCtrl = new AbortController()
+  const { signal } = trendAbortCtrl
+  const seq = ++trendSeq
+  recentPts.value = []
+  hoverIdx.value = null
   try {
-    const res = await apiFetch(`/api/servers/${sid}/perf?range=1h`)
+    const res = await apiFetch(`/api/servers/${sid}/perf?range=1h`, { signal })
     if (res.ok) {
       const data = await res.json()
-      recentPts.value = (data.points || []).slice(-24)
+      if (seq === trendSeq && !signal.aborted) {
+        recentPts.value = (data.points || []).slice(-24)
+      }
     }
-  } catch {}
+  } catch (err) {
+    if (err?.name !== 'AbortError') recentPts.value = []
+  }
 }
 
 watch(() => props.server?.id, (sid) => {
   if (sid) fetchRecentTrend(sid)
 }, { immediate: true })
+onUnmounted(() => { if (trendAbortCtrl) trendAbortCtrl.abort() })
 
 function buildSparkCoords(key) {
   const pts = recentPts.value
@@ -79,8 +99,11 @@ const swapPct = computed(() => {
         <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
         <h3 class="text-[11px] font-bold text-cyan-400 uppercase tracking-wider">Resource &amp; Load</h3>
       </div>
-      <span class="inline-flex items-center gap-1.5 text-[10px] text-emerald-400 font-semibold">
+      <span v-if="isOnline" class="inline-flex items-center gap-1.5 text-[10px] text-emerald-400 font-semibold">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>LIVE
+      </span>
+      <span v-else class="inline-flex items-center gap-1.5 text-[10px] text-amber-400 font-semibold" :title="lastSeenTitle">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>LAST SNAPSHOT
       </span>
     </div>
 
@@ -147,15 +170,18 @@ const swapPct = computed(() => {
           <span>CPU Trend (10m)</span>
           <span class="text-cyan-300">{{ hoverIdx !== null && recentPts[hoverIdx] ? `${Number(recentPts[hoverIdx].cpu || 0).toFixed(1)}%` : `${(server?.metrics?.cpu || 0).toFixed(1)}%` }}</span>
         </div>
-        <svg viewBox="0 0 300 34" preserveAspectRatio="none" class="w-full h-8 overflow-visible cursor-crosshair" @mousemove="onSparkHover($event)" @mouseleave="hoverIdx = null">
+        <div v-if="cpuCoords.length < 2" class="h-8 flex items-center justify-center text-[10px] text-gray-500 italic">
+          {{ isOnline ? 'Collecting 10m samples...' : 'No recent trend (host offline)' }}
+        </div>
+        <svg v-else viewBox="0 0 300 34" preserveAspectRatio="none" class="w-full h-8 overflow-visible cursor-crosshair" @mousemove="onSparkHover($event)" @mouseleave="hoverIdx = null">
           <defs>
             <linearGradient id="spark-cpu-grad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28" />
               <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02" />
             </linearGradient>
           </defs>
-          <path v-if="cpuCoords.length > 1" :d="toArea(cpuCoords)" fill="url(#spark-cpu-grad)" />
-          <polyline v-if="cpuCoords.length > 1" :points="toLine(cpuCoords)" fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+          <path :d="toArea(cpuCoords)" fill="url(#spark-cpu-grad)" />
+          <polyline :points="toLine(cpuCoords)" fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
           <circle v-if="hoverIdx !== null && cpuCoords[hoverIdx]" :cx="cpuCoords[hoverIdx].x" :cy="cpuCoords[hoverIdx].y" r="3" fill="#38bdf8" stroke="#050811" stroke-width="1.2" />
         </svg>
       </div>
@@ -164,15 +190,18 @@ const swapPct = computed(() => {
           <span>RAM Trend (10m)</span>
           <span class="text-emerald-300">{{ hoverIdx !== null && recentPts[hoverIdx] ? `${Number(recentPts[hoverIdx].mem_pct || 0).toFixed(1)}%` : `${ramPct.toFixed(1)}%` }}</span>
         </div>
-        <svg viewBox="0 0 300 34" preserveAspectRatio="none" class="w-full h-8 overflow-visible cursor-crosshair" @mousemove="onSparkHover($event)" @mouseleave="hoverIdx = null">
+        <div v-if="ramCoords.length < 2" class="h-8 flex items-center justify-center text-[10px] text-gray-500 italic">
+          {{ isOnline ? 'Collecting 10m samples...' : 'No recent trend (host offline)' }}
+        </div>
+        <svg v-else viewBox="0 0 300 34" preserveAspectRatio="none" class="w-full h-8 overflow-visible cursor-crosshair" @mousemove="onSparkHover($event)" @mouseleave="hoverIdx = null">
           <defs>
             <linearGradient id="spark-ram-grad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="#34d399" stop-opacity="0.28" />
               <stop offset="100%" stop-color="#34d399" stop-opacity="0.02" />
             </linearGradient>
           </defs>
-          <path v-if="ramCoords.length > 1" :d="toArea(ramCoords)" fill="url(#spark-ram-grad)" />
-          <polyline v-if="ramCoords.length > 1" :points="toLine(ramCoords)" fill="none" stroke="#34d399" stroke-width="1.7" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+          <path :d="toArea(ramCoords)" fill="url(#spark-ram-grad)" />
+          <polyline :points="toLine(ramCoords)" fill="none" stroke="#34d399" stroke-width="1.7" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
           <circle v-if="hoverIdx !== null && ramCoords[hoverIdx]" :cx="ramCoords[hoverIdx].x" :cy="ramCoords[hoverIdx].y" r="3" fill="#34d399" stroke="#050811" stroke-width="1.2" />
         </svg>
       </div>

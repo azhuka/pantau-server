@@ -141,8 +141,10 @@
           <span>HOTKEYS: <kbd class="px-1.5 py-0.2 bg-gray-900 border border-gray-700 rounded text-cyan-300 font-bold">[</kbd> PREV / <kbd class="px-1.5 py-0.2 bg-gray-900 border border-gray-700 rounded text-cyan-300 font-bold">]</kbd> NEXT / <kbd class="px-1.5 py-0.2 bg-gray-900 border border-gray-700 rounded text-cyan-300 font-bold">ESC</kbd> {{ t('shelf_close') }}</span>
         </div>
         <div class="flex items-center gap-2">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span class="text-emerald-400 font-bold">Connected</span>
+          <span class="w-1.5 h-1.5 rounded-full" :class="isServerOnline(server) ? 'bg-emerald-400' : 'bg-rose-500'"></span>
+          <span class="font-bold" :class="isServerOnline(server) ? 'text-emerald-400' : 'text-rose-400'">
+            {{ isServerOnline(server) ? 'Agent Online' : 'Host Offline' }}
+          </span>
         </div>
       </div>
     </div>

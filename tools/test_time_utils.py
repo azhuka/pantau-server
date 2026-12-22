@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta, timezone
 import unittest
 
-from core.time_utils import AGENT_ONLINE_SECONDS, is_agent_online, naive_utc
+from core.time_utils import AGENT_ONLINE_SECONDS, is_agent_online, naive_utc, utc_timestamp
 
 
 class TimeUtilsTestCase(unittest.TestCase):
@@ -23,6 +23,13 @@ class TimeUtilsTestCase(unittest.TestCase):
         aware_wita = (now - timedelta(seconds=45)).replace(tzinfo=timezone.utc).astimezone(wita)
         self.assertTrue(is_agent_online(aware_wita, now))
         self.assertIsNone(naive_utc(None))
+
+    def test_utc_timestamp_naive_vs_aware(self) -> None:
+        dt_naive = datetime(2026, 12, 22, 9, 0, 0)
+        dt_aware = datetime(2026, 12, 22, 9, 0, 0, tzinfo=timezone.utc)
+        self.assertEqual(utc_timestamp(dt_naive), dt_aware.timestamp())
+        self.assertEqual(utc_timestamp(dt_aware), dt_aware.timestamp())
+        self.assertIsNone(utc_timestamp(None))
 
 
 if __name__ == "__main__":
