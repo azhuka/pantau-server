@@ -49,7 +49,7 @@ CRITICAL_SERVICES = {
     "nginx", "mariadb", "mysql", "sshd", "ssh", "cloudflared", "docker",
     "redis", "redis-server", "postgresql", "apache2", "caddy",
     "php-fpm", "php8.1-fpm", "php8.2-fpm", "php8.3-fpm", "php8.4-fpm",
-    "systemd-resolved", "haproxy", "ufw",
+    "systemd-resolved", "haproxy", "ufw", "zabbix-agent2",
 }
 
 _SERVICE_ALIASES = {

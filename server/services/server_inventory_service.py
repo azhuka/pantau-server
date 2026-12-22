@@ -10,7 +10,7 @@ from core.utils import hash_api_key
 from models.misc import AuditLog
 from models.problem import ServerProblem
 from models.probe import ProbeTarget
-from models.server import Server, ServerExtras, Service, SystemSnapshot
+from models.server import Server, ServerExtras, Service, SystemSnapshot, Metric
 from models.user import User
 from services.problem_service import DEFAULT_THRESHOLDS, sync_maintenance_state
 
@@ -99,7 +99,8 @@ def list_servers_payload(db: Session, user: User) -> dict:
     server_ids = [s.id for s in servers]
     latest_snaps_map: dict[int, SystemSnapshot] = {}
     extras_map: dict[int, ServerExtras] = {}
-    services_counts: dict[int, int] = {}
+    services_by_server: dict[int, list[Service]] = {}
+    latest_metric_by_svc: dict[int, Metric] = {}
     probes_by_server: dict[int, list] = {}
 
     if server_ids:
@@ -133,12 +134,31 @@ def list_servers_payload(db: Session, user: User) -> dict:
         extras_list = db.query(ServerExtras).filter(ServerExtras.server_id.in_(server_ids)).all()
         extras_map = {e.server_id: e for e in extras_list}
 
-        services_counts = dict(
-            db.query(Service.server_id, func.count(Service.id))
+        all_svcs = (
+            db.query(Service)
             .filter(Service.server_id.in_(server_ids))
-            .group_by(Service.server_id)
             .all()
         )
+        svc_ids = []
+        for sv in all_svcs:
+            sv_name = sv.service_name or ""
+            if sv_name.startswith("(") or sv_name.startswith("port-") or sv_name == "systemd":
+                continue
+            services_by_server.setdefault(sv.server_id, []).append(sv)
+            svc_ids.append(sv.id)
+        if svc_ids:
+            max_mids = [
+                mid for _, mid in (
+                    db.query(Metric.service_id, func.max(Metric.id))
+                    .filter(Metric.service_id.in_(svc_ids))
+                    .group_by(Metric.service_id)
+                    .all()
+                ) if mid is not None
+            ]
+            if max_mids:
+                latest_metric_by_svc = {
+                    m.service_id: m for m in db.query(Metric).filter(Metric.id.in_(max_mids)).all()
+                }
 
     for s in servers:
         is_online = is_agent_online(s.last_seen, now)
@@ -216,9 +236,28 @@ def list_servers_payload(db: Session, user: User) -> dict:
             if not primary_iface and net_ifaces and isinstance(net_ifaces[0], dict):
                 primary_iface = net_ifaces[0].get("name")
 
-        tot_svcs = services_counts.get(s.id, 0)
-        down_svcs = down_services_by_server.get(s.id, 0)
-        up_svcs = max(0, tot_svcs - down_svcs) if is_online else 0
+        srv_svcs = services_by_server.get(s.id, [])
+        active_ports: set[int] = set()
+        for sv in srv_svcs:
+            m = latest_metric_by_svc.get(sv.id)
+            if not m:
+                continue
+            is_fresh = not (s.last_seen and m.timestamp and m.timestamp < s.last_seen - timedelta(seconds=60))
+            if is_fresh and m.status == "up" and sv.port is not None:
+                active_ports.add(sv.port)
+        tot_svcs = 0
+        up_svcs = 0
+        for sv in srv_svcs:
+            m = latest_metric_by_svc.get(sv.id)
+            is_stale_up = bool(
+                m and m.status == "up" and s.last_seen and m.timestamp
+                and m.timestamp < s.last_seen - timedelta(seconds=60)
+            )
+            if sv.port is not None and sv.port in active_ports and (is_stale_up or (m and m.status == "down")):
+                continue
+            tot_svcs += 1
+            if is_online and m and m.status == "up" and not is_stale_up:
+                up_svcs += 1
 
         result.append({
             "id": s.id,

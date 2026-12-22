@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.26
+
+### v0.5.26 (2026-12-22)\n- **Fix (Dashboard Services Count):** Computed `services_up` and `services_total` in `server/services/server_inventory_service.py` directly from latest `Metric` rows with alias/port deduplication and stale-`up` detection, matching `workspace_service.py`.\n- **Fix (Core Service Incident):** Added `zabbix-agent2` to `CRITICAL_SERVICES` in `server/services/problem_helpers.py` so stopping it triggers a `service_down:zabbix-agent2` incident.\n- **Fix (Missing i18n Keys):** Added `nav_status_all_secure`, `btn_saving`, and all missing report `col_*` keys to `frontend/src/i18n/en.js`, and made `dash_incidents_empty` stop claiming offline hosts are healthy.
+
+
 ### Versi v0.5.25
 
 ### v0.5.25 (2026-12-22)\n- **Fix (Telemetry Service Filter):** Rejected `port-*` and `systemd` fallback names during service ingestion in `server/services/telemetry_service.py` so socket-activated fallback rows (e.g. `systemd:9090`) cannot be re-inserted into the `services` table.
