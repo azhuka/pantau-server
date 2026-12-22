@@ -68,6 +68,7 @@ def _extract_net_bps(net_raw) -> tuple[float, float]:
 
 def get_server_services_payload(db: Session, sid: int) -> dict:
     """Return normalized systemd units and monitored services with 24h covering-index uptime."""
+    server = db.query(Server).filter(Server.id == sid).first()
     extras = db.query(ServerExtras).filter(ServerExtras.server_id == sid).first()
 
     normalized_units = []
@@ -150,6 +151,24 @@ def get_server_services_payload(db: Session, sid: int) -> dict:
 
         for s in monitored_rows:
             latest = latest_map.get(s.id)
+            is_stale_up = bool(
+                latest
+                and latest.status == "up"
+                and server
+                and server.last_seen
+                and latest.timestamp
+                and latest.timestamp < server.last_seen - timedelta(seconds=60)
+            )
+            if is_stale_up:
+                svc_status = "down"
+                svc_conns = 0
+                svc_rt = None
+                svc_msg = "Not listening / stale report"
+            else:
+                svc_status = latest.status if latest else "unknown"
+                svc_conns = latest.active_connections if latest else 0
+                svc_rt = latest.response_time_ms if latest else None
+                svc_msg = latest.health_message if latest else None
             monitored_list.append({
                 "id": s.id,
                 "service_name": s.service_name,
@@ -160,10 +179,10 @@ def get_server_services_payload(db: Session, sid: int) -> dict:
                 "ignored_until": s.ignored_until.isoformat() if s.ignored_until else None,
                 "ignored_by": s.ignored_by,
                 "ignored_reason": s.ignored_reason,
-                "status": (latest.status if latest else "unknown"),
-                "connections": (latest.active_connections if latest else 0),
-                "response_time_ms": (latest.response_time_ms if latest else None),
-                "health_message": (latest.health_message if latest else None),
+                "status": svc_status,
+                "connections": svc_conns,
+                "response_time_ms": svc_rt,
+                "health_message": svc_msg,
                 "uptime_24h": uptime_map.get(s.id),
             })
 

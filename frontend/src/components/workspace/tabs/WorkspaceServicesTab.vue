@@ -5,7 +5,7 @@
       :server-id="serverId"
       :server-online="isOnline"
       :is-viewer="isViewer"
-      :target="logTarget"
+      :target="activeLogTarget"
       :available-logs="availableLogs"
       @close="logTarget = null"
       @open-full-tab="src => { logTarget = null; emit('open-logs-tab', src) }"
@@ -173,7 +173,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed } from 'vue'
 import { apiJson } from '../../../utils/api'
 import { useI18n } from '../../../i18n'
 import { useWorkspaceServices } from '../../../utils/useWorkspaceServices'
@@ -206,4 +206,15 @@ const {
   toggleSort, isUnitActive, isProtected, svcBadgeClass,
   openMenu, execSvc, openLogs, submitAddService, toggleIgnore, removeMonitored,
 } = useWorkspaceServices({ props, emit })
+
+const activeLogTarget = computed(() => {
+  const t = logTarget.value
+  if (!t) return null
+  const key = String(t.unit || '').replace(/\.service$/, '').toLowerCase()
+  const mon = (props.monitoredServices || []).find(s => String(s.service_name || '').replace(/\.service$/, '').toLowerCase() === key)
+  if (mon) return { ...t, status: mon.status, port: mon.port ?? t.port, processName: mon.process_name ?? t.processName }
+  const unit = (props.services || []).find(s => String(s.name || s.unit || '').replace(/\.service$/, '').toLowerCase() === key)
+  if (unit) return { ...t, status: unit.sub || unit.status || unit.active || t.status, port: unit.port ?? t.port }
+  return t
+})
 </script>

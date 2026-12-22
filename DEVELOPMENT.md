@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.20
+
+### v0.5.20 (2026-12-22)\n- **Fix (Services Status Lifecycle):** Recorded previously monitored services absent from a non-empty agent `services` report as `down` (`Not listening / stopped`) in `server/services/telemetry_service.py`.\n- **Fix (Stale Metric Guard):** Marked monitored service metrics older than 60s behind `server.last_seen` as `down` (`Not listening / stale report`) in `server/services/workspace_service.py`.\n- **Fix (Service Log Modal Badge):** Synced `WorkspaceServiceLogModal` status badge via computed `activeLogTarget` in `WorkspaceServicesTab.vue` and keyed the log watcher on unit/process name so status updates never wipe active log output.\n- **Test (Regression):** Added `tools/test_service_status_lifecycle.py` covering missing service ingestion, empty-payload guard, and stale metric handling.
+
+
 ### Versi v0.5.16
 
 - Membuat bilah footer pada tema Graphite Glass solid-blur (94%) agar baris tabel di bawahnya tidak tembus.

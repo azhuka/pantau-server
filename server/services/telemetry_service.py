@@ -144,12 +144,14 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
             s.service_name: s
             for s in db.query(Service).filter(Service.server_id == srv.id).all()
         }
+        seen_svc_names: set[str] = set()
         for svc_item in raw_services[:100]:
             if not isinstance(svc_item, dict):
                 continue
             sname = str(svc_item.get("service_name") or svc_item.get("name") or "").strip()[:100]
             if not sname or sname.startswith("("):
                 continue
+            seen_svc_names.add(sname)
             sport = svc_item.get("port")
             try:
                 sport = int(sport) if sport is not None else None
@@ -185,6 +187,20 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
                 response_time_ms=s_rt,
                 health_message=s_msg,
             ))
+
+        # Agents only emit currently listening sockets; record missing services as down.
+        if seen_svc_names:
+            for sname, svc_obj in existing_svcs.items():
+                if sname in seen_svc_names or sname.startswith("("):
+                    continue
+                db.add(Metric(
+                    service_id=svc_obj.id,
+                    timestamp=now,
+                    status="down",
+                    active_connections=0,
+                    response_time_ms=0,
+                    health_message="Not listening / stopped",
+                ))
 
     if "cron_jobs" in report_dict:
         extras.cron_jobs = _to_json(report_dict["cron_jobs"])

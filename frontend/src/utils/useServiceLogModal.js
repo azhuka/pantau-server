@@ -89,7 +89,7 @@ export function useServiceLogModal({ props, emit }) {
     }, 4000)
   }
 
-  watch(() => props.target, (val) => {
+  watch(() => props.target ? `${props.target.unit || ''}|${props.target.processName || ''}` : '', (val) => {
     pollCancelled = true
     stopTailTimer()
     rawLogText.value = ''
