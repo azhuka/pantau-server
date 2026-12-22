@@ -64,16 +64,21 @@ class ServiceStatusLifecycleTestCase(unittest.TestCase):
         srv = SimpleNamespace(id=74, api_key="sha256:test", is_active=1, last_seen=now)
         extras = SimpleNamespace(server_id=74, updated_at=now)
         sshd = SimpleNamespace(id=200, service_name="sshd", port=22, process_name="sshd")
+        legacy_systemd = SimpleNamespace(id=305, service_name="systemd", port=22, process_name="systemd")
+        legacy_port = SimpleNamespace(id=308, service_name="port-22", port=22, process_name="port-22")
+        mariadb = SimpleNamespace(id=249, service_name="mariadb", port=3306, process_name="mariadb")
+        mysql_alias = SimpleNamespace(id=113, service_name="mysql", port=3306, process_name="mariadb")
         zabbix = SimpleNamespace(id=235, service_name="zabbix-agent2", port=10050, process_name="zabbix-agent2")
 
         db = _FakeDB({
             Server: [srv],
             ServerExtras: [extras],
-            Service: [sshd, zabbix],
+            Service: [sshd, legacy_systemd, legacy_port, mariadb, mysql_alias, zabbix],
         })
         payload = {
             "services": [
                 {"service_name": "sshd", "port": 22, "status": "up", "active_connections": 2, "health_message": "Socket listening (local)"},
+                {"service_name": "mariadb", "port": 3306, "status": "up", "active_connections": 1, "health_message": "Socket listening (local)"},
             ]
         }
         with patch("services.telemetry_service.utcnow", return_value=now), \
@@ -84,6 +89,10 @@ class ServiceStatusLifecycleTestCase(unittest.TestCase):
         metrics = [x for x in db.added if isinstance(x, Metric)]
         by_sid = {m.service_id: m for m in metrics}
         self.assertEqual(by_sid[200].status, "up")
+        self.assertEqual(by_sid[249].status, "up")
+        self.assertNotIn(305, by_sid)
+        self.assertNotIn(308, by_sid)
+        self.assertNotIn(113, by_sid)
         self.assertEqual(by_sid[235].status, "down")
         self.assertEqual(by_sid[235].health_message, "Not listening / stopped")
         self.assertEqual(by_sid[235].active_connections, 0)

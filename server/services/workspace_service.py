@@ -149,8 +149,23 @@ def get_server_services_payload(db: Session, sid: int) -> dict:
             if max_metric_ids else {}
         )
 
+        active_ports: set[int] = set()
         for s in monitored_rows:
             latest = latest_map.get(s.id)
+            if not latest:
+                continue
+            is_fresh = not (
+                server
+                and server.last_seen
+                and latest.timestamp
+                and latest.timestamp < server.last_seen - timedelta(seconds=60)
+            )
+            if is_fresh and latest.status == "up" and s.port is not None:
+                active_ports.add(s.port)
+
+        for s in monitored_rows:
+            latest = latest_map.get(s.id)
+            sname = s.service_name or ""
             is_stale_up = bool(
                 latest
                 and latest.status == "up"
@@ -159,6 +174,13 @@ def get_server_services_payload(db: Session, sid: int) -> dict:
                 and latest.timestamp
                 and latest.timestamp < server.last_seen - timedelta(seconds=60)
             )
+            is_legacy_alias = (
+                sname.startswith("port-")
+                or sname == "systemd"
+                or (s.port is not None and s.port in active_ports and (is_stale_up or (latest and latest.status == "down")))
+            )
+            if is_legacy_alias and s.port in active_ports:
+                continue
             if is_stale_up:
                 svc_status = "down"
                 svc_conns = 0

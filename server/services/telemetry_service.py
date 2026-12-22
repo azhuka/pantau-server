@@ -145,18 +145,21 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
             for s in db.query(Service).filter(Service.server_id == srv.id).all()
         }
         seen_svc_names: set[str] = set()
+        seen_svc_ports: set[int] = set()
         for svc_item in raw_services[:100]:
             if not isinstance(svc_item, dict):
                 continue
             sname = str(svc_item.get("service_name") or svc_item.get("name") or "").strip()[:100]
             if not sname or sname.startswith("("):
                 continue
-            seen_svc_names.add(sname)
             sport = svc_item.get("port")
             try:
                 sport = int(sport) if sport is not None else None
             except (TypeError, ValueError):
                 sport = None
+            seen_svc_names.add(sname)
+            if sport is not None:
+                seen_svc_ports.add(sport)
             sproc = str(svc_item.get("process_name") or svc_item.get("process") or "")[:100] or None
             svc_obj = existing_svcs.get(sname)
             if not svc_obj:
@@ -189,9 +192,12 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
             ))
 
         # Agents only emit currently listening sockets; record missing services as down.
+        # Skip legacy alias/fallback names whose port is actively served under another name.
         if seen_svc_names:
             for sname, svc_obj in existing_svcs.items():
-                if sname in seen_svc_names or sname.startswith("("):
+                if sname in seen_svc_names or sname.startswith("(") or sname.startswith("port-") or sname == "systemd":
+                    continue
+                if svc_obj.port is not None and svc_obj.port in seen_svc_ports:
                     continue
                 db.add(Metric(
                     service_id=svc_obj.id,

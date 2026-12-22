@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.21
+
+### v0.5.21 (2026-12-22)\n- **Fix (Service Alias Collision):** Skipped recording `down` metrics for legacy fallback/alias rows (`port-*`, `systemd`, or renamed units whose port is actively served by another running service) in `server/services/telemetry_service.py`.\n- **Fix (Monitored Services Deduplication):** Filtered duplicate stale/down alias rows whose port already has an active canonical `up` service in `server/services/workspace_service.py`.\n- **Test (Regression):** Extended `tools/test_service_status_lifecycle.py` to assert legacy aliases on active ports are not marked `down`.
+
+
 ### Versi v0.5.20
 
 ### v0.5.20 (2026-12-22)\n- **Fix (Services Status Lifecycle):** Recorded previously monitored services absent from a non-empty agent `services` report as `down` (`Not listening / stopped`) in `server/services/telemetry_service.py`.\n- **Fix (Stale Metric Guard):** Marked monitored service metrics older than 60s behind `server.last_seen` as `down` (`Not listening / stale report`) in `server/services/workspace_service.py`.\n- **Fix (Service Log Modal Badge):** Synced `WorkspaceServiceLogModal` status badge via computed `activeLogTarget` in `WorkspaceServicesTab.vue` and keyed the log watcher on unit/process name so status updates never wipe active log output.\n- **Test (Regression):** Added `tools/test_service_status_lifecycle.py` covering missing service ingestion, empty-payload guard, and stale metric handling.
