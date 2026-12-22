@@ -380,13 +380,17 @@ def build_assets_briefing_context(db: Session, user: User | None = None) -> dict
         if not online_map[s.id]
     ][:15]
 
-    problems = prob_q.order_by(desc(ServerProblem.started_at)).limit(25).all()
+    all_open = prob_q.order_by(desc(ServerProblem.started_at)).limit(50).all()
+    problems = [p for p in all_open if not getattr(p, "is_ignored", 0)][:25]
+    ignored_count = sum(1 for p in all_open if getattr(p, "is_ignored", 0))
     ctx = {
         "assets_summary": {
             "total": len(servers),
             "online": sum(1 for s in servers if online_map[s.id]),
             "offline": sum(1 for s in servers if not online_map[s.id]),
             "maintenance": sum(1 for s in servers if s.is_maintenance),
+            "active_incidents": len(problems),
+            "ignored_incidents": ignored_count,
         },
         "offline_hosts": offline_hosts,
         "active_incidents": [

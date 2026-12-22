@@ -174,6 +174,7 @@ def save_ai_advisor_config(db: Session, payload: AiAdvisorConfigUpdate, actor_us
     ))
     db.commit()
     _ANALYSIS_CACHE.clear()
+    _BRIEFING_CACHE.clear()
     return get_ai_advisor_config(db, include_secret=False)
 
 
@@ -1397,23 +1398,45 @@ def analyze_host_logs(db: Session, server_id: int, source: str, log_text: str, u
     return payload
 
 
+def _briefing_is_stale(
+    record: dict[str, Any],
+    cur_fp: str,
+    cfg: Optional[dict[str, Any]] = None,
+) -> bool:
+    """Return True if a persisted Assets Briefing does not match current state or active AI model."""
+    if not record or record.get("fingerprint") != cur_fp:
+        return True
+    payload = record.get("payload") if isinstance(record.get("payload"), dict) else None
+    if cfg and payload:
+        if payload.get("provider") != cfg.get("provider") or payload.get("model") != cfg.get("model"):
+            return True
+    return False
+
+
 def get_assets_briefing_ai_status(db: Session, user: Any) -> dict[str, Any]:
     """Return persisted AI Assets Briefing and status for user's RBAC scope (read-only)."""
     scope_key = _scope_key_for_user(user)
     record = _load_persisted_briefing_record(db, scope_key)
     status = record.get("status")
     payload = record.get("payload") if isinstance(record.get("payload"), dict) else None
-    if status is None:
+
+    ctx = build_assets_briefing_context(db, user)
+    cur_fp = _compute_briefing_fingerprint(ctx)
+    cfg = get_ai_advisor_config(db, include_secret=False)
+    is_stale = status != "pending" and (status is None or _briefing_is_stale(record, cur_fp, cfg))
+
+    if is_stale:
         allowed_ids = parse_allowed_server_ids(user)
-        schedule_assets_briefing_ai(scope_key, delay=1.0, allowed_ids=allowed_ids)
+        schedule_assets_briefing_ai(scope_key, delay=0.5, allowed_ids=allowed_ids)
         status = "pending"
+        payload = None
     elif status == "ready" and payload:
         _BRIEFING_CACHE[scope_key] = (time.monotonic(), payload)
     return {
         "ok": True,
         "ai_status": status,
-        "ai_error": record.get("error"),
-        "ai_analyzed_at": record.get("analyzed_at"),
+        "ai_error": None if is_stale else record.get("error"),
+        "ai_analyzed_at": None if is_stale else record.get("analyzed_at"),
         "analysis_payload": {**payload, "cached": True} if payload else None,
     }
 
@@ -1422,17 +1445,20 @@ def generate_assets_briefing(db: Session, user: Any, force_refresh: bool = False
     """Generate a read-only executive briefing across RBAC-visible assets and active incidents."""
     scope_key = _scope_key_for_user(user)
     now = time.monotonic()
-    if not force_refresh:
-        cached = _BRIEFING_CACHE.get(scope_key)
-        if cached and (now - cached[0]) < _SHORT_CACHE_TTL_SECONDS:
-            return {**cached[1], "cached": True}
-        record = _load_persisted_briefing_record(db, scope_key)
-        if record.get("status") == "ready" and isinstance(record.get("payload"), dict):
-            _BRIEFING_CACHE[scope_key] = (now, record["payload"])
-            return {**record["payload"], "cached": True}
-
     ctx = build_assets_briefing_context(db, user)
     fp = _compute_briefing_fingerprint(ctx)
+    cfg = get_ai_advisor_config(db, include_secret=False)
+
+    if not force_refresh:
+        record = _load_persisted_briefing_record(db, scope_key)
+        is_fresh = record.get("status") == "ready" and isinstance(record.get("payload"), dict) and not _briefing_is_stale(record, fp, cfg)
+        if is_fresh:
+            _BRIEFING_CACHE[scope_key] = (now, record["payload"])
+            return {**record["payload"], "cached": True}
+        cached = _BRIEFING_CACHE.get(scope_key)
+        if cached and (now - cached[0]) < _SHORT_CACHE_TTL_SECONDS and not _briefing_is_stale(record, fp, cfg):
+            return {**cached[1], "cached": True}
+
     user_prompt = (
         "Provide an executive NOC briefing across all visible assets and active incidents, "
         "highlighting offline hosts, highest-priority incidents, and recommended triage order.\n"

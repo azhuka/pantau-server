@@ -545,8 +545,24 @@ def get_potential_risks_payload(db: Session, user: User | None = None) -> dict:
                 }
                 if len(simultaneous_srvs) >= 2:
                     continue
-        if _was_pantau_self_action_window(db, p.server_id, p.started_at, p.resolved_at):
-            continue
+        if k == "agent_stale":
+            if _was_pantau_self_action_window(
+                db, p.server_id, p.started_at, p.resolved_at,
+                ("update_agent", "restart_agent", "reboot_host", "poweroff_host"),
+            ):
+                continue
+        else:
+            svc_target = k.split(":", 1)[1].replace(".service", "").strip().lower() if ":" in k else None
+            if _was_pantau_self_action_window(
+                db,
+                p.server_id,
+                p.started_at,
+                p.resolved_at,
+                ("restart_service", "start_service", "reload_service", "restart", "reboot_host", "poweroff_host"),
+                target_service=svc_target,
+                near_start_only=True,
+            ):
+                continue
         flapping_counts[p.server_id] = flapping_counts.get(p.server_id, 0) + 1
         label = "disconnect" if k == "agent_stale" else k.split(":", 1)[1]
         srv_bd = flapping_breakdown.setdefault(p.server_id, {})

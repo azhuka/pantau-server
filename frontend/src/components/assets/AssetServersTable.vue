@@ -8,7 +8,7 @@
             <span class="inline-flex items-center gap-1">{{ t('col_server') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
           <th v-if="isColVisible('ip')" class="py-2 px-2 min-w-[110px]">{{ t('col_ip') }}</th>
-          <th v-if="isColVisible('platform')" @click="$emit('sort', 'platform_label')" class="py-2 px-2 min-w-[100px] cursor-pointer hover:text-cyan-300 transition select-none">
+          <th v-if="isColVisible('platform')" @click="$emit('sort', 'platform_label')" class="py-2 px-2 min-w-[145px] cursor-pointer hover:text-cyan-300 transition select-none">
             <span class="inline-flex items-center gap-1">{{ t('col_platform') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
           <th v-if="isColVisible('os')" @click="$emit('sort', 'os_label')" class="py-2 px-2 min-w-[125px] cursor-pointer hover:text-cyan-300 transition select-none">
@@ -85,7 +85,7 @@
               <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border inline-flex items-center gap-1" :class="platformBadgeClass(s.platform_type)">
                 <span>{{ s.platform_type === 'lxc' ? 'LXC' : (s.platform_type === 'baremetal' ? 'BAREMETAL' : (s.platform_short || (s.platform_type === 'vm' ? 'VM' : 'AUTO'))) }}</span>
               </span>
-              <div v-if="s.hardware_model || s.arch" class="text-gray-400 text-[11px] truncate max-w-[125px] mt-0.5 font-mono" :title="s.hardware_model || s.arch">{{ s.hardware_model || s.arch }}</div>
+              <div v-if="s.hardware_model || s.arch" class="text-gray-400 text-[11px] truncate max-w-[190px] mt-0.5 font-mono" :title="s.hardware_model || s.arch">{{ s.hardware_model || s.arch }}</div>
             </div>
           </td>
 

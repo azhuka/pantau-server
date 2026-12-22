@@ -176,7 +176,7 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
                             seen_svc_names.add(ex_svc.service_name)
                 continue
             seen_svc_names.add(sname)
-            sproc = str(svc_item.get("process_name") or svc_item.get("process") or "")[:100] or None
+            sproc = str(svc_item.get("process_name") or svc_item.get("process") or sname)[:100]
             svc_obj = existing_svcs.get(sname)
             if not svc_obj:
                 svc_obj = Service(

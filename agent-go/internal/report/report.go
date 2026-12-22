@@ -32,7 +32,7 @@ type Payload struct {
 	Arch            string                      `json:"arch"`
 	AgentVersion    string                      `json:"agent_version"`
 	Accounts        []accounts.AccountInfo      `json:"accounts,omitempty"`
-	Units           []string                    `json:"units,omitempty"`
+	Units           []accounts.SystemdUnitInfo    `json:"units,omitempty"`
 	Apt             *packages.AptStatus         `json:"apt,omitempty"`
 	PackagesChanged bool                        `json:"packages_changed,omitempty"`
 	Security        security.SecuritySummary    `json:"security"`

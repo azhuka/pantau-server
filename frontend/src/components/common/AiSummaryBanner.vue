@@ -138,10 +138,13 @@ async function fetchCurrent() {
     if (data.analysis_payload?.analysis) {
       payload.value = data.analysis_payload
       stopPoll()
-    } else if (status.value === 'pending' && pollCount < 8) {
-      pollCount += 1
-      stopPoll()
-      pollTimer = setTimeout(fetchCurrent, 3000)
+    } else {
+      payload.value = null
+      if (status.value === 'pending' && pollCount < 15) {
+        pollCount += 1
+        stopPoll()
+        pollTimer = setTimeout(fetchCurrent, 2500)
+      }
     }
   } catch (_) {}
 }

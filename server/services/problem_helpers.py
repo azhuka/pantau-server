@@ -159,6 +159,23 @@ def _has_recent_pantau_action(
         return False
 
 
+def _parse_cmd_target_service(params_raw: object) -> str:
+    """Extract normalized service/unit name from Command.params JSON."""
+    if isinstance(params_raw, dict):
+        data = params_raw
+    elif isinstance(params_raw, str) and params_raw.strip():
+        try:
+            data = json.loads(params_raw)
+        except Exception:
+            data = {}
+    else:
+        data = {}
+    if not isinstance(data, dict):
+        return ""
+    raw = data.get("service_name") or data.get("unit") or data.get("service") or ""
+    return str(raw).replace(".service", "").strip().lower()
+
+
 def _was_pantau_self_action_window(
     db: Session,
     server_id: int,
@@ -174,24 +191,46 @@ def _was_pantau_self_action_window(
         "poweroff_host",
         "auto_fix",
     ),
+    target_service: Optional[str] = None,
+    near_start_only: bool = False,
 ) -> bool:
-    """Return True if a Pantau-initiated command overlapped the incident's active window."""
+    """Return True if a matching Pantau-initiated command caused/overlapped the incident window."""
     if not server_id or not started_at:
         return False
     try:
-        win_start = naive_utc(started_at) - timedelta(seconds=180)
-        win_end = (naive_utc(ended_at) if ended_at else naive_utc(started_at)) + timedelta(seconds=60)
-        cmd = (
-            db.query(Command.id)
+        start_naive = naive_utc(started_at)
+        win_start = start_naive - timedelta(seconds=180)
+        end_ref = start_naive if near_start_only else (naive_utc(ended_at) if ended_at else start_naive)
+        win_end = end_ref + timedelta(seconds=60)
+        time_cond = (Command.created_at >= win_start) & (Command.created_at <= win_end)
+        if not near_start_only:
+            time_cond = Command.status.in_(["pending", "executing"]) | time_cond
+
+        cmds = (
+            db.query(Command)
             .filter(
                 Command.server_id == server_id,
                 Command.action.in_(list(actions)),
-                (Command.status.in_(["pending", "executing"]))
-                | ((Command.created_at >= win_start) & (Command.created_at <= win_end)),
+                time_cond,
             )
-            .first()
+            .all()
         )
-        return cmd is not None
+        if not cmds:
+            return False
+        if not target_service:
+            return True
+
+        svc_clean = target_service.replace(".service", "").strip().lower()
+        svc_aliases = set(_SERVICE_ALIASES.get(svc_clean, (svc_clean,)))
+        host_wide_actions = {"reboot_host", "poweroff_host", "update_agent", "restart_agent"}
+        for cmd in cmds:
+            act = str(cmd.action or "").strip().lower()
+            if act in host_wide_actions:
+                return True
+            cmd_svc = _parse_cmd_target_service(getattr(cmd, "params", None))
+            if cmd_svc and (cmd_svc in svc_aliases or svc_clean in _SERVICE_ALIASES.get(cmd_svc, (cmd_svc,))):
+                return True
+        return False
     except Exception:
         return False
 

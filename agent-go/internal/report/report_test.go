@@ -13,4 +13,9 @@ func TestBuildIncludesUnitsAndAccountsOnEveryTick(t *testing.T) {
 	if p.Units == nil {
 		t.Fatal("expected units to be included on every report cycle")
 	}
+	for _, u := range p.Units {
+		if u.Name == "" || u.Active == "" {
+			t.Fatalf("expected non-empty name and active state for unit %+v", u)
+		}
+	}
 }

@@ -720,15 +720,52 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
     op_action_map = _collect_operator_stopped_services(db, srv, now)
     failed_excerpts = report_dict.get("failed_excerpts") if isinstance(report_dict.get("failed_excerpts"), dict) else {}
 
+    def _is_service_running(name: str) -> bool:
+        aliases = _SERVICE_ALIASES.get(name, (name,))
+        return any(a in running_set for a in aliases)
+
+    active_report_ports: set[int] = set()
+    raw_svcs = report_dict.get("services")
+    if isinstance(raw_svcs, list):
+        for sv in raw_svcs:
+            if not isinstance(sv, dict):
+                continue
+            st = str(sv.get("status") or "up").strip().lower()
+            p_raw = sv.get("port")
+            if st != "down" and p_raw is not None:
+                try:
+                    active_report_ports.add(int(p_raw))
+                except (TypeError, ValueError):
+                    pass
+
+    _preferred_alias = {
+        "mysql": "mariadb",
+        "ssh": "sshd",
+        "systemd-resolve": "systemd-resolved",
+        "redis": "redis-server",
+    }
+    db_svcs = db.query(Service).filter(Service.server_id == srv.id).all()
+    present_names = {
+        str(x.service_name or "").replace(".service", "").strip().lower()
+        for x in db_svcs
+    }
+
     expected_services: dict[str, str] = {}
-    for db_svc in db.query(Service).filter(Service.server_id == srv.id).all():
+    for db_svc in db_svcs:
         if getattr(db_svc, "is_ignored", 0):
             continue
         s_clean = str(db_svc.service_name or "").replace(".service", "").strip().lower()
         if not s_clean or s_clean in _NON_DAEMON_UNITS:
             continue
-        if s_clean in CRITICAL_SERVICES:
-            expected_services[s_clean] = "monitored"
+        if not (s_clean in CRITICAL_SERVICES or bool(getattr(db_svc, "is_core", 0))):
+            continue
+        # Skip legacy alias/fallback row when another active service serves its port or canonical unit exists.
+        if db_svc.port is not None and db_svc.port in active_report_ports and not _is_service_running(s_clean):
+            continue
+        canon = _preferred_alias.get(s_clean)
+        if canon and canon in present_names and (canon in unit_meta_map or not _is_service_running(s_clean)):
+            continue
+        expected_services[s_clean] = "monitored"
     for f_unit in failed_excerpts.keys():
         f_clean = str(f_unit).replace(".service", "").strip().lower()
         if f_clean and f_clean not in _NON_DAEMON_UNITS and f_clean in CRITICAL_SERVICES:
@@ -740,10 +777,6 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         sub = str(u_meta.get("sub") or "").strip().lower()
         if (act == "failed" or sub == "failed") and (u_name in CRITICAL_SERVICES or u_meta.get("monitored")):
             expected_services.setdefault(u_name, "failed")
-
-    def _is_service_running(name: str) -> bool:
-        aliases = _SERVICE_ALIASES.get(name, (name,))
-        return any(a in running_set for a in aliases)
 
     apt_grace = (
         db.query(LogRequest.id)
@@ -1243,11 +1276,17 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                         created_at=now,
                     ))
                 elif k.startswith("service_down:"):
+                    svc_target = k.split(":", 1)[1].replace(".service", "").strip().lower()
                     prob.resolved_note = (
                         "suppressed_self_action"
                         if _was_pantau_self_action_window(
-                            db, srv.id, prob.started_at, now,
-                            ("restart_service", "start_service", "reload_service", "update_agent", "restart_agent", "reboot_host"),
+                            db,
+                            srv.id,
+                            prob.started_at,
+                            now,
+                            ("restart_service", "start_service", "reload_service", "restart", "reboot_host", "poweroff_host"),
+                            target_service=svc_target,
+                            near_start_only=True,
                         )
                         else "service_up"
                     )

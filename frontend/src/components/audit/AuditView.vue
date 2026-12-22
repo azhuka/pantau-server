@@ -6,8 +6,12 @@
       <div>
         <h2 class="text-sm font-bold text-noc-text uppercase tracking-wider flex items-center gap-2">
           <span>Audit Log</span>
-          <span v-if="lastSyncTime" class="text-[11px] font-normal normal-case tracking-normal" style="color: var(--status-ok-text);">
-            live · {{ lastSyncTime }}
+          <span
+            v-if="lastSyncTime"
+            class="px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wider border"
+            style="color: var(--status-ok-text); border-color: var(--status-ok-border); background: var(--status-ok-bg);"
+          >
+            LIVE · {{ lastSyncTime }}
           </span>
         </h2>
         <p class="text-xs text-noc-muted mt-0.5">{{ t('audit_subtitle') }}</p>

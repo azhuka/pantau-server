@@ -523,29 +523,217 @@ func CollectAccounts() []AccountInfo {
 	return accounts
 }
 
-// CollectUnits returns sorted list of running systemd service unit names (without .service).
-func CollectUnits() []string {
-	out, rc := runOut(10*time.Second, "systemctl", "list-units", "--type=service", "--state=running", "--no-pager", "--no-legend")
-	if rc != 0 && out == "" {
-		return []string{}
+// SystemdUnitInfo matches a normalized unit entry in `/api/report` `units`.
+type SystemdUnitInfo struct {
+	Name        string `json:"name"`
+	Active      string `json:"active"`
+	Sub         string `json:"sub"`
+	Status      string `json:"status"`
+	Boot        string `json:"boot"`
+	Memory      string `json:"memory,omitempty"`
+	Description string `json:"description,omitempty"`
+	NRestarts   int    `json:"n_restarts,omitempty"`
+}
+
+var (
+	unitFilesMu      sync.Mutex
+	unitFilesCache   map[string]string
+	unitFilesCachedAt time.Time
+)
+
+func formatUnitMemBytes(b uint64) string {
+	if b == 0 {
+		return ""
 	}
-	seen := map[string]bool{}
-	var units []string
-	for _, line := range strings.Split(out, "\n") {
+	const (
+		kb = 1024
+		mb = 1024 * kb
+		gb = 1024 * mb
+	)
+	switch {
+	case b >= gb:
+		return fmt.Sprintf("%.1f GB", float64(b)/float64(gb))
+	case b >= mb:
+		return fmt.Sprintf("%.1f MB", float64(b)/float64(mb))
+	case b >= kb:
+		return fmt.Sprintf("%d KB", b/kb)
+	default:
+		return fmt.Sprintf("%d B", b)
+	}
+}
+
+func parseUnitFilesOutput(raw string) map[string]string {
+	bootMap := map[string]string{}
+	for _, line := range strings.Split(raw, "\n") {
 		fields := strings.Fields(line)
-		if len(fields) > 0 && strings.HasPrefix(fields[0], "●") && len(fields) > 1 {
-			fields = fields[1:]
+		if len(fields) < 2 || !strings.HasSuffix(fields[0], ".service") {
+			continue
 		}
-		if len(fields) > 0 && strings.HasSuffix(fields[0], ".service") {
-			name := strings.TrimSuffix(fields[0], ".service")
-			if !seen[name] {
-				seen[name] = true
-				units = append(units, name)
+		name := strings.TrimSuffix(fields[0], ".service")
+		if name != "" {
+			bootMap[name] = fields[1]
+		}
+	}
+	return bootMap
+}
+
+func getUnitFilesBootMap() map[string]string {
+	unitFilesMu.Lock()
+	if unitFilesCache != nil && time.Since(unitFilesCachedAt) < 5*time.Minute {
+		cached := unitFilesCache
+		unitFilesMu.Unlock()
+		return cached
+	}
+	unitFilesMu.Unlock()
+
+	out, _ := runOut(8*time.Second, "systemctl", "list-unit-files", "--type=service", "--no-pager", "--no-legend")
+	parsed := parseUnitFilesOutput(out)
+
+	unitFilesMu.Lock()
+	unitFilesCache = parsed
+	unitFilesCachedAt = time.Now()
+	unitFilesMu.Unlock()
+	return parsed
+}
+
+type unitShowProps struct {
+	memory    string
+	nRestarts int
+}
+
+func parseUnitShowOutput(raw string) map[string]unitShowProps {
+	props := map[string]unitShowProps{}
+	for _, block := range strings.Split(strings.TrimSpace(raw), "\n\n") {
+		var id string
+		var mem string
+		var restarts int
+		for _, line := range strings.Split(block, "\n") {
+			k, v, ok := strings.Cut(strings.TrimSpace(line), "=")
+			if !ok {
+				continue
+			}
+			switch k {
+			case "Id":
+				id = strings.TrimSuffix(v, ".service")
+			case "MemoryCurrent":
+				if v != "" && v != "[not set]" {
+					if n, err := strconv.ParseUint(v, 10, 64); err == nil && n > 0 && n < (1<<60) {
+						mem = formatUnitMemBytes(n)
+					}
+				}
+			case "NRestarts":
+				if n, err := strconv.Atoi(v); err == nil && n > 0 {
+					restarts = n
+				}
 			}
 		}
+		if id != "" {
+			props[id] = unitShowProps{memory: mem, nRestarts: restarts}
+		}
 	}
-	sort.Strings(units)
+	return props
+}
+
+// parseSystemdUnits combines `systemctl list-units`, `list-unit-files`, and `systemctl show` into rich metadata.
+func parseSystemdUnits(listOut string, bootMap map[string]string, showOut string) []SystemdUnitInfo {
+	showMap := parseUnitShowOutput(showOut)
+	seen := map[string]bool{}
+	units := make([]SystemdUnitInfo, 0, 128)
+
+	for _, line := range strings.Split(listOut, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) > 0 && strings.HasPrefix(fields[0], "●") {
+			fields = fields[1:]
+		}
+		if len(fields) < 4 || !strings.HasSuffix(fields[0], ".service") {
+			continue
+		}
+		loadState := strings.ToLower(fields[1])
+		activeState := strings.ToLower(fields[2])
+		subState := strings.ToLower(fields[3])
+		if loadState == "not-found" && activeState != "failed" {
+			continue
+		}
+		name := strings.TrimSuffix(fields[0], ".service")
+		if name == "" || seen[name] {
+			continue
+		}
+		seen[name] = true
+		desc := ""
+		if len(fields) > 4 {
+			desc = strings.Join(fields[4:], " ")
+		}
+		boot := bootMap[name]
+		if boot == "" {
+			boot = "unknown"
+		}
+		sp := showMap[name]
+		units = append(units, SystemdUnitInfo{
+			Name:        name,
+			Active:      activeState,
+			Sub:         subState,
+			Status:      subState,
+			Boot:        boot,
+			Memory:      sp.memory,
+			Description: desc,
+			NRestarts:   sp.nRestarts,
+		})
+	}
+
+	// Include manually stopped/disabled/enabled units from unit-files absent from list-units --all.
+	for name, boot := range bootMap {
+		if seen[name] || strings.HasSuffix(name, "@") {
+			continue
+		}
+		if boot != "enabled" && boot != "disabled" && boot != "masked" {
+			continue
+		}
+		seen[name] = true
+		units = append(units, SystemdUnitInfo{
+			Name:   name,
+			Active: "inactive",
+			Sub:    "dead",
+			Status: "dead",
+			Boot:   boot,
+		})
+	}
+
+	sort.Slice(units, func(i, j int) bool {
+		ri := unitSortRank(units[i])
+		rj := unitSortRank(units[j])
+		if ri != rj {
+			return ri < rj
+		}
+		return units[i].Name < units[j].Name
+	})
+	if len(units) > 400 {
+		units = units[:400]
+	}
 	return units
+}
+
+func unitSortRank(u SystemdUnitInfo) int {
+	if u.Active == "failed" || u.Sub == "failed" {
+		return 0
+	}
+	if u.Sub == "running" {
+		return 1
+	}
+	if u.Active == "active" {
+		return 2
+	}
+	return 3
+}
+
+// CollectUnits returns normalized systemd service units with runtime status, boot mode, memory, and description.
+func CollectUnits() []SystemdUnitInfo {
+	out, rc := runOut(10*time.Second, "systemctl", "list-units", "--type=service", "--all", "--no-pager", "--no-legend", "--plain")
+	if rc != 0 && out == "" {
+		return []SystemdUnitInfo{}
+	}
+	bootMap := getUnitFilesBootMap()
+	showOut, _ := runOut(6*time.Second, "systemctl", "show", "*.service", "--property=Id,MemoryCurrent,NRestarts", "--no-pager")
+	return parseSystemdUnits(out, bootMap, showOut)
 }
 
 // CollectFailedUnitsExcerpts returns journal/status excerpts for up to 5 failed systemd units.

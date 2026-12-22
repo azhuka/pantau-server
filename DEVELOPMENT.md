@@ -348,6 +348,15 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.31
+
+- Enrich pantau-agent systemd unit telemetry with boot state, memory usage, description, and stopped/failed units.
+- Scope service_down self-action suppression to target service restart/reboot near incident start so agent OTA never masks real outages.
+- Enable service_down alerts for non-ignored core monitored services while deduplicating legacy port-covered aliases.
+- Automatically invalidate and refresh stale AI Assets Briefings when incident counts, ignored status, or model configuration change.
+- Polish Audit Trail LIVE badge styling and widen Asset Inventory Platform hardware model column.
+
+
 ### Versi v0.5.30
 
 ### v0.5.30 (2026-12-22)\n- **Fix (Backend Runtime):** Fixed `AuditLog(meta=...)` on `SHELL` requests (`agent_dispatch_service.py`), `get_go_agent_binary_meta` import (`server_actions_service.py`), `parse_allowed_server_ids()` in AI Advisor/Context (`ai_context_service.py`, `ai_advisor_service.py`), `ServerProblem.resolved_at.is_(None)` active incident counting & indexed metric lookups (`report_service.py`), reachable `port_conflict` guard (`auto_fix_service.py`), and `stop_service`/`start_service` matching + indexed snapshot ordering (`problem_service.py`, `server_inventory_service.py`).\n- **Fix (RBAC & Master-Admin Concealment):** Scoped `/api/users/metadata` and blocked global `POST /api/servers` for scoped operators, enforced `can_services` on service history, and masked master-admin actors as `System` across `workspace_service.py`, `server_fim_service.py`, `operator_message_service.py`, `network_device_service.py`, and `problem_query_service.py` via `core/utils.py`.\n- **Fix (Go Agent):** Replaced `ptmx.Fd()` with `SyscallConn().Control()` (`pty_terminal.go`), replaced broken `/proc/net/fib_trie` parser with `net.Interfaces()` (`sysinfo.go`), moved `ps` `comm` column last (`sysinfo.go`), switched `lsblk` to `-J` JSON (`smart.go`), added `--- IPTABLES` root separator and `[::1]` bracket trim (`cron_fw_ports_ssl.go`), and added `WaitDelay` + `ctx.Done()` handling in `apt_shell.go`.\n- **Test (Regression):** Added Go unit tests in `security_test.go` & `sysinfo_test.go` and Python suite `tools/test_v0530_audit_fixes.py`.
