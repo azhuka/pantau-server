@@ -60,7 +60,7 @@ async function loadPreview() {
   if (!props.service || !unitName.value) return
   loadingPreview.value = true
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/action`, {
+    const res = await apiFetch(`/api/servers/${props.serverId}/actions`, {
       method: 'POST',
       body: JSON.stringify({
         action: 'purge_service_preview',
@@ -95,7 +95,7 @@ async function executePurge() {
   executing.value = true
   errorMsg.value = ''
   try {
-    const res = await apiFetch(`/api/servers/${props.serverId}/action`, {
+    const res = await apiFetch(`/api/servers/${props.serverId}/actions`, {
       method: 'POST',
       body: JSON.stringify({
         action: 'purge_service',
