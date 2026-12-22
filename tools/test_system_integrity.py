@@ -25,7 +25,15 @@ engine = create_engine(settings.database_url)
 SessionLocal = sessionmaker(bind=engine)
 db = SessionLocal()
 
+from unittest.mock import patch
+
+
 def run_tests():
+    with patch("services.problem_service.queue_auto_fix_plan", return_value=[]):
+        _run_tests_inner()
+
+
+def _run_tests_inner():
     print("[*] MEMULAI PENGUJIAN INTEGRITAS SISTEM & ALGORITMA...")
     user = db.query(User).filter(User.username == "master-admin").first()
     assert user is not None, "User master-admin harus ada di basis data"

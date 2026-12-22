@@ -521,7 +521,7 @@ def build_server_full_report_payload(
             {
                 "id": p.id,
                 "server_id": p.server_id,
-                "hostname": host.hostname,
+                "hostname": srv.hostname,
                 "key": p.key or "",
                 "status": "CLOSED" if p.resolved_at else "ACTIVE",
                 "severity": ("CRITICAL" if (p.severity or "").lower() == "average" else (p.severity or "info")).upper(),

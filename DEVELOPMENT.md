@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.24
+
+### v0.5.24 (2026-12-22)\n- **Fix (Full Server Report 500):** Replaced undefined `host.hostname` with `srv.hostname` in `server/services/report_service.py:build_server_full_report_payload`.\n- **Fix (DB Pool Saturation):** Raised SQLAlchemy engine pool in `server/core/database.py` from `pool_size=10, max_overflow=20` to `pool_size=20, max_overflow=40, pool_timeout=15` (MariaDB `max_connections=151`, peak previously hit 30).\n- **Fix (Test Safety):** Patched `queue_auto_fix_plan` inside `tools/test_system_integrity.py` so running tests never dispatches real service restarts on production hosts.
+
+
 ### Versi v0.5.23
 
 ### v0.5.23 (2026-12-22)\n- **Fix (Agent Listening Ports):** Extracted and deduplicated `parseListeningPorts` in `agent-go/internal/security/cron_fw_ports_ssl.go` on `(proto, ip, port, pname)` and raised cap from 60 to 120 so `SO_REUSEPORT` workers (e.g. nginx UDP 443) never push real TCP ports out of the report.\n- **Test (Go Agent & Incident Suite):** Added `TestParseListeningPortsDeduplicatesReusePortWorkers` and fixed required `SystemSnapshot` defaults + `db.rollback()` cleanup in `tools/test_incident_intelligence.py`.
