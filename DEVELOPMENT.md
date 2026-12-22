@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.25
+
+### v0.5.25 (2026-12-22)\n- **Fix (Telemetry Service Filter):** Rejected `port-*` and `systemd` fallback names during service ingestion in `server/services/telemetry_service.py` so socket-activated fallback rows (e.g. `systemd:9090`) cannot be re-inserted into the `services` table.
+
+
 ### Versi v0.5.24
 
 ### v0.5.24 (2026-12-22)\n- **Fix (Full Server Report 500):** Replaced undefined `host.hostname` with `srv.hostname` in `server/services/report_service.py:build_server_full_report_payload`.\n- **Fix (DB Pool Saturation):** Raised SQLAlchemy engine pool in `server/core/database.py` from `pool_size=10, max_overflow=20` to `pool_size=20, max_overflow=40, pool_timeout=15` (MariaDB `max_connections=151`, peak previously hit 30).\n- **Fix (Test Safety):** Patched `queue_auto_fix_plan` inside `tools/test_system_integrity.py` so running tests never dispatches real service restarts on production hosts.
