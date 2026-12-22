@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.23
+
+### v0.5.23 (2026-12-22)\n- **Fix (Agent Listening Ports):** Extracted and deduplicated `parseListeningPorts` in `agent-go/internal/security/cron_fw_ports_ssl.go` on `(proto, ip, port, pname)` and raised cap from 60 to 120 so `SO_REUSEPORT` workers (e.g. nginx UDP 443) never push real TCP ports out of the report.\n- **Test (Go Agent & Incident Suite):** Added `TestParseListeningPortsDeduplicatesReusePortWorkers` and fixed required `SystemSnapshot` defaults + `db.rollback()` cleanup in `tools/test_incident_intelligence.py`.
+
+
 ### Versi v0.5.22
 
 ### v0.5.22 (2026-12-22)\n- **Fix (Legacy Service Fallback Filter):** Unconditionally excluded legacy `port-*` and `systemd` fallback rows from the `monitored_services` response in `server/services/workspace_service.py` without deleting historical database records.

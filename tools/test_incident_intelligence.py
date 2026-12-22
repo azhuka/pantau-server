@@ -68,6 +68,10 @@ class IncidentIntelligenceTestCase(unittest.TestCase):
                 mem_total=1000,
                 mem_used=950,
                 mem_avail=50,
+                swap_total=0,
+                swap_used=0,
+                procs=0,
+                uptime_secs=0,
             ))
             db.commit()
 
@@ -122,10 +126,13 @@ class IncidentIntelligenceTestCase(unittest.TestCase):
             ).count()
             self.assertEqual(active_count, 1)
         finally:
-            db.query(ServerProblem).filter(ServerProblem.server_id == srv.id).delete()
-            db.query(SystemSnapshot).filter(SystemSnapshot.server_id == srv.id).delete()
-            db.query(Server).filter(Server.id == srv.id).delete()
-            db.commit()
+            db.rollback()
+            sid = srv.id if "id" in srv.__dict__ else None
+            if sid is not None:
+                db.query(ServerProblem).filter(ServerProblem.server_id == sid).delete()
+                db.query(SystemSnapshot).filter(SystemSnapshot.server_id == sid).delete()
+                db.query(Server).filter(Server.id == sid).delete()
+                db.commit()
             db.close()
 
     def test_potential_risks_endpoint_detects_headroom_and_flapping(self) -> None:
@@ -152,6 +159,10 @@ class IncidentIntelligenceTestCase(unittest.TestCase):
                 mem_total=1000,
                 mem_used=820,
                 mem_avail=180,
+                swap_total=0,
+                swap_used=0,
+                procs=0,
+                uptime_secs=0,
             ))
             for idx in range(2):
                 db.add(ServerProblem(
@@ -174,10 +185,13 @@ class IncidentIntelligenceTestCase(unittest.TestCase):
             self.assertIn("resource_headroom", r_types)
             self.assertIn("flapping_instability", r_types)
         finally:
-            db.query(ServerProblem).filter(ServerProblem.server_id == srv.id).delete()
-            db.query(SystemSnapshot).filter(SystemSnapshot.server_id == srv.id).delete()
-            db.query(Server).filter(Server.id == srv.id).delete()
-            db.commit()
+            db.rollback()
+            sid = srv.id if "id" in srv.__dict__ else None
+            if sid is not None:
+                db.query(ServerProblem).filter(ServerProblem.server_id == sid).delete()
+                db.query(SystemSnapshot).filter(SystemSnapshot.server_id == sid).delete()
+                db.query(Server).filter(Server.id == sid).delete()
+                db.commit()
             db.close()
 
     def test_terminal_unlock_blocked_when_agent_offline(self) -> None:

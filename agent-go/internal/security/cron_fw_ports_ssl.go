@@ -377,60 +377,75 @@ func CollectListeningPorts() []ListeningPort {
 
 	ports := []ListeningPort{}
 	if err == nil {
-		lines := strings.Split(string(out), "\n")
-		for _, line := range lines[1:] {
-			parts := strings.Fields(line)
-			if len(parts) < 5 {
-				continue
-			}
-			proto := strings.ToLower(parts[0])
-			local := parts[4]
-			idx := strings.LastIndex(local, ":")
-			if idx < 0 {
-				continue
-			}
-			ip := local[:idx]
-			port, err := strconv.Atoi(local[idx+1:])
-			if err != nil {
-				continue
-			}
-			var pidPtr *int
-			pname := ""
-			proc := ""
-			if len(parts) > 5 {
-				tail := strings.Join(parts[5:], " ")
-				if m := procPIDRe.FindStringSubmatch(tail); len(m) == 3 {
-					pname = m[1]
-					if p, err := strconv.Atoi(m[2]); err == nil {
-						pidPtr = &p
-						proc = pname + " (PID " + strconv.Itoa(p) + ")"
-					}
-				} else if len(parts) >= 7 {
-					proc = parts[6]
-				}
-			}
-			isLB := ip == "127.0.0.1" || ip == "::1" || ip == "127.0.0.53" || ip == "127.0.0.54" ||
-				strings.HasPrefix(ip, "127.0.0.") || strings.HasSuffix(ip, "%lo")
-			ports = append(ports, ListeningPort{
-				Proto:      proto,
-				IP:         ip,
-				Port:       port,
-				Proc:       proc,
-				PID:        pidPtr,
-				PName:      pname,
-				IsLoopback: isLB,
-				IsPublic:   !isLB,
-			})
-			if len(ports) >= 60 {
-				break
-			}
-		}
+		ports = parseListeningPorts(string(out))
 	}
 
 	cfCacheMu.Lock()
 	portsCacheVal = ports
 	portsCacheAt = now
 	cfCacheMu.Unlock()
+	return ports
+}
+
+func parseListeningPorts(output string) []ListeningPort {
+	ports := []ListeningPort{}
+	seen := map[string]bool{}
+	lines := strings.Split(output, "\n")
+	if len(lines) <= 1 {
+		return ports
+	}
+	for _, line := range lines[1:] {
+		parts := strings.Fields(line)
+		if len(parts) < 5 {
+			continue
+		}
+		proto := strings.ToLower(parts[0])
+		local := parts[4]
+		idx := strings.LastIndex(local, ":")
+		if idx < 0 {
+			continue
+		}
+		ip := local[:idx]
+		port, err := strconv.Atoi(local[idx+1:])
+		if err != nil {
+			continue
+		}
+		var pidPtr *int
+		pname := ""
+		proc := ""
+		if len(parts) > 5 {
+			tail := strings.Join(parts[5:], " ")
+			if m := procPIDRe.FindStringSubmatch(tail); len(m) == 3 {
+				pname = m[1]
+				if p, err := strconv.Atoi(m[2]); err == nil {
+					pidPtr = &p
+					proc = pname + " (PID " + strconv.Itoa(p) + ")"
+				}
+			} else if len(parts) >= 7 {
+				proc = parts[6]
+			}
+		}
+		dedupKey := proto + "|" + ip + "|" + strconv.Itoa(port) + "|" + pname
+		if seen[dedupKey] {
+			continue
+		}
+		seen[dedupKey] = true
+		isLB := ip == "127.0.0.1" || ip == "::1" || ip == "127.0.0.53" || ip == "127.0.0.54" ||
+			strings.HasPrefix(ip, "127.0.0.") || strings.HasSuffix(ip, "%lo")
+		ports = append(ports, ListeningPort{
+			Proto:      proto,
+			IP:         ip,
+			Port:       port,
+			Proc:       proc,
+			PID:        pidPtr,
+			PName:      pname,
+			IsLoopback: isLB,
+			IsPublic:   !isLB,
+		})
+		if len(ports) >= 120 {
+			break
+		}
+	}
 	return ports
 }
 

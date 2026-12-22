@@ -22,3 +22,16 @@ func TestParseAuthLineUTCAndCollectSecurity(t *testing.T) {
 		t.Fatal("expected non-empty PermitRootLogin")
 	}
 }
+
+func TestParseListeningPortsDeduplicatesReusePortWorkers(t *testing.T) {
+	sample := `Netid State Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+udp UNCONN 0 0 0.0.0.0:443 0.0.0.0:* users:(("nginx",pid=100,fd=10))
+udp UNCONN 0 0 0.0.0.0:443 0.0.0.0:* users:(("nginx",pid=100,fd=11))
+udp UNCONN 0 0 0.0.0.0:443 0.0.0.0:* users:(("nginx",pid=101,fd=12))
+tcp LISTEN 0 511 0.0.0.0:443 0.0.0.0:* users:(("nginx",pid=100,fd=13))
+tcp LISTEN 0 128 0.0.0.0:22 0.0.0.0:* users:(("sshd",pid=200,fd=3))`
+	ports := parseListeningPorts(sample)
+	if len(ports) != 3 {
+		t.Fatalf("expected 3 unique listening ports, got %d: %+v", len(ports), ports)
+	}
+}
