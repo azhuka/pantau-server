@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.22
+
+### v0.5.22 (2026-12-22)\n- **Fix (Legacy Service Fallback Filter):** Unconditionally excluded legacy `port-*` and `systemd` fallback rows from the `monitored_services` response in `server/services/workspace_service.py` without deleting historical database records.
+
+
 ### Versi v0.5.21
 
 ### v0.5.21 (2026-12-22)\n- **Fix (Service Alias Collision):** Skipped recording `down` metrics for legacy fallback/alias rows (`port-*`, `systemd`, or renamed units whose port is actively served by another running service) in `server/services/telemetry_service.py`.\n- **Fix (Monitored Services Deduplication):** Filtered duplicate stale/down alias rows whose port already has an active canonical `up` service in `server/services/workspace_service.py`.\n- **Test (Regression):** Extended `tools/test_service_status_lifecycle.py` to assert legacy aliases on active ports are not marked `down`.

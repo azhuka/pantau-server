@@ -166,6 +166,8 @@ def get_server_services_payload(db: Session, sid: int) -> dict:
         for s in monitored_rows:
             latest = latest_map.get(s.id)
             sname = s.service_name or ""
+            if sname.startswith("port-") or sname == "systemd":
+                continue
             is_stale_up = bool(
                 latest
                 and latest.status == "up"
@@ -174,12 +176,7 @@ def get_server_services_payload(db: Session, sid: int) -> dict:
                 and latest.timestamp
                 and latest.timestamp < server.last_seen - timedelta(seconds=60)
             )
-            is_legacy_alias = (
-                sname.startswith("port-")
-                or sname == "systemd"
-                or (s.port is not None and s.port in active_ports and (is_stale_up or (latest and latest.status == "down")))
-            )
-            if is_legacy_alias and s.port in active_ports:
+            if s.port is not None and s.port in active_ports and (is_stale_up or (latest and latest.status == "down")):
                 continue
             if is_stale_up:
                 svc_status = "down"
