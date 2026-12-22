@@ -147,18 +147,16 @@ def list_servers_payload(db: Session, user: User) -> dict:
             services_by_server.setdefault(sv.server_id, []).append(sv)
             svc_ids.append(sv.id)
         if svc_ids:
-            max_mids = [
-                mid for _, mid in (
-                    db.query(Metric.service_id, func.max(Metric.id))
-                    .filter(Metric.service_id.in_(svc_ids))
-                    .group_by(Metric.service_id)
-                    .all()
-                ) if mid is not None
-            ]
-            if max_mids:
-                latest_metric_by_svc = {
-                    m.service_id: m for m in db.query(Metric).filter(Metric.id.in_(max_mids)).all()
-                }
+            # Use covering index idx_metrics_service_ts (service_id, timestamp) instead of slow MAX(id) GROUP BY
+            for sv_id in svc_ids:
+                m_row = (
+                    db.query(Metric)
+                    .filter(Metric.service_id == sv_id)
+                    .order_by(desc(Metric.timestamp), desc(Metric.id))
+                    .first()
+                )
+                if m_row:
+                    latest_metric_by_svc[sv_id] = m_row
 
     for s in servers:
         is_online = is_agent_online(s.last_seen, now)

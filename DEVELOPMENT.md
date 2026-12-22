@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.28
+
+### v0.5.28 (2026-12-22)\n- **Perf (Dashboard & Services API):** Replaced full-range `MAX(id) GROUP BY` queries on `metrics` in `server/services/server_inventory_service.py` and `server/services/workspace_service.py` with indexed `ORDER BY timestamp DESC, id DESC LIMIT 1` lookups using `idx_metrics_service_ts`, cutting `GET /api/servers` latency from ~11s to <0.5s (fixing the blank `0 HOST` flash during load).
+
+
 ### Versi v0.5.27
 
 ### v0.5.27 (2026-12-22)\n- **Fix (Socket-Activated Services):** Credited ports reported under `systemd` (e.g. `cockpit.socket` on port 9090) in `seen_svc_ports` and recorded `up` (`Socket listening (systemd)`) on existing `is_core` services sharing that port in `server/services/telemetry_service.py`, without ever inserting a `systemd` row.

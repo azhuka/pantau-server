@@ -149,16 +149,15 @@ class ServiceStatusLifecycleTestCase(unittest.TestCase):
             Service: [zabbix, sshd],
             Metric: _metric_rows,
         })
-        # Override multi-column aggregation queries via patch on func
+        # Override multi-column aggregation queries and single-row Metric lookup
         orig_query = db.query
+        by_svc = iter([stale_metric, fresh_metric])
 
         def _smart_query(*entities):
             if len(entities) == 2:
-                # 1st/2nd calls: total/up counts; 3rd call: max(id)
-                ent_str = str(entities[1]).lower()
-                if "max" in ent_str:
-                    return _FakeQuery([(235, 1), (200, 2)])
                 return _FakeQuery([(235, 10), (200, 10)])
+            if len(entities) == 1 and getattr(entities[0], "class_", entities[0]) is Metric:
+                return _FakeQuery([next(by_svc)])
             return orig_query(*entities)
 
         db.query = _smart_query
