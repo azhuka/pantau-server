@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"pantau-agent/internal/config"
 )
 
 var protectedPurgeTokens = []string{
@@ -277,34 +279,89 @@ func execPurgeService(cmdMap, params map[string]any) Result {
 		return Result{OK: false, Output: origin.Reason}
 	}
 
+	isRoot := os.Geteuid() == 0
 	var logParts []string
-	stopOut, _, _ := runTimedCmd(30*time.Second, nil, "systemctl", "stop", unit+".service")
-	if stopOut != "" {
-		logParts = append(logParts, "[stop] "+stopOut)
-	}
-	disOut, _, _ := runTimedCmd(20*time.Second, nil, "systemctl", "disable", unit+".service")
-	if disOut != "" {
-		logParts = append(logParts, "[disable] "+disOut)
+
+	if isRoot {
+		stopOut, _, _ := runTimedCmd(30*time.Second, nil, "systemctl", "stop", unit+".service")
+		if stopOut != "" {
+			logParts = append(logParts, "[stop] "+stopOut)
+		}
+		disOut, _, _ := runTimedCmd(20*time.Second, nil, "systemctl", "disable", unit+".service")
+		if disOut != "" {
+			logParts = append(logParts, "[disable] "+disOut)
+		}
+	} else {
+		stopRes := runWrapper(config.PantauRestartCmd, "stop", unit)
+		if stopRes.Output != "" {
+			logParts = append(logParts, "[stop] "+stopRes.Output)
+		}
+		disRes := runWrapper(config.PantauRestartCmd, "disable", unit)
+		if disRes.Output != "" {
+			logParts = append(logParts, "[disable] "+disRes.Output)
+		}
 	}
 
 	switch origin.Kind {
 	case "package_apt":
-		out, rc, err := runTimedCmd(120*time.Second, []string{"DEBIAN_FRONTEND=noninteractive"}, "apt-get", "purge", "-y", origin.Package)
-		logParts = append(logParts, fmt.Sprintf("[apt-get purge %s] %s", origin.Package, truncateStr(out, 4000)))
-		if err != nil || rc != 0 {
-			return Result{OK: false, Output: strings.Join(logParts, "\n")}
+		if !isRoot {
+			res := runWrapper(config.PantauAptCmd, "purge-pkg", origin.Package)
+			if strings.Contains(res.Output, "unknown argument") && strings.Contains(res.Output, "purge-pkg") {
+				return Result{
+					OK: false,
+					Output: fmt.Sprintf(
+						"Wrapper %s on this host does not support 'purge-pkg' yet. Update /usr/local/sbin/pantau-apt as root to enable non-root package purging.\n%s",
+						config.PantauAptCmd,
+						res.Output,
+					),
+				}
+			}
+			logParts = append(logParts, fmt.Sprintf("[pantau-apt purge-pkg %s] %s", origin.Package, truncateStr(res.Output, 4000)))
+			if !res.OK {
+				return Result{OK: false, Output: strings.Join(logParts, "\n")}
+			}
+		} else {
+			out, rc, err := runTimedCmd(120*time.Second, []string{"DEBIAN_FRONTEND=noninteractive"}, "apt-get", "purge", "-y", origin.Package)
+			logParts = append(logParts, fmt.Sprintf("[apt-get purge %s] %s", origin.Package, truncateStr(out, 4000)))
+			if err != nil || rc != 0 {
+				return Result{OK: false, Output: strings.Join(logParts, "\n")}
+			}
 		}
 	case "package_rpm":
-		mgr := "dnf"
-		if _, err := exec.LookPath("dnf"); err != nil {
-			mgr = "yum"
-		}
-		out, rc, err := runTimedCmd(120*time.Second, nil, mgr, "remove", "-y", origin.Package)
-		logParts = append(logParts, fmt.Sprintf("[%s remove %s] %s", mgr, origin.Package, truncateStr(out, 4000)))
-		if err != nil || rc != 0 {
-			return Result{OK: false, Output: strings.Join(logParts, "\n")}
+		if !isRoot {
+			res := runWrapper(config.PantauAptCmd, "purge-pkg", origin.Package)
+			if strings.Contains(res.Output, "unknown argument") && strings.Contains(res.Output, "purge-pkg") {
+				return Result{
+					OK: false,
+					Output: fmt.Sprintf(
+						"Wrapper %s on this host does not support 'purge-pkg' yet. Update /usr/local/sbin/pantau-apt as root to enable non-root package purging.\n%s",
+						config.PantauAptCmd,
+						res.Output,
+					),
+				}
+			}
+			logParts = append(logParts, fmt.Sprintf("[pantau-apt purge-pkg %s] %s", origin.Package, truncateStr(res.Output, 4000)))
+			if !res.OK {
+				return Result{OK: false, Output: strings.Join(logParts, "\n")}
+			}
+		} else {
+			mgr := "dnf"
+			if _, err := exec.LookPath("dnf"); err != nil {
+				mgr = "yum"
+			}
+			out, rc, err := runTimedCmd(120*time.Second, nil, mgr, "remove", "-y", origin.Package)
+			logParts = append(logParts, fmt.Sprintf("[%s remove %s] %s", mgr, origin.Package, truncateStr(out, 4000)))
+			if err != nil || rc != 0 {
+				return Result{OK: false, Output: strings.Join(logParts, "\n")}
+			}
 		}
 	case "custom_unit":
+		if !isRoot {
+			return Result{
+				OK:     false,
+				Output: fmt.Sprintf("Removing custom unit file '%s' requires root privileges. Delete it manually via Terminal with sudo.", origin.UnitPath),
+			}
+		}
 		if !strings.HasPrefix(filepath.Clean(origin.UnitPath), "/etc/systemd/system/") {
 			return Result{OK: false, Output: "Refused to delete unit file outside /etc/systemd/system/."}
 		}
@@ -314,9 +371,11 @@ func execPurgeService(cmdMap, params map[string]any) Result {
 		logParts = append(logParts, fmt.Sprintf("[rm] Deleted %s", origin.UnitPath))
 	}
 
-	reloadOut, _, _ := runTimedCmd(20*time.Second, nil, "systemctl", "daemon-reload")
-	if reloadOut != "" {
-		logParts = append(logParts, "[daemon-reload] "+reloadOut)
+	if isRoot {
+		reloadOut, _, _ := runTimedCmd(20*time.Second, nil, "systemctl", "daemon-reload")
+		if reloadOut != "" {
+			logParts = append(logParts, "[daemon-reload] "+reloadOut)
+		}
 	}
 	return Result{OK: true, Output: fmt.Sprintf("Service '%s' purged (%s).\n%s", unit, origin.Kind, strings.Join(logParts, "\n"))}
 }

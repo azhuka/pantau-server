@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.38
+
+- **Fix (agent-go/internal/commands/purge_service.go):** Use runWrapper(config.PantauRestartCmd) for stop/disable and runWrapper(config.PantauAptCmd, "purge-pkg", pkg) when running non-root, with clear errors when wrapper lacks purge-pkg or for custom units requiring root.
+
+
 ### Versi v0.5.37
 
 - **Fix (agent-go/internal/commands/purge_service.go):** Added unitPathVariants() so dpkg-query and rpm ownership lookups check both /usr/lib/ and /lib/ paths on usrmerge hosts.
