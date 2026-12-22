@@ -26,6 +26,8 @@ ACTION_PERMISSION_MAP = {
     "reload_service": "can_services",
     "enable_service": "can_services",
     "disable_service": "can_services",
+    "purge_service_preview": "can_services",
+    "purge_service": "can_services",
     "kill_process": "can_processes",
     "suspend_process": "can_processes",
     "resume_process": "can_processes",
@@ -277,15 +279,35 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
         if pid <= 1 or any(cp in pname.lower() for cp in critical_procs):
             raise HTTPException(status_code=400, detail=f"Protected system process '{pname or 'PID ' + str(pid)}' cannot be killed or suspended.")
 
-    if action in ("stop_service", "disable_service"):
+    if action in ("stop_service", "disable_service", "purge_service_preview", "purge_service"):
         service_candidates = [
-            str(params.get(k) or "").strip().lower()
+            str(params.get(k) or "").strip().lower().removesuffix(".service")
             for k in ("name", "unit", "service_name", "process_name")
         ]
-        critical_services = ("agent_pantau", "agent-pantau", "pantau-server", "sshd", "ssh", "systemd")
+        critical_services = (
+            "agent_pantau", "agent-pantau", "pantau-agent", "pantau-server",
+            "sshd", "ssh", "systemd", "dbus", "networkmanager", "networking",
+            "udev", "journald", "polkit", "getty", "logind",
+        )
         for sname in service_candidates:
             if sname and any(cs in sname for cs in critical_services):
-                raise HTTPException(status_code=400, detail=f"Protected service '{sname}' cannot be stopped or disabled.")
+                raise HTTPException(status_code=400, detail=f"Protected service '{sname}' cannot be stopped, disabled, or purged.")
+
+    if action == "purge_service":
+        if not (user.is_master_admin or (user.has_perm("can_services") and user.has_perm("can_apt"))):
+            raise HTTPException(status_code=403, detail="Access denied: Both can_services and can_apt permissions are required to purge a service.")
+        target_srv = db.query(Server).filter(Server.id == sid, Server.is_active == 1).first()
+        if not target_srv:
+            raise HTTPException(status_code=404, detail="Server not found")
+        if not is_agent_online(target_srv.last_seen, now):
+            raise HTTPException(status_code=409, detail="Host is offline; service purge is unavailable.")
+        unit_name = str(params.get("unit") or params.get("service_name") or params.get("name") or "").strip().removesuffix(".service")
+        confirm_name = str(params.get("confirm_name") or "").strip().removesuffix(".service")
+        if not unit_name:
+            raise HTTPException(status_code=400, detail="Service unit name is required.")
+        if confirm_name != unit_name:
+            raise HTTPException(status_code=400, detail=f"Confirmation name must exactly match '{unit_name}'.")
+        params["unit"] = unit_name
 
     if action == "firewall_port_rule":
         port_spec = str(params.get("port") or "").strip()

@@ -3,7 +3,7 @@
 import json
 import logging
 from datetime import datetime, timedelta
-from core.time_utils import utcnow
+from core.time_utils import is_agent_online, utcnow
 from core.utils import get_masked_master_names, mask_master_actor
 from sqlalchemy import func, desc
 from sqlalchemy.orm import Session
@@ -188,6 +188,15 @@ def get_server_services_payload(db: Session, sid: int, user=None) -> dict:
                 svc_conns = latest.active_connections if latest else 0
                 svc_rt = latest.response_time_ms if latest else None
                 svc_msg = latest.health_message if latest else None
+            now_ts = utcnow()
+            host_online = bool(server and is_agent_online(server.last_seen, now_ts))
+            stale_cutoff = (server.last_seen - timedelta(minutes=15)) if (server and server.last_seen) else None
+            is_stale_entry = bool(
+                host_online and (
+                    latest is None
+                    or (latest.timestamp is not None and stale_cutoff is not None and latest.timestamp < stale_cutoff)
+                )
+            )
             monitored_list.append({
                 "id": s.id,
                 "service_name": s.service_name,
@@ -203,6 +212,8 @@ def get_server_services_payload(db: Session, sid: int, user=None) -> dict:
                 "response_time_ms": svc_rt,
                 "health_message": svc_msg,
                 "uptime_24h": uptime_map.get(s.id),
+                "last_metric_at": latest.timestamp.isoformat() if (latest and latest.timestamp) else None,
+                "is_stale": is_stale_entry,
             })
 
     return {"ok": True, "services": normalized_units, "monitored_services": monitored_list}

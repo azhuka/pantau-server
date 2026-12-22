@@ -31,7 +31,10 @@
       v-model:show-add-form="showAddForm"
       :adding="adding"
       :add-form="addForm"
+      :stale-count="staleServices.length"
+      :cleaning="cleaning"
       @submit-add="submitAddService"
+      @clean-stale="cleanStale"
       @select-history="ms => historyTarget = ms"
       @open-menu="openMenu"
     />
@@ -166,8 +169,23 @@
       @exec="execSvc"
       @open-logs="openLogs"
       @select-history="ms => { historyTarget = ms; menuTarget = null }"
-      @toggle-ignore="toggleIgnore"
-      @remove="removeMonitored"
+      @ignore="openIgnoreModal"
+      @unignore="unignoreService"
+      @purge="openPurgeModal"
+    />
+
+    <WorkspaceIgnoreServiceModal
+      :server-id="serverId"
+      :service="ignoreTarget"
+      @close="ignoreTarget = null"
+      @done="payload => emit('monitored-updated', payload)"
+    />
+
+    <WorkspacePurgeServiceModal
+      :server-id="serverId"
+      :service="purgeTarget"
+      @close="purgeTarget = null"
+      @done="payload => { emit('monitored-updated', payload); emit('refresh') }"
     />
   </div>
 </template>
@@ -183,6 +201,8 @@ import WorkspaceServiceHistoryPanel from './WorkspaceServiceHistoryPanel.vue'
 import WorkspaceServiceLogModal from './WorkspaceServiceLogModal.vue'
 import WorkspaceMonitoredServicesCard from './WorkspaceMonitoredServicesCard.vue'
 import WorkspaceServiceActionMenu from './WorkspaceServiceActionMenu.vue'
+import WorkspaceIgnoreServiceModal from './WorkspaceIgnoreServiceModal.vue'
+import WorkspacePurgeServiceModal from './WorkspacePurgeServiceModal.vue'
 
 const { t } = useI18n()
 
@@ -201,10 +221,12 @@ const emit = defineEmits(['service-action', 'refresh', 'monitored-updated', 'ope
 const {
   search, statusFilter, bootFilter, currentPage, pageSize,
   showAddForm, adding, addForm, historyTarget, activeHistoryService, logTarget,
+  ignoreTarget, purgeTarget, cleaning, staleServices,
   menuTarget, menuKind, runningCount, failedCount,
   filteredServices, paginatedServices, dropdownStyle,
   toggleSort, isUnitActive, isProtected, svcBadgeClass,
-  openMenu, execSvc, openLogs, submitAddService, toggleIgnore, removeMonitored,
+  openMenu, execSvc, openLogs, submitAddService,
+  openIgnoreModal, openPurgeModal, unignoreService, cleanStale,
 } = useWorkspaceServices({ props, emit })
 
 const activeLogTarget = computed(() => {

@@ -166,6 +166,33 @@ def save_command_result_entry(db: Session, server: Server, cmd_id: int, body: di
         if extras:
             extras.firewall = json.dumps(body["firewall"], ensure_ascii=False)
             extras.updated_at = cmd.executed_at
+    if cmd.action == "purge_service":
+        try:
+            p_obj = json.loads(cmd.params) if cmd.params else {}
+        except Exception:
+            p_obj = {}
+        unit_name = str(p_obj.get("unit") or p_obj.get("service_name") or p_obj.get("name") or "").strip().removesuffix(".service")
+        from models.misc import AuditLog
+        db.add(AuditLog(
+            server_id=server.id,
+            username=cmd.issued_by or "System",
+            action="purge_service",
+            target=unit_name or f"cmd:{cmd.id}",
+            result=cmd.status,
+            meta=(cmd.result or "")[:500],
+            created_at=cmd.executed_at,
+        ))
+        if cmd.status == "success" and unit_name:
+            from models.server import Metric, Service
+            svcs = db.query(Service).filter(
+                Service.server_id == server.id,
+                (Service.service_name == unit_name) | (Service.service_name == f"{unit_name}.service") | (Service.process_name == unit_name),
+            ).all()
+            if svcs:
+                svc_ids = [s.id for s in svcs]
+                db.query(Metric).filter(Metric.service_id.in_(svc_ids)).delete(synchronize_session=False)
+                for s in svcs:
+                    db.delete(s)
     db.commit()
     return {"ok": True}
 

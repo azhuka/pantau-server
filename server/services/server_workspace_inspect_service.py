@@ -2,13 +2,13 @@
 
 import json
 from datetime import datetime, timedelta
-from core.time_utils import utcnow
+from core.time_utils import is_agent_online, utcnow
 from fastapi import HTTPException
 from sqlalchemy import desc, func
 from sqlalchemy.orm import Session
 from models.misc import AuditLog
 from models.problem import ServerProblem
-from models.server import Metric, ServerExtras, Service
+from models.server import Metric, Server, ServerExtras, Service
 
 
 _LOG_GROUP_MAP = {
@@ -93,6 +93,59 @@ def delete_monitored_service_entry(db: Session, sid: int, svc_id: int, username:
     ))
     db.commit()
     return {"ok": True, "message": f"Service '{sname}' removed from monitoring."}
+
+
+STALE_SERVICE_MINUTES = 15
+
+
+def clean_stale_monitored_services(db: Session, sid: int, username: str) -> dict:
+    """Remove monitored service entries with no metrics for >= 15m (or none at all) while host is online."""
+    server = db.query(Server).filter(Server.id == sid, Server.is_active == 1).first()
+    if not server:
+        raise HTTPException(status_code=404, detail="Server not found")
+    now = utcnow()
+    if not is_agent_online(server.last_seen, now):
+        raise HTTPException(status_code=409, detail="Host is offline; stale service cleanup is unavailable.")
+
+    cutoff = server.last_seen - timedelta(minutes=STALE_SERVICE_MINUTES)
+    svcs = db.query(Service).filter(Service.server_id == sid).all()
+    stale_svcs = []
+    for svc in svcs:
+        sname = svc.service_name or ""
+        if sname.startswith("(") or sname.startswith("port-") or sname == "systemd":
+            continue
+        latest_ts = (
+            db.query(func.max(Metric.timestamp))
+            .filter(Metric.service_id == svc.id)
+            .scalar()
+        )
+        if latest_ts is None or latest_ts < cutoff:
+            stale_svcs.append(svc)
+
+    if not stale_svcs:
+        return {"ok": True, "removed_count": 0, "removed_services": [], "message": "No stale services to clean."}
+
+    stale_ids = [s.id for s in stale_svcs]
+    stale_names = sorted([s.service_name for s in stale_svcs])
+    db.query(Metric).filter(Metric.service_id.in_(stale_ids)).delete(synchronize_session=False)
+    for svc in stale_svcs:
+        db.delete(svc)
+    db.add(AuditLog(
+        server_id=sid,
+        username=username,
+        action="service_clean",
+        target=f"{len(stale_names)} stale service(s)",
+        result="success",
+        meta=f"Cleaned stale services: {', '.join(stale_names[:50])}",
+        created_at=now,
+    ))
+    db.commit()
+    return {
+        "ok": True,
+        "removed_count": len(stale_names),
+        "removed_services": stale_names,
+        "message": f"Cleaned {len(stale_names)} stale service(s) from monitoring.",
+    }
 
 
 def ignore_monitored_service_entry(db: Session, sid: int, svc_id: int, body: dict, username: str) -> dict:

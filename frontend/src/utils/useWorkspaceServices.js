@@ -20,6 +20,10 @@ export function useWorkspaceServices({ props, emit }) {
   const historyTarget = ref(null)
   const activeHistoryService = computed(() => historyTarget.value || props.monitoredServices?.[0] || null)
   const logTarget = ref(null)
+  const ignoreTarget = ref(null)
+  const purgeTarget = ref(null)
+  const cleaning = ref(false)
+  const staleServices = computed(() => (props.monitoredServices || []).filter(ms => Boolean(ms.is_stale)))
 
   watch([() => props.serverId, () => props.monitoredServices], ([, list]) => {
     if (!list || list.length === 0) {
@@ -136,13 +140,21 @@ export function useWorkspaceServices({ props, emit }) {
     }
   }
 
-  async function toggleIgnore(ms, ignore) {
+  function openIgnoreModal(ms) {
+    menuTarget.value = null
+    ignoreTarget.value = ms
+  }
+
+  function openPurgeModal(ms) {
+    menuTarget.value = null
+    purgeTarget.value = ms
+  }
+
+  async function unignoreService(ms) {
     menuTarget.value = null
     try {
-      const ep = ignore ? 'ignore' : 'unignore'
-      const res = await apiFetch(`/api/servers/${props.serverId}/services/${ms.id}/${ep}`, {
+      const res = await apiFetch(`/api/servers/${props.serverId}/services/${ms.id}/unignore`, {
         method: 'POST',
-        body: JSON.stringify({ duration: 'permanent' }),
       })
       const data = await res.json().catch(() => ({}))
       emit('monitored-updated', { ok: res.ok && data.ok, message: data.message || data.detail })
@@ -151,23 +163,28 @@ export function useWorkspaceServices({ props, emit }) {
     }
   }
 
-  async function removeMonitored(ms) {
-    menuTarget.value = null
+  async function cleanStale() {
+    const list = staleServices.value
+    if (!list.length || cleaning.value) return
+    const previewNames = list.map(s => s.service_name).join(', ')
     const ok = await confirmAction({
-      title: 'Remove Monitored Service',
-      message: `Stop monitoring '${ms.service_name}' and remove it from this host?`,
-      confirmText: 'Remove',
-      variant: 'danger',
+      title: 'Clean Stale Services',
+      message: `Remove ${list.length} stale service record(s) from Pantau Server monitoring? Client server will not be modified.\n\n${previewNames}`,
+      confirmText: 'Clean',
+      variant: 'warning',
     })
     if (!ok) return
+    cleaning.value = true
     try {
-      const res = await apiFetch(`/api/servers/${props.serverId}/services/${ms.id}`, {
-        method: 'DELETE',
+      const res = await apiFetch(`/api/servers/${props.serverId}/services/clean-stale`, {
+        method: 'POST',
       })
       const data = await res.json().catch(() => ({}))
       emit('monitored-updated', { ok: res.ok && data.ok, message: data.message || data.detail })
     } catch (err) {
       emit('monitored-updated', { ok: false, message: err.message || 'Network error' })
+    } finally {
+      cleaning.value = false
     }
   }
 
@@ -178,9 +195,11 @@ export function useWorkspaceServices({ props, emit }) {
   return {
     search, statusFilter, bootFilter, currentPage, pageSize,
     showAddForm, adding, addForm, historyTarget, activeHistoryService, logTarget,
+    ignoreTarget, purgeTarget, cleaning, staleServices,
     menuTarget, menuKind, runningCount, failedCount,
     filteredServices, paginatedServices, dropdownStyle,
     toggleSort, isUnitActive, isProtected, svcBadgeClass,
-    openMenu, execSvc, openLogs, submitAddService, toggleIgnore, removeMonitored,
+    openMenu, execSvc, openLogs, submitAddService,
+    openIgnoreModal, openPurgeModal, unignoreService, cleanStale,
   }
 }

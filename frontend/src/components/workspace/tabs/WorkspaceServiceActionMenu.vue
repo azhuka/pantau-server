@@ -12,8 +12,9 @@ const emit = defineEmits([
   'exec',
   'open-logs',
   'select-history',
-  'toggle-ignore',
-  'remove',
+  'ignore',
+  'unignore',
+  'purge',
 ])
 </script>
 
@@ -36,16 +37,18 @@ const emit = defineEmits([
 
       <template v-else-if="menuKind === 'monitored'">
         <div class="py-0.5">
-          <button type="button" :disabled="!isOnline" :title="isOnline ? 'Restart service' : 'Server offline'" @click="emit('exec', 'restart_service', menuTarget.process_name || menuTarget.service_name)" class="w-full px-3 py-1.5 text-left text-cyan-300 hover:bg-cyan-950/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Restart Service</button>
-          <button type="button" :disabled="!isOnline || menuTarget.status === 'up'" :title="!isOnline ? 'Server offline' : (menuTarget.status === 'up' ? 'Service is already running' : 'Start service')" @click="emit('exec', 'start_service', menuTarget.process_name || menuTarget.service_name)" class="w-full px-3 py-1.5 text-left text-emerald-300 hover:bg-emerald-950/80 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Start Service</button>
-          <button type="button" :disabled="!isOnline || menuTarget.status !== 'up' || isProtected(menuTarget.service_name)" :title="!isOnline ? 'Server offline' : (isProtected(menuTarget.service_name) ? 'Protected critical system service' : (menuTarget.status !== 'up' ? 'Service is already stopped' : 'Stop service'))" @click="emit('exec', 'stop_service', menuTarget.process_name || menuTarget.service_name)" class="w-full px-3 py-1.5 text-left text-rose-400 hover:bg-rose-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Stop Service</button>
+          <button type="button" :disabled="!isOnline" :title="isOnline ? 'Restart service' : 'Server offline'" @click="emit('exec', 'restart_service', menuTarget.process_name || menuTarget.service_name)" class="w-full px-3 py-1.5 text-left text-cyan-300 hover:bg-cyan-950/80 cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed">Restart</button>
+          <button type="button" :disabled="!isOnline || menuTarget.status === 'up'" :title="!isOnline ? 'Server offline' : (menuTarget.status === 'up' ? 'Service is already running' : 'Start service')" @click="emit('exec', 'start_service', menuTarget.process_name || menuTarget.service_name)" class="w-full px-3 py-1.5 text-left text-emerald-300 hover:bg-emerald-950/80 cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed">Start</button>
+          <button type="button" :disabled="!isOnline || menuTarget.status !== 'up' || isProtected(menuTarget.service_name)" :title="!isOnline ? 'Server offline' : (isProtected(menuTarget.service_name) ? 'Protected critical system service' : (menuTarget.status !== 'up' ? 'Service is already stopped' : 'Stop service'))" @click="emit('exec', 'stop_service', menuTarget.process_name || menuTarget.service_name)" class="w-full px-3 py-1.5 text-left text-rose-400 hover:bg-rose-950/60 cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed">Stop</button>
         </div>
         <div class="py-0.5">
-          <button type="button" @click="emit('select-history', menuTarget)" class="w-full px-3 py-1.5 text-left text-gray-200 hover:bg-gray-800/80 cursor-pointer">View History</button>
-          <button type="button" @click="emit('open-logs', { unit: menuTarget.service_name, processName: menuTarget.process_name, status: menuTarget.status, port: menuTarget.port })" class="w-full px-3 py-1.5 text-left text-gray-200 hover:bg-gray-800/80 cursor-pointer">View Logs</button>
-          <button v-if="menuTarget.is_ignored" type="button" @click="emit('toggle-ignore', menuTarget, false)" class="w-full px-3 py-1.5 text-left text-emerald-300 hover:bg-emerald-950/60 cursor-pointer">Resume Monitoring</button>
-          <button v-else type="button" :disabled="menuTarget.status === 'up'" :title="menuTarget.status === 'up' ? 'Only down/failed services can be ignored' : 'Ignore alert for this service'" @click="emit('toggle-ignore', menuTarget, true)" class="w-full px-3 py-1.5 text-left text-amber-300 hover:bg-amber-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">Ignore Alert</button>
-          <button type="button" @click="emit('remove', menuTarget)" class="w-full px-3 py-1.5 text-left text-rose-400 hover:bg-rose-950/60 cursor-pointer">Remove</button>
+          <button type="button" @click="emit('select-history', menuTarget)" class="w-full px-3 py-1.5 text-left text-gray-200 hover:bg-gray-800/80 cursor-pointer" title="View service uptime & latency history">History</button>
+          <button type="button" @click="emit('open-logs', { unit: menuTarget.service_name, processName: menuTarget.process_name, status: menuTarget.status, port: menuTarget.port })" class="w-full px-3 py-1.5 text-left text-gray-200 hover:bg-gray-800/80 cursor-pointer" title="View service logs">Logs</button>
+          <button v-if="menuTarget.is_ignored" type="button" @click="emit('unignore', menuTarget)" class="w-full px-3 py-1.5 text-left text-emerald-300 hover:bg-emerald-950/60 cursor-pointer" title="Cancel ignore and resume incident monitoring">Cancel Ignore</button>
+          <button v-else type="button" :disabled="menuTarget.status === 'up'" :title="menuTarget.status === 'up' ? 'Only down/failed services can be ignored' : 'Ignore alerts with duration and reason'" @click="emit('ignore', menuTarget)" class="w-full px-3 py-1.5 text-left text-amber-300 hover:bg-amber-950/60 cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed">Ignore</button>
+        </div>
+        <div class="py-0.5">
+          <button type="button" :disabled="!isOnline || isProtected(menuTarget.process_name || menuTarget.service_name)" :title="!isOnline ? 'Server offline' : (isProtected(menuTarget.process_name || menuTarget.service_name) ? 'Protected critical system service' : 'Uninstall package or remove custom systemd unit from client server')" @click="emit('purge', menuTarget)" class="w-full px-3 py-1.5 text-left text-rose-400 hover:bg-rose-950/60 cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed">Purge</button>
         </div>
       </template>
     </div>

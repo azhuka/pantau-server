@@ -134,6 +134,10 @@ func execute(client *httpclient.Client, cmd map[string]any) Result {
 		return execUpdateAgent(client, params)
 	case "reboot_host", "poweroff_host":
 		return execHostControl(action)
+	case "purge_service_preview":
+		return execPurgeServicePreview(cmd, params)
+	case "purge_service":
+		return execPurgeService(cmd, params)
 	case "restart", "start", "stop", "reload", "enable", "disable",
 		"restart_service", "start_service", "stop_service",
 		"reload_service", "enable_service", "disable_service":

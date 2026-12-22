@@ -34,6 +34,7 @@ from services.server_provisioning_service import (
 )
 from services.server_workspace_inspect_service import (
     add_monitored_service_entry,
+    clean_stale_monitored_services,
     delete_monitored_service_entry,
     get_monitored_service_history_payload,
     get_server_accounts_payload,
@@ -100,6 +101,30 @@ def add_monitored_service(sid: int, body: dict = Body(...), user: User = Depends
     check_server_access(user, sid)
     _require_services_write(user)
     return add_monitored_service_entry(db, sid, body, user.username)
+
+
+@router.post("/{sid}/services/clean-stale")
+def clean_stale_services(sid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    check_server_access(user, sid)
+    _require_services_write(user)
+    return clean_stale_monitored_services(db, sid, user.username)
+
+
+@router.get("/{sid}/commands/{cmd_id}")
+def get_command_status(sid: int, cmd_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    check_server_access(user, sid)
+    from models.command import Command
+    cmd = db.query(Command).filter(Command.id == cmd_id, Command.server_id == sid).first()
+    if not cmd:
+        raise HTTPException(status_code=404, detail="Command not found")
+    return {
+        "ok": True,
+        "id": cmd.id,
+        "action": cmd.action,
+        "status": cmd.status,
+        "result": cmd.result,
+        "executed_at": cmd.executed_at.isoformat() if cmd.executed_at else None,
+    }
 
 
 @router.delete("/{sid}/services/{svc_id}")

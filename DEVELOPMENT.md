@@ -348,6 +348,15 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.33
+
+- **Services Lifecycle (Backend, Go Agent & Frontend):**
+  - Replaced misleading `Remove` action with three clear controls: `Ignore`/`Cancel Ignore` (opens duration + reason modal matching Dashboard), `Clean` (atomically removes stale service DB records with no metrics for >=15m while host is online), and `Purge` (stops, disables, and removes OS package via `apt-get purge`/`dnf remove` or custom `/etc/systemd/system/*.service` unit on client host).
+  - Added `purge_service_preview` and `purge_service` commands in `agent-go/internal/commands/purge_service.go` with unit tests, critical-service blocklist, and dry-run preview.
+  - Added `POST /api/servers/{sid}/services/clean-stale` and `GET /api/servers/{sid}/commands/{cmd_id}`, requiring `can_services` + `can_apt` (or `master-admin`) and exact `confirm_name` for `purge_service`, with automatic DB cleanup and AuditLog recording.
+  - Simplified monitored service menu labels (`Restart`, `Start`, `Stop`, `History`, `Logs`, `Ignore`/`Cancel Ignore`, `Purge`) and added `STALE`/`IGNORED` badges in `WorkspaceMonitoredServicesCard.vue`.
+
+
 ### Versi v0.5.32
 
 - Exclude pantau-server, agent_pantau, and pantau-agent from Auto-Fix restart execution.

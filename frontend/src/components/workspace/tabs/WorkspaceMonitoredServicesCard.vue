@@ -11,11 +11,14 @@ defineProps({
   showAddForm: { type: Boolean, default: false },
   adding: { type: Boolean, default: false },
   addForm: { type: Object, required: true },
+  staleCount: { type: Number, default: 0 },
+  cleaning: { type: Boolean, default: false },
 })
 
 const emit = defineEmits([
   'update:showAddForm',
   'submit-add',
+  'clean-stale',
   'select-history',
   'open-menu',
 ])
@@ -28,17 +31,28 @@ const emit = defineEmits([
         <h3 class="text-xs font-bold text-gray-100 uppercase tracking-wider">Monitored Services</h3>
         <p class="text-[11px] text-gray-400">Tracked services and ports</p>
       </div>
-      <button
-        v-if="canManage && !isViewer"
-        type="button"
-        :disabled="!isOnline"
-        @click="emit('update:showAddForm', !showAddForm)"
-        class="px-2.5 py-1 rounded text-[11px] font-bold bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-600/50 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
-        :title="isOnline ? 'Add service or port to monitoring' : 'Server offline: action disabled'"
-      >
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        <span>Monitor Service</span>
-      </button>
+      <div v-if="canManage && !isViewer" class="flex items-center gap-2">
+        <button
+          type="button"
+          :disabled="!isOnline || staleCount === 0 || cleaning"
+          @click="emit('clean-stale')"
+          class="px-2.5 py-1 rounded text-[11px] font-bold bg-amber-950/60 hover:bg-amber-900/70 text-amber-300 border border-amber-700/50 transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+          :title="!isOnline ? 'Server offline: cleanup disabled' : (staleCount === 0 ? 'No stale services to clean' : `Clean ${staleCount} stale service record(s) from Pantau Server`)"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          <span>{{ staleCount > 0 ? `Clean (${staleCount})` : 'Clean' }}</span>
+        </button>
+        <button
+          type="button"
+          :disabled="!isOnline"
+          @click="emit('update:showAddForm', !showAddForm)"
+          class="px-2.5 py-1 rounded text-[11px] font-bold bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-600/50 transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+          :title="isOnline ? 'Add service or port to monitoring' : 'Server offline: action disabled'"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Monitor Service</span>
+        </button>
+      </div>
     </div>
 
     <!-- Inline Add Monitored Service Form -->
@@ -73,9 +87,13 @@ const emit = defineEmits([
         <tbody class="divide-y divide-gray-800/40">
           <tr v-for="ms in monitoredServices" :key="ms.id" class="hover:bg-cyan-950/20">
             <td class="py-2 px-3 font-bold">
-              <button type="button" @click="emit('select-history', ms)" class="text-cyan-300 hover:text-cyan-200 hover:underline cursor-pointer inline-flex items-center gap-1" title="View service uptime & latency history">
-                <span>{{ ms.service_name }}</span>
-              </button>
+              <div class="inline-flex items-center gap-1.5 flex-wrap">
+                <button type="button" @click="emit('select-history', ms)" class="text-cyan-300 hover:text-cyan-200 hover:underline cursor-pointer inline-flex items-center gap-1" title="View service uptime & latency history">
+                  <span>{{ ms.service_name }}</span>
+                </button>
+                <span v-if="ms.is_stale" class="px-1.5 py-0.5 rounded text-[9px] uppercase font-bold bg-amber-950/70 text-amber-300 border border-amber-700/60" title="No new metrics reported for 15+ minutes while host is online">STALE</span>
+                <span v-if="ms.is_ignored" class="px-1.5 py-0.5 rounded text-[9px] uppercase font-bold bg-slate-800 text-slate-300 border border-slate-600/60" :title="ms.ignored_reason || 'Alerts ignored'">IGNORED</span>
+              </div>
             </td>
             <td class="py-2 px-3 text-center text-gray-300">{{ ms.port || '-' }}</td>
             <td class="py-2 px-3 text-gray-400">{{ ms.process_name || '-' }}</td>
