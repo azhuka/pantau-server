@@ -35,9 +35,10 @@ DA_RESP_PATTERN = re.compile(
 
 
 class TerminalSessionBridge:
-    def __init__(self, session_id: str, server_id: int):
+    def __init__(self, session_id: str, server_id: int, owner_user_id: int):
         self.session_id = session_id
         self.server_id = server_id
+        self.owner_user_id = owner_user_id
         self.browser_ws: WebSocket | None = None
         self.stdin_queue: asyncio.Queue = asyncio.Queue()
         self.created_at = time.time()
@@ -68,9 +69,9 @@ class TerminalSessionBridge:
 class TerminalBridgeDispatcher:
     def __init__(self):
         self._sessions: dict[str, TerminalSessionBridge] = {}
-        self._server_to_session: dict[int, str] = {}
+        self._server_to_session: dict[tuple[int, int], str] = {}
         self._events: dict[int, asyncio.Event] = {}
-        self._pending_opens: dict[int, str] = {}
+        self._pending_opens: dict[int, list[str]] = {}
         self._lock = None
 
     def _get_lock(self):
@@ -94,15 +95,20 @@ class TerminalBridgeDispatcher:
             br = self._sessions.pop(sid_key, None)
             if br:
                 br.closed = True
-                if self._server_to_session.get(br.server_id) == sid_key:
-                    self._server_to_session.pop(br.server_id, None)
-                if self._pending_opens.get(br.server_id) == sid_key:
-                    self._pending_opens.pop(br.server_id, None)
+                owner_key = (br.owner_user_id, br.server_id)
+                if self._server_to_session.get(owner_key) == sid_key:
+                    self._server_to_session.pop(owner_key, None)
+                pending = self._pending_opens.get(br.server_id)
+                if pending and sid_key in pending:
+                    pending.remove(sid_key)
+                    if not pending:
+                        self._pending_opens.pop(br.server_id, None)
 
-    async def open_or_attach_session(self, server_id: int, ws: WebSocket) -> tuple[TerminalSessionBridge, bool]:
+    async def open_or_attach_session(self, server_id: int, user_id: int, ws: WebSocket) -> tuple[TerminalSessionBridge, bool]:
         async with self._get_lock():
             self._evict_stale_locked()
-            old_sid = self._server_to_session.get(server_id)
+            owner_key = (user_id, server_id)
+            old_sid = self._server_to_session.get(owner_key)
             if old_sid and old_sid in self._sessions:
                 existing = self._sessions[old_sid]
                 if not existing.closed:
@@ -117,11 +123,11 @@ class TerminalBridgeDispatcher:
                     return existing, True
 
             sess_id = secrets.token_hex(16)
-            bridge = TerminalSessionBridge(sess_id, server_id)
+            bridge = TerminalSessionBridge(sess_id, server_id, user_id)
             bridge.browser_ws = ws
             self._sessions[sess_id] = bridge
-            self._server_to_session[server_id] = sess_id
-            self._pending_opens[server_id] = sess_id
+            self._server_to_session[owner_key] = sess_id
+            self._pending_opens.setdefault(server_id, []).append(sess_id)
 
             if server_id not in self._events:
                 self._events[server_id] = asyncio.Event()
@@ -130,9 +136,16 @@ class TerminalBridgeDispatcher:
 
     async def pop_pending_open(self, server_id: int) -> str | None:
         async with self._get_lock():
-            sess_id = self._pending_opens.pop(server_id, None)
-            if server_id in self._events:
-                self._events[server_id].clear()
+            pending = self._pending_opens.get(server_id)
+            if not pending:
+                if server_id in self._events:
+                    self._events[server_id].clear()
+                return None
+            sess_id = pending.pop(0)
+            if not pending:
+                self._pending_opens.pop(server_id, None)
+                if server_id in self._events:
+                    self._events[server_id].clear()
             return sess_id
 
     def get_session(self, sess_id: str) -> TerminalSessionBridge | None:
@@ -143,13 +156,20 @@ class TerminalBridgeDispatcher:
             bridge = self._sessions.pop(sess_id, None)
             if bridge:
                 bridge.closed = True
-                if self._server_to_session.get(bridge.server_id) == sess_id:
-                    self._server_to_session.pop(bridge.server_id, None)
+                owner_key = (bridge.owner_user_id, bridge.server_id)
+                if self._server_to_session.get(owner_key) == sess_id:
+                    self._server_to_session.pop(owner_key, None)
 
-    async def close_session_by_server(self, server_id: int):
+    async def close_session_by_server(self, server_id: int, user_id: int | None = None):
         async with self._get_lock():
-            sess_id = self._server_to_session.pop(server_id, None)
-            if sess_id:
+            if user_id is not None:
+                targets = [self._server_to_session.pop((user_id, server_id), None)]
+            else:
+                keys = [k for k in self._server_to_session if k[1] == server_id]
+                targets = [self._server_to_session.pop(k, None) for k in keys]
+            for sess_id in targets:
+                if not sess_id:
+                    continue
                 bridge = self._sessions.pop(sess_id, None)
                 if bridge:
                     bridge.closed = True
@@ -270,7 +290,7 @@ async def lock_terminal_entry(db: Session, user: User, sid: int) -> dict:
     if not user.can_access_server(sid):
         raise HTTPException(status_code=403, detail="Access denied")
     revoke_terminal_unlock(user.id, sid)
-    await term_dispatcher.close_session_by_server(sid)
+    await term_dispatcher.close_session_by_server(sid, user_id=user.id)
     server = db.query(Server).filter(Server.id == sid, Server.is_active == 1).first()
     hostname = server.hostname if server else f"sid={sid}"
     db.add(AuditLog(

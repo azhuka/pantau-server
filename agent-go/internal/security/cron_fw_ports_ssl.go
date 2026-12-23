@@ -60,7 +60,7 @@ type SystemdTimer struct {
 
 // CronResult matches `cron_jobs` in /api/report.
 type CronResult struct {
-	Crons  []CronItem     `json:"crons"`
+	Crons  []CronItem     `json:"jobs"`
 	Timers []SystemdTimer `json:"timers"`
 }
 

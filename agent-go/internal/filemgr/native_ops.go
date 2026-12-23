@@ -258,9 +258,12 @@ func nativeCopyMove(sources []string, dest string, isMove bool) map[string]any {
 }
 
 func copyRecursive(src, dst string) error {
-	fi, err := os.Stat(src)
+	fi, err := os.Lstat(src)
 	if err != nil {
 		return err
+	}
+	if fi.Mode()&os.ModeSymlink != 0 {
+		return fmt.Errorf("refusing to follow symlink during copy: %s", src)
 	}
 	if fi.IsDir() {
 		if err := os.MkdirAll(dst, fi.Mode().Perm()); err != nil {
@@ -297,6 +300,11 @@ func nativeDuplicate(src, targetName string) map[string]any {
 	}
 	if targetName == "" {
 		targetName = filepath.Base(src) + ".copy"
+	} else {
+		targetName = filepath.Base(targetName)
+	}
+	if targetName == "." || targetName == ".." || targetName == "" {
+		return errRes("Invalid target name")
 	}
 	dst := filepath.Join(filepath.Dir(src), targetName)
 	if err := copyRecursive(src, dst); err != nil {
@@ -346,20 +354,28 @@ func nativeTail(p string, lines int) map[string]any {
 }
 
 func nativeTruncateLog(p string) map[string]any {
-	if p == "" || !strings.HasPrefix(p, "/var/log/") {
+	cleanP := filepath.Clean(p)
+	if cleanP == "" || !strings.HasPrefix(cleanP, "/var/log/") {
 		return errRes("Only /var/log/* files can be truncated")
 	}
-	if err := os.Truncate(p, 0); err != nil {
+	realP, err := filepath.EvalSymlinks(cleanP)
+	if err != nil {
 		return errRes(err.Error())
 	}
-	return map[string]any{"ok": true, "path": p}
+	if !strings.HasPrefix(realP, "/var/log/") {
+		return errRes("Symlink target outside /var/log/ cannot be truncated")
+	}
+	if err := os.Truncate(realP, 0); err != nil {
+		return errRes(err.Error())
+	}
+	return map[string]any{"ok": true, "path": realP}
 }
 
 func nativeStorageReclaim(target string) map[string]any {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	switch target {
-	case "journal_vacuum":
+	case "journal", "journal_vacuum":
 		out, err := exec.CommandContext(ctx, "journalctl", "--vacuum-size=200M").CombinedOutput()
 		if err != nil {
 			return errRes(string(out))

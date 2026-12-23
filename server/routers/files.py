@@ -247,11 +247,15 @@ async def storage_triage_server(sid: int, mount: str = "/", user: User = Depends
 
 @router.post("/truncate-log")
 async def truncate_remote_log(sid: int, body: dict = Body(...), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    path = str(body.get("path") or "").strip()
-    if not path:
+    raw_path = str(body.get("path") or "").strip()
+    if not raw_path:
         raise HTTPException(status_code=400, detail="Log file path is required")
-    res = await dispatch_checked(db, user, sid, "truncate_log", {"path": path}, "Failed to truncate log file", timeout=15.0, require_unlock=False)
-    record_file_audit(db, sid, user.username, "file_truncate_log", path, "Truncated runaway log via Storage Analysis")
+    norm_path = os.path.normpath(raw_path)
+    if not norm_path.startswith("/var/log/") or ".." in raw_path.split("/"):
+        raise HTTPException(status_code=400, detail="Only files directly under /var/log/ can be truncated")
+    assert_unprotected_paths([norm_path], "truncated")
+    res = await dispatch_checked(db, user, sid, "truncate_log", {"path": norm_path}, "Failed to truncate log file", timeout=15.0, require_unlock=True)
+    record_file_audit(db, sid, user.username, "file_truncate_log", norm_path, "Truncated runaway log via Storage Analysis")
     return res
 
 

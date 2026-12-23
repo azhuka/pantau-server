@@ -47,13 +47,15 @@ def parse_allowed_server_ids(user) -> list[int] | None:
         return [int(x) for x in raw]
     if isinstance(raw, str):
         s = raw.strip()
-        if not s:
+        if not s or s in ("null", "None"):
             return None
+        if s == "[]":
+            return []
         import json
         try:
             parsed = json.loads(s)
             if isinstance(parsed, list):
                 return [int(x) for x in parsed]
         except Exception:
-            return None
-    return None
+            return []
+    return []

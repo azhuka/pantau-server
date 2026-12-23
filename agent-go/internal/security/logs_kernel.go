@@ -405,8 +405,14 @@ func CollectKernelEvents(syslogs []SystemLogEvent) KernelEventsResult {
 				if len(trunc) > 300 {
 					trunc = trunc[:300]
 				}
+				ep := float64(0)
+				if parsedT, ok := parseAuthLineUTC(log.Time, time.Now()); ok {
+					ep = float64(parsedT.Unix())
+				} else {
+					continue
+				}
 				events = append(events, KernelEvent{
-					Type: "oom_kill", Time: log.Time, Epoch: float64(time.Now().Unix()), Proc: procName, PID: 0, Unit: uName, Message: trunc,
+					Type: "oom_kill", Time: log.Time, Epoch: ep, Proc: procName, PID: 0, Unit: uName, Message: trunc,
 				})
 			}
 		}

@@ -188,7 +188,7 @@ def list_servers_payload(db: Session, user: User) -> dict:
                 continue
 
             raw_sev = (p.severity or "warning").lower()
-            eff_sev = "warning" if (s_tier != 1 and raw_sev in ("danger", "critical", "average")) else raw_sev
+            eff_sev = "warning" if (s_tier == 2 and raw_sev in ("danger", "critical", "average")) else raw_sev
 
             if eff_sev == "danger":
                 danger_p.append(p)

@@ -141,7 +141,7 @@ def _resolve_matching_ssh_problems(
 
 
 def _can_manage_global(user: User) -> bool:
-    return bool(user.is_master_admin or (user.allowed_server_ids is None and user.has_perm("can_manage_servers")))
+    return bool(user.is_master_admin or (user.get_allowed_server_ids() is None and user.has_perm("can_manage_servers")))
 
 
 def _serialize_rule(r: TrustedSshSource, server_map: dict[int, str], master_names: set[str]) -> dict:
@@ -212,6 +212,8 @@ def approve_ssh_from_problem(db: Session, user: User, pid: int, body: dict) -> d
     """Approve an active remote SSH session incident and mark it as trusted."""
     if user.is_viewer:
         raise HTTPException(status_code=403, detail="Access denied: Viewer accounts cannot approve SSH access")
+    if not (user.is_master_admin or user.has_perm("can_manage_servers") or user.has_perm("can_users_sys") or user.has_perm("can_firewall")):
+        raise HTTPException(status_code=403, detail="Access denied: Server, user, or firewall management permission is required")
     prob = db.query(ServerProblem).filter(ServerProblem.id == pid).first()
     if not prob or not prob.is_active:
         raise HTTPException(status_code=404, detail="Active problem not found")

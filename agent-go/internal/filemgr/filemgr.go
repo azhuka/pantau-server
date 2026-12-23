@@ -101,10 +101,12 @@ func hasBlockedPath(params map[string]any) bool {
 			paths = append(paths, v)
 		}
 	}
-	if srcs, ok := params["sources"].([]any); ok {
-		for _, s := range srcs {
-			if v := strVal(s); v != "" {
-				paths = append(paths, v)
+	for _, listKey := range []string{"sources", "paths"} {
+		if srcs, ok := params[listKey].([]any); ok {
+			for _, s := range srcs {
+				if v := strVal(s); v != "" {
+					paths = append(paths, v)
+				}
 			}
 		}
 	}
@@ -116,6 +118,31 @@ func hasBlockedPath(params map[string]any) bool {
 	return false
 }
 
+func resolveRealPath(p string) string {
+	absP, err := filepath.Abs(p)
+	if err != nil {
+		absP = p
+	}
+	if realP, err := filepath.EvalSymlinks(absP); err == nil {
+		return realP
+	}
+	// Walk up to the nearest existing parent directory to resolve symlinks on new destinations.
+	cur := absP
+	var tail []string
+	for {
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return absP
+		}
+		tail = append([]string{filepath.Base(cur)}, tail...)
+		if resolved, err := filepath.EvalSymlinks(parent); err == nil {
+			parts := append([]string{resolved}, tail...)
+			return filepath.Join(parts...)
+		}
+		cur = parent
+	}
+}
+
 func isBlockedPath(p string) bool {
 	if p == "" {
 		return false
@@ -124,15 +151,18 @@ func isBlockedPath(p string) bool {
 	if err != nil {
 		absP = p
 	}
-	realP, err := filepath.EvalSymlinks(absP)
-	if err != nil {
-		realP = absP
-	}
+	realP := resolveRealPath(absP)
 	for _, cand := range []string{absP, realP} {
 		if cand == "/usr/local/sbin" || strings.HasPrefix(cand, "/usr/local/sbin/pantau-") {
 			return true
 		}
 		if cand == "/etc/pantau" || strings.HasPrefix(cand, "/etc/pantau/") {
+			return true
+		}
+		if cand == "/opt/pantau" || strings.HasPrefix(cand, "/opt/pantau/") {
+			return true
+		}
+		if cand == "/etc/systemd/system/agent_pantau.service" || cand == "/etc/sudoers.d/pantau-agent" {
 			return true
 		}
 	}

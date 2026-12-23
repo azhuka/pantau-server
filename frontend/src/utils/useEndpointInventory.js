@@ -100,7 +100,12 @@ export function useEndpointInventory({ emit }) {
   }
 
   async function deleteProbe(p) {
-    const ok = await confirmAction(`Delete endpoint "${p.name}" and its check history?`)
+    const ok = await confirmAction({
+      title: 'Delete Endpoint',
+      message: `Delete endpoint "${p.name}" and its check history?`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    })
     if (!ok) return
     try {
       const res = await apiFetch(`/api/probes/${p.id}`, { method: 'DELETE' })

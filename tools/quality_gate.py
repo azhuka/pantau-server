@@ -77,11 +77,32 @@ def check_behavioral_regressions() -> list[str]:
     if "network_device_id" not in use_inc_src:
         errors.append("[TEST] useIncidentView.js must handle network_device_id in handleOpenWorkspace")
 
-    # Verify Go agent FIM tests pass
+    # Verify regressions fixed in v0.5.40 stay fixed
+    sas_src = (ROOT_DIR / "server" / "services" / "server_actions_service.py").read_text(encoding="utf-8")
+    if "ServerExtras.server_id == server.id" in sas_src:
+        errors.append("[TEST] server_actions_service.py must query by sid, not undefined server.id")
+
+    from models.user import User
+    scoped_empty = User(id=999, username="t", role="operator", is_active=1, allowed_server_ids="[]")
+    if scoped_empty.get_allowed_server_ids() != []:
+        errors.append("[TEST] User.get_allowed_server_ids() must fail closed to [] for empty list")
+    scoped_bad = User(id=999, username="t", role="operator", is_active=1, allowed_server_ids="{bad-json")
+    if scoped_bad.get_allowed_server_ids() != []:
+        errors.append("[TEST] User.get_allowed_server_ids() must fail closed to [] for malformed JSON")
+
+    # Verify full Go agent test suite, frontend typecheck, and frontend unit tests
     import subprocess
-    res = subprocess.run(["go", "test", "./internal/fim"], cwd=ROOT_DIR / "agent-go", capture_output=True, text=True)
-    if res.returncode != 0:
-        errors.append(f"[TEST] Go FIM test failed: {res.stderr.strip() or res.stdout.strip()}")
+    res_go = subprocess.run(["go", "test", "-count=1", "./..."], cwd=ROOT_DIR / "agent-go", capture_output=True, text=True)
+    if res_go.returncode != 0:
+        errors.append(f"[TEST] Go agent tests failed: {res_go.stderr.strip() or res_go.stdout.strip()}")
+
+    res_tsc = subprocess.run(["npm", "run", "typecheck", "--prefix", "frontend"], cwd=ROOT_DIR, capture_output=True, text=True)
+    if res_tsc.returncode != 0:
+        errors.append(f"[TEST] Frontend typecheck failed: {res_tsc.stdout.strip() or res_tsc.stderr.strip()}")
+
+    res_vt = subprocess.run(["npm", "test", "--prefix", "frontend"], cwd=ROOT_DIR, capture_output=True, text=True)
+    if res_vt.returncode != 0:
+        errors.append(f"[TEST] Frontend unit tests failed: {res_vt.stdout.strip() or res_vt.stderr.strip()}")
 
     return errors
 

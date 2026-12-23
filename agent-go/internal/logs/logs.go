@@ -141,7 +141,7 @@ func tailFile(path string, lines int) string {
 				}
 			}
 		}
-		return fmt.Sprintf("[failed to read %s: %v]", path, err)
+		return ""
 	}
 	defer f.Close()
 
@@ -260,6 +260,7 @@ func collectInstalledPackages(limit int) []map[string]any {
 			"size_kb":     sz,
 			"section":     sec,
 			"description": desc,
+			"summary":     desc,
 		})
 	}
 	return out

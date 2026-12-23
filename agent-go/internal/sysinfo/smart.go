@@ -349,10 +349,10 @@ func classifyPlatform(p *HWPlatform) {
 // CollectDiskSmartHealth gathers S.M.A.R.T. / NVMe health for a disk.
 func CollectDiskSmartHealth(diskName, diskModel, platformType string) SmartInfo {
 	res := SmartInfo{
-		Health:      "healthy",
-		StatusLabel: "PASSED",
+		Health:      "unknown",
+		StatusLabel: "UNAVAILABLE",
 		DeviceType:  "disk",
-		Detail:      "Normal",
+		Detail:      "SMART tool unavailable",
 	}
 
 	nameClean := strings.ToLower(strings.TrimSpace(diskName))
@@ -410,6 +410,8 @@ func CollectDiskSmartHealth(diskName, diskModel, platformType string) SmartInfo 
 						}
 						res.WearoutRemaining = &rem
 					}
+					res.Health = "healthy"
+					res.StatusLabel = "PASSED"
 					res.Detail = "Normal (NVMe)"
 					return res
 				}
@@ -438,10 +440,16 @@ func CollectDiskSmartHealth(diskName, diskModel, platformType string) SmartInfo 
 					}
 				}
 				if ss, ok := raw["smart_status"].(map[string]any); ok {
-					if passed, ok := ss["passed"].(bool); ok && !passed {
-						res.Health = "critical"
-						res.StatusLabel = "FAILED"
-						res.Detail = "S.M.A.R.T. Health Check FAILED"
+					if passed, ok := ss["passed"].(bool); ok {
+						if passed {
+							res.Health = "healthy"
+							res.StatusLabel = "PASSED"
+							res.Detail = "Normal"
+						} else {
+							res.Health = "critical"
+							res.StatusLabel = "FAILED"
+							res.Detail = "S.M.A.R.T. Health Check FAILED"
+						}
 					}
 				}
 				return res
@@ -460,10 +468,10 @@ func runPrivilegedJSON(bin string, args ...string) (string, bool) {
 	for _, p := range prefixes {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		cmdArgs := append(append([]string{}, p[1:]...), args...)
-		out, err := exec.CommandContext(ctx, p[0], cmdArgs...).Output()
+		out, _ := exec.CommandContext(ctx, p[0], cmdArgs...).Output()
 		cancel()
 		s := strings.TrimSpace(string(out))
-		if err == nil && strings.HasPrefix(s, "{") {
+		if strings.HasPrefix(s, "{") {
 			return s, true
 		}
 	}

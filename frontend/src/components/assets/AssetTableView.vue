@@ -98,14 +98,14 @@
       </Teleport>
     </template>
 
-    <EndpointInventoryTab v-else-if="assetCategory === 'endpoints'" ref="endpointTabRef" :can-manage="!isViewer && userPerms.can_probing !== false" @edit-probe="openEditEndpoint" @count-updated="endpointCount = $event" />
+    <EndpointInventoryTab v-else-if="assetCategory === 'endpoints'" ref="endpointTabRef" :can-manage="!isViewer && Boolean(userPerms.can_probing)" @edit-probe="openEditEndpoint" @count-updated="endpointCount = $event" />
 
-    <NetworkDevicesTab v-else ref="networkTabRef" :can-manage="!isViewer && (userPerms.can_probing !== false || userPerms.can_manage_servers)" @inspect="openInspectNetworkDevice" @edit="openEditNetworkDevice" @count-updated="networkDeviceCount = $event" />
+    <NetworkDevicesTab v-else ref="networkTabRef" :can-manage="!isViewer && Boolean(userPerms.can_probing || userPerms.can_manage_servers)" @inspect="openInspectNetworkDevice" @edit="openEditNetworkDevice" @count-updated="networkDeviceCount = $event" />
 
     <Teleport to="body">
       <EndpointFormModal :is-open="showEndpointModal" :probe="editingProbe" :servers="servers" :is-scoped-operator="isScopedOperator" @close="showEndpointModal = false; editingProbe = null" @saved="onEndpointSaved" />
       <NetworkDeviceFormModal :is-open="showNetworkFormModal" :device="editingNetworkDevice" @close="showNetworkFormModal = false; editingNetworkDevice = null" @saved="onNetworkSaved" />
-      <NetworkDeviceDetailModal :is-open="showNetworkDetailModal" :device-id="inspectingNetworkDeviceId" :can-manage="!isViewer && (userPerms.can_probing !== false || userPerms.can_manage_servers)" @close="showNetworkDetailModal = false" @updated="onNetworkSaved" />
+      <NetworkDeviceDetailModal :is-open="showNetworkDetailModal" :device-id="inspectingNetworkDeviceId" :can-manage="!isViewer && Boolean(userPerms.can_probing || userPerms.can_manage_servers)" @close="showNetworkDetailModal = false" @updated="onNetworkSaved" />
     </Teleport>
     <ReportPreviewModal :is-open="showReportModal" :scope="assetCategory" :group-name="groupFilter" @close="showReportModal = false" />
   </div>
@@ -182,7 +182,7 @@ function onNetworkSaved() { if (networkTabRef.value?.fetchDevices) networkTabRef
 const userPerms = computed(() => {
   if (!props.currentUser) return {}
   if (props.currentUser.is_master_admin || props.currentUser.role === 'operator_utama') {
-    return { can_terminal: true, can_server_control: true, can_manage_servers: true, can_services: true, can_processes: true, can_firewall: true, can_users_sys: true, can_cron: true, can_apt: true, can_ssl: true, can_audit: true, can_file_manager: true }
+    return { can_terminal: true, can_server_control: true, can_manage_servers: true, can_probing: true, can_services: true, can_processes: true, can_firewall: true, can_users_sys: true, can_cron: true, can_apt: true, can_ssl: true, can_audit: true, can_file_manager: true }
   }
   return props.currentUser.permissions || {}
 })

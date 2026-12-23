@@ -197,7 +197,7 @@ from core.database import SessionLocal
 from models.user import User
 db = SessionLocal()
 try:
-    print(db.query(User).filter(User.role == 'master_admin').count())
+    print(db.query(User).filter(User.role.in_(['master_admin', 'master-admin'])).count())
 finally:
     db.close()
 " 2>/dev/null || echo "0")"

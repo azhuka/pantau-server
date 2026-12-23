@@ -46,15 +46,15 @@ def main() -> int:
     parser.add_argument("--with-db", action="store_true", help="Also run DB-backed control plane suite on isolated DB.")
     args = parser.parse_args()
 
-    _run([PYTHON, "tools/build_agent.py", "--check"])
-    _run([PYTHON, "-m", "compileall", "-q", "server", "agent"])
+    _run([PYTHON, "-m", "compileall", "-q", "server"])
+    subprocess.run(["go", "vet", "./..."], cwd=os.path.join(ROOT, "agent-go"), check=True)
+    subprocess.run(["go", "test", "-count=1", "./..."], cwd=os.path.join(ROOT, "agent-go"), check=True)
+    _run([PYTHON, "tools/quality_gate.py"])
     _run([PYTHON, "tools/test_time_utils.py"], {"PYTHONPATH": "server"})
     _run([PYTHON, "tools/test_auto_fix_engine.py"], {"PYTHONPATH": "server"})
     if args.with_db:
         test_env = _prepare_isolated_test_db()
         _run([PYTHON, "-m", "unittest", "tools/test_control_plane_suite.py", "tools/test_proxmox_ha_and_guardrails.py", "tools/test_v0146_zero_knowledge_and_rbac.py", "tools/test_incident_intelligence.py", "-v"], test_env)
-    _run(["npm", "run", "typecheck", "--prefix", "frontend"])
-    _run(["npm", "run", "test", "--prefix", "frontend"])
     _run(["npm", "run", "build", "--prefix", "frontend"])
     print("[CI] All checks passed.")
     return 0

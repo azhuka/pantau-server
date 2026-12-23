@@ -61,10 +61,10 @@
             opt.disabled
               ? 'opacity-[0.38] cursor-not-allowed text-noc-muted'
               : opt.value === modelValue
-                ? 'bg-noc-card-hover text-noc-accent font-semibold cursor-pointer'
+                ? 'bg-noc-accent/15 text-noc-accent font-semibold cursor-pointer'
                 : idx === highlightedIndex
-                  ? 'bg-noc-card-hover text-noc-text cursor-pointer'
-                  : 'text-noc-text hover:bg-noc-card-hover cursor-pointer'
+                  ? 'bg-noc-accent/10 text-noc-text cursor-pointer'
+                  : 'text-noc-text hover:bg-noc-accent/10 cursor-pointer'
           ]"
         >
           <span class="truncate">{{ opt.label }}</span>
@@ -134,11 +134,14 @@ const selectedLabel = computed(() => {
 function updatePosition() {
   if (!triggerEl.value) return
   const rect = triggerEl.value.getBoundingClientRect()
+  const maxWidth = Math.min(320, window.innerWidth - 16)
+  const left = Math.max(8, Math.min(rect.left, window.innerWidth - Math.max(rect.width, 160) - 8))
   const spaceBelow = window.innerHeight - rect.bottom
   const openUpward = spaceBelow < 200 && rect.top > spaceBelow
   dropdownStyle.value = {
-    left: `${Math.max(8, rect.left)}px`,
-    minWidth: `${rect.width}px`,
+    left: `${left}px`,
+    minWidth: `${Math.min(rect.width, maxWidth)}px`,
+    maxWidth: `${maxWidth}px`,
     ...(openUpward
       ? { bottom: `${window.innerHeight - rect.top + 4}px` }
       : { top: `${rect.bottom + 4}px` }),
@@ -180,6 +183,7 @@ function onKeydown(e: KeyboardEvent) {
 
   if (e.key === 'Escape') {
     e.preventDefault()
+    e.stopPropagation()
     close()
     return
   }
@@ -218,14 +222,24 @@ function handleViewportChange() {
   if (isOpen.value) updatePosition()
 }
 
+function handleEscapeCapture(e: KeyboardEvent) {
+  if (isOpen.value && e.key === 'Escape') {
+    e.preventDefault()
+    e.stopPropagation()
+    close()
+  }
+}
+
 onMounted(() => {
   document.addEventListener('mousedown', handleOutsideClick)
+  document.addEventListener('keydown', handleEscapeCapture, true)
   window.addEventListener('scroll', handleViewportChange, true)
   window.addEventListener('resize', handleViewportChange)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('mousedown', handleOutsideClick)
+  document.removeEventListener('keydown', handleEscapeCapture, true)
   window.removeEventListener('scroll', handleViewportChange, true)
   window.removeEventListener('resize', handleViewportChange)
 })

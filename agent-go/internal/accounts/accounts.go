@@ -458,7 +458,7 @@ func CollectAccounts() []AccountInfo {
 						lastLogin = info.ModTime().Format("2006-01-02 15:04:05") + " (Web Terminal)"
 					}
 				} else if isSys && procsCount > 0 {
-					lastLogin = fmt.Sprintf("%d proses aktif (%s)", procsCount, primaryProc)
+					lastLogin = fmt.Sprintf("%d active processes (%s)", procsCount, primaryProc)
 				}
 			}
 		} else {

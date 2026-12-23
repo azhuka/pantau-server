@@ -726,7 +726,7 @@
   --bg-surface: #ffffff;
   --bg-card: #f8fafc;
   --bg-card-hover: #e2e8f0;
-  --bg-elevated: #e2e8f0;
+  --bg-elevated: #ffffff;
   --text-primary: #0f172a;
   --text-secondary: #334155;
   --text-muted: #64748b;
@@ -960,12 +960,19 @@
   border-color: var(--accent-border, rgba(2, 132, 199, 0.45));
   color: var(--hud-accent, #0284c7);
 }
-:root[data-theme="light"] input,
+:root[data-theme="light"] .noc-filter-label {
+  color: #475569;
+}
+:root[data-theme="light"] input:not(.noc-search-bare),
 :root[data-theme="light"] select,
 :root[data-theme="light"] textarea {
   background-color: #ffffff;
   color: #0f172a;
   border-color: #cbd5e1;
+}
+:root[data-theme="light"] .noc-filter-search-box input {
+  background-color: transparent;
+  color: #0f172a;
 }
 :root[data-theme="light"] select option {
   background-color: #ffffff;

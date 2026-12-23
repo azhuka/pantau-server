@@ -18,7 +18,7 @@
         </button>
 
         <button
-          v-if="canManageTarget"
+          v-if="canManageTarget && user.id !== profile?.id"
           type="button"
           @click="$emit('reset-password', user)"
           class="w-full px-3 py-1.5 text-left text-gray-200 hover:text-white hover:bg-cyan-950/80 flex items-center gap-2 cursor-pointer transition"

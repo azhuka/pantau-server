@@ -47,7 +47,8 @@ type SecuritySummary struct {
 }
 
 func collectSSHDPolicy() string {
-	candidates := []string{"/etc/ssh/sshd_config"}
+	// OpenSSH uses first-match-wins; Ubuntu/Debian include sshd_config.d/*.conf at the top.
+	var candidates []string
 	if matches, err := os.ReadDir("/etc/ssh/sshd_config.d"); err == nil {
 		var names []string
 		for _, e := range matches {
@@ -58,7 +59,7 @@ func collectSSHDPolicy() string {
 		sort.Strings(names)
 		candidates = append(candidates, names...)
 	}
-	policy := "prohibit-password"
+	candidates = append(candidates, "/etc/ssh/sshd_config")
 	for _, p := range candidates {
 		raw, err := os.ReadFile(p)
 		if err != nil {
@@ -70,12 +71,15 @@ func collectSSHDPolicy() string {
 				continue
 			}
 			fields := strings.Fields(line)
+			if len(fields) >= 1 && strings.EqualFold(fields[0], "Match") {
+				break
+			}
 			if len(fields) >= 2 && strings.EqualFold(fields[0], "PermitRootLogin") {
-				policy = strings.ToLower(fields[1])
+				return strings.ToLower(fields[1])
 			}
 		}
 	}
-	return policy
+	return "prohibit-password"
 }
 
 func parseAuthLineUTC(line string, nowLocal time.Time) (time.Time, bool) {

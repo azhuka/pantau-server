@@ -294,6 +294,11 @@ def test_ai_advisor_connection(db: Session, override: Optional[AiAdvisorConfigUp
         elif override.api_key and override.api_key.strip():
             api_key = override.api_key.strip()
         else:
+            from urllib.parse import urlparse
+            orig = urlparse(saved.get("endpoint_url") or "")
+            new_u = urlparse(endpoint_url)
+            if (orig.scheme, orig.netloc) != (new_u.scheme, new_u.netloc):
+                return {"ok": False, "message": "Enter an API key when changing the endpoint URL.", "latency_ms": 0.0}
             api_key = saved.get("api_key") or ""
         timeout_seconds = int(override.timeout_seconds)
     else:
@@ -343,6 +348,11 @@ def list_provider_models(db: Session, override: Optional[AiAdvisorConfigUpdate] 
         elif override.api_key and override.api_key.strip():
             api_key = override.api_key.strip()
         else:
+            from urllib.parse import urlparse
+            orig = urlparse(saved.get("endpoint_url") or "")
+            new_u = urlparse(endpoint_url)
+            if (orig.scheme, orig.netloc) != (new_u.scheme, new_u.netloc):
+                return {"ok": False, "message": "Enter an API key when changing the endpoint URL.", "latency_ms": 0.0}
             api_key = saved.get("api_key") or ""
     else:
         provider = saved["provider"]
@@ -727,18 +737,19 @@ def register_auto_incident_ai_hooks() -> None:
     def _on_problem_update(mapper, connection, target):
         from sqlalchemy.orm import object_session
         state = sa_inspect(target)
-        ai_only_cols = {"ai_status", "ai_analysis", "ai_error", "ai_analyzed_at"}
+        ai_only_cols = {"ai_status", "ai_analysis", "ai_error", "ai_analyzed_at", "updated_at", "last_active_at", "auto_fix_status", "auto_fix_meta"}
         changed_cols = {attr.key for attr in state.attrs if attr.history.has_changes()}
         if changed_cols and changed_cols.issubset(ai_only_cols):
             return
         sess = object_session(target)
         if sess is not None:
-            if target.id and getattr(target, "resolved_at", None) is None and ({"message", "context", "severity"} & changed_cols):
+            if target.id and getattr(target, "resolved_at", None) is None and ("severity" in changed_cols):
                 _ANALYSIS_CACHE.pop(int(target.id), None)
                 sess.info.setdefault("_pending_ai_problem_ids", []).append(int(target.id))
-            if getattr(target, "server_id", None):
+            if getattr(target, "server_id", None) and ("severity" in changed_cols or "resolved_at" in changed_cols):
                 sess.info.setdefault("_pending_ai_health_server_ids", []).append(int(target.server_id))
-            sess.info["_pending_ai_briefing"] = True
+            if "severity" in changed_cols or "resolved_at" in changed_cols:
+                sess.info["_pending_ai_briefing"] = True
 
     @event.listens_for(Session, "after_commit")
     def _on_session_commit(session):

@@ -371,6 +371,7 @@ export function printServerHostReportHtml(report) {
   ${timerHtml ? `<h3>Systemd Timers (${report.cron?.timers_count ?? 0})</h3><table><thead><tr><th>Timer</th><th>Activates</th></tr></thead><tbody>${timerHtml}</tbody></table>` : ''}
   ${fimHtml ? `<h3>File Integrity Monitoring (${(report.fim?.paths || []).length} Paths)</h3><table><thead><tr><th>Path</th><th>Status</th><th>SHA-256</th><th>Last Checked</th></tr></thead><tbody>${fimHtml}</tbody></table>` : ''}
   ${fimEvHtml ? `<h3>FIM Change Events (${(report.fim?.events || []).length})</h3><table><thead><tr><th>Path</th><th>Event</th><th>Status</th><th>Detected At</th></tr></thead><tbody>${fimEvHtml}</tbody></table>` : ''}
+  ${incHtml ? `<h3>Incidents (${(report.incidents || []).length})</h3><table><thead><tr><th>Status</th><th>Severity</th><th>Message</th><th>Started At</th><th>Resolved At</th></tr></thead><tbody>${incHtml}</tbody></table>` : ''}
   ${actHtml ? `<h3>Action History (${(report.action_history || []).length})</h3><table><thead><tr><th>Time</th><th>Operator</th><th>Action</th><th>Target</th><th>Status</th><th>Result</th></tr></thead><tbody>${actHtml}</tbody></table>` : ''}
   </body></html>`
 

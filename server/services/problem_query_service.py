@@ -695,18 +695,20 @@ def get_potential_risks_payload(db: Session, user: User | None = None) -> dict:
                         if not isinstance(c, dict):
                             continue
                         days = c.get("days_remaining") if c.get("days_remaining") is not None else c.get("days_left")
-                        if days is not None and 0 <= float(days) <= 14:
+                        if days is not None and float(days) <= 14:
                             domain = c.get("domain") or c.get("cn") or c.get("path") or "SSL certificate"
+                            d_int = int(float(days))
+                            is_expired = d_int < 0
                             _append_risk({
                                 "risk_key": f"ssl_expiring_soon:{domain}"[:160],
-                                "risk_type": "ssl_expiring_soon",
+                                "risk_type": "ssl_expired" if is_expired else "ssl_expiring_soon",
                                 "workspace_tab": "ssl",
-                                "severity": "warning" if float(days) <= 7 else "info",
+                                "severity": "warning" if (is_expired or float(days) <= 7) else "info",
                                 "server_id": s.id,
                                 "hostname": s.hostname,
-                                "title": f"SSL certificate expiring soon: {domain} ({int(float(days))}d left)",
-                                "detail": "Certificate expiration will break HTTPS clients if not renewed.",
-                                "recommendation": "Renew certificate (e.g., certbot renew) before expiration.",
+                                "title": f"SSL certificate expired: {domain} ({abs(d_int)}d ago)" if is_expired else f"SSL certificate expiring soon: {domain} ({d_int}d left)",
+                                "detail": "Expired SSL certificates break HTTPS clients immediately." if is_expired else "Certificate expiration will break HTTPS clients if not renewed.",
+                                "recommendation": "Renew certificate (e.g., certbot renew) immediately." if is_expired else "Renew certificate (e.g., certbot renew) before expiration.",
                             })
             except Exception:
                 logger.debug("Failed to parse ssl_certs JSON for potential risks on server %s", s.id, exc_info=True)

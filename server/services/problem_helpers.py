@@ -145,12 +145,14 @@ def _has_recent_pantau_action(
     """Return True if Pantau Server has an active or recent internal/authorized command for this host."""
     try:
         cutoff = now - timedelta(seconds=window_seconds)
+        active_cutoff = now - timedelta(minutes=15)
         cmd = (
             db.query(Command.id)
             .filter(
                 Command.server_id == srv.id,
                 Command.action.in_(list(actions)),
-                (Command.status.in_(["pending", "executing"])) | (Command.created_at >= cutoff),
+                (Command.status.in_(["pending", "executing"]) & (Command.created_at >= active_cutoff))
+                | (Command.created_at >= cutoff),
             )
             .first()
         )
@@ -204,7 +206,8 @@ def _was_pantau_self_action_window(
         win_end = end_ref + timedelta(seconds=60)
         time_cond = (Command.created_at >= win_start) & (Command.created_at <= win_end)
         if not near_start_only:
-            time_cond = Command.status.in_(["pending", "executing"]) | time_cond
+            active_cutoff = utcnow() - timedelta(minutes=15)
+            time_cond = (Command.status.in_(["pending", "executing"]) & (Command.created_at >= active_cutoff)) | time_cond
 
         cmds = (
             db.query(Command)

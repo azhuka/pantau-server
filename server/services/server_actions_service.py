@@ -265,7 +265,7 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
     if db_action == "update_agent":
         from models.server import ServerExtras
         from services.agent_dispatch_service import get_go_agent_binary_meta
-        extras = db.query(ServerExtras).filter(ServerExtras.server_id == server.id).first()
+        extras = db.query(ServerExtras).filter(ServerExtras.server_id == sid).first()
         raw_arch = ((extras.arch if extras else "") or "").strip().lower()
         target_arch = "arm64" if raw_arch in ("arm64", "aarch64") else "amd64"
         _, latest_ver, sha256 = get_go_agent_binary_meta(target_arch)

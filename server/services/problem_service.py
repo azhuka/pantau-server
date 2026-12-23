@@ -1176,7 +1176,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 prob.tip = inst["tip"]
             if new_ctx:
                 prob.context = new_ctx
-            if old_sev != inst["severity"] or old_msg != inst["message"] or (new_ctx and old_ctx != new_ctx):
+            if old_sev != inst["severity"]:
                 prob.ai_status = None
                 prob.ai_analysis = None
                 prob.ai_error = None
@@ -1345,11 +1345,50 @@ def run_retention_prune(db: Session) -> None:
         if del_cnt < 10000:
             break
 
+    # Prune unbounded telemetry tables in bounded batches to prevent disk exhaustion
+    snap_cut = now - timedelta(days=14)
+    for _ in range(10):
+        del_cnt = db.execute(
+            text("DELETE FROM sys_snapshots WHERE timestamp < :cutoff LIMIT 10000"),
+            {"cutoff": snap_cut},
+        ).rowcount
+        db.commit()
+        if del_cnt < 10000:
+            break
+
+    probe_cut = now - timedelta(days=30)
+    for _ in range(10):
+        del_cnt = db.execute(
+            text("DELETE FROM probe_logs WHERE checked_at < :cutoff LIMIT 10000"),
+            {"cutoff": probe_cut},
+        ).rowcount
+        db.commit()
+        if del_cnt < 10000:
+            break
+
+    nd_cut = now - timedelta(days=30)
+    for _ in range(10):
+        del_cnt = db.execute(
+            text("DELETE FROM network_metrics WHERE timestamp < :cutoff LIMIT 10000"),
+            {"cutoff": nd_cut},
+        ).rowcount
+        db.commit()
+        if del_cnt < 10000:
+            break
+
+    fim_cut = now - timedelta(days=90)
+    db.execute(
+        text("DELETE FROM fim_events WHERE detected_at < :cutoff LIMIT 5000"),
+        {"cutoff": fim_cut},
+    )
+    db.commit()
+
     pcut = now - timedelta(days=7)
     db.execute(
         text(
             "DELETE FROM server_problems WHERE resolved_at IS NOT NULL AND resolved_at < :pcut "
-            "AND resolved_note IN ('duplicate_cleanup', 'auto', 'server_online', 'service_up')"
+            "AND resolved_note IN ('duplicate_cleanup', 'auto', 'server_online', 'service_up') "
+            "AND (is_ignored = 0 OR is_ignored IS NULL OR ignore_mode != 'permanent')"
         ),
         {"pcut": pcut},
     )

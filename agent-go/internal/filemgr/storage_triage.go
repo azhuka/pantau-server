@@ -55,14 +55,16 @@ func runStorageTriage(mountPath string) map[string]any {
 	rootDev := rootStat.Dev
 
 	type dirEntry struct {
-		Path  string `json:"path"`
-		Bytes uint64 `json:"bytes"`
-		Human string `json:"human"`
+		Path      string `json:"path"`
+		Bytes     uint64 `json:"bytes"`
+		Human     string `json:"human"`
+		HumanSize string `json:"human_size"`
 	}
 	type fileEntry struct {
-		Path  string `json:"path"`
-		Bytes uint64 `json:"bytes"`
-		Human string `json:"human"`
+		Path      string `json:"path"`
+		Bytes     uint64 `json:"bytes"`
+		Human     string `json:"human"`
+		HumanSize string `json:"human_size"`
 	}
 
 	dirTotals := map[string]uint64{}
@@ -101,14 +103,16 @@ func runStorageTriage(mountPath string) map[string]any {
 			dirTotals[topPath] += sz
 		}
 		if sz >= 10*1024*1024 {
-			largest = append(largest, fileEntry{Path: p, Bytes: sz, Human: fmtBytes(sz)})
+			h := fmtBytes(sz)
+			largest = append(largest, fileEntry{Path: p, Bytes: sz, Human: h, HumanSize: h})
 		}
 		return nil
 	})
 
 	hogs := make([]dirEntry, 0, len(dirTotals))
 	for k, v := range dirTotals {
-		hogs = append(hogs, dirEntry{Path: k, Bytes: v, Human: fmtBytes(v)})
+		h := fmtBytes(v)
+		hogs = append(hogs, dirEntry{Path: k, Bytes: v, Human: h, HumanSize: h})
 	}
 	sort.Slice(hogs, func(i, j int) bool { return hogs[i].Bytes > hogs[j].Bytes })
 	if len(hogs) > 15 {

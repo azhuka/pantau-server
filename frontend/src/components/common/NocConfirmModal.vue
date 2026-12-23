@@ -2,7 +2,7 @@
   <Teleport to="body">
     <div
       v-if="state.isOpen"
-      class="fixed inset-0 z-[100015] flex items-center justify-center p-4 bg-black/75 select-none"
+      class="fixed inset-0 z-[100050] flex items-center justify-center p-4 bg-black/75 select-none"
     >
       <div class="w-full max-w-md bg-noc-card border rounded-xl shadow-lg overflow-hidden text-xs" :class="borderClass">
         <div class="flex items-center justify-between px-4 py-3 bg-noc-card border-b border-gray-800">

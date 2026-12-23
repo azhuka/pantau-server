@@ -53,9 +53,13 @@ def agent_report(request: Request, body: dict = Body(...), x_api_key: str = Head
 
 @router.get("/install")
 def api_agent_install_script(request: Request):
-    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
-    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
-    server_url = f"{proto}://{host}".rstrip("/")
+    import re
+    raw_proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "http").split(",")[0].strip().lower()
+    proto = raw_proto if raw_proto in ("http", "https") else "http"
+    raw_host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc or "").split(",")[0].strip()
+    if not raw_host or not re.fullmatch(r"[A-Za-z0-9.\-:\[\]]{1,255}", raw_host):
+        raise HTTPException(status_code=400, detail="Invalid Host header for install script")
+    server_url = f"{proto}://{raw_host}".rstrip("/")
     return PlainTextResponse(content=render_go_install_script(server_url), media_type="text/x-shellscript")
 
 

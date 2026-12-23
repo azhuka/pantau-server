@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.40
+
+Perbaikan menyeluruh hasil audit mendalam: (1) Keamanan: sanitasi header /install, fail-closed allowed_server_ids, proteksi path traversal truncate_log & batch_* File Manager, isolasi sesi Web Terminal per (user_id, server_id), pembatasan reset password & user scoping, izin trusted SSH, pencegahan kebocoran API key AI Advisor, dan pembatasan redirect X-Api-Key agen Go. (2) Kontrak & Agen Go: perbaikan firewall_port_rule, cron_add/toggle/delete, cron_jobs, storage_reclaim, storage_triage, PKG_LIST summary, smartctl exit bitmask, verifikasi ELF arch & fsync OTA, parsing sshd first-match-wins, timestamp OOM kernel, serta penghapusan teks Indonesia di accounts.go. (3) Integritas Backend: perbaikan regresi sid OTA manual, Auto-Fix update_agent params, timezone MySQL UTC (+00:00), retention pruning sys_snapshots/probe_logs/network_metrics/fim_events, perlindungan permanent ignore, penghentian badai re-analisis AI, timeout terminal SHELL, SSL expired, dan severity Tier 3. (4) Frontend: perbaikan confirmAction object, konfirmasi & error handling Network Device, paginasi TrustedSshPanel, z-index NocConfirmModal, kontras & Escape NocSelect, reset state lintas host, serta penguatan tools/quality_gate.py & tools/run_ci.py.
+
+
 ### Versi v0.5.39
 
 Perbaikan terpadu pada frontend (NocSelect dark-mode + Teleport, notifikasi error jaringan), backend (normalisasi RBAC allowed_server_ids, deteksi arsitektur OTA, validasi password & auth key), dan agen Go (validasi wajib SHA-256 OTA, batas output purge_service, signature ukuran paket, serta timestamp login SSH).

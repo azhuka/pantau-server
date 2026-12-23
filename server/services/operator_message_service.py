@@ -259,6 +259,12 @@ def _serialize_message(m: OperatorMessage, masked_names: set[str] | None = None)
     }
 
 
+def _can_access_message(user: User, msg: OperatorMessage) -> bool:
+    if msg.asset_type == "server" and msg.asset_id:
+        return user.can_access_server(msg.asset_id)
+    return user.get_allowed_server_ids() is None
+
+
 def list_messages_payload(db: Session, user: User, limit: int = 100) -> dict:
     masked_names = get_masked_master_names(db, user)
     rows = (
@@ -271,7 +277,7 @@ def list_messages_payload(db: Session, user: User, limit: int = 100) -> dict:
     visible = [
         _serialize_message(m, masked_names)
         for m in rows
-        if m.asset_type != "server" or not m.asset_id or user.can_access_server(m.asset_id)
+        if _can_access_message(user, m)
     ]
     unread_count = sum(1 for m in visible if not m["is_read"])
     return {
@@ -286,7 +292,7 @@ def mark_message_read(db: Session, user: User, message_id: int) -> dict:
     msg = db.query(OperatorMessage).filter(OperatorMessage.id == message_id, OperatorMessage.is_deleted == 0).first()
     if not msg:
         raise HTTPException(status_code=404, detail="Message not found")
-    if msg.asset_type == "server" and msg.asset_id and not user.can_access_server(msg.asset_id):
+    if not _can_access_message(user, msg):
         raise HTTPException(status_code=403, detail="Access denied")
     if not msg.is_read:
         msg.is_read = 1
@@ -301,7 +307,7 @@ def mark_all_messages_read(db: Session, user: User) -> dict:
     now = utcnow()
     updated = 0
     for m in rows:
-        if m.asset_type == "server" and m.asset_id and not user.can_access_server(m.asset_id):
+        if not _can_access_message(user, m):
             continue
         m.is_read = 1
         m.read_by = user.username
@@ -315,7 +321,7 @@ def delete_message_entry(db: Session, user: User, message_id: int) -> dict:
     msg = db.query(OperatorMessage).filter(OperatorMessage.id == message_id, OperatorMessage.is_deleted == 0).first()
     if not msg:
         raise HTTPException(status_code=404, detail="Message not found")
-    if msg.asset_type == "server" and msg.asset_id and not user.can_access_server(msg.asset_id):
+    if not _can_access_message(user, msg):
         raise HTTPException(status_code=403, detail="Access denied")
     msg.is_deleted = 1
     db.commit()
@@ -326,7 +332,7 @@ def clear_all_messages(db: Session, user: User) -> dict:
     rows = db.query(OperatorMessage).filter(OperatorMessage.is_deleted == 0).all()
     cleared = 0
     for m in rows:
-        if m.asset_type == "server" and m.asset_id and not user.can_access_server(m.asset_id):
+        if not _can_access_message(user, m):
             continue
         m.is_deleted = 1
         cleared += 1

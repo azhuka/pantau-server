@@ -69,29 +69,30 @@ class User(Base):
         return bool(perms.get(perm, False))
 
     def get_allowed_server_ids(self) -> list[int] | None:
-        """Mengembalikan list ID server yang diizinkan, atau None jika akses global (seluruh aset)."""
+        """Return list of allowed server IDs, [] for zero access (fail-closed), or None for global SQL NULL access."""
         if self.is_master_admin or self.role in ("operator_utama", "operator-utama"):
             return None
         if self.allowed_server_ids is None:
             return None
         raw = str(self.allowed_server_ids).strip()
-        if not raw or raw in ("[]", "null", "None"):
+        if not raw or raw in ("null", "None"):
             return None
+        if raw == "[]":
+            return []
         try:
             import json
             parsed = json.loads(raw)
             if isinstance(parsed, list):
-                if not parsed:
-                    return None
                 return [int(x) for x in parsed]
         except Exception:
-            logger.debug("Invalid allowed_server_ids JSON; falling back to CSV parse", exc_info=True)
+            logger.warning("Invalid allowed_server_ids JSON for user_id=%s; failing closed to []", self.id, exc_info=True)
+            return []
         try:
             res = [int(x.strip()) for x in raw.split(",") if x.strip().isdigit()]
-            return res if res else None
+            return res
         except Exception:
-            logger.debug("Invalid allowed_server_ids CSV for user_id=%s", self.id, exc_info=True)
-            return None
+            logger.warning("Invalid allowed_server_ids CSV for user_id=%s; failing closed to []", self.id, exc_info=True)
+            return []
 
     def can_access_server(self, server_id: int) -> bool:
         # master-admin dan operator utama memiliki akses penuh global ke seluruh aset

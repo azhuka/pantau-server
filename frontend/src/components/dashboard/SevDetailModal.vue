@@ -60,12 +60,24 @@
               </td>
               <td class="py-2.5 px-3 whitespace-nowrap">
                 <button
-                  @click="p.probe_id && !p.server_id ? $emit('open-endpoint-history', p) : $emit('open-server', p.server_id)"
+                  v-if="p.probe_id && !p.server_id"
+                  @click="$emit('open-endpoint-history', p)"
                   class="text-cyan-400 hover:text-cyan-300 font-bold hover:underline cursor-pointer"
-                  :title="p.probe_id && !p.server_id ? 'Open Endpoint History' : t('pdm_btn_open_workspace')"
+                  title="Open Endpoint History"
                 >
-                  {{ p.hostname || p.probe_name || (p.server_id ? `Server #${p.server_id}` : 'Endpoint') }}
+                  {{ p.hostname || p.probe_name || 'Endpoint' }}
                 </button>
+                <button
+                  v-else-if="p.server_id"
+                  @click="$emit('open-server', p.server_id)"
+                  class="text-cyan-400 hover:text-cyan-300 font-bold hover:underline cursor-pointer"
+                  :title="t('pdm_btn_open_workspace')"
+                >
+                  {{ p.hostname || `Server #${p.server_id}` }}
+                </button>
+                <span v-else class="text-gray-300 font-bold">
+                  {{ p.hostname || p.probe_name || (p.network_device_id ? `Network Device #${p.network_device_id}` : 'Asset') }}
+                </span>
               </td>
               <td class="py-2.5 px-3">
                 <div class="text-gray-200 font-medium leading-relaxed">

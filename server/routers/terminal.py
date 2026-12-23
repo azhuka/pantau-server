@@ -75,7 +75,7 @@ async def websocket_terminal(websocket: WebSocket, sid: int, token: str = Query(
         await websocket.close(code=err_code)
         return
 
-    bridge, is_reconnected = await term_dispatcher.open_or_attach_session(sid, websocket)
+    bridge, is_reconnected = await term_dispatcher.open_or_attach_session(sid, meta["user_id"], websocket)
     if not is_reconnected:
         welcome = (
             f"\r\n\x1b[1;36mPANTAU WEB TERMINAL\x1b[0m\r\n"

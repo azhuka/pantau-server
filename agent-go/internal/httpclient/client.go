@@ -3,6 +3,7 @@ package httpclient
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -10,6 +11,16 @@ import (
 
 	"pantau-agent/internal/config"
 )
+
+func noCrossOriginRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 5 {
+		return errors.New("stopped after 5 redirects")
+	}
+	if len(via) > 0 && !strings.EqualFold(req.URL.Host, via[0].URL.Host) {
+		return errors.New("refusing cross-origin redirect with API key")
+	}
+	return nil
+}
 
 // Client wraps HTTP JSON communication with pantau-server.
 type Client struct {
@@ -24,7 +35,8 @@ func New(cfg config.Config) *Client {
 		baseURL: strings.TrimRight(cfg.ServerURL, "/"),
 		apiKey:  cfg.APIKey,
 		http: &http.Client{
-			Timeout: 10 * time.Second,
+			Timeout:       10 * time.Second,
+			CheckRedirect: noCrossOriginRedirect,
 		},
 	}
 }
@@ -52,7 +64,7 @@ func (c *Client) DoJSON(method, path string, data any, timeout time.Duration) (i
 
 	client := c.http
 	if timeout > 0 && timeout != c.http.Timeout {
-		client = &http.Client{Timeout: timeout}
+		client = &http.Client{Timeout: timeout, CheckRedirect: noCrossOriginRedirect}
 	}
 
 	resp, err := client.Do(req)
@@ -61,7 +73,7 @@ func (c *Client) DoJSON(method, path string, data any, timeout time.Duration) (i
 	}
 	defer resp.Body.Close()
 
-	rawResp, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
+	rawResp, err := io.ReadAll(io.LimitReader(resp.Body, 80<<20))
 	if err != nil || len(bytes.TrimSpace(rawResp)) == 0 {
 		return resp.StatusCode, map[string]any{}
 	}
@@ -85,7 +97,7 @@ func (c *Client) DownloadBytes(path string, timeout time.Duration) ([]byte, int,
 
 	client := c.http
 	if timeout > 0 && timeout != c.http.Timeout {
-		client = &http.Client{Timeout: timeout}
+		client = &http.Client{Timeout: timeout, CheckRedirect: noCrossOriginRedirect}
 	}
 	resp, err := client.Do(req)
 	if err != nil {

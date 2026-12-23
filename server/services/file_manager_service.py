@@ -238,7 +238,16 @@ def assert_unprotected_paths(paths: list[str], verb: str) -> None:
         norm = os.path.normpath(p)
         if norm in PROTECTED_SYSTEM_PATHS:
             raise HTTPException(status_code=403, detail=f"Protected critical system directory cannot be {verb}: {p}")
-        if norm == "/etc/pantau" or norm.startswith("/etc/pantau/") or norm == "/usr/local/sbin" or norm.startswith("/usr/local/sbin/pantau-"):
+        if (
+            norm == "/etc/pantau"
+            or norm.startswith("/etc/pantau/")
+            or norm == "/opt/pantau"
+            or norm.startswith("/opt/pantau/")
+            or norm == "/usr/local/sbin"
+            or norm.startswith("/usr/local/sbin/pantau-")
+            or norm == "/etc/systemd/system/agent_pantau.service"
+            or norm == "/etc/sudoers.d/pantau-agent"
+        ):
             raise HTTPException(status_code=403, detail=f"Protected Pantau agent path cannot be {verb}: {p}")
 
 

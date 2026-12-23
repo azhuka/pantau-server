@@ -444,7 +444,10 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
         LogRequest.server_id == sid, LogRequest.status == "pending", LogRequest.created_at < now - timedelta(minutes=2),
     ).update({"status": "failed", "result": "[timeout]"}, synchronize_session=False)
     db.query(LogRequest).filter(
-        LogRequest.server_id == sid, LogRequest.status == "executing", ~LogRequest.unit.in_(list(_APT_UNITS)), LogRequest.created_at < now - timedelta(minutes=2),
+        LogRequest.server_id == sid,
+        LogRequest.status == "executing",
+        ~LogRequest.unit.in_(list(_APT_UNITS) + [_SHELL_UNIT]),
+        LogRequest.created_at < now - timedelta(minutes=2),
     ).update({"status": "failed", "result": "[timeout]"}, synchronize_session=False)
     db.query(LogRequest).filter(
         LogRequest.server_id == sid, LogRequest.status == "executing", LogRequest.unit.in_(list(_APT_UNITS)), LogRequest.created_at < now - timedelta(minutes=25),

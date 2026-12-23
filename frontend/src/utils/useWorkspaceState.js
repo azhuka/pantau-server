@@ -48,7 +48,7 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
       cron: Boolean(p.can_cron || isViewer),
       packages: Boolean(p.can_apt || isViewer),
       ssl: Boolean(p.can_ssl || isViewer),
-      logs: Boolean(p.can_audit || p.can_services || isViewer),
+      logs: Boolean(p.can_audit || p.can_services),
       fim: Boolean(p.can_audit || isViewer),
       settings: Boolean(props.currentUser?.is_master_admin || p.can_manage_servers || p.can_server_control)
     }
@@ -114,6 +114,18 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
         servicesList.value = []
         monitoredServicesList.value = []
         serverProblems.value = []
+        processesList.value = []
+        portsList.value = []
+        accountsList.value = []
+        groupsList.value = []
+        firewallData.value = { status: 'unknown', rules: [] }
+        cronData.value = { jobs: [] }
+        packagesList.value = []
+        sslCertsList.value = []
+        logsList.value = []
+        availableLogsList.value = []
+        fimPathsList.value = []
+        fimEventsList.value = []
       }
     }
     try {

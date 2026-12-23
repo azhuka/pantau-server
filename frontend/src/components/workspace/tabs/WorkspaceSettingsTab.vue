@@ -211,7 +211,15 @@ function syncFromServer(s) {
   }
 }
 
-watch(() => props.server, (s) => syncFromServer(s), { immediate: true, deep: true })
+let lastSyncedServerId = null
+watch(() => props.server, (s) => {
+  if (!s) return
+  if (lastSyncedServerId !== s.id) {
+    lastSyncedServerId = s.id
+    newApiKey.value = ''
+    syncFromServer(s)
+  }
+}, { immediate: true })
 
 onMounted(async () => {
   try {
@@ -239,6 +247,8 @@ async function saveGeneral() {
     } else {
       toast.error(data.detail || 'Failed to update host settings')
     }
+  } catch (err) {
+    toast.error(err?.message || 'Network error updating host settings')
   } finally {
     savingGeneral.value = false
   }
@@ -262,6 +272,8 @@ async function saveThresholds() {
     } else {
       toast.error(data.detail || 'Failed to save thresholds')
     }
+  } catch (err) {
+    toast.error(err?.message || 'Network error saving thresholds')
   } finally {
     savingThresholds.value = false
   }
@@ -273,7 +285,13 @@ async function resetThresholds() {
 }
 
 async function regenerateKey() {
-  if (!await confirmAction(`Regenerate API Key for ${props.server.hostname}? The current agent will need the new key.`)) return
+  const ok = await confirmAction({
+    title: 'Regenerate API Key',
+    message: `Regenerate API Key for ${props.server.hostname}? The current agent will need the new key.`,
+    confirmText: 'Regenerate',
+    variant: 'danger',
+  })
+  if (!ok) return
   regenerating.value = true
   try {
     const res = await apiFetch(`/api/servers/${props.server.id}/regenerate-key`, { method: 'POST' })
@@ -284,6 +302,8 @@ async function regenerateKey() {
     } else {
       toast.error(data.detail || 'Failed to rotate API key')
     }
+  } catch (err) {
+    toast.error(err?.message || 'Network error rotating API key')
   } finally {
     regenerating.value = false
   }

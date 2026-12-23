@@ -180,9 +180,21 @@ def list_users_payload(db: Session, actor: User) -> list[dict]:
             detail="Access denied: You do not have user management permissions.",
         )
 
-    mask_names: set[str] | None = None
     mask_names = _master_admin_usernames(db, actor)
-    return [serialize_user(u, mask_usernames=mask_names) for u in query.order_by(User.id.asc()).all()]
+    rows = query.order_by(User.id.asc()).all()
+    actor_scope = actor.get_allowed_server_ids()
+    if actor_scope is not None:
+        actor_set = set(actor_scope)
+        filtered = []
+        for u in rows:
+            if u.id == actor.id:
+                filtered.append(u)
+                continue
+            u_scope = u.get_allowed_server_ids()
+            if u_scope is not None and set(u_scope).issubset(actor_set):
+                filtered.append(u)
+        rows = filtered
+    return [serialize_user(u, mask_usernames=mask_names) for u in rows]
 
 
 def create_user_entry(db: Session, actor: User, req) -> dict:
@@ -317,7 +329,7 @@ def update_user_entry(db: Session, actor: User, user_id: int, req, keep_sid: str
                         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Scoped operators can only assign assets within their own scope.")
                     target.allowed_server_ids = json.dumps(requested)
                 else:
-                    target.allowed_server_ids = json.dumps(sorted(req.allowed_server_ids)) if req.allowed_server_ids else None
+                    target.allowed_server_ids = json.dumps(sorted(req.allowed_server_ids)) if req.allowed_server_ids else ("[]" if actor.is_master_admin else target.allowed_server_ids)
             else:
                 target.allowed_server_ids = None
 
@@ -370,6 +382,8 @@ def toggle_user_status_entry(db: Session, actor: User, user_id: int, is_active: 
 def reset_user_password_entry(db: Session, actor: User, user_id: int, new_password: str) -> dict:
     """Reset another user's password by an authorized administrator."""
     target = get_authorized_target_user(db, actor, user_id)
+    if target.id == actor.id:
+        raise HTTPException(status_code=400, detail="Use your profile settings with your current password to change your own password.")
     enforce_password_strength(new_password)
 
     now = utcnow()

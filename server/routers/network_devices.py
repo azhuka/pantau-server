@@ -25,7 +25,7 @@ router = APIRouter(tags=["Network Devices"])
 def _require_network_manage(user: User) -> None:
     if user.is_master_admin:
         return
-    if user.role == "operator" and (user.has_perm("can_probing") or user.has_perm("can_manage_servers")):
+    if user.role in ("operator", "operator_utama", "operator-utama") and (user.has_perm("can_probing") or user.has_perm("can_manage_servers")):
         return
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,

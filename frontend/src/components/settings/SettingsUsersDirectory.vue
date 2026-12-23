@@ -11,7 +11,7 @@
       <div class="flex items-center gap-2">
         <span class="text-xs px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">{{ users.length }} accounts</span>
         <button
-          v-if="profile?.is_master_admin || profile?.permissions?.can_manage_users"
+          v-if="profile?.is_master_admin || profile?.permissions?.can_manage_users || profile?.permissions?.can_manage_viewers"
           @click="$emit('add-user')"
           class="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shadow-sm"
         >

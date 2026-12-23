@@ -114,9 +114,9 @@
         </tbody>
       </table>
       <NocTablePagination
-        v-model:currentPage="currentPage"
-        v-model:pageSize="pageSize"
-        :totalItems="rules.length"
+        v-model:page="currentPage"
+        v-model:page-size="pageSize"
+        :total="rules.length"
       />
     </div>
   </div>

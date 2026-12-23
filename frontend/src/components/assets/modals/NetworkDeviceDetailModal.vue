@@ -109,7 +109,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { apiFetch } from '../../../utils/api'
-import { useToast } from '../../../utils/useToast'
+import { useToast, confirmAction } from '../../../utils/useToast'
 import { useModalEsc } from '../../../utils/useModalEsc'
 
 const props = defineProps({ isOpen: Boolean, deviceId: { type: Number, default: null }, canManage: Boolean })
@@ -122,8 +122,16 @@ const polling = ref(false)
 
 async function loadDetail() {
   if (!props.deviceId) return
-  const res = await apiFetch(`/api/network-devices/${props.deviceId}`)
-  if (res.ok) detail.value = await res.json()
+  try {
+    const res = await apiFetch(`/api/network-devices/${props.deviceId}`)
+    if (res.ok) detail.value = await res.json()
+    else {
+      const errData = await res.json().catch(() => ({}))
+      toast.error(errData.detail || 'Failed to load network device')
+    }
+  } catch (err) {
+    toast.error(err?.message || 'Network error loading device')
+  }
 }
 
 watch(() => [props.isOpen, props.deviceId], ([open]) => { if (open) loadDetail() })
@@ -133,21 +141,50 @@ async function pollNow() {
   try {
     const res = await apiFetch(`/api/network-devices/${props.deviceId}/poll`, { method: 'POST' })
     if (res.ok) { detail.value = await res.json(); emit('updated'); toast.success('SNMP poll completed') }
+    else {
+      const errData = await res.json().catch(() => ({}))
+      toast.error(errData.detail || 'SNMP poll failed')
+    }
+  } catch (err) {
+    toast.error(err?.message || 'Network error polling device')
   } finally { polling.value = false }
 }
 
 async function saveIface(iface, patch) {
-  const res = await apiFetch(`/api/network-devices/${props.deviceId}/interfaces/${iface.id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(patch),
-  })
-  if (res.ok) { await loadDetail(); emit('updated'); toast.success(`Interface ${iface.if_name} updated`) }
+  try {
+    const res = await apiFetch(`/api/network-devices/${props.deviceId}/interfaces/${iface.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    })
+    if (res.ok) { await loadDetail(); emit('updated'); toast.success(`Interface ${iface.if_name} updated`) }
+    else {
+      const errData = await res.json().catch(() => ({}))
+      toast.error(errData.detail || 'Failed to update interface')
+    }
+  } catch (err) {
+    toast.error(err?.message || 'Network error updating interface')
+  }
 }
 
 async function deleteDevice() {
-  const res = await apiFetch(`/api/network-devices/${props.deviceId}`, { method: 'DELETE' })
-  if (res.ok) { toast.success('Network device deleted'); emit('updated'); emit('close') }
+  const ok = await confirmAction({
+    title: 'Delete Network Device',
+    message: 'Delete this network device and its interface history?',
+    confirmText: 'Delete',
+    variant: 'danger',
+  })
+  if (!ok) return
+  try {
+    const res = await apiFetch(`/api/network-devices/${props.deviceId}`, { method: 'DELETE' })
+    if (res.ok) { toast.success('Network device deleted'); emit('updated'); emit('close') }
+    else {
+      const errData = await res.json().catch(() => ({}))
+      toast.error(errData.detail || 'Failed to delete network device')
+    }
+  } catch (err) {
+    toast.error(err?.message || 'Network error deleting device')
+  }
 }
 
 function formatUptime(secs) {

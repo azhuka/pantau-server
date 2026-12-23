@@ -329,18 +329,30 @@ func execFirewallToggle(action string) Result {
 }
 
 func execFirewallPortRule(params map[string]any) Result {
-	mode := strVal(params["mode"])
-	port := strVal(params["port"])
-	proto := strVal(params["proto"])
-	if proto == "" {
-		proto = "tcp"
+	mode := strings.ToLower(strings.TrimSpace(strVal(params["mode"])))
+	if mode == "" {
+		mode = strings.ToLower(strings.TrimSpace(strVal(params["rule"])))
 	}
+	port := strings.TrimSpace(strVal(params["port"]))
+	proto := strings.ToLower(strings.TrimSpace(strVal(params["proto"])))
 	if port == "" {
 		return Result{OK: false, Output: "Port is required."}
+	}
+	if strings.Contains(port, "/") {
+		parts := strings.SplitN(port, "/", 2)
+		port = strings.TrimSpace(parts[0])
+		if proto == "" && len(parts) == 2 {
+			proto = strings.ToLower(strings.TrimSpace(parts[1]))
+		}
+	}
+	if proto == "" {
+		proto = "tcp"
 	}
 	sub := "deny-port"
 	if mode == "allow" {
 		sub = "allow-port"
+	} else if mode != "deny" && mode != "reject" {
+		return Result{OK: false, Output: "Invalid firewall rule mode: " + mode}
 	}
 	res := runWrapper(config.PantauFirewallCmd, sub, port+"/"+proto)
 	fw := security.CollectFirewall()
@@ -409,11 +421,49 @@ func execUserAction(action string, params map[string]any) Result {
 func execCronAction(action string, params map[string]any) Result {
 	switch action {
 	case "cron_add":
-		return runWrapper(config.PantauCronCmd, "add", strVal(params["ident"]), strVal(params["schedule"]), strVal(params["user"]), strVal(params["command"]))
+		sched := strings.TrimSpace(strVal(params["schedule"]))
+		if sched == "" {
+			min := strVal(params["minute"])
+			hr := strVal(params["hour"])
+			dom := strVal(params["dom"])
+			mon := strVal(params["month"])
+			dow := strVal(params["dow"])
+			if min != "" || hr != "" || dom != "" || mon != "" || dow != "" {
+				if min == "" {
+					min = "*"
+				}
+				if hr == "" {
+					hr = "*"
+				}
+				if dom == "" {
+					dom = "*"
+				}
+				if mon == "" {
+					mon = "*"
+				}
+				if dow == "" {
+					dow = "*"
+				}
+				sched = strings.Join([]string{min, hr, dom, mon, dow}, " ")
+			}
+		}
+		return runWrapper(config.PantauCronCmd, "add", strVal(params["ident"]), sched, strVal(params["user"]), strVal(params["command"]))
 	case "cron_toggle":
-		return runWrapper(config.PantauCronCmd, "toggle", strVal(params["source"]))
+		src := strVal(params["source"])
+		if src == "" {
+			src = strVal(params["ident"])
+		}
+		mode := strVal(params["mode"])
+		if mode != "" {
+			return runWrapper(config.PantauCronCmd, "toggle", src, mode)
+		}
+		return runWrapper(config.PantauCronCmd, "toggle", src)
 	case "cron_delete":
-		return runWrapper(config.PantauCronCmd, "delete", strVal(params["source"]))
+		src := strVal(params["source"])
+		if src == "" {
+			src = strVal(params["ident"])
+		}
+		return runWrapper(config.PantauCronCmd, "delete", src)
 	case "cron_run_now":
 		return runWrapper(config.PantauCronCmd, "run-now", strVal(params["user"]), strVal(params["command"]))
 	default:
@@ -457,7 +507,9 @@ func execFIMAction(action string, params map[string]any) Result {
 		if !found {
 			custom = append(custom, fim.FIMPathSpec{Path: targetPath, Scope: scope, Category: "custom", Excludes: excludes})
 		}
-		fim.SaveCustomPaths(custom)
+		if !fim.SaveCustomPaths(custom) {
+			return Result{OK: false, Output: fmt.Sprintf("Failed to persist FIM path '%s'.", targetPath)}
+		}
 		fim.RebaselinePath(targetPath)
 		fim.CollectFIM(true)
 		return Result{OK: true, Output: fmt.Sprintf("Path '%s' added to FIM monitoring.", targetPath)}
@@ -478,7 +530,9 @@ func execFIMAction(action string, params map[string]any) Result {
 		if !found {
 			return Result{OK: false, Output: fmt.Sprintf("Custom path '%s' not found.", targetPath)}
 		}
-		fim.SaveCustomPaths(custom)
+		if !fim.SaveCustomPaths(custom) {
+			return Result{OK: false, Output: fmt.Sprintf("Failed to persist FIM exclusions for '%s'.", targetPath)}
+		}
 		fim.RebaselinePath(targetPath)
 		fim.CollectFIM(true)
 		return Result{OK: true, Output: fmt.Sprintf("Exclusions updated and baseline refreshed for '%s'.", targetPath)}
@@ -493,7 +547,9 @@ func execFIMAction(action string, params map[string]any) Result {
 				filtered = append(filtered, p)
 			}
 		}
-		fim.SaveCustomPaths(filtered)
+		if !fim.SaveCustomPaths(filtered) {
+			return Result{OK: false, Output: fmt.Sprintf("Failed to remove FIM path '%s'.", targetPath)}
+		}
 		fim.RemoveBaseline(targetPath)
 		fim.CollectFIM(true)
 		return Result{OK: true, Output: fmt.Sprintf("Path '%s' removed from FIM monitoring.", targetPath)}
@@ -534,16 +590,27 @@ func execUpdateAgent(client *httpclient.Client, params map[string]any) Result {
 	}
 
 	arch := runtime.GOARCH
-	if binaryURL == "" {
+	if binaryURL == "" || !strings.HasPrefix(binaryURL, "/api/agent/binary") {
 		binaryURL = "/api/agent/binary?arch=" + arch
 	}
 	data, code, err := client.DownloadBytes(binaryURL, 60*time.Second)
 	if err != nil || code != 200 || len(data) < 100_000 {
 		return Result{OK: false, Output: fmt.Sprintf("Binary OTA download failed (http=%d, err=%v)", code, err)}
 	}
-	// Verify ELF magic header so non-binary payloads can never overwrite the executable
-	if len(data) < 4 || string(data[:4]) != "\x7fELF" {
+	// Verify ELF magic header and CPU architecture (e_machine, little-endian bytes 18..19)
+	if len(data) < 20 || string(data[:4]) != "\x7fELF" {
 		return Result{OK: false, Output: "Binary OTA rejected: downloaded payload is not a valid Linux ELF binary."}
+	}
+	eMachine := uint16(data[18]) | uint16(data[19])<<8
+	expectedMachine := uint16(0)
+	switch arch {
+	case "amd64":
+		expectedMachine = 0x3e
+	case "arm64":
+		expectedMachine = 0xb7
+	}
+	if expectedMachine != 0 && eMachine != expectedMachine {
+		return Result{OK: false, Output: fmt.Sprintf("Binary OTA rejected: ELF architecture mismatch (expected=%s, e_machine=0x%x).", arch, eMachine)}
 	}
 
 	sum := sha256.Sum256(data)
@@ -571,9 +638,21 @@ func execUpdateAgent(client *httpclient.Client, params map[string]any) Result {
 	tmpPath := exePath + ".new"
 
 	if os.Geteuid() == 0 {
-		if err := os.WriteFile(tmpPath, data, 0o755); err != nil {
+		f, err := os.OpenFile(tmpPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o755)
+		if err != nil {
 			return Result{OK: false, Output: "Failed to write staged binary: " + err.Error()}
 		}
+		if _, err := f.Write(data); err != nil {
+			_ = f.Close()
+			_ = os.Remove(tmpPath)
+			return Result{OK: false, Output: "Failed to write staged binary: " + err.Error()}
+		}
+		if err := f.Sync(); err != nil {
+			_ = f.Close()
+			_ = os.Remove(tmpPath)
+			return Result{OK: false, Output: "Failed to fsync staged binary: " + err.Error()}
+		}
+		_ = f.Close()
 		if err := os.Rename(tmpPath, exePath); err != nil {
 			_ = os.Remove(tmpPath)
 			return Result{OK: false, Output: "Failed to replace binary atomically: " + err.Error()}
@@ -583,7 +662,10 @@ func execUpdateAgent(client *httpclient.Client, params map[string]any) Result {
 			return Result{OK: false, Output: err.Error()}
 		}
 	}
-	_ = execRestartAgent()
+	restartRes := execRestartAgent()
+	if !restartRes.OK {
+		return Result{OK: false, Output: fmt.Sprintf("Go binary OTA staged (%s) but restart failed: %s", actualSHA[:12], restartRes.Output)}
+	}
 	return Result{OK: true, Output: fmt.Sprintf("Go binary OTA staged (%s) and restart scheduled.", actualSHA[:12])}
 }
 
@@ -702,20 +784,33 @@ func execCleanupDiskSafe(params map[string]any) Result {
 	}
 	before := freeBytes(mount)
 	var steps []string
+	var errs []string
 	if _, err := exec.LookPath("journalctl"); err == nil {
-		_ = exec.Command("journalctl", "--vacuum-size=200M").Run()
-		steps = append(steps, "journal_vacuum")
+		if err := exec.Command("journalctl", "--vacuum-size=200M").Run(); err != nil {
+			errs = append(errs, "journal_vacuum:"+err.Error())
+		} else {
+			steps = append(steps, "journal_vacuum")
+		}
 	}
 	if _, err := exec.LookPath("apt-get"); err == nil {
-		_ = exec.Command("apt-get", "clean").Run()
-		steps = append(steps, "apt_clean")
+		if err := exec.Command("apt-get", "clean").Run(); err != nil {
+			errs = append(errs, "apt_clean:"+err.Error())
+		} else {
+			steps = append(steps, "apt_clean")
+		}
 	} else if _, err := exec.LookPath("dnf"); err == nil {
-		_ = exec.Command("dnf", "clean", "all").Run()
-		steps = append(steps, "dnf_clean")
+		if err := exec.Command("dnf", "clean", "all").Run(); err != nil {
+			errs = append(errs, "dnf_clean:"+err.Error())
+		} else {
+			steps = append(steps, "dnf_clean")
+		}
 	}
 	if _, err := os.Stat("/tmp"); err == nil {
-		_ = exec.Command("find", "/tmp", "-xdev", "-type", "f", "-atime", "+7", "-delete").Run()
-		steps = append(steps, "tmp_prune")
+		if err := exec.Command("find", "/tmp", "-xdev", "-type", "f", "-atime", "+7", "-delete").Run(); err != nil {
+			errs = append(errs, "tmp_prune:"+err.Error())
+		} else {
+			steps = append(steps, "tmp_prune")
+		}
 	}
 	after := freeBytes(mount)
 	freedMB := 0.0
@@ -725,6 +820,12 @@ func execCleanupDiskSafe(params map[string]any) Result {
 	stepStr := strings.Join(steps, ",")
 	if stepStr == "" {
 		stepStr = "none"
+	}
+	if len(steps) == 0 && len(errs) > 0 {
+		return Result{
+			OK:     false,
+			Output: fmt.Sprintf("Safe disk cleanup failed on %s: %s", mount, strings.Join(errs, "; ")),
+		}
 	}
 	return Result{
 		OK:     true,

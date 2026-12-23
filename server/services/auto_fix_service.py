@@ -452,16 +452,25 @@ def evaluate_auto_fix_plan(
             return _plan(None)
         if not host_online:
             return _plan("skipped", "agent_outdated", "host_offline", "Server is currently offline")
+        from models.server import ServerExtras
+        from services.agent_dispatch_service import get_go_agent_binary_meta
+        extras = db.query(ServerExtras).filter(ServerExtras.server_id == srv.id).first()
+        raw_arch = ((extras.arch if extras else "") or "").strip().lower()
+        target_arch = "arm64" if raw_arch in ("arm64", "aarch64") else "amd64"
+        _, latest_ver, sha256 = get_go_agent_binary_meta(target_arch)
+        ota_params = {"version": latest_ver, "mode": "binary", "binary_sha256": sha256} if (latest_ver and sha256) else {}
+        if not ota_params:
+            return _plan("skipped", "agent_outdated", "binary_missing", "Agent binary not available on server for OTA")
         max_ota = int(policy.get("agent_ota_max_attempts_24h", 2))
         recent_ota = _recent_autofix_commands(db, srv.id, "update_agent", now - timedelta(hours=24))
         for c in recent_ota:
             if c.status in ("pending", "executing"):
-                return _plan("executing" if c.status == "executing" else "queued", "agent_outdated", "version_mismatch", "Agent OTA update in progress", [{"action": "update_agent", "params": {}}], "Update pantau-agent via OTA")
+                return _plan("executing" if c.status == "executing" else "queued", "agent_outdated", "version_mismatch", "Agent OTA update in progress", [{"action": "update_agent", "params": ota_params}], "Update pantau-agent via OTA")
         failed_ota = [c for c in recent_ota if c.status == "failed"]
         if len(failed_ota) >= max_ota:
-            return _plan("tripped", "agent_outdated", "ota_failed", f"Agent OTA failed {len(failed_ota)}/{max_ota} times in 24h; manual check required", [{"action": "update_agent", "params": {}}], "Retry agent OTA update", len(failed_ota), max_ota)
+            return _plan("tripped", "agent_outdated", "ota_failed", f"Agent OTA failed {len(failed_ota)}/{max_ota} times in 24h; manual check required", [{"action": "update_agent", "params": ota_params}], "Retry agent OTA update", len(failed_ota), max_ota)
 
-        actions = [{"action": "update_agent", "params": {}}]
+        actions = [{"action": "update_agent", "params": ota_params}]
         summary = "Update pantau-agent to latest server version"
         if mode == "auto" and host_auto_enabled and host_online:
             return _plan("auto_ready", "agent_outdated", "version_mismatch", summary, actions, summary, len(failed_ota), max_ota)

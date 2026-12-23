@@ -134,7 +134,7 @@ watch(() => props.isOpen, (open) => {
     gateway_ip: d?.gateway_ip || '',
     poll_interval_seconds: d?.poll_interval_seconds || 30,
   }
-})
+}, { immediate: true })
 
 async function testConnection() {
   testing.value = true
@@ -145,7 +145,12 @@ async function testConnection() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(form.value),
     })
-    testResult.value = await res.json()
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      testResult.value = { ok: false, error: data.detail || data.error || `HTTP ${res.status}` }
+    } else {
+      testResult.value = data
+    }
   } catch (e) {
     testResult.value = { ok: false, error: e.message }
   } finally {
