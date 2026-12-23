@@ -3,7 +3,7 @@
 Dokumen ini adalah **rujukan arsitektur utama, spesifikasi fungsional, dan peta alur kerja menyeluruh** untuk **Pantau Server** (`/home/bos/pantau-server`) pada baseline **`v0.5.47`**. Dokumen ini disusun sebagai sumber kebenaran tunggal (*single source of truth*) bagi pengembang maupun penyusun **Buku Panduan Pengguna (*User Manual*)** resmi.
 
 > [!NOTE]
-> Berkas ini berbeda fungsi dengan `README.md` (panduan instalasi & penggunaan cepat) dan `GEMINI.md` / `AGENTS.md` (tata kelola aturan asisten AI). Dokumen ini berfokus pada **definisi sistem, arsitektur, relasi antar-modul, alur kerja makro dan mikro, serta fungsi setiap halaman, tab, modal, dan tombol** sesuai implementasi aktual di kode.
+> Berkas ini berbeda fungsi dengan `README.md` (panduan instalasi & penggunaan cepat), `WORKFLOW_RULES.md` (ringkasan cepat aturan, parameter, dan batasan operasional), dan `GEMINI.md` / `AGENTS.md` (tata kelola aturan asisten AI). Dokumen ini berfokus pada **definisi sistem, arsitektur, relasi antar-modul, alur kerja makro dan mikro, standar UI/tombol, matriks parameter, serta fungsi setiap halaman, tab, modal, dan tombol** sesuai implementasi aktual di kode.
 
 ---
 
@@ -25,7 +25,11 @@ Dokumen ini adalah **rujukan arsitektur utama, spesifikasi fungsional, dan peta 
    - [6.8 Operator Message Box & Notification Popups](#68-operator-message-box--notification-popups)
    - [6.9 Audit Trail (`AuditView`)](#69-audit-trail-auditview)
    - [6.10 Settings, RBAC & Master Control (`SettingsView`)](#610-settings-rbac--master-control-settingsview)
-7. [Referensi Standar Kontrol Jendela, Modal, Paginasi & Filter](#7-referensi-standar-kontrol-jendela-modal-paginasi--filter)
+7. [Referensi Standar Kontrol Jendela, Modal, Paginasi, Tombol & Parameter Sistem](#7-referensi-standar-kontrol-jendela-modal-paginasi-tombol--parameter-sistem)
+   - [7.1 Perilaku Kontrol Jendela & Modal (`useModalEsc`)](#71-perilaku-kontrol-jendela--modal-usemodalesc)
+   - [7.2 Paginasi (`NocTablePagination.vue`) & Filtering (`NocFilterPanel.vue`)](#72-paginasi-noctablepaginationvue--filtering-nocfilterpanelvue)
+   - [7.3 Standar 4-Tier Tombol, Aksi Tabel, Status Nonaktif & Tooltip](#73-standar-4-tier-tombol-aksi-tabel-status-nonaktif--tooltip)
+   - [7.4 Matriks Parameter, Ambang Batas, Guardrail, Auto-Fix, OTA & Retensi](#74-matriks-parameter-ambang-batas-guardrail-auto-fix-ota--retensi)
 8. [Standar Versi SemVer & Peta Jalan Fase Pengembangan](#8-standar-versi-semver--peta-jalan-fase-pengembangan)
 9. [Catatan Perubahan (Changelog)](#catatan-perubahan-changelog)
 
@@ -131,7 +135,7 @@ flowchart TD
 ```
 1. **Master Administrator (`master_admin` / `master-admin`):** Otoritas penuh setara *root* sistem (seluruh 16 izin aktif, akses global semua aset, akses eksklusif ke *Master Control*, pengaturan AI Advisor, `OPTIMIZE TABLE`, dan edit matriks izin Operator). Akun ini tidak dapat dihapus, dinonaktifkan, atau diubah perannya.
    - **Prinsip *Zero-Knowledge Master Admin*:** Disembunyikan dari kartu statistik dan tabel `GET /api/users` saat diakses non-master; manipulasi ID Master Admin oleh non-master dibalas netral `404 Not Found`; dan pada Audit Trail, aktivitas Master Admin disamarkan sebagai `"System"` bagi Operator.
-2. **Operator (`operator`):** Staf operasional NOC/SRE dengan wewenang yang didelegasikan melalui **16 izin granular** serta cakupan aset (`allowed_server_ids = None/[]` untuk akses global, atau daftar ID server spesifik untuk akses terbatas yang divalidasi oleh `check_server_access()`).
+2. **Operator (`operator`):** Staf operasional NOC/SRE dengan wewenang yang didelegasikan melalui **16 izin granular** serta cakupan aset (`allowed_server_ids = None` untuk akses global, daftar ID server spesifik untuk akses terbatas yang divalidasi oleh `check_server_access()`, serta `[]` atau JSON rusak bersifat *fail-closed* / nol akses).
    - Varian `operator_utama` mewarisi seluruh 16 izin secara global.
    - Operator dengan `can_manage_users` dapat mengelola sesama Operator dan Viewer (otomatis mencakup `can_manage_viewers`), tetapi hanya `master_admin` yang dapat mengubah matriks `permissions` Operator. Operator tidak dapat menghapus, menonaktifkan, atau mengubah peran dirinya sendiri.
 3. **Viewer (`viewer` / `guest`):** Pengawas atau auditor eksternal dengan akses observasi murni (*read-only*). Seluruh kontrol mutasi, terminal, file manager, Auto-Fix, AI Advisor, dan persetujuan SSH disembunyikan di UI dan ditolak backend. Viewer tidak dapat mengubah username, sandi, maupun 2FA miliknya sendiri (*no self-edit*).
@@ -315,7 +319,7 @@ Memiliki 3 sub-tab (status tab tersimpan di `sessionStorage`) dan tombol **`Down
 
 ---
 
-## 7. Referensi Standar Kontrol Jendela, Modal, Paginasi & Filter
+## 7. Referensi Standar Kontrol Jendela, Modal, Paginasi, Tombol & Parameter Sistem
 
 ### 7.1 Perilaku Kontrol Jendela & Modal (`useModalEsc`)
 | Jendela / Modal | Minimize | Maximize / Fullscreen | Close (`×` / Tombol) | Tombol `Esc` | Klik Area Luar (*Backdrop*) | Perilaku Khusus |
@@ -331,17 +335,65 @@ Memiliki 3 sub-tab (status tab tersimpan di `sessionStorage`) dan tombol **`Down
 ### 7.2 Paginasi (`NocTablePagination.vue`) & Filtering (`NocFilterPanel.vue`)
 - **Paginasi Tabel Sekunder:** Tampil dengan format 3 zona (`Showing X–Y of Z {unit}`, `« Previous` / `Page X of Y` / `Next »`, dan `Show: 10 / 25 / 50 / 100 / All`) pada `ActiveIncidentsTable`, `ResolvedIncidentsTable`, `AssetTableView`, `AuditView`, `SevDetailModal`, `WorkspaceProcessesTab`, dan `UserActivityModal`. Bilah paginasi otomatis **disembunyikan** apabila jumlah baris data $\le 10$. Halaman `DashboardView` tidak menggunakan paginasi agar seluruh aset terlihat utuh.
 - **Filter Terpadu (`NocFilterPanel.vue`):** Menyeragamkan tinggi kontrol (`32px`), label atas huruf kapital 10px, tombol `Reset` kondisional saat filter aktif, serta baris preset periode (`All`, `Today`, `Last 24 Hours`, `Last 7 Days`, `Last 30 Days`, `Custom`).
+- **Dropdown Terpadu (`NocSelect.vue`):** Seluruh kontrol dropdown di aplikasi wajib menggunakan komponen kustom `NocSelect.vue` (*Teleported* ke `body`, tema gelap penuh, dukungan `Escape`/`Tab`/panah keyboard yang melewati opsi nonaktif). Elemen `<select>` bawaan browser dilarang dan ditolak otomatis oleh `tools/quality_gate.py`.
+
+### 7.3 Standar 4-Tier Tombol, Aksi Tabel, Status Nonaktif & Tooltip
+| Tier | Format Wajib | Kapan Dipakai & Contoh |
+| :--- | :--- | :--- |
+| **Tier 1** | **Ikon SVG Saja** | Aksi universal: *minimize*, *maximize/restore*, *close*, *clear screen*, *refresh*, *chevrons*, *download*. |
+| **Tier 2** | **Ikon + Label** | Tab navigasi & kontrol domain: `Maintenance Mode`, `Performance`, `Services & Ports`, `Terminal`, `File Manager`. |
+| **Tier 3** | **Ikon Saja + Tooltip** | Aksi baris tabel padat berukuran baku **`26×26px`** (`border-radius: 4px`, ikon SVG `13–14px`), **atau** dropdown `Actions ▾` (`height: 24px`, `min-width: 58px`, `z-index: 9999`). |
+| **Tier 4** | **Ikon + Label + Tooltip Konsekuensi** | Aksi kritis sistemik: `Update OS`, `Upgrade OS`, `Reboot`, `Power OFF`. |
+
+- **Keseragaman Aksi Baris Tabel:**
+  - Tabel dengan **`> 2` jenis aksi** wajib seragam memakai dropdown **`Actions ▾`** (`z-index: 9999`).
+  - Tabel dengan **`1–2` jenis aksi** wajib memakai tombol inline **`26×26px`**.
+  - Peran **Viewer** hanya menampilkan ikon lihat **`26×26px`**.
+  - Dilarang mencampur tombol inline dan dropdown dalam satu tabel; header kolom wajib **Title Case** (`Actions`, `Triggered At`, `Incident Description`, `Severity`, `Duration`, `Solution`).
+- **Status Nonaktif (*Disabled*) & Aturan Tooltip:**
+  - Tombol nonaktif wajib `opacity: 0.38`, `cursor: not-allowed`, klik diblokir, dan `title="..."` menjelaskan **alasan spesifik** mengapa dinonaktifkan (misalnya: `"Power OFF blocked: this host is protected by Proxmox HA."`).
+  - Tooltip tombol aktif **dilarang sekadar mengulang label tombol** (misalnya `"Reboot host"` untuk tombol Reboot); tooltip wajib menjelaskan **aksi serta dampak/konsekuensi** (misalnya jeda restart, pemutusan sesi aktif, atau efek peredaman alarm).
+  - Seluruh ikon UI wajib vektor SVG tipis (dilarang emoji).
+
+### 7.4 Matriks Parameter, Ambang Batas, Guardrail, Auto-Fix, OTA & Retensi
+*(Ringkasan ringkas juga tersedia di [`WORKFLOW_RULES.md`](file:///home/bos/pantau-server/WORKFLOW_RULES.md).)*
+
+1. **Ambang Batas Default (`DEFAULT_THRESHOLDS`) & Konektivitas (`problem_helpers.py`, `time_utils.py`):**
+   - Agen dianggap online bila `last_seen ≤ 90 detik` (`AGENT_ONLINE_SECONDS = 90`).
+   - Probe konektivitas (`TCP/22` + `ICMP Ping`, maks tiap `30s`) berjalan saat agen diam `≥ 60s`.
+   - Default CPU: `85%` / `90%` / `95%`; RAM: `85%` / `90%` / `95%`; Disk: `90%` / `92.5%` / `95%`; Swap: `80%` / `86%` / `92%`; Gagal Login SSH: `5` (Warning) / `12` (Danger).
+   - Eskalasi Environment: `tier=1` (*Production Crucial*) → hingga `Danger`; `tier=3` (*Production Standard*) → offline maks `Critical`; `tier=2` (*Non-Production*) → seluruh gangguan maks `Warning`.
+
+2. **Smart Auto-Fix (`auto_fix_service.py`):**
+   - `service_down` (`auto`): maks `2` restart (`1–5`) per `15` menit (`5–60`), jeda `120s` (`30–600`).
+   - `failed_logins` (`suggest`): blokir jika gagal `≥ 10` (`3–100`), maks `5` IP per siklus (`1–10`).
+   - `disk_usage` (`suggest`): jeda per *mount* `6` jam (`1–48`).
+   - `agent_outdated` (`auto`): maks `2` percobaan OTA per 24 jam (`1–5`).
+   - **Dikecualikan permanen:** database inti (`mysql`, `mysqld`, `mariadb`, `postgresql`, `postgres`, `mongod`, `mongodb`), layanan sistem inti (`sshd`, `ssh`, `dbus`, `networking`, `networkmanager`, `pantau-server`, `agent_pantau`, `pantau-agent`, `systemd-journald`, `systemd-udevd`, `systemd-logind`, `systemd-networkd`), host dalam *Maintenance Mode*, penghentian manual operator, kejadian OOM, atau galat konfigurasi/bentrok port.
+
+3. **Batas Proteksi Sistemik (`server_actions_service.py`, `file_manager_service.py`):**
+   - **Port Firewall dilindungi:** `22` dan `SERVER_PORT` (`8400`), termasuk rentang `lo–hi`.
+   - **Proses OS dilindungi:** PID `≤ 1` dan `sshd`, `ssh`, `agent_pantau`, `agent-pantau`, `pantau-server`, `systemd`, `init`.
+   - **Layanan dilindungi (`stop`/`disable`/`purge`):** `agent_pantau`, `agent-pantau`, `pantau-agent`, `pantau-server`, `sshd`, `ssh`, `systemd`, `dbus`, `networkmanager`, `networking`, `udev`, `journald`, `polkit`, `getty`, `logind`. (`purge_service` mewajibkan `can_services` + `can_apt`, host online, dan konfirmasi nama persis.)
+   - **Path File Manager dilindungi:** `/`, `/root`, `/home`, `/etc`, `/var`, `/usr`, `/bin`, `/sbin`, `/boot`, `/dev`, `/sys`, `/proc`, `/lib`, `/lib64`, `/run`, serta `/opt/pantau`, `agent_pantau.service`, dan `/etc/sudoers.d/pantau-agent`.
+   - **Proxmox HA (`is_proxmox_ha = 1`):** `Power OFF` diblokir di UI dan ditolak backend; deteksi otomatis hanya dipicu bila `poweroff_host` berstatus `success`/`executed` dan host hidup kembali `< 5 menit` dengan uptime `< 180s`.
+
+4. **Telemetri, OTA & Retensi Database (`telemetry_service.py`, `agent_dispatch_service.py`, `problem_service.py`):**
+   - **Ingest & Query:** maks `500` layanan dan `1.000` jalur FIM per laporan (penandaan hilang dilewati jika terpotong); `100` FIM event (dedup `65s`); fallback SLA ke `sys_snapshots` mentah dibatasi `2 jam` terakhir; agregasi `sys_snapshots_hourly` maks `168 jam` per siklus termasuk `disk_max_pct`.
+   - **OTA & Timeout:** cooldown OTA hash sama `60s` (`success`) / `300s` (`failed`); timeout OTA `executing > 2 menit` dihitung dari `COALESCE(executed_at, created_at)`; timeout command umum `10 menit`; timeout sesi `SHELL` idle `> 2 jam` & umur `> 6 jam`.
+   - **Retensi Otomatis:** `login_attempts` (`1h`), `metrics` (`7d`), `resolved_problems` auto/cepat (`7d`, melindungi ignore `permanent`/aktif), `sys_snapshots` (`14d`), `resolved_problems` lain / `log_requests` / `probe_logs` / `network_metrics` (`30d`), `fim_events` (`90d`), `commands` (`180d`), `audit_logs` (`365d`); kotak pesan operator (`30d`, maks `150` pesan aktif).
 
 ---
 
 ## 8. Standar Versi SemVer & Peta Jalan Fase Pengembangan
 
 Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` yang disinkronkan oleh `tools/sop_release.py`:
-- **Baseline Terkini:** **`v0.4.7`**
+- **Baseline Terkini:** **`v0.5.48`**
   - **Jalur `v0.1.x` (`v0.1.0`–`v0.1.314`):** Fondasi arsitektur, RBAC 3-peran + 16 izin, Dasbor pasif, Inventaris Aset (Servers, Endpoints, SNMP), Pusat Insiden & Smart Auto-Fix, Workspace 12 sub-tab, Web Terminal PTY, Remote File Manager, FIM, dan quality gate.
   - **Jalur `v0.2.x` (`v0.2.0`–`v0.2.16`):** AI Advisor (*Read-Only*: Gemini, OpenAI-Compatible, Ollama), Global `ProblemDetailModal`, HTTP/HTTPS clipboard fallback, dan peredaman log sudo agen.
   - **Jalur `v0.3.x` (`v0.3.0`–`v0.3.5`):** Operator Message Box & Notification Popups, Post-Upgrade Reboot Indicator (`AptTaskRunnerModal` + `Reboot Host`), jendela geser SSH 15 menit, dan `copyToClipboard()` universal.
-  - **Jalur `v0.4.x` (`v0.4.0`–`v0.4.10` — Aktif):** Trusted SSH Sources & Approve SSH Access (`This Session` / `Temporary` / `Permanent`, IP/CIDR), aturan severity insiden SSH (`Failed`, `Breach`, `PermitRootLogin`, `Restricted User`), analisis AI otomatis tersimpan sebagai detail insiden default, pembaruan otomatis AI Health Summary & Assets Briefing dengan jeda 60 detik, serta penyeragaman label `AI Analysis`.
+  - **Jalur `v0.4.x` (`v0.4.0`–`v0.4.10`):** Trusted SSH Sources & Approve SSH Access (`This Session` / `Temporary` / `Permanent`, IP/CIDR), aturan severity insiden SSH (`Failed`, `Breach`, `PermitRootLogin`, `Restricted User`), analisis AI otomatis tersimpan sebagai detail insiden default, pembaruan otomatis AI Health Summary & Assets Briefing dengan jeda 60 detik, serta penyeragaman label `AI Analysis`.
+  - **Jalur `v0.5.x` (`v0.5.0`–`v0.5.48` — Aktif):** Migrasi penuh agen klien ke static binary Go (`agent-go/`, OTA SHA-256 + ELF verification), standardisasi dropdown `NocSelect.vue` (nol `<select>` bawaan browser), penyelarasan UTC InnoDB, perbaikan menyeluruh audit keamanan/logika/race condition, agregasi `sys_snapshots_hourly` + `disk_max_pct`, serta dokumentasi rujukan `WORKFLOW_RULES.md`.
 - **Target `v1.0.0`:** Kesiapan operasional produksi penuh dengan dokumentasi panduan pengguna A–Z yang sinkron.
 
 ---
