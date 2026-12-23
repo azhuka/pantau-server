@@ -86,6 +86,19 @@ export function useWorkspaceServices({ props, emit }) {
     return ['agent_pantau', 'agent-pantau', 'pantau-server', 'sshd', 'ssh', 'systemd'].some(p => n.includes(p))
   }
 
+  function hasSystemdUnit(ms) {
+    if (!ms) return false
+    const units = props.services || []
+    if (units.length === 0) return true
+    const candidates = [ms.process_name, ms.service_name]
+      .filter(Boolean)
+      .map(v => String(v).replace(/\.service$/i, '').trim().toLowerCase())
+    return units.some(u => {
+      const uname = String(u.name || u.unit || '').replace(/\.service$/i, '').trim().toLowerCase()
+      return candidates.includes(uname)
+    })
+  }
+
   function svcBadgeClass(s) {
     if (s.sub === 'failed' || s.active === 'failed') return 'bg-rose-950 text-rose-300 border border-rose-800'
     if (isUnitActive(s)) return 'bg-emerald-950 text-emerald-300 border border-emerald-800'
@@ -198,7 +211,7 @@ export function useWorkspaceServices({ props, emit }) {
     ignoreTarget, purgeTarget, cleaning, staleServices,
     menuTarget, menuKind, runningCount, failedCount,
     filteredServices, paginatedServices, dropdownStyle,
-    toggleSort, isUnitActive, isProtected, svcBadgeClass,
+    toggleSort, isUnitActive, isProtected, hasSystemdUnit, svcBadgeClass,
     openMenu, execSvc, openLogs, submitAddService,
     openIgnoreModal, openPurgeModal, unignoreService, cleanStale,
   }

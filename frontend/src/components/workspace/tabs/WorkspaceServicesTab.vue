@@ -177,6 +177,7 @@
       :is-online="isOnline"
       :is-unit-active="isUnitActive"
       :is-protected="isProtected"
+      :has-systemd-unit="hasSystemdUnit"
       @exec="execSvc"
       @open-logs="openLogs"
       @select-history="ms => { historyTarget = ms; menuTarget = null }"
@@ -236,7 +237,7 @@ const {
   ignoreTarget, purgeTarget, cleaning, staleServices,
   menuTarget, menuKind, runningCount, failedCount,
   filteredServices, paginatedServices, dropdownStyle,
-  toggleSort, isUnitActive, isProtected, svcBadgeClass,
+  toggleSort, isUnitActive, isProtected, hasSystemdUnit, svcBadgeClass,
   openMenu, execSvc, openLogs, submitAddService,
   openIgnoreModal, openPurgeModal, unignoreService, cleanStale,
 } = useWorkspaceServices({ props, emit })

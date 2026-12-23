@@ -104,7 +104,10 @@ const emit = defineEmits([
             </td>
             <td class="py-2 px-3 text-center text-gray-300">{{ ms.connections ?? 0 }}</td>
             <td class="py-2 px-3 text-center text-gray-300">{{ ms.response_time_ms !== null && ms.response_time_ms !== undefined ? ms.response_time_ms : '-' }}</td>
-            <td class="py-2 px-3 text-gray-400 truncate max-w-[200px]" :title="ms.health_message || ''">{{ ms.health_message || '-' }}</td>
+            <td class="py-2 px-3 text-gray-400 truncate max-w-[240px]" :title="ms.is_stale ? 'Stale record — click Clean to remove' : (ms.health_message || '')">
+              <span v-if="ms.is_stale" class="text-amber-300/90">Stale record — click Clean to remove</span>
+              <span v-else>{{ ms.health_message || '-' }}</span>
+            </td>
             <td class="py-2 px-3 text-center font-semibold" :class="ms.uptime_24h >= 99 ? 'text-emerald-400' : (ms.uptime_24h >= 95 ? 'text-amber-400' : 'text-rose-400')">
               {{ ms.uptime_24h !== null && ms.uptime_24h !== undefined ? `${ms.uptime_24h}%` : '-' }}
             </td>
