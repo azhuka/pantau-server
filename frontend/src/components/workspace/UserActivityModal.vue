@@ -208,8 +208,8 @@ const {
 const { isMinimized, minimize } = useModalMinimize({
   id: 'user-activity',
   isOpen: () => props.isOpen,
-  title: () => 'User Activity',
-  subtitle: () => props.username || '',
+  title: () => `User Activity: ${props.username || 'User'}`,
+  subtitle: () => (props.account?.group ? `Group: ${props.account.group}` : 'Sessions & Audit'),
   onClose: () => emit('close'),
 })
 

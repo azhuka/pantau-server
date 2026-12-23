@@ -131,8 +131,8 @@ watch([() => props.isOpen, selectedRange, () => props.serverId], ([open]) => { i
 const { isMinimized, minimize } = useModalMinimize({
   id: 'server-report',
   isOpen: () => props.isOpen,
-  title: () => 'Server Report',
-  subtitle: () => report.value?.host?.hostname || props.server?.hostname || 'Server',
+  title: () => `Server Report: ${report.value?.host?.hostname || props.server?.hostname || 'Server'}`,
+  subtitle: () => (reportMode.value === 'incidents' ? 'Incident History Report' : 'Host & System Report'),
   onClose: () => emit('close'),
 })
 useModalEsc(() => props.isOpen && !isMinimized.value, () => emit('close'))

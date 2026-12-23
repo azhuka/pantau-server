@@ -131,8 +131,8 @@ watch(() => props.pkgName, (val) => {
 const { isMinimized, minimize } = useModalMinimize({
   id: 'package-logs',
   isOpen: () => Boolean(props.pkgName),
-  title: () => 'Package Logs',
-  subtitle: () => props.pkgName || '',
+  title: () => `Package Logs: ${props.pkgName || 'Package'}`,
+  subtitle: () => 'dpkg / apt history',
   onClose: () => emit('close'),
 })
 

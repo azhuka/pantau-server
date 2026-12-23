@@ -400,6 +400,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.51
+
+- **UI/Modal Minimize**: Memperjelas label judul dan subjudul pada `MinimizedModalsTray.vue` serta 6 modal terkait (`ProblemDetailModal`, `ServerFullReportModal`, `StorageTriageModal`, `UserActivityModal`, `PackageLogsModal`, `WorkspaceServiceLogModal`).
+
+
 ### Versi v0.5.50
 
 - **UI/Modal Minimize**: Menambahkan composable `useModalMinimize.ts` dan komponen `MinimizedModalsTray.vue` terpusat di `App.vue` bersama `WorkspaceShelfTray.vue`, serta tombol minimize pada `StorageTriageModal`, `ServerFullReportModal`, `WorkspaceServiceLogModal`, `PackageLogsModal`, `UserActivityModal`, dan `ProblemDetailModal`.

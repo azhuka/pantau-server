@@ -12,15 +12,15 @@ import { minimizedModals } from '../../utils/useModalMinimize'
       type="button"
       @click="item.restore()"
       class="flex items-center gap-2 text-left cursor-pointer min-w-0"
-      :title="`Restore ${item.title}`"
+      :title="`Restore: ${item.title}${item.subtitle ? ` (${item.subtitle})` : ''}`"
       :aria-label="`Restore ${item.title}`"
     >
       <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <rect width="18" height="18" x="3" y="3" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/>
       </svg>
       <div class="min-w-0">
-        <div class="text-xs font-bold text-gray-100 truncate max-w-[180px]">{{ item.title }}</div>
-        <div v-if="item.subtitle" class="text-[10px] text-gray-400 truncate max-w-[180px]">{{ item.subtitle }}</div>
+        <div class="text-xs font-bold text-gray-100 truncate max-w-[260px]">{{ item.title }}</div>
+        <div v-if="item.subtitle" class="text-[11px] text-cyan-300/90 truncate max-w-[260px]">{{ item.subtitle }}</div>
       </div>
     </button>
 

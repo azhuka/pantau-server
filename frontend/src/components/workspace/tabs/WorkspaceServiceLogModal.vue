@@ -265,8 +265,8 @@ function analyzeServiceLogs() {
 const { isMinimized, minimize } = useModalMinimize({
   id: 'service-logs',
   isOpen: () => Boolean(props.target),
-  title: () => 'Service Logs',
-  subtitle: () => displayTitle.value || props.target?.unit || '',
+  title: () => `Service Logs: ${displayTitle.value || props.target?.unit || 'Service'}`,
+  subtitle: () => (props.target?.port ? `Port ${props.target.port}` : (props.target?.status || 'Live Tail')),
   onClose: () => emit('close'),
 })
 

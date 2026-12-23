@@ -454,8 +454,8 @@ async function copyCli() {
 const { isMinimized, minimize } = useModalMinimize({
   id: 'problem-detail',
   isOpen: () => props.isOpen && Boolean(props.problem),
-  title: () => `INC-${props.problem?.id || '?'}`,
-  subtitle: () => headerComponentLabel.value,
+  title: () => `Incident #${props.problem?.id || '?'}: ${targetHostLabel.value}`,
+  subtitle: () => `${headerComponentLabel.value} · ${normalizedSeverityLabel.value}`,
   onClose: () => emit('close'),
 })
 

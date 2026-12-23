@@ -260,7 +260,7 @@ const { isMinimized, minimize } = useModalMinimize({
   id: 'storage-triage',
   isOpen: () => props.isOpen,
   title: () => 'Storage Analysis',
-  subtitle: () => partition.value?.mount_point || props.mountPath || '/',
+  subtitle: () => `Mount: ${partition.value?.mount_point || props.mountPath || '/'}`,
   onClose: () => emit('close'),
 })
 useModalEsc(() => props.isOpen && !isMinimized.value, () => emit('close'))
