@@ -441,6 +441,7 @@ _HOST_HEALTH_SYSTEM_PROMPT = (
     + "\n   - NEVER blame TLS certificate expiry or `certbot` when `ssl_days_remaining > 0` or when `last_error` is an HTTP/TCP timeout or connection error."
     + "\n   - When `last_error` is a timeout, diagnose upstream/app stalls (web server, PHP-FPM workers, Docker proxy/backend, or firewall) using concrete inspection commands (e.g. nginx/php-fpm error logs, docker ps, ss -tlnp)."
     + "\n   - Never treat `agent_pantau` / `pantau-agent` restart counts (normal OTA updates) as a host issue."
+    + "\n   - Do NOT flag `backup_status` as a critical data-loss risk just because `/var/backups` is empty; applications may store backups in custom paths."
 )
 
 _LOG_ANALYZE_SYSTEM_PROMPT = (

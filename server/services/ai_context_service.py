@@ -84,26 +84,49 @@ def _safe_json_slice(raw: str | None, max_chars: int = 1800) -> Any:
 
 def _filter_host_systemd_units(raw_units: str | None, max_chars: int = 1600) -> Any:
     """Filter out noisy non-daemon timer units and OTA agent restart counters."""
-    parsed = _safe_json_slice(raw_units, max_chars * 2)
+    if not raw_units:
+        return None
+    try:
+        parsed = json.loads(raw_units)
+    except (json.JSONDecodeError, TypeError):
+        return _safe_json_slice(raw_units, max_chars)
     if not isinstance(parsed, list):
         return _safe_json_slice(raw_units, max_chars)
-    cleaned = []
+    os_noise_prefixes = ("console-getty", "container-getty", "getty@", "serial-getty", "systemd-", "user@")
+    failed_rows = []
+    app_rows = []
+    os_rows = []
     for item in parsed:
         if not isinstance(item, dict):
             continue
         uname = str(item.get("name") or item.get("unit") or "").replace(".service", "").strip().lower()
         if uname in _NON_DAEMON_UNITS:
             continue
-        entry = dict(item)
-        if uname in ("agent_pantau", "agent-pantau", "pantau-agent", "pantau-server"):
-            entry.pop("n_restarts", None)
-        cleaned.append(entry)
-    return _safe_json_slice(json.dumps(cleaned, ensure_ascii=False), max_chars)
+        entry = {
+            "name": uname,
+            "active": item.get("active"),
+            "sub": item.get("sub"),
+            "boot": item.get("boot"),
+        }
+        if uname not in ("agent_pantau", "agent-pantau", "pantau-agent", "pantau-server") and item.get("n_restarts"):
+            entry["n_restarts"] = item.get("n_restarts")
+        if str(item.get("active") or "").lower() == "failed" or str(item.get("sub") or "").lower() == "failed":
+            failed_rows.append(entry)
+        elif uname.startswith(os_noise_prefixes):
+            os_rows.append(entry)
+        else:
+            app_rows.append(entry)
+    return _safe_json_slice(json.dumps(failed_rows + app_rows + os_rows, ensure_ascii=False), max_chars)
 
 
 def _compact_listening_ports(raw_ports: str | None, max_chars: int = 1200) -> Any:
     """Prioritize TCP listeners and compact fields so AI sees all service ports without truncation."""
-    parsed = _safe_json_slice(raw_ports, max_chars * 8)
+    if not raw_ports:
+        return None
+    try:
+        parsed = json.loads(raw_ports)
+    except (json.JSONDecodeError, TypeError):
+        return _safe_json_slice(raw_ports, max_chars)
     if not isinstance(parsed, list):
         return _safe_json_slice(raw_ports, max_chars)
     seen: set[tuple[str, Any, str]] = set()

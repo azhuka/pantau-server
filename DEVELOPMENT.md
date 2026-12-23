@@ -400,6 +400,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.59
+
+### Perbaikan (v0.5.59)\n- **Penyaringan Unit & Port Konteks AI (`ai_context_service.py`, `ai_advisor_service.py`):** Mem-parsing JSON penuh sebelum penyaringan pada `_filter_host_systemd_units` dan `_compact_listening_ports` sehingga unit `certbot` serta `n_restarts` agen OTA benar-benar tersaring, memprioritaskan unit gagal & layanan aplikasi sebelum unit OS generik, serta melarang AI menganggap `/var/backups` kosong sebagai risiko kehilangan data.
+
+
 ### Versi v0.5.58
 
 ### Perbaikan (v0.5.58)\n- **Insiden Endpoint Aktif di Host Workspace (`server_actions_service.py`):** Menghapus filter `ServerProblem.probe_id.is_(None)` pada `open_probs` di `get_server_problems_payload` agar insiden `probe_failed` aktif tampil konsisten di tab *Incidents* Host Workspace.\n- **Prioritas Port TCP di Konteks AI (`ai_context_service.py`):** Menambahkan `_compact_listening_ports` untuk menempatkan port TCP terlebih dahulu dengan format ringkas sehingga port layanan (mis. `1024`, `3000`, `4433` pada `meshcentral`) tidak terpotong oleh entri UDP.
