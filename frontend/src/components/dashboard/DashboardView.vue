@@ -49,6 +49,8 @@
         v-if="assetViewMode === 'table'"
         :servers="filteredServers"
         :table-density="tableDensity"
+        :sort-col="sortCol"
+        :sort-asc="sortAsc"
         @sort="setSort"
         @inspect-node="$emit('inspect-node', $event)"
       />

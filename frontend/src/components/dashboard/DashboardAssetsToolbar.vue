@@ -64,7 +64,7 @@
         @input="$emit('update:assetFilter', $event.target.value)"
         type="search"
         :placeholder="t('dash_search_placeholder')"
-        class="bg-noc-void border border-noc-border focus:border-noc-accent rounded-md px-2.5 py-1 text-xs text-noc-text placeholder-noc-muted w-56 outline-none transition"
+        class="bg-noc-void border border-noc-border focus:border-noc-accent rounded-md px-2.5 py-1 text-xs text-noc-text placeholder-noc-muted w-full sm:w-56 outline-none transition"
       />
 
       <button

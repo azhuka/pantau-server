@@ -400,6 +400,13 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.61
+
+- **Dashboard Layout & Accessibility:** Fixed nested interactive buttons inside anchor tag on KPI card, converted clickable severity tiles and resource peak/SLA elements to semantic buttons, and balanced KPI card vertical alignment.
+- **Responsive & Theme Consistency:** Updated severity grid to `grid-cols-3 sm:grid-cols-5`, search input to `w-full sm:w-56`, and replaced hardcoded gray classes in `DashboardIncidentsPanel.vue` and `DashboardAssetsTable.vue` with semantic `noc-*` theme variables.
+- **Table & Grid Parity:** Added active sort column/direction indicators in `DashboardAssetsTable.vue`, removed duplicate `OFFLINE` badge in the Incidents column, bounded `DashboardIncidentsPanel.vue` scroll height (`max-h-[340px]` with sticky header), and added Storage metric bar to `DashboardAssetGrid.vue`.
+
+
 ### Versi v0.5.60
 
 ### Perbaikan (v0.5.60)\n- **Sinkronisasi Status Modal Detail Insiden (`ai_advisor_service.py`, `ProblemAiAnalysisPanel.vue`, `ProblemDetailModal.vue`):** Menyertakan `problem_state` (`resolved_at`, `resolved_note`, `acknowledged_by`, `is_ignored`) pada `get_incident_ai_status` dan `analyze_incident`, serta mem-polling status setiap 15 detik saat modal terbuka agar `ProblemDetailModal` otomatis beralih dari `ACTIVE` ke `CLOSED` saat insiden sudah pulih.

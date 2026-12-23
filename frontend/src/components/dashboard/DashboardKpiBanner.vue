@@ -1,54 +1,57 @@
 <template>
   <div class="dash-kpi-grid">
-    <!-- KARTU 1: ASSET STATUS (Kompak 220px - 250px) -->
-    <a
-      href="#assets"
-      @click.prevent="$emit('nav', 'assets')"
+    <!-- KARTU 1: ASSET STATUS -->
+    <div
       id="kpi-card-total"
-      class="noc-panel p-3.5 px-4 rounded-lg flex flex-col justify-between hover:border-noc-border-strong transition-colors cursor-pointer group"
-      :title="t('dash_open_assets')"
+      class="noc-panel p-3.5 px-4 rounded-lg flex flex-col justify-between"
     >
-
-      <div class="flex items-center justify-between mb-1.5">
-        <div class="text-xs font-semibold uppercase tracking-wide text-noc-muted flex items-center gap-2 whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 shrink-0 text-noc-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/>
-            <rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
-            <line x1="6" y1="6" x2="6.01" y2="6"/>
-            <line x1="6" y1="18" x2="6.01" y2="18"/>
+      <button
+        type="button"
+        @click="$emit('nav', 'assets')"
+        class="w-full text-left group cursor-pointer focus:outline-none"
+        :title="t('dash_open_assets')"
+      >
+        <div class="flex items-center justify-between mb-1.5">
+          <div class="text-xs font-semibold uppercase tracking-wide text-noc-muted flex items-center gap-2 whitespace-nowrap">
+            <svg class="w-3.5 h-3.5 shrink-0 text-noc-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/>
+              <rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
+              <line x1="6" y1="6" x2="6.01" y2="6"/>
+              <line x1="6" y1="18" x2="6.01" y2="18"/>
+            </svg>
+            <span>{{ t('dash_kpi_total_servers').toUpperCase() }}</span>
+          </div>
+          <svg class="w-3.5 h-3.5 text-noc-muted group-hover:text-noc-accent transition shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
           </svg>
-          <span>{{ t('dash_kpi_total_servers').toUpperCase() }}</span>
         </div>
-        <svg class="w-3.5 h-3.5 text-noc-muted group-hover:text-noc-accent transition shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
-        </svg>
-      </div>
 
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <div class="flex items-baseline gap-1.5 font-mono shrink-0">
-          <span class="text-2xl font-black text-noc-text leading-none tracking-tight">{{ totalServers }}</span>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-noc-accent">{{ t('dash_kpi_host') }}</span>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-baseline gap-1.5 font-mono shrink-0">
+            <span class="text-2xl font-black text-noc-text leading-none tracking-tight">{{ totalServers }}</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-noc-accent">{{ t('dash_kpi_host') }}</span>
+          </div>
+          <div class="flex items-center gap-1.5 font-mono text-xs shrink-0 whitespace-nowrap">
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold whitespace-nowrap shrink-0 border" style="background-color: var(--status-ok-bg); color: var(--status-ok-text); border-color: var(--status-ok-border);">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+              <span>{{ upCount }} {{ t('dash_kpi_up').toUpperCase() }}</span>
+            </span>
+            <span
+              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold whitespace-nowrap shrink-0 border"
+              :style="downCount > 0 ? 'background-color: var(--status-danger-bg); color: var(--status-danger-text); border-color: var(--status-danger-border);' : 'background-color: var(--status-neutral-bg); color: var(--status-neutral-text); border-color: var(--status-neutral-border);'"
+            >
+              <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="downCount > 0 ? 'bg-rose-400' : 'bg-gray-500'"></span>
+              <span>{{ downCount }} {{ t('dash_kpi_down').toUpperCase() }}</span>
+            </span>
+          </div>
         </div>
-        <div class="flex items-center gap-1.5 font-mono text-xs shrink-0 whitespace-nowrap">
-          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold whitespace-nowrap shrink-0 border" style="background-color: var(--status-ok-bg); color: var(--status-ok-text); border-color: var(--status-ok-border);">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
-            <span>{{ upCount }} {{ t('dash_kpi_up').toUpperCase() }}</span>
-          </span>
-          <span
-            class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold whitespace-nowrap shrink-0 border"
-            :style="downCount > 0 ? 'background-color: var(--status-danger-bg); color: var(--status-danger-text); border-color: var(--status-danger-border);' : 'background-color: var(--status-neutral-bg); color: var(--status-neutral-text); border-color: var(--status-neutral-border);'"
-          >
-            <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="downCount > 0 ? 'bg-rose-400' : 'bg-gray-500'"></span>
-            <span>{{ downCount }} {{ t('dash_kpi_down').toUpperCase() }}</span>
-          </span>
-        </div>
-      </div>
+      </button>
 
       <!-- Endpoints & Network Devices Quick Summary -->
       <div class="mt-2.5 pt-2 border-t border-noc-border/60 grid grid-cols-2 gap-2 text-[11px] font-mono">
         <button
           type="button"
-          @click.stop.prevent="navToCategory('endpoints')"
+          @click="navToCategory('endpoints')"
           class="flex items-center justify-between px-2 py-1 rounded bg-noc-void/70 border border-noc-border hover:border-cyan-500/60 transition cursor-pointer text-left"
           title="Open Asset Inventory -> Endpoints"
         >
@@ -59,7 +62,7 @@
         </button>
         <button
           type="button"
-          @click.stop.prevent="navToCategory('network')"
+          @click="navToCategory('network')"
           class="flex items-center justify-between px-2 py-1 rounded bg-noc-void/70 border border-noc-border hover:border-cyan-500/60 transition cursor-pointer text-left"
           title="Open Asset Inventory -> Network Devices"
         >
@@ -69,7 +72,7 @@
           </span>
         </button>
       </div>
-    </a>
+    </div>
 
     <!-- KARTU 2: THREAT & ANOMALY MATRIX (1fr - Memanjang & Fleksibel) -->
     <div id="kpi-card-prob" class="noc-panel p-3.5 px-4 rounded-lg flex flex-col justify-between">
@@ -84,17 +87,18 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-5 gap-2 text-center">
-        <div
+      <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-2 text-center my-auto">
+        <button
           v-for="tile in severityTiles"
           :key="tile.key"
+          type="button"
           @click="$emit('open-sev', tile.key)"
           class="py-1.5 px-1.5 rounded-md border transition cursor-pointer hover:brightness-110"
           :class="tile.count > 0 ? tile.activeClass : 'bg-noc-void border-noc-border text-noc-muted'"
         >
           <span class="text-base font-extrabold font-mono tabular-nums leading-tight block">{{ tile.count }}</span>
-          <span class="text-[10px] uppercase font-semibold block mt-0.5 tracking-normal">{{ t(tile.labelKey) }}</span>
-        </div>
+          <span class="text-[10px] uppercase font-semibold block mt-0.5 tracking-normal truncate">{{ t(tile.labelKey) }}</span>
+        </button>
       </div>
     </div>
 
@@ -114,7 +118,7 @@
         </span>
       </div>
 
-      <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center justify-between gap-3 my-auto">
         <div class="flex flex-col">
           <span class="text-sm font-semibold text-noc-text leading-tight">{{ clockDayStr }}</span>
           <span class="text-xs text-noc-muted leading-tight mt-0.5 font-mono tabular-nums">{{ clockDateStr }}</span>

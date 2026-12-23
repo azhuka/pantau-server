@@ -3,27 +3,45 @@
     <table class="w-full text-left text-xs border-collapse">
       <thead>
         <tr class="border-b border-noc-border font-semibold text-noc-muted bg-noc-surface select-none">
-          <th @click="$emit('sort', 'hostname')" class="pl-4 pr-3 cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
-            <span class="inline-flex items-center gap-1">{{ t('col_server') }} <svg class="w-2.5 h-2.5 text-noc-muted inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
+          <th @click="$emit('sort', 'hostname')" class="pl-4 pr-3 cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="[padClass, sortCol === 'hostname' ? 'text-noc-accent' : '']">
+            <span class="inline-flex items-center gap-1">{{ t('col_server') }}
+              <svg v-if="sortCol === 'hostname'" class="w-3 h-3 text-noc-accent inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path :d="sortAsc ? 'm18 15-6-6-6 6' : 'm6 9 6 6 6-6'"/></svg>
+              <svg v-else class="w-2.5 h-2.5 text-noc-muted opacity-50 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+            </span>
           </th>
           <th class="px-3 text-center whitespace-nowrap" :class="padClass">{{ t('col_status') }}</th>
           <th class="px-3 text-center whitespace-nowrap" :class="padClass">{{ t('dash_col_env') }}</th>
           <th class="px-3.5 whitespace-nowrap" :class="padClass">{{ t('dash_col_platform_ip') }}</th>
-          <th @click="$emit('sort', 'uptime')" class="px-3.5 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
-            <span class="inline-flex items-center gap-1">{{ t('col_uptime') }} <svg class="w-2.5 h-2.5 text-noc-muted inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
+          <th @click="$emit('sort', 'uptime')" class="px-3.5 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="[padClass, sortCol === 'uptime' ? 'text-noc-accent' : '']">
+            <span class="inline-flex items-center gap-1">{{ t('col_uptime') }}
+              <svg v-if="sortCol === 'uptime'" class="w-3 h-3 text-noc-accent inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path :d="sortAsc ? 'm18 15-6-6-6 6' : 'm6 9 6 6 6-6'"/></svg>
+              <svg v-else class="w-2.5 h-2.5 text-noc-muted opacity-50 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+            </span>
           </th>
-          <th @click="$emit('sort', 'cpu')" class="px-3.5 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
-            <span class="inline-flex items-center gap-1">{{ t('dash_col_cpu') }} <svg class="w-2.5 h-2.5 text-noc-muted inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
+          <th @click="$emit('sort', 'cpu')" class="px-3.5 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="[padClass, sortCol === 'cpu' ? 'text-noc-accent' : '']">
+            <span class="inline-flex items-center gap-1">{{ t('dash_col_cpu') }}
+              <svg v-if="sortCol === 'cpu'" class="w-3 h-3 text-noc-accent inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path :d="sortAsc ? 'm18 15-6-6-6 6' : 'm6 9 6 6 6-6'"/></svg>
+              <svg v-else class="w-2.5 h-2.5 text-noc-muted opacity-50 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+            </span>
           </th>
-          <th @click="$emit('sort', 'ram')" class="px-3.5 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
-            <span class="inline-flex items-center gap-1">{{ t('dash_col_ram') }} <svg class="w-2.5 h-2.5 text-noc-muted inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
+          <th @click="$emit('sort', 'ram')" class="px-3.5 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="[padClass, sortCol === 'ram' ? 'text-noc-accent' : '']">
+            <span class="inline-flex items-center gap-1">{{ t('dash_col_ram') }}
+              <svg v-if="sortCol === 'ram'" class="w-3 h-3 text-noc-accent inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path :d="sortAsc ? 'm18 15-6-6-6 6' : 'm6 9 6 6 6-6'"/></svg>
+              <svg v-else class="w-2.5 h-2.5 text-noc-muted opacity-50 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+            </span>
           </th>
-          <th @click="$emit('sort', 'storage')" class="px-3.5 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
-            <span class="inline-flex items-center gap-1">{{ t('dash_col_storage') }} <svg class="w-2.5 h-2.5 text-noc-muted inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
+          <th @click="$emit('sort', 'storage')" class="px-3.5 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="[padClass, sortCol === 'storage' ? 'text-noc-accent' : '']">
+            <span class="inline-flex items-center gap-1">{{ t('dash_col_storage') }}
+              <svg v-if="sortCol === 'storage'" class="w-3 h-3 text-noc-accent inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path :d="sortAsc ? 'm18 15-6-6-6 6' : 'm6 9 6 6 6-6'"/></svg>
+              <svg v-else class="w-2.5 h-2.5 text-noc-muted opacity-50 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+            </span>
           </th>
           <th class="px-3 text-center whitespace-nowrap" :class="padClass">{{ t('dash_col_services') }}</th>
-          <th @click="$emit('sort', 'incidents')" class="pl-3 pr-4 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="padClass">
-            <span class="inline-flex items-center gap-1">{{ t('dash_col_incidents') }} <svg class="w-2.5 h-2.5 text-noc-muted inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
+          <th @click="$emit('sort', 'incidents')" class="pl-3 pr-4 text-center cursor-pointer hover:text-noc-accent transition whitespace-nowrap" :class="[padClass, sortCol === 'incidents' ? 'text-noc-accent' : '']">
+            <span class="inline-flex items-center gap-1">{{ t('dash_col_incidents') }}
+              <svg v-if="sortCol === 'incidents'" class="w-3 h-3 text-noc-accent inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path :d="sortAsc ? 'm18 15-6-6-6 6' : 'm6 9 6 6 6-6'"/></svg>
+              <svg v-else class="w-2.5 h-2.5 text-noc-muted opacity-50 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+            </span>
           </th>
         </tr>
       </thead>
@@ -97,11 +115,11 @@
               </span>
 
               <div class="flex items-center gap-1 group/ip">
-                <span class="text-xs text-gray-300 font-mono">{{ s.ip_address }}</span>
+                <span class="text-xs text-noc-sub font-mono">{{ s.ip_address }}</span>
                 <button
                   type="button"
                   @click.stop="copyIp(s.ip_address, s.id, $event)"
-                  class="text-gray-500 hover:text-cyan-400 transition p-0.5 rounded cursor-pointer"
+                  class="text-noc-muted hover:text-noc-accent transition p-0.5 rounded cursor-pointer"
                   :title="copiedHostId === s.id ? t('dash_copied_ip') : t('dash_click_to_copy')"
                  :aria-label="copiedHostId === s.id ? t('dash_copied_ip') : t('dash_click_to_copy')">
                   <svg v-if="copiedHostId === s.id" class="w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -111,7 +129,7 @@
             </div>
           </td>
 
-          <td class="px-3.5 text-center whitespace-nowrap text-gray-300 text-xs font-mono" :class="padClass">
+          <td class="px-3.5 text-center whitespace-nowrap text-noc-sub text-xs font-mono" :class="padClass">
             {{ formatUptime(s.uptime_secs, locale) }}
           </td>
 
@@ -125,17 +143,15 @@
           </td>
 
           <td class="px-3 text-center whitespace-nowrap font-mono text-xs font-bold" :class="padClass">
-            <span v-if="!s.is_online || !s.services_total" class="text-gray-500">-</span>
+            <span v-if="!s.is_online || !s.services_total" class="text-noc-muted">-</span>
             <span v-else>
-              <span :class="s.services_up < s.services_total ? 'text-amber-400' : 'text-emerald-400'">{{ s.services_up }}</span><span class="text-gray-500">/</span><span class="text-emerald-400">{{ s.services_total }}</span>
+              <span :class="s.services_up < s.services_total ? 'text-amber-400' : 'text-emerald-400'">{{ s.services_up }}</span><span class="text-noc-muted">/</span><span class="text-emerald-400">{{ s.services_total }}</span>
             </span>
           </td>
 
           <td class="pl-3 pr-4 text-center whitespace-nowrap" :class="padClass">
-            <span v-if="!s.is_online" class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950/80 text-rose-300 border border-rose-700/60 uppercase">
-              {{ t('offline').toUpperCase() }}
-            </span>
-            <span v-else-if="(!s.active_problems_count || s.active_problems_count === 0) && (!s.ignored_count || s.ignored_count === 0)" class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 uppercase">
+            <span v-if="!s.is_online && (!s.active_problems_count || s.active_problems_count === 0) && (!s.ignored_count || s.ignored_count === 0)" class="text-noc-muted">-</span>
+            <span v-else-if="s.is_online && (!s.active_problems_count || s.active_problems_count === 0) && (!s.ignored_count || s.ignored_count === 0)" class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 uppercase">
               {{ t('status_clear').toUpperCase() }}
             </span>
             <div v-else class="inline-flex items-center justify-center gap-1 flex-wrap">
@@ -149,11 +165,11 @@
         </tr>
 
         <tr v-if="servers.length === 0">
-          <td colspan="10" class="py-12 px-4 text-center text-gray-400 font-mono text-xs">
+          <td colspan="10" class="py-12 px-4 text-center text-noc-muted font-mono text-xs">
             <div class="flex flex-col items-center justify-center gap-1.5">
-              <svg class="w-8 h-8 text-gray-600 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
-              <div class="font-bold text-gray-200">{{ t('assets_empty_title') }}</div>
-              <div class="text-gray-400 max-w-sm">{{ t('dash_assets_empty') }}</div>
+              <svg class="w-8 h-8 text-noc-muted mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+              <div class="font-bold text-noc-text">{{ t('assets_empty_title') }}</div>
+              <div class="text-noc-muted max-w-sm">{{ t('dash_assets_empty') }}</div>
             </div>
           </td>
         </tr>
@@ -171,7 +187,9 @@ import { copyToClipboard } from '../../utils/clipboard'
 
 const props = defineProps({
   servers: { type: Array, default: () => [] },
-  tableDensity: { type: String, default: 'standard' }
+  tableDensity: { type: String, default: 'standard' },
+  sortCol: { type: String, default: 'id' },
+  sortAsc: { type: Boolean, default: true }
 })
 
 defineEmits(['inspect-node', 'sort'])

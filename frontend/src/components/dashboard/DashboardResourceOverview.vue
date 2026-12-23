@@ -4,10 +4,16 @@
     <div class="noc-panel p-3 px-4 rounded-lg space-y-2">
       <div class="flex items-center justify-between gap-2 text-[11px] text-noc-muted uppercase font-bold">
         <span class="shrink-0">Avg Host CPU</span>
-        <span v-if="peakCpu" @click="$emit('inspect-node', peakCpu.id)" class="text-cyan-300 hover:underline cursor-pointer normal-case font-semibold inline-flex items-center min-w-0" :title="`Peak CPU: ${peakCpu.hostname} (${peakCpu.val}%)`">
+        <button
+          v-if="peakCpu"
+          type="button"
+          @click="$emit('inspect-node', peakCpu.id)"
+          class="text-cyan-300 hover:underline cursor-pointer normal-case font-semibold inline-flex items-center min-w-0 text-left"
+          :title="`Peak CPU: ${peakCpu.hostname} (${peakCpu.val}%)`"
+        >
           <span class="truncate">Peak: {{ peakCpu.hostname }}</span>
           <span class="shrink-0 ml-1">({{ peakCpu.val }}%)</span>
-        </span>
+        </button>
       </div>
       <div class="flex items-baseline justify-between gap-2">
         <span class="text-xl font-black" :class="metricTextClass(avgCpu)">{{ avgCpu !== null ? `${avgCpu}%` : '-' }}</span>
@@ -22,10 +28,16 @@
     <div class="noc-panel p-3 px-4 rounded-lg space-y-2">
       <div class="flex items-center justify-between gap-2 text-[11px] text-noc-muted uppercase font-bold">
         <span class="shrink-0">Avg Host Memory</span>
-        <span v-if="peakMem" @click="$emit('inspect-node', peakMem.id)" class="text-cyan-300 hover:underline cursor-pointer normal-case font-semibold inline-flex items-center min-w-0" :title="`Peak Memory: ${peakMem.hostname} (${peakMem.val}%)`">
+        <button
+          v-if="peakMem"
+          type="button"
+          @click="$emit('inspect-node', peakMem.id)"
+          class="text-cyan-300 hover:underline cursor-pointer normal-case font-semibold inline-flex items-center min-w-0 text-left"
+          :title="`Peak Memory: ${peakMem.hostname} (${peakMem.val}%)`"
+        >
           <span class="truncate">Peak: {{ peakMem.hostname }}</span>
           <span class="shrink-0 ml-1">({{ peakMem.val }}%)</span>
-        </span>
+        </button>
       </div>
       <div class="flex items-baseline justify-between gap-2">
         <span class="text-xl font-black" :class="metricTextClass(avgMem)">{{ avgMem !== null ? `${avgMem}%` : '-' }}</span>
@@ -40,10 +52,16 @@
     <div class="noc-panel p-3 px-4 rounded-lg space-y-2">
       <div class="flex items-center justify-between gap-2 text-[11px] text-noc-muted uppercase font-bold">
         <span class="shrink-0">Avg Host Storage</span>
-        <span v-if="peakDisk" @click="$emit('inspect-node', peakDisk.id)" class="text-cyan-300 hover:underline cursor-pointer normal-case font-semibold inline-flex items-center min-w-0" :title="`Peak Storage: ${peakDisk.hostname} (${peakDisk.val}%)`">
+        <button
+          v-if="peakDisk"
+          type="button"
+          @click="$emit('inspect-node', peakDisk.id)"
+          class="text-cyan-300 hover:underline cursor-pointer normal-case font-semibold inline-flex items-center min-w-0 text-left"
+          :title="`Peak Storage: ${peakDisk.hostname} (${peakDisk.val}%)`"
+        >
           <span class="truncate">Peak: {{ peakDisk.hostname }}</span>
           <span class="shrink-0 ml-1">({{ peakDisk.val }}%)</span>
-        </span>
+        </button>
       </div>
       <div class="flex items-baseline justify-between gap-2">
         <span class="text-xl font-black" :class="metricTextClass(avgDisk)">{{ avgDisk !== null ? `${avgDisk}%` : '-' }}</span>
@@ -55,7 +73,12 @@
     </div>
 
     <!-- 4. Endpoints 24h SLA & Latency -->
-    <div class="noc-panel p-3 px-4 rounded-lg space-y-2 cursor-pointer hover:border-noc-border-strong transition-colors" @click="openEndpoints" title="Open Asset Inventory -> Endpoints">
+    <button
+      type="button"
+      class="noc-panel p-3 px-4 rounded-lg space-y-2 cursor-pointer hover:border-noc-border-strong transition-colors text-left w-full"
+      @click="openEndpoints"
+      title="Open Asset Inventory -> Endpoints"
+    >
       <div class="flex items-center justify-between text-[11px] text-noc-muted uppercase font-bold">
         <span>Endpoints 24h SLA</span>
         <span class="text-noc-sub font-semibold normal-case">
@@ -73,7 +96,7 @@
       <div class="w-full h-1.5 rounded-full bg-noc-void overflow-hidden">
         <div class="h-full rounded-full bg-sky-400 transition-all duration-300" :style="{ width: `${Math.min(100, endpointSummary.avg_uptime_24h || 0)}%` }"></div>
       </div>
-    </div>
+    </button>
   </div>
 </template>
 

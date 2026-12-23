@@ -52,6 +52,16 @@
           </div>
         </div>
 
+        <div>
+          <div class="flex items-center justify-between text-noc-muted mb-1">
+            <span>STORAGE</span>
+            <span class="text-noc-text font-bold">{{ (s.disk_pct || 0).toFixed(1) }}%</span>
+          </div>
+          <div class="cyber-bar-track">
+            <div :class="getBarFillClass(s.disk_pct, 'cyber-bar-fill-cyan', thresholds.disk_warn, thresholds.disk_average)" :style="{ width: `${Math.min(s.disk_pct || 0, 100)}%` }"></div>
+          </div>
+        </div>
+
         <div v-if="s.linked_endpoints && s.linked_endpoints.length" class="pt-2 border-t border-noc-border space-y-1">
           <div class="text-[10px] text-noc-muted uppercase font-semibold tracking-wide font-sans">Linked Endpoints ({{ s.linked_endpoints.length }})</div>
           <div v-for="ep in s.linked_endpoints" :key="ep.id" class="flex items-center justify-between gap-2 text-[11px]">

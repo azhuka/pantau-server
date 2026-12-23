@@ -40,9 +40,9 @@
       </span>
     </div>
 
-    <div v-else class="overflow-x-auto">
+    <div v-else class="overflow-x-auto max-h-[340px] overflow-y-auto">
       <table class="w-full text-left text-xs border-collapse">
-        <thead>
+        <thead class="sticky top-0 z-10">
           <tr class="border-b border-noc-border text-noc-muted bg-noc-surface font-semibold select-none">
             <th class="py-2 pl-4 pr-3 w-28">{{ t('dash_col_time') }}</th>
             <th class="py-2 px-3 w-48">{{ t('dash_col_server') }}</th>
@@ -105,17 +105,17 @@
               </div>
             </td>
 
-            <td class="py-2 px-3 text-gray-200 font-medium leading-snug whitespace-nowrap overflow-hidden text-ellipsis max-w-md xl:max-w-xl" :title="formatIncidentTip(prob, locale) || formatIncidentMessage(prob, locale)">
+            <td class="py-2 px-3 text-noc-text font-medium leading-snug whitespace-nowrap overflow-hidden text-ellipsis max-w-md xl:max-w-xl" :title="formatIncidentTip(prob, locale) || formatIncidentMessage(prob, locale)">
               <span>{{ formatIncidentMessage(prob, locale) }}</span>
             </td>
 
-            <td class="py-2 px-3 text-right whitespace-nowrap text-gray-300">
-              <span class="px-2 py-0.5 rounded bg-gray-900 border border-gray-700/80 font-bold text-[10.5px]">
+            <td class="py-2 px-3 text-right whitespace-nowrap text-noc-sub">
+              <span class="px-2 py-0.5 rounded bg-noc-void border border-noc-border font-bold text-[10.5px]">
                 {{ formatIncidentDuration(prob.started_at, locale) }}
               </span>
             </td>
 
-            <td class="py-2 pl-2 pr-4 text-center text-gray-500 group-hover:text-cyan-400 transition">
+            <td class="py-2 pl-2 pr-4 text-center text-noc-muted group-hover:text-noc-accent transition">
               <svg class="w-3.5 h-3.5 mx-auto opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="9 18 15 12 9 6"/>
               </svg>
