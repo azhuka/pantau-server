@@ -146,14 +146,15 @@ def _select_extras_for_incident(key: str, extras: ServerExtras) -> dict[str, Any
         selected["firewall"] = _safe_json_slice(extras.firewall, 600)
         selected["listening_ports"] = _safe_json_slice(extras.listening_ports, 600)
 
-    if any(t in k for t in ("svc", "service", "unit", "agent", "offline", "down")):
-        selected["systemd_units"] = _safe_json_slice(extras.systemd_units, 800)
-        selected["listening_ports"] = _safe_json_slice(extras.listening_ports, 600)
+    if any(t in k for t in ("svc", "service", "unit", "agent", "offline", "down", "probe")):
+        selected["systemd_units"] = _filter_host_systemd_units(extras.systemd_units, 800)
+        selected["listening_ports"] = _safe_json_slice(extras.listening_ports, 900)
         selected["system_logs"] = _trim_tail(extras.system_logs, 800)
 
     if len(selected) <= 4:
         selected["top_procs"] = _safe_json_slice(extras.top_procs, 600)
-        selected["systemd_units"] = _safe_json_slice(extras.systemd_units, 600)
+        selected["systemd_units"] = _filter_host_systemd_units(extras.systemd_units, 600)
+        selected["listening_ports"] = _safe_json_slice(extras.listening_ports, 600)
         selected["system_logs"] = _trim_tail(extras.system_logs, 700)
 
     return selected

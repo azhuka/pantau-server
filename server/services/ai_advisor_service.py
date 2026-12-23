@@ -430,6 +430,7 @@ _ANALYZE_SYSTEM_PROMPT = (
     _BASE_STRUCTURED_RULES
     + "\n8. Analyze ONLY the primary incident in `incident` (and `fim_details` when present). Every root_cause, impact, and solution MUST directly address that exact incident entity."
     + "\n   - NEVER drift into unrelated services, open ports, firewall rules (e.g., `ufw deny`), SSH config, or generic host hardening that did not trigger this incident."
+    + "\n   - For `probe_failed` incidents, inspect `host_extras.listening_ports` FIRST to identify the exact local port(s) the service listens on (e.g. port 3000 when TLS/reverse proxy is external). NEVER guess `:(80|443|8080|8443)` or `https://127.0.0.1/` if `listening_ports` shows a different local port; test the actual local port with `curl` before suggesting any service restart."
     + "\n   - Calibrate severity/likelihood honestly: for `severity: info` FIM changes (such as web root `/var/www/html` edits), treat routine deployment/content updates as plausible unless explicit tampering evidence is present; recommend verifying modified files on the exact path (e.g., `find <path> -type f -mtime -2 -ls`, `stat <path>`)."
 )
 

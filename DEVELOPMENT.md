@@ -400,6 +400,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.57
+
+### Perbaikan (v0.5.57)\n- **Konteks & Aturan Perintah Insiden Endpoint AI (`ai_context_service.py`, `ai_advisor_service.py`):** Menambahkan `listening_ports` ke `_select_extras_for_incident` untuk insiden `probe_failed` serta menyaring `systemd_units` dari unit non-daemon, dan mewajibkan AI memeriksa port aktual dari `listening_ports` sebelum menyarankan perintah `curl`/`ss` atau restart layanan.
+
+
 ### Versi v0.5.56
 
 ### Perbaikan (v0.5.56)\n- **Konteks & Prompt Analisis Kesehatan Host AI (`ai_context_service.py`, `ai_advisor_service.py`):** Menambahkan `probe_targets` dan `details` insiden ke `build_host_health_context`, menyertakan status probe pada fingerprint cache analisis, menyaring `_NON_DAEMON_UNITS` serta `n_restarts` agen OTA dari `systemd_units`, dan memperketat aturan prompt agar AI tidak menyalahkan `certbot`/sertifikat TLS saat sertifikat masih valid atau error berupa *HTTP timeout*.
