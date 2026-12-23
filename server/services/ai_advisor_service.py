@@ -603,6 +603,18 @@ def _execute_problem_ai_analysis(
     return payload
 
 
+def _serialize_problem_state(problem: ServerProblem) -> dict[str, Any]:
+    return {
+        "id": problem.id,
+        "resolved_at": problem.resolved_at.isoformat() if problem.resolved_at else None,
+        "resolved_note": problem.resolved_note,
+        "acknowledged_by": problem.acknowledged_by,
+        "acknowledged_at": problem.acknowledged_at.isoformat() if problem.acknowledged_at else None,
+        "is_ignored": bool(problem.is_ignored),
+        "ignored_reason": problem.ignored_reason,
+    }
+
+
 def get_incident_ai_status(db: Session, problem_id: int, user: Any) -> dict[str, Any]:
     """Return persisted AI analysis and status for an incident (read-only, RBAC-checked)."""
     problem, _ = build_incident_context(db, problem_id, user=user)
@@ -616,6 +628,7 @@ def get_incident_ai_status(db: Session, problem_id: int, user: Any) -> dict[str,
         "ai_error": getattr(problem, "ai_error", None),
         "ai_analyzed_at": problem.ai_analyzed_at.isoformat() if getattr(problem, "ai_analyzed_at", None) else None,
         "analysis_payload": {**persisted, "cached": True} if persisted else None,
+        "problem_state": _serialize_problem_state(problem),
     }
 
 
@@ -628,11 +641,11 @@ def analyze_incident(db: Session, problem_id: int, user: Any, force_refresh: boo
         cur_hash = _problem_context_hash(problem)
         cached = _ANALYSIS_CACHE.get(problem_id)
         if cached and (now - cached[0]) < _CACHE_TTL_SECONDS and cached[1].get("context_hash") == cur_hash:
-            return {**cached[1], "cached": True}
+            return {**cached[1], "cached": True, "problem_state": _serialize_problem_state(problem)}
         persisted = _load_persisted_analysis(problem)
         if persisted:
             _ANALYSIS_CACHE[problem_id] = (now, persisted)
-            return {**persisted, "cached": True}
+            return {**persisted, "cached": True, "problem_state": _serialize_problem_state(problem)}
 
     if user.is_viewer:
         raise HTTPException(status_code=403, detail="Access denied: Viewer accounts cannot trigger new AI analysis requests.")
@@ -656,7 +669,7 @@ def analyze_incident(db: Session, problem_id: int, user: Any, force_refresh: boo
         server_id=problem.server_id,
     ))
     db.commit()
-    return payload
+    return {**payload, "problem_state": _serialize_problem_state(problem)}
 
 
 _AI_EXECUTOR = ThreadPoolExecutor(max_workers=3, thread_name_prefix="pantau-ai-inc")
@@ -881,7 +894,7 @@ def _run_structured_analysis(
         server_id=server_id,
     ))
     db.commit()
-    return payload
+    return {**payload, "problem_state": _serialize_problem_state(problem)}
 
 
 _AUTO_CONDITION_DEBOUNCE_SECONDS = 60.0

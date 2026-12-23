@@ -400,6 +400,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.60
+
+### Perbaikan (v0.5.60)\n- **Sinkronisasi Status Modal Detail Insiden (`ai_advisor_service.py`, `ProblemAiAnalysisPanel.vue`, `ProblemDetailModal.vue`):** Menyertakan `problem_state` (`resolved_at`, `resolved_note`, `acknowledged_by`, `is_ignored`) pada `get_incident_ai_status` dan `analyze_incident`, serta mem-polling status setiap 15 detik saat modal terbuka agar `ProblemDetailModal` otomatis beralih dari `ACTIVE` ke `CLOSED` saat insiden sudah pulih.
+
+
 ### Versi v0.5.59
 
 ### Perbaikan (v0.5.59)\n- **Penyaringan Unit & Port Konteks AI (`ai_context_service.py`, `ai_advisor_service.py`):** Mem-parsing JSON penuh sebelum penyaringan pada `_filter_host_systemd_units` dan `_compact_listening_ports` sehingga unit `certbot` serta `n_restarts` agen OTA benar-benar tersaring, memprioritaskan unit gagal & layanan aplikasi sebelum unit OS generik, serta melarang AI menganggap `/var/backups` kosong sebagai risiko kehilangan data.

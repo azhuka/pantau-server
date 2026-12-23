@@ -68,12 +68,12 @@
             {{ aiAnalysis.summary }}
           </p>
           <div v-if="isClosed" class="mt-1.5 px-3 py-1.5 rounded-lg bg-emerald-950/35 border border-emerald-700/50 text-[11px] text-emerald-300 flex items-center justify-between flex-wrap gap-2">
-            <span class="font-bold">Incident Closed / Resolved<span v-if="problem.resolved_note" class="font-normal text-emerald-200/80"> &mdash; {{ problem.resolved_note }}</span></span>
-            <span class="text-emerald-400/90 font-mono">Resolved: {{ formatIncidentTime(problem.resolved_at) }}</span>
+            <span class="font-bold">Incident Closed / Resolved<span v-if="liveProblem?.resolved_note" class="font-normal text-emerald-200/80"> &mdash; {{ liveProblem.resolved_note }}</span></span>
+            <span class="text-emerald-400/90 font-mono">Resolved: {{ formatIncidentTime(liveProblem?.resolved_at) }}</span>
           </div>
-          <div v-else-if="problem.is_ignored" class="mt-1.5 px-3 py-1.5 rounded-lg bg-amber-950/35 border border-amber-700/50 text-[11px] text-amber-200">
-            <span class="font-bold">Incident Ignored{{ problem.ignored_by ? ` by ${problem.ignored_by}` : '' }}</span>
-            <span v-if="problem.ignored_reason" class="text-amber-200/80"> &mdash; {{ problem.ignored_reason }}</span>
+          <div v-else-if="liveProblem?.is_ignored" class="mt-1.5 px-3 py-1.5 rounded-lg bg-amber-950/35 border border-amber-700/50 text-[11px] text-amber-200">
+            <span class="font-bold">Incident Ignored{{ liveProblem.ignored_by ? ` by ${liveProblem.ignored_by}` : '' }}</span>
+            <span v-if="liveProblem.ignored_reason" class="text-amber-200/80"> &mdash; {{ liveProblem.ignored_reason }}</span>
           </div>
         </div>
 
@@ -101,7 +101,7 @@
           <div class="px-3 py-2.5 rounded-lg bg-noc-void border border-noc-border space-y-0.5 min-w-0">
             <div class="text-[10px] font-bold uppercase tracking-wider text-noc-muted">Duration</div>
             <div class="text-xs font-mono font-bold text-noc-text truncate">
-              {{ problem.started_at ? formatIncidentDuration(problem.started_at, locale, problem.resolved_at) : '-' }}
+              {{ liveProblem?.started_at ? formatIncidentDuration(liveProblem.started_at, locale, liveProblem.resolved_at) : '-' }}
             </div>
           </div>
 
@@ -213,7 +213,7 @@
         <!-- Left: Incident Triage Actions -->
         <div class="flex flex-wrap items-center gap-1.5">
           <button
-            v-if="!isViewer && !isClosed && !problem.acknowledged_by && !problem.is_ignored"
+            v-if="!isViewer && !isClosed && !liveProblem?.acknowledged_by && !liveProblem?.is_ignored"
             type="button"
             @click="$emit('ack-problem', problem.id)"
             class="h-[28px] inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/70 text-[11px] font-semibold transition cursor-pointer"
@@ -224,7 +224,7 @@
           </button>
 
           <button
-            v-if="!isViewer && !isClosed && !problem.is_ignored"
+            v-if="!isViewer && !isClosed && !liveProblem?.is_ignored"
             type="button"
             @click="$emit('ignore-problem', problem)"
             class="h-[28px] inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 rounded bg-amber-950/50 border border-amber-500/40 text-amber-300 hover:bg-amber-900/70 text-[11px] font-semibold transition cursor-pointer"
@@ -315,7 +315,7 @@
 import { useModalEsc } from '../../utils/useModalEsc'
 import { useModalMinimize } from '../../utils/useModalMinimize'
 import { copyToClipboard } from '../../utils/clipboard'
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import { useI18n } from '../../i18n'
 import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTip, formatIncidentTime, formatIncidentDuration, formatIncidentImpact, formatIncidentRecommendation, formatIncidentCli, parseIncidentContext, severityBadgeClass, isViewerUser } from '../../utils/formatters'
 import ProblemAiAnalysisPanel from './ProblemAiAnalysisPanel.vue'
@@ -332,15 +332,43 @@ const props = defineProps({
 const emit = defineEmits(['close', 'open-server', 'open-endpoint-history', 'ack-problem', 'ignore-problem', 'approve-ssh', 'terminate-ssh'])
 
 const isViewer = computed(() => isViewerUser(props.currentUser))
-const isClosed = computed(() => Boolean(props.problem?.resolved_at))
-const isSshProblem = computed(() => (props.problem?.key || '').startsWith('ssh_active_session:'))
+const liveOverrides = ref({})
+const liveProblem = computed(() => (props.problem ? { ...props.problem, ...liveOverrides.value } : null))
+const isClosed = computed(() => Boolean(liveProblem.value?.resolved_at))
+const isSshProblem = computed(() => (liveProblem.value?.key || '').startsWith('ssh_active_session:'))
 const copied = ref(false)
 const copiedOrder = ref(null)
 const aiPanelRef = ref(null)
-const aiState = ref({ status: '', error: '', payload: null })
+const aiState = ref({ status: '', error: '', payload: null, problemState: null })
 watch(() => props.problem?.id, () => {
-  aiState.value = { status: '', error: '', payload: null }
+  liveOverrides.value = {}
+  aiState.value = { status: '', error: '', payload: null, problemState: null }
 })
+watch(() => aiState.value?.problemState, (ps) => {
+  if (ps && ps.id === props.problem?.id) {
+    liveOverrides.value = { ...liveOverrides.value, ...ps }
+  }
+})
+let stateRefreshTimer = null
+function stopStateRefresh() {
+  if (stateRefreshTimer) {
+    clearInterval(stateRefreshTimer)
+    stateRefreshTimer = null
+  }
+}
+watch(
+  [() => props.isOpen, () => props.problem?.id, isClosed],
+  ([open, pid, closed]) => {
+    stopStateRefresh()
+    if (open && pid && !closed) {
+      stateRefreshTimer = setInterval(() => {
+        aiPanelRef.value?.fetchPersistedAnalysis?.()
+      }, 15000)
+    }
+  },
+  { immediate: true },
+)
+onUnmounted(stopStateRefresh)
 const aiAnalysis = computed(() => aiState.value?.payload?.analysis || props.problem?.ai_analysis?.analysis || null)
 const sevBadgeClass = computed(() => severityBadgeClass(props.problem?.severity))
 const incidentContext = computed(() => parseIncidentContext(props.problem))
@@ -385,7 +413,7 @@ const sourceIdentity = computed(() => {
 })
 
 const statusLabel = computed(() => {
-  const p = props.problem
+  const p = liveProblem.value
   if (!p) return '-'
   if (isClosed.value) return 'CLOSED'
   if (p.is_ignored) return 'IGNORED'
@@ -394,7 +422,7 @@ const statusLabel = computed(() => {
 })
 
 const statusTextClass = computed(() => {
-  const p = props.problem
+  const p = liveProblem.value
   if (!p) return 'text-noc-muted'
   if (isClosed.value || p.acknowledged_by) return 'text-emerald-400'
   if (p.is_ignored) return 'text-amber-400'

@@ -72,6 +72,7 @@ const errorMsg = ref('')
 const aiStatus = ref(props.initialStatus || '')
 const aiError = ref(props.initialError || '')
 const payload = ref(props.initialAnalysis || null)
+const problemState = ref(null)
 const question = ref('')
 const answer = ref('')
 let pollTimer = null
@@ -118,6 +119,7 @@ function emitState() {
     status: aiStatus.value,
     error: aiError.value,
     payload: payload.value,
+    problemState: problemState.value,
   })
 }
 
@@ -155,6 +157,7 @@ async function fetchPersistedAnalysis() {
     const data = await parseJsonSafe(res)
     aiStatus.value = data.ai_status || ''
     aiError.value = data.ai_error || ''
+    if (data.problem_state) problemState.value = data.problem_state
     if (data.analysis_payload?.analysis) {
       payload.value = data.analysis_payload
       stopPolling()
@@ -177,6 +180,7 @@ async function runAnalysis(forceRefresh = false) {
     const data = await parseJsonSafe(res)
     if (!res.ok) throw new Error(data.detail || 'AI analysis failed')
     payload.value = data
+    if (data.problem_state) problemState.value = data.problem_state
     aiStatus.value = 'ready'
     aiError.value = ''
     emitState()
@@ -217,6 +221,7 @@ watch(() => props.problemId, () => {
   aiStatus.value = props.initialStatus || ''
   aiError.value = props.initialError || ''
   payload.value = props.initialAnalysis || null
+  problemState.value = null
   emitState()
   fetchPersistedAnalysis()
 })
@@ -229,5 +234,5 @@ onMounted(() => {
 
 onUnmounted(stopPolling)
 
-defineExpose({ runAnalysis, loading, hasResult, isActionDisabled, disabledReason })
+defineExpose({ runAnalysis, fetchPersistedAnalysis, loading, hasResult, isActionDisabled, disabledReason })
 </script>
