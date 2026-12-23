@@ -93,15 +93,17 @@ def get_pending_commands_payload(db: Session, server: Server, is_go_agent: bool 
         )
         needs_commit = True
 
+    extras = db.query(ServerExtras).filter(ServerExtras.server_id == server.id).first()
     if is_go_agent:
-        _, latest_ver, sha256 = get_go_agent_binary_meta("amd64")
+        raw_arch = ((extras.arch if extras else "") or "").strip().lower()
+        target_arch = "arm64" if raw_arch in ("arm64", "aarch64") else "amd64"
+        _, latest_ver, sha256 = get_go_agent_binary_meta(target_arch)
         ota_params = {"version": latest_ver, "mode": "binary", "binary_sha256": sha256}
     else:
         latest_ver, sha256 = "", ""
         ota_params = {}
 
     if latest_ver and sha256:
-        extras = db.query(ServerExtras).filter(ServerExtras.server_id == server.id).first()
         cur_ver = extras.agent_version if extras else None
         if cur_ver and _ver_tuple(cur_ver) < _ver_tuple(latest_ver):
             active_ota = db.query(Command.id).filter(

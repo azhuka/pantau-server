@@ -169,6 +169,7 @@ func CollectSecurity() SecuritySummary {
 			if hasDT {
 				ts := lineDT.Format("2006-01-02T15:04:05")
 				tPtr = &ts
+				lastDT = lineDT
 			}
 			out.AcceptedLogins = append(out.AcceptedLogins, AcceptedLogin{
 				Method: mAcc[1],

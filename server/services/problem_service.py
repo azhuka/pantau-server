@@ -1306,7 +1306,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
 
 def run_retention_prune(db: Session) -> None:
     """Prune expired sessions, old audit/command/log/metric rows, and transient resolved incidents."""
-    from models.command import Command, LogRequest, LogRequest
+    from models.command import Command, LogRequest
     from models.user import AppSession
 
     now = utcnow()

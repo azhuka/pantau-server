@@ -52,15 +52,12 @@
         </button>
       </div>
 
-      <select
-        :value="selectedGroup"
-        @change="$emit('update:selectedGroup', $event.target.value)"
-        class="bg-noc-void border border-noc-border focus:border-noc-accent rounded-md px-2.5 py-1 text-xs text-noc-sub outline-none transition cursor-pointer"
-      >
-        <option value="">{{ t('dash_all_groups') }}</option>
-        <option v-for="grp in groupMeta.groups" :key="grp" :value="grp">{{ grp }} ({{ groupMeta.counts[grp] }})</option>
-        <option v-if="groupMeta.ungroupedCount > 0" value="__none__">{{ t('flt_ungrouped') }} ({{ groupMeta.ungroupedCount }})</option>
-      </select>
+      <NocSelect
+        :model-value="selectedGroup"
+        :options="groupOptions"
+        :aria-label="t('dash_all_groups')"
+        @update:model-value="$emit('update:selectedGroup', $event)"
+      />
 
       <input
         :value="assetFilter"
@@ -84,9 +81,11 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from '../../i18n'
+import NocSelect from '../common/NocSelect.vue'
 
-defineProps({
+const props = defineProps({
   assetViewMode: { type: String, default: 'table' },
   tableDensity: { type: String, default: 'standard' },
   selectedGroup: { type: String, default: '' },
@@ -97,4 +96,15 @@ defineProps({
 defineEmits(['update:assetViewMode', 'update:tableDensity', 'update:selectedGroup', 'update:assetFilter', 'reset-filters'])
 
 const { t } = useI18n()
+
+const groupOptions = computed(() => {
+  const opts = [{ value: '', label: t('dash_all_groups') }]
+  for (const grp of props.groupMeta?.groups || []) {
+    opts.push({ value: grp, label: `${grp} (${props.groupMeta.counts?.[grp] ?? 0})` })
+  }
+  if ((props.groupMeta?.ungroupedCount ?? 0) > 0) {
+    opts.push({ value: '__none__', label: `${t('flt_ungrouped')} (${props.groupMeta.ungroupedCount})` })
+  }
+  return opts
+})
 </script>

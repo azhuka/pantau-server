@@ -129,7 +129,10 @@ export function useWorkspaceActions({ props, currentServerId, actionBusy, loadSe
       const data = await res.json()
       if (data.ok) { loadServerData(); emit('server-updated'); emit('refresh-problems') }
       else toast.error(data.detail || 'Failed to acknowledge incident')
-    } catch (err) { console.error('Failed to acknowledge problem in workspace:', err) }
+    } catch (err) {
+      console.error('Failed to acknowledge problem in workspace:', err)
+      toast.error('Failed to acknowledge incident: network error')
+    }
   }
 
   return {

@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.39
+
+Perbaikan terpadu pada frontend (NocSelect dark-mode + Teleport, notifikasi error jaringan), backend (normalisasi RBAC allowed_server_ids, deteksi arsitektur OTA, validasi password & auth key), dan agen Go (validasi wajib SHA-256 OTA, batas output purge_service, signature ukuran paket, serta timestamp login SSH).
+
+
 ### Versi v0.5.38
 
 - **Fix (agent-go/internal/commands/purge_service.go):** Use runWrapper(config.PantauRestartCmd) for stop/disable and runWrapper(config.PantauAptCmd, "purge-pkg", pkg) when running non-root, with clear errors when wrapper lacks purge-pkg or for custom units requiring root.

@@ -195,7 +195,7 @@ def login(req: LoginRequest, request: Request, response: Response, db: Session =
 
     # If 2FA is active, issue short-lived pre-auth token (300 seconds)
     if user.totp_enabled and user.totp_secret:
-        preauth_tok = security_auth.create_preauth_token(user.id, settings.SECRET_KEY, ttl_seconds=300)
+        preauth_tok = security_auth.create_preauth_token(user.id, settings.effective_secret_key, ttl_seconds=300)
         return {
             "requires_2fa": True,
             "preauth_token": preauth_tok,
@@ -240,7 +240,7 @@ def login_2fa(req: Login2faRequest, request: Request, response: Response, db: Se
             detail=f"Too many failed 2FA attempts. Please wait {remaining} seconds."
         )
 
-    uid = security_auth.verify_preauth_token(req.preauth_token, settings.SECRET_KEY)
+    uid = security_auth.verify_preauth_token(req.preauth_token, settings.effective_secret_key)
     if not uid:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

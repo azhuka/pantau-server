@@ -13,7 +13,7 @@ from services.probe_service import execute_probe, record_probe_execution
 
 
 def assert_probe_access(user: User, probe: ProbeTarget) -> None:
-    if user.allowed_server_ids is None:
+    if user.get_allowed_server_ids() is None:
         return
     if not probe.server_id or not user.can_access_server(probe.server_id):
         raise HTTPException(
@@ -83,7 +83,7 @@ def list_probes_payload(
     query = db.query(ProbeTarget).order_by(ProbeTarget.name.asc())
     all_q = db.query(ProbeTarget)
 
-    if user.allowed_server_ids is not None:
+    if user.get_allowed_server_ids() is not None:
         allowed_ids = user.get_allowed_server_ids()
         if allowed_ids:
             query = query.filter(ProbeTarget.server_id.in_(allowed_ids))
@@ -114,7 +114,7 @@ def list_probes_payload(
     all_probes = all_q.all()
     filtered = query.all()
     srv_q = db.query(Server.id, Server.hostname).filter(Server.is_active == 1)
-    if user.allowed_server_ids is not None:
+    if user.get_allowed_server_ids() is not None:
         allowed_ids = user.get_allowed_server_ids()
         srv_q = srv_q.filter(Server.id.in_(allowed_ids)) if allowed_ids else srv_q.filter(Server.id == -1)
     servers_map = {s.id: s.hostname for s in srv_q.all()}
@@ -171,7 +171,7 @@ async def create_probe_entry(db: Session, user: User, body: dict) -> dict:
         if not user.can_access_server(sid):
             raise HTTPException(status_code=403, detail="Access denied for selected asset")
     else:
-        if user.allowed_server_ids is not None:
+        if user.get_allowed_server_ids() is not None:
             raise HTTPException(status_code=403, detail="Scoped operators must bind probes to an authorized asset")
         sid = None
 
@@ -242,7 +242,7 @@ async def update_probe_entry(db: Session, user: User, pid: int, body: dict) -> d
         probe.port = int(body["port"]) if body["port"] not in (None, "") else None
     if "server_id" in body:
         new_sid = int(body["server_id"]) if body["server_id"] not in (None, "") else None
-        if new_sid is None and user.allowed_server_ids is not None:
+        if new_sid is None and user.get_allowed_server_ids() is not None:
             raise HTTPException(status_code=403, detail="Scoped operators must bind probes to an authorized asset")
         if new_sid is not None and not user.can_access_server(new_sid):
             raise HTTPException(status_code=403, detail="Access denied for selected asset")
@@ -332,7 +332,7 @@ async def test_probe_adhoc_entry(user: User, body: dict) -> dict:
         raise HTTPException(status_code=400, detail="Target URL or Host is required")
     if ptype not in ("http", "https", "tcp", "icmp"):
         raise HTTPException(status_code=400, detail="Probe type must be http, https, tcp, or icmp")
-    if user.allowed_server_ids is not None:
+    if user.get_allowed_server_ids() is not None:
         sid_raw = body.get("server_id")
         sid = int(sid_raw) if sid_raw not in (None, "") else None
         if not sid or not user.can_access_server(sid):

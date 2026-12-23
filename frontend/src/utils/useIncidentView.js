@@ -109,6 +109,7 @@ export function useIncidentView({ props, emit }) {
       } else toast.error(data.detail || 'Failed to acknowledge incident')
     } catch (err) {
       console.error('Error acknowledging incident:', err)
+      toast.error('Failed to acknowledge incident: network error')
     }
   }
 
@@ -120,6 +121,7 @@ export function useIncidentView({ props, emit }) {
       else toast.error(data.detail || 'Failed to cancel ignore incident')
     } catch (err) {
       console.error('Error unignoring incident:', err)
+      toast.error('Failed to cancel ignore incident: network error')
     }
   }
 

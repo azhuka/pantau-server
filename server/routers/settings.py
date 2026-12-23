@@ -88,7 +88,7 @@ def api_update_thresholds(
     db: Session = Depends(get_db),
 ):
     """Update global incident alert thresholds."""
-    if not (user.is_master_admin or (user.allowed_server_ids is None and user.has_perm("can_manage_servers"))):
+    if not (user.is_master_admin or (user.get_allowed_server_ids() is None and user.has_perm("can_manage_servers"))):
         raise HTTPException(
             status_code=403,
             detail="Access denied: Master Admin or Global Operator permission is required to modify global thresholds.",
@@ -104,7 +104,7 @@ def api_reset_thresholds(
     db: Session = Depends(get_db),
 ):
     """Reset global incident thresholds to factory defaults."""
-    if not (user.is_master_admin or (user.allowed_server_ids is None and user.has_perm("can_manage_servers"))):
+    if not (user.is_master_admin or (user.get_allowed_server_ids() is None and user.has_perm("can_manage_servers"))):
         raise HTTPException(
             status_code=403,
             detail="Access denied: Master Admin or Global Operator permission is required to reset global thresholds.",

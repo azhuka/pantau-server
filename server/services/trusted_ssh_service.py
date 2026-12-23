@@ -293,7 +293,7 @@ def list_trusted_ssh_rules(db: Session, user: User, server_id: Optional[int] = N
     server_map = {s.id: s.hostname for s in db.query(Server.id, Server.hostname).all()}
     master_names = {
         u.username.lower()
-        for u in db.query(User.username).filter(User.role == "master_admin").all()
+        for u in db.query(User.username).filter(User.role.in_(["master_admin", "master-admin"])).all()
         if u.username
     }
 

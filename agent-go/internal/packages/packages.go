@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -265,7 +266,7 @@ func PackageStateSignature() string {
 			b.WriteByte(':')
 			b.WriteString(info.ModTime().String())
 			b.WriteByte(':')
-			b.WriteString(string(rune(info.Size())))
+			b.WriteString(strconv.FormatInt(info.Size(), 10))
 			b.WriteByte(';')
 		}
 	}

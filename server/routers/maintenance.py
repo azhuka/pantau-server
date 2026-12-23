@@ -49,7 +49,7 @@ def _window_server_ids(win: MaintenanceWindow) -> list[int]:
 
 
 def _user_can_access_window(user: User, win: MaintenanceWindow) -> bool:
-    if user.allowed_server_ids is None:
+    if user.get_allowed_server_ids() is None:
         return True
     if win.scope_type in ("all", "group"):
         return False
@@ -156,7 +156,7 @@ def create_maintenance_window(
     sids_json = json.dumps(sids_list) if scope_type == "multi" else None
     sgroup = str(body.get("server_group") or "").strip()[:64] if scope_type == "group" else None
 
-    if user.allowed_server_ids is not None:
+    if user.get_allowed_server_ids() is not None:
         if scope_type in ("all", "group"):
             raise HTTPException(status_code=403, detail="Scoped operators cannot create global or group maintenance windows")
         if scope_type == "single" and (not sid or not user.can_access_server(sid)):

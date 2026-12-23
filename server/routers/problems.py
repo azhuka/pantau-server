@@ -105,7 +105,7 @@ def get_thresholds_endpoint(user: User = Depends(get_current_user), db: Session 
 def update_thresholds_endpoint(body: dict = Body(...), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if user.is_viewer:
         raise HTTPException(status_code=403, detail="Access denied: Viewer accounts cannot edit thresholds")
-    if not (user.is_master_admin or (user.allowed_server_ids is None and user.has_perm("can_manage_servers"))):
+    if not (user.is_master_admin or (user.get_allowed_server_ids() is None and user.has_perm("can_manage_servers"))):
         raise HTTPException(status_code=403, detail="Access denied: Global server management permission is required")
 
     from services.problem_helpers import validate_and_save_thresholds
@@ -169,7 +169,7 @@ def get_auto_fix_policy_endpoint(user: User = Depends(get_current_user), db: Ses
 def update_auto_fix_policy_endpoint(body: dict = Body(...), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if user.is_viewer:
         raise HTTPException(status_code=403, detail="Access denied: Viewer accounts cannot edit Auto-Fix policy")
-    if not (user.is_master_admin or (user.allowed_server_ids is None and user.has_perm("can_manage_servers"))):
+    if not (user.is_master_admin or (user.get_allowed_server_ids() is None and user.has_perm("can_manage_servers"))):
         raise HTTPException(status_code=403, detail="Access denied: Global server management permission is required")
     saved = save_auto_fix_policy(db, body, user.username)
     return {"ok": True, "policy": saved, "message": "Global Auto-Fix policy updated successfully"}

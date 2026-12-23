@@ -78,9 +78,13 @@ func PollAndExecute(client *httpclient.Client) bool {
 		if res.OK {
 			status = "success"
 		}
+		maxOut := 2000
+		if action == "purge_service" || action == "purge_service_preview" {
+			maxOut = 16384
+		}
 		out := res.Output
-		if len(out) > 2000 {
-			out = out[:2000]
+		if len(out) > maxOut {
+			out = out[:maxOut]
 		}
 		payload := map[string]any{"status": status, "result": out}
 		if res.Firewall != nil {
@@ -552,7 +556,10 @@ func execUpdateAgent(client *httpclient.Client, params map[string]any) Result {
 			}
 		}
 	}
-	if expectedSHA != "" && expectedSHA != actualSHA {
+	if expectedSHA == "" {
+		return Result{OK: false, Output: "Binary OTA aborted: unable to verify expected SHA-256 checksum."}
+	}
+	if expectedSHA != actualSHA {
 		return Result{OK: false, Output: fmt.Sprintf("Binary OTA SHA-256 mismatch (expected=%s, actual=%s)", expectedSHA, actualSHA)}
 	}
 

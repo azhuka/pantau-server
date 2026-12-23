@@ -39,7 +39,7 @@ class AdminResetPasswordRequest(BaseModel):
 
 class UserCreateRequest(BaseModel):
     username: str = Field(..., min_length=3, max_length=50)
-    password: str = Field(..., min_length=8)
+    password: str = Field(..., min_length=12)
     role: str = Field("operator", pattern="^(operator|viewer)$")
     permissions: Optional[Dict[str, bool]] = None
     allowed_server_ids: Optional[List[int]] = None

@@ -263,8 +263,12 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
             raise HTTPException(status_code=400, detail=f"System account '{target_uname}' is protected and cannot be modified.")
 
     if db_action == "update_agent":
+        from models.server import ServerExtras
         from services.agent_dispatch_service import get_go_agent_binary_meta
-        _, latest_ver, sha256 = get_go_agent_binary_meta("amd64")
+        extras = db.query(ServerExtras).filter(ServerExtras.server_id == server.id).first()
+        raw_arch = ((extras.arch if extras else "") or "").strip().lower()
+        target_arch = "arm64" if raw_arch in ("arm64", "aarch64") else "amd64"
+        _, latest_ver, sha256 = get_go_agent_binary_meta(target_arch)
         if not sha256:
             raise HTTPException(status_code=404, detail="Agent binary not found for OTA push")
         params = {"version": latest_ver, "mode": "binary", "binary_sha256": sha256}

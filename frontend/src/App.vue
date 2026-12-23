@@ -259,6 +259,7 @@ async function handleIncidentAck(pid: number) {
     }
   } catch (err) {
     console.error('Failed to acknowledge problem:', err)
+    toast.error('Failed to acknowledge incident: network error')
   }
 }
 
@@ -300,6 +301,7 @@ async function handleIncidentTerminateSsh(prob: ProblemItem) {
     }
   } catch (err) {
     console.error('Failed to terminate SSH session:', err)
+    toast.error('Failed to terminate SSH session: network error')
   }
 }
 
