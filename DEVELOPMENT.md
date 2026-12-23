@@ -400,6 +400,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.58
+
+### Perbaikan (v0.5.58)\n- **Insiden Endpoint Aktif di Host Workspace (`server_actions_service.py`):** Menghapus filter `ServerProblem.probe_id.is_(None)` pada `open_probs` di `get_server_problems_payload` agar insiden `probe_failed` aktif tampil konsisten di tab *Incidents* Host Workspace.\n- **Prioritas Port TCP di Konteks AI (`ai_context_service.py`):** Menambahkan `_compact_listening_ports` untuk menempatkan port TCP terlebih dahulu dengan format ringkas sehingga port layanan (mis. `1024`, `3000`, `4433` pada `meshcentral`) tidak terpotong oleh entri UDP.
+
+
 ### Versi v0.5.57
 
 ### Perbaikan (v0.5.57)\n- **Konteks & Aturan Perintah Insiden Endpoint AI (`ai_context_service.py`, `ai_advisor_service.py`):** Menambahkan `listening_ports` ke `_select_extras_for_incident` untuk insiden `probe_failed` serta menyaring `systemd_units` dari unit non-daemon, dan mewajibkan AI memeriksa port aktual dari `listening_ports` sebelum menyarankan perintah `curl`/`ss` atau restart layanan.

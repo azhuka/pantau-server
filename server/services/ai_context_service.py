@@ -101,6 +101,32 @@ def _filter_host_systemd_units(raw_units: str | None, max_chars: int = 1600) -> 
     return _safe_json_slice(json.dumps(cleaned, ensure_ascii=False), max_chars)
 
 
+def _compact_listening_ports(raw_ports: str | None, max_chars: int = 1200) -> Any:
+    """Prioritize TCP listeners and compact fields so AI sees all service ports without truncation."""
+    parsed = _safe_json_slice(raw_ports, max_chars * 8)
+    if not isinstance(parsed, list):
+        return _safe_json_slice(raw_ports, max_chars)
+    seen: set[tuple[str, Any, str]] = set()
+    tcp_rows = []
+    other_rows = []
+    for item in parsed:
+        if not isinstance(item, dict):
+            continue
+        proto = str(item.get("proto") or "").lower()
+        port = item.get("port")
+        pname = str(item.get("pname") or item.get("proc") or "")
+        key = (proto, port, pname)
+        if key in seen:
+            continue
+        seen.add(key)
+        compact = {"proto": proto, "ip": item.get("ip"), "port": port, "pname": pname}
+        if proto.startswith("tcp"):
+            tcp_rows.append(compact)
+        else:
+            other_rows.append(compact)
+    return _safe_json_slice(json.dumps(tcp_rows + other_rows, ensure_ascii=False), max_chars)
+
+
 def _iso(dt: Any) -> str | None:
     return dt.isoformat() if dt else None
 
@@ -144,17 +170,17 @@ def _select_extras_for_incident(key: str, extras: ServerExtras) -> dict[str, Any
 
     if any(t in k for t in ("firewall", "port")):
         selected["firewall"] = _safe_json_slice(extras.firewall, 600)
-        selected["listening_ports"] = _safe_json_slice(extras.listening_ports, 600)
+        selected["listening_ports"] = _compact_listening_ports(extras.listening_ports, 1200)
 
     if any(t in k for t in ("svc", "service", "unit", "agent", "offline", "down", "probe")):
         selected["systemd_units"] = _filter_host_systemd_units(extras.systemd_units, 800)
-        selected["listening_ports"] = _safe_json_slice(extras.listening_ports, 900)
+        selected["listening_ports"] = _compact_listening_ports(extras.listening_ports, 1200)
         selected["system_logs"] = _trim_tail(extras.system_logs, 800)
 
     if len(selected) <= 4:
         selected["top_procs"] = _safe_json_slice(extras.top_procs, 600)
         selected["systemd_units"] = _filter_host_systemd_units(extras.systemd_units, 600)
-        selected["listening_ports"] = _safe_json_slice(extras.listening_ports, 600)
+        selected["listening_ports"] = _compact_listening_ports(extras.listening_ports, 1000)
         selected["system_logs"] = _trim_tail(extras.system_logs, 700)
 
     return selected
@@ -377,7 +403,7 @@ def build_host_health_context(db: Session, server_id: int, user: User | None = N
             "arch": extras.arch,
             "agent_version": extras.agent_version,
             "systemd_units": _filter_host_systemd_units(extras.systemd_units, 1600),
-            "listening_ports": _safe_json_slice(extras.listening_ports, 1000),
+            "listening_ports": _compact_listening_ports(extras.listening_ports, 1200),
             "top_procs": _safe_json_slice(extras.top_procs, 1200),
             "backup_status": _safe_json_slice(extras.backup_status, 600),
         }
