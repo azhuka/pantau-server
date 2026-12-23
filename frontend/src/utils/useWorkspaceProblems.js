@@ -82,8 +82,14 @@ export function useWorkspaceProblems({ props, emit }) {
 
   function getAttackerIps(prob) {
     const src = prob?.context?.source_ips
-    if (!src || typeof src !== 'object') return []
-    return Object.keys(src).filter(Boolean).slice(0, 10)
+    if (!src) return []
+    if (Array.isArray(src)) {
+      return src.map(x => (typeof x === 'string' ? x : x?.ip)).filter(Boolean).slice(0, 10)
+    }
+    if (typeof src === 'object') {
+      return Object.keys(src).filter(Boolean).slice(0, 10)
+    }
+    return []
   }
 
   async function dispatchAction(action, params, successMsg) {

@@ -135,9 +135,10 @@ function updatePosition() {
   if (!triggerEl.value) return
   const rect = triggerEl.value.getBoundingClientRect()
   const maxWidth = Math.min(320, window.innerWidth - 16)
-  const left = Math.max(8, Math.min(rect.left, window.innerWidth - Math.max(rect.width, 160) - 8))
+  const estWidth = Math.min(Math.max(rect.width, 180), maxWidth)
+  const left = Math.max(8, Math.min(rect.left, window.innerWidth - estWidth - 8))
   const spaceBelow = window.innerHeight - rect.bottom
-  const openUpward = spaceBelow < 200 && rect.top > spaceBelow
+  const openUpward = spaceBelow < 248 && rect.top > spaceBelow
   dropdownStyle.value = {
     left: `${left}px`,
     minWidth: `${Math.min(rect.width, maxWidth)}px`,
@@ -225,21 +226,22 @@ function handleViewportChange() {
 function handleEscapeCapture(e: KeyboardEvent) {
   if (isOpen.value && e.key === 'Escape') {
     e.preventDefault()
-    e.stopPropagation()
+    e.stopImmediatePropagation()
     close()
   }
 }
 
 onMounted(() => {
   document.addEventListener('mousedown', handleOutsideClick)
-  document.addEventListener('keydown', handleEscapeCapture, true)
+  // Attach on window capture before useModalEsc so Escape closes the dropdown before its parent modal
+  window.addEventListener('keydown', handleEscapeCapture, true)
   window.addEventListener('scroll', handleViewportChange, true)
   window.addEventListener('resize', handleViewportChange)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('mousedown', handleOutsideClick)
-  document.removeEventListener('keydown', handleEscapeCapture, true)
+  window.removeEventListener('keydown', handleEscapeCapture, true)
   window.removeEventListener('scroll', handleViewportChange, true)
   window.removeEventListener('resize', handleViewportChange)
 })

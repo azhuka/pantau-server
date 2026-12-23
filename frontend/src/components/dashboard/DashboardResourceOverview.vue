@@ -93,7 +93,9 @@ const store = useControlPlaneStore()
 const onlineServers = computed(() => (props.servers || []).filter(s => s.is_online))
 
 function calcAvg(key) {
-  const vals = onlineServers.value.map(s => Number(s[key])).filter(v => Number.isFinite(v))
+  const vals = onlineServers.value
+    .map(s => (s[key] === null || s[key] === undefined || s[key] === '') ? NaN : Number(s[key]))
+    .filter(v => Number.isFinite(v))
   if (!vals.length) return null
   return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10
 }
@@ -101,6 +103,7 @@ function calcAvg(key) {
 function calcPeak(key) {
   let best = null
   for (const s of onlineServers.value) {
+    if (s[key] === null || s[key] === undefined || s[key] === '') continue
     const val = Number(s[key])
     if (!Number.isFinite(val)) continue
     if (!best || val > best.val) best = { id: s.id, hostname: s.hostname, val: Math.round(val * 10) / 10 }

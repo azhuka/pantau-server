@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.42
+
+Perbaikan menyeluruh hasil audit logika & algoritma makro-mikro: (1) Backend: perbaikan kolom recorded_at pada pruning network_metrics, pencegahan deadlock gap >=48j pada rollup sys_snapshots_hourly, perbaikan re-probe 30 detik check_server_stale, pencegahan badai retry 0.5 detik AI briefing & penyelarasan context_hash AI, atribusi auto_fix_success per jenis aksi, deduplikasi insiden aktif, push-down RBAC sebelum LIMIT pada /api/problems, perbaikan urutan metrik perangkat jaringan (terbaru 500 baris), serta penguatan guardrail port manajemen firewall (mode/rule/range/reject). (2) Agen Go: parsing timestamp spasi OOM kernel, batas memori 256KB buffer PTY pending, pengecekan status kritis NVMe & atribut smartctl, perbaikan substring 'inactive' sebagai 'active' pada ufw, serta konsistensi urutan rule/mode firewall. (3) Frontend: perbaikan getAttackerIps array, Escape NocSelect di fase window capture, boolean false di useModalEsc, pembersihan state sesi pada 401/403, reset server.value saat pindah host, pemuatan awal AuditView dengan query param, reset aiState di ProblemDetailModal, penyembunyian Download pada tab Network Devices, perbaikan rata-rata null pada Resource Overview, hourCycle h23 jam WITA, serta penguatan tools/quality_gate.py dan tes regresi.
+
+
 ### Versi v0.5.41
 
 Menghidupkan kembali agregasi otomatis sys_snapshots_hourly sebelum pruning data mentah, membatasi bagian sensitif pada /api/reports/server/{id} sesuai izin granular operator/viewer, serta menyeragamkan seluruh filter bar utama (Assets, Active/Resolved Incidents, Audit) menggunakan komponen NocSelect.

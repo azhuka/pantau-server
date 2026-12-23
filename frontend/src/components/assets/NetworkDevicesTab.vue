@@ -158,6 +158,8 @@ async function fetchDevices() {
       summary.value = data.summary || { total: 0, up: 0, degraded: 0, down: 0 }
       emit('count-updated', devices.value.length)
     }
+  } catch {
+    // Non-fatal polling error; keep last known device list visible
   } finally {
     loading.value = false
   }

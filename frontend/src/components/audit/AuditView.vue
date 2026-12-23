@@ -227,10 +227,9 @@ function downloadAuditCsv() {
 }
 
 onMounted(() => {
-  const hadParams = window.location.search.length > 1
   hydrateFromUrl()
   loadAuditMeta()
-  if (!hadParams) loadAuditLogs({ silent: false })
+  loadAuditLogs({ silent: false })
   pollTimer = setInterval(() => {
     if (!document.hidden) loadAuditLogs({ silent: true })
   }, 5000)

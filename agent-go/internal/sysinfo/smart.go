@@ -413,6 +413,25 @@ func CollectDiskSmartHealth(diskName, diskModel, platformType string) SmartInfo 
 					res.Health = "healthy"
 					res.StatusLabel = "PASSED"
 					res.Detail = "Normal (NVMe)"
+					if cw, ok := asInt(raw["critical_warning"]); ok && cw != 0 {
+						res.Health = "critical"
+						res.StatusLabel = "FAILED"
+						res.Detail = fmt.Sprintf("NVMe Critical Warning (0x%x)", cw)
+					} else if pu, ok := asInt(raw["percent_used"]); ok && pu >= 100 {
+						res.Health = "warning"
+						res.StatusLabel = "WARNING"
+						res.Detail = fmt.Sprintf("NVMe Wearout %d%%", pu)
+					} else if me, ok := asInt(raw["media_errors"]); ok && me > 0 {
+						res.Health = "warning"
+						res.StatusLabel = "WARNING"
+						res.Detail = fmt.Sprintf("NVMe Media Errors: %d", me)
+					} else if sp, okSp := asInt(raw["available_spare"]); okSp {
+						if th, okTh := asInt(raw["available_spare_threshold"]); okTh && sp < th {
+							res.Health = "critical"
+							res.StatusLabel = "FAILED"
+							res.Detail = fmt.Sprintf("NVMe Available Spare Low (%d%% < %d%%)", sp, th)
+						}
+					}
 					return res
 				}
 			}
@@ -437,6 +456,46 @@ func CollectDiskSmartHealth(diskName, diskModel, platformType string) SmartInfo 
 				if pohObj, ok := raw["power_on_time"].(map[string]any); ok {
 					if hrs, ok := asInt(pohObj["hours"]); ok {
 						res.PowerOnHours = &hrs
+					}
+				}
+				if nvmeLog, ok := raw["nvme_smart_health_information_log"].(map[string]any); ok {
+					res.DeviceType = "nvme"
+					if pu, ok := asInt(nvmeLog["percentage_used"]); ok {
+						res.WearoutPct = &pu
+						rem := 100 - pu
+						if rem < 0 {
+							rem = 0
+						}
+						res.WearoutRemaining = &rem
+					}
+					if cw, ok := asInt(nvmeLog["critical_warning"]); ok && cw != 0 {
+						res.Health = "critical"
+						res.StatusLabel = "FAILED"
+						res.Detail = fmt.Sprintf("NVMe Critical Warning (0x%x)", cw)
+					}
+				}
+				if ataObj, ok := raw["ata_smart_attributes"].(map[string]any); ok {
+					if tbl, ok := ataObj["table"].([]any); ok {
+						for _, entry := range tbl {
+							attr, ok := entry.(map[string]any)
+							if !ok {
+								continue
+							}
+							aid, _ := asInt(attr["id"])
+							if aid == 5 {
+								if rawObj, ok := attr["raw"].(map[string]any); ok {
+									if rv, ok := asInt(rawObj["value"]); ok {
+										res.ReallocatedSectors = &rv
+									}
+								}
+							} else if aid == 177 || aid == 231 || aid == 233 {
+								if val, ok := asInt(attr["value"]); ok && val >= 0 && val <= 100 {
+									res.WearoutRemaining = &val
+									used := 100 - val
+									res.WearoutPct = &used
+								}
+							}
+						}
 					}
 				}
 				if ss, ok := raw["smart_status"].(map[string]any); ok {

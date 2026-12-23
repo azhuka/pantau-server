@@ -141,6 +141,25 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
   let serversInFlight = false
   let problemsInFlight = false
 
+  function resetSessionState() {
+    fetchGen++
+    serversInFlight = false
+    problemsInFlight = false
+    if (serversController) { serversController.abort(); serversController = null }
+    if (problemsController) { problemsController.abort(); problemsController = null }
+    if (messagesController) { messagesController.abort(); messagesController = null }
+    currentUser.value = null
+    servers.value = []
+    problems.value = []
+    messages.value = []
+    messageBoxOpen.value = false
+    messagesInitialized = false
+    lastSeenMessageId = 0
+    clearAllMessagePopups()
+    closeWorkspace()
+    closeIncidentDetail()
+  }
+
   async function fetchServers() {
     if (!currentUser.value || serversInFlight) return
     const gen = fetchGen
@@ -149,7 +168,7 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
     try {
       const res = await apiFetch('/api/servers', { signal: serversController.signal })
       if (res.status === 401 || res.status === 403) {
-        currentUser.value = null; servers.value = []; problems.value = []
+        resetSessionState()
         return
       }
       if (res.ok && gen === fetchGen && currentUser.value) {
@@ -171,7 +190,7 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
     try {
       const res = await apiFetch('/api/problems?active_only=true', { signal: problemsController.signal })
       if (res.status === 401 || res.status === 403) {
-        currentUser.value = null; servers.value = []; problems.value = []
+        resetSessionState()
         return
       }
       if (res.ok && gen === fetchGen && currentUser.value) {
@@ -218,7 +237,10 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
     messagesController = new AbortController()
     try {
       const res = await apiFetch('/api/messages', { signal: messagesController.signal })
-      if (res.status === 401 || res.status === 403) return
+      if (res.status === 401 || res.status === 403) {
+        resetSessionState()
+        return
+      }
       if (res.ok && gen === fetchGen && currentUser.value) {
         const data = await res.json()
         const list: OperatorMessageItem[] = data.messages || []
@@ -289,16 +311,7 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
     if (problemsController) { problemsController.abort(); problemsController = null }
     if (messagesController) { messagesController.abort(); messagesController = null }
     try { await apiFetch('/api/auth/logout', { method: 'POST' }) } catch {}
-    currentUser.value = null
-    servers.value = []
-    problems.value = []
-    messages.value = []
-    messageBoxOpen.value = false
-    messagesInitialized = false
-    lastSeenMessageId = 0
-    clearAllMessagePopups()
-    closeWorkspace()
-    closeIncidentDetail()
+    resetSessionState()
     if (navigateTo) navigateTo('dashboard')
   }
 

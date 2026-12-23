@@ -329,9 +329,9 @@ func execFirewallToggle(action string) Result {
 }
 
 func execFirewallPortRule(params map[string]any) Result {
-	mode := strings.ToLower(strings.TrimSpace(strVal(params["mode"])))
+	mode := strings.ToLower(strings.TrimSpace(strVal(params["rule"])))
 	if mode == "" {
-		mode = strings.ToLower(strings.TrimSpace(strVal(params["rule"])))
+		mode = strings.ToLower(strings.TrimSpace(strVal(params["mode"])))
 	}
 	port := strings.TrimSpace(strVal(params["port"]))
 	proto := strings.ToLower(strings.TrimSpace(strVal(params["proto"])))
@@ -349,9 +349,12 @@ func execFirewallPortRule(params map[string]any) Result {
 		proto = "tcp"
 	}
 	sub := "deny-port"
-	if mode == "allow" {
+	switch mode {
+	case "allow", "allow-port":
 		sub = "allow-port"
-	} else if mode != "deny" && mode != "reject" {
+	case "deny", "block", "reject", "deny-port":
+		sub = "deny-port"
+	default:
 		return Result{OK: false, Output: "Invalid firewall rule mode: " + mode}
 	}
 	res := runWrapper(config.PantauFirewallCmd, sub, port+"/"+proto)

@@ -346,7 +346,7 @@ def get_device_metrics_payload(db: Session, device_id: int, interface_id: Option
         query = query.filter(NetworkMetric.interface_id == interface_id)
     else:
         query = query.filter(NetworkMetric.interface_id.is_(None))
-    rows = query.order_by(NetworkMetric.recorded_at.asc()).limit(500).all()
+    rows = list(reversed(query.order_by(NetworkMetric.recorded_at.desc(), NetworkMetric.id.desc()).limit(500).all()))
     return {
         "metrics": [
             {

@@ -117,6 +117,12 @@ def list_problems_payload(
     if severity and severity != "all":
         query = query.filter(ServerProblem.severity == severity)
 
+    allowed_ids = user.get_allowed_server_ids()
+    if allowed_ids is not None:
+        if allowed_ids:
+            query = query.filter(ServerProblem.server_id.in_(allowed_ids))
+        else:
+            query = query.filter(ServerProblem.id == -1)
     problems = query.order_by(ServerProblem.id.desc()).limit(limit).all()
     master_names: set[str] = set()
     if not user.is_master_admin:

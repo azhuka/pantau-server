@@ -253,9 +253,14 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
             existing_stale.message = msg
             existing_stale.tip = tip
             existing_stale.context = ctx_json
-            existing_stale.updated_at = now
             existing_stale.last_active_at = now
+            if should_probe or old_sev != sev:
+                existing_stale.updated_at = now
             if old_sev != sev:
+                existing_stale.ai_status = None
+                existing_stale.ai_analysis = None
+                existing_stale.ai_error = None
+                existing_stale.ai_analyzed_at = None
                 db.add(AuditLog(
                     server_id=srv.id,
                     username="System",
@@ -1110,8 +1115,17 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
     except Exception:
         logger.warning("FIM incident sync failed", exc_info=True)
 
-    # 10. Synchronize Active Incidents to Database
-    # 10. Upsert Active Incidents & Evaluate Smart Auto-Fix Plans
+    # 10. Upsert Active Incidents & Evaluate Smart Auto-Fix Plans (dedup by key first)
+    deduped_instances: list[dict] = []
+    seen_inst_keys: set[str] = set()
+    for _inst in active_instances:
+        _k = _inst["key"]
+        if _k in seen_inst_keys:
+            continue
+        seen_inst_keys.add(_k)
+        deduped_instances.append(_inst)
+    active_instances = deduped_instances
+
     auto_fix_policy = get_auto_fix_policy(db)
     for inst in active_instances:
         k = inst["key"]
@@ -1223,7 +1237,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                     inh_ack_at = now
                     inh_ack_by = prev_ign.ignored_by or "operator"
 
-            db.add(ServerProblem(
+            new_prob = ServerProblem(
                 server_id=srv.id,
                 key=k,
                 severity=inst["severity"],
@@ -1242,8 +1256,10 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 ignore_mode=inh_mode,
                 acknowledged_at=inh_ack_at,
                 acknowledged_by=inh_ack_by,
-            ))
+            )
+            db.add(new_prob)
             db.flush()
+            existing_map[k] = new_prob
 
     # 11. Auto-Resolve Cleared Incidents
     for k, prob in existing_map.items():
@@ -1255,10 +1271,20 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             if k.startswith("ssh_active_session:"):
                 prob.resolved_note = "session_closed"
             elif k.startswith("service_down:") or k in ("failed_logins", "agent_outdated") or k.startswith("disk_usage:"):
+                expected_actions = (
+                    ("restart_service", "start_service", "reload_service", "restart")
+                    if k.startswith("service_down:")
+                    else ("block_ip",)
+                    if k == "failed_logins"
+                    else ("update_agent",)
+                    if k == "agent_outdated"
+                    else ("cleanup_disk_safe",)
+                )
                 recent_fix = (
                     db.query(Command)
                     .filter(
                         Command.server_id == srv.id,
+                        Command.action.in_(expected_actions),
                         Command.issued_by.like("System (Auto-Fix)%") | Command.issued_by.like("Auto-Fix (%"),
                         Command.created_at >= now - timedelta(minutes=10),
                     )
@@ -1316,7 +1342,14 @@ def rollup_sys_snapshots_hourly(db: Session, max_hours_per_tick: int = 48) -> in
     if last_bucket is None:
         start_hour = max(floor_hour, current_hour - timedelta(days=40))
     else:
-        start_hour = max(floor_hour, last_bucket)
+        # Advance past gaps >= max_hours_per_tick by jumping to the next raw snapshot timestamp >= last_bucket
+        next_snap_ts = db.execute(
+            text("SELECT MIN(timestamp) FROM sys_snapshots WHERE timestamp >= :lb"),
+            {"lb": last_bucket + timedelta(hours=1)},
+        ).scalar()
+        if not next_snap_ts:
+            return 0
+        start_hour = max(floor_hour, next_snap_ts.replace(minute=0, second=0, microsecond=0))
     if start_hour >= current_hour:
         return 0
 
@@ -1441,7 +1474,7 @@ def run_retention_prune(db: Session) -> None:
     nd_cut = now - timedelta(days=30)
     for _ in range(10):
         del_cnt = db.execute(
-            text("DELETE FROM network_metrics WHERE timestamp < :cutoff LIMIT 10000"),
+            text("DELETE FROM network_metrics WHERE recorded_at < :cutoff LIMIT 10000"),
             {"cutoff": nd_cut},
         ).rowcount
         db.commit()

@@ -77,10 +77,31 @@ def check_behavioral_regressions() -> list[str]:
     if "network_device_id" not in use_inc_src:
         errors.append("[TEST] useIncidentView.js must handle network_device_id in handleOpenWorkspace")
 
-    # Verify regressions fixed in v0.5.40 stay fixed
+    # Verify regressions fixed in v0.5.40-v0.5.42 stay fixed
     sas_src = (ROOT_DIR / "server" / "services" / "server_actions_service.py").read_text(encoding="utf-8")
     if "ServerExtras.server_id == server.id" in sas_src:
         errors.append("[TEST] server_actions_service.py must query by sid, not undefined server.id")
+
+    if "DELETE FROM network_metrics WHERE timestamp" in ps_src:
+        errors.append("[TEST] problem_service.py must delete network_metrics using recorded_at, not timestamp")
+    if "existing_map[k] = new_prob" not in ps_src:
+        errors.append("[TEST] problem_service.py must register newly inserted incidents in existing_map to avoid duplicates")
+
+    fw_src = (ROOT_DIR / "agent-go" / "internal" / "security" / "cron_fw_ports_ssl.go").read_text(encoding="utf-8")
+    if 'strings.Contains(strings.ToLower(string(out)), "active")' in fw_src:
+        errors.append("[TEST] cron_fw_ports_ssl.go must not match 'inactive' via substring 'active'")
+
+    esc_src = (ROOT_DIR / "frontend" / "src" / "utils" / "useModalEsc.ts").read_text(encoding="utf-8")
+    if "() => true" in esc_src:
+        errors.append("[TEST] useModalEsc.ts must honor boolean false instead of coercing to () => true")
+
+    sel_src = (ROOT_DIR / "frontend" / "src" / "components" / "common" / "NocSelect.vue").read_text(encoding="utf-8")
+    if "window.addEventListener('keydown', handleEscapeCapture, true)" not in sel_src:
+        errors.append("[TEST] NocSelect.vue must listen on window capture phase so Escape closes dropdown before modal")
+
+    wp_src = (ROOT_DIR / "frontend" / "src" / "utils" / "useWorkspaceProblems.js").read_text(encoding="utf-8")
+    if "Array.isArray(src)" not in wp_src:
+        errors.append("[TEST] useWorkspaceProblems.js getAttackerIps must handle array source_ips")
 
     from models.user import User
     scoped_empty = User(id=999, username="t", role="operator", is_active=1, allowed_server_ids="[]")

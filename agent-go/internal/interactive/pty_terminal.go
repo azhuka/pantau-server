@@ -117,9 +117,12 @@ func runTerminalSession(client *httpclient.Client, sessionID string) {
 					}
 					if code == 0 {
 						pending = append(pending, chunk)
-						if len(pending) > 50 {
-							pending = pending[1:]
+						const maxPendingBytes = 256 * 1024
+						joined := strings.Join(pending, "")
+						if len(joined) > maxPendingBytes {
+							joined = joined[len(joined)-maxPendingBytes:]
 						}
+						pending = []string{joined}
 						time.Sleep(500 * time.Millisecond)
 					}
 				}

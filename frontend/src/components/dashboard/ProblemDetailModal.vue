@@ -302,7 +302,7 @@
 <script setup>
 import { useModalEsc } from '../../utils/useModalEsc'
 import { copyToClipboard } from '../../utils/clipboard'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../i18n'
 import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTip, formatIncidentTime, formatIncidentDuration, formatIncidentImpact, formatIncidentRecommendation, formatIncidentCli, parseIncidentContext, severityBadgeClass, isViewerUser } from '../../utils/formatters'
 import ProblemAiAnalysisPanel from './ProblemAiAnalysisPanel.vue'
@@ -325,6 +325,9 @@ const copied = ref(false)
 const copiedOrder = ref(null)
 const aiPanelRef = ref(null)
 const aiState = ref({ status: '', error: '', payload: null })
+watch(() => props.problem?.id, () => {
+  aiState.value = { status: '', error: '', payload: null }
+})
 const aiAnalysis = computed(() => aiState.value?.payload?.analysis || props.problem?.ai_analysis?.analysis || null)
 const sevBadgeClass = computed(() => severityBadgeClass(props.problem?.severity))
 const incidentContext = computed(() => parseIncidentContext(props.problem))

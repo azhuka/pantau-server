@@ -524,7 +524,7 @@ _INCIDENT_PROMPT_VERSION = "v2"
 
 
 def _problem_context_hash(problem: ServerProblem) -> str:
-    raw = f"{_INCIDENT_PROMPT_VERSION}|{getattr(problem, 'severity', '') or ''}|{getattr(problem, 'message', '') or ''}|{getattr(problem, 'context', '') or ''}"
+    raw = f"{_INCIDENT_PROMPT_VERSION}|{getattr(problem, 'key', '') or ''}|{getattr(problem, 'severity', '') or ''}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
 
@@ -1168,9 +1168,10 @@ def run_auto_assets_briefing(scope_key: str = "all", allowed_ids: Optional[list[
         try:
             db.rollback()
             existing = _load_persisted_briefing_record(db, scope_key)
+            cur_ctx = build_assets_briefing_context(db, None)
             _save_persisted_briefing_record(db, scope_key, {
                 "status": "failed",
-                "fingerprint": existing.get("fingerprint"),
+                "fingerprint": _compute_briefing_fingerprint(cur_ctx),
                 "error": redact_secrets(str(exc))[:250],
                 "analyzed_at": existing.get("analyzed_at"),
                 "payload": existing.get("payload"),
@@ -1434,7 +1435,9 @@ def get_assets_briefing_ai_status(db: Session, user: Any) -> dict[str, Any]:
     ctx = build_assets_briefing_context(db, user)
     cur_fp = _compute_briefing_fingerprint(ctx)
     cfg = get_ai_advisor_config(db, include_secret=False)
-    is_stale = status != "pending" and (status is None or _briefing_is_stale(record, cur_fp, cfg))
+    is_stale = status != "pending" and status != "failed" and (status is None or _briefing_is_stale(record, cur_fp, cfg))
+    if status == "failed" and record.get("fingerprint") != cur_fp:
+        is_stale = True
 
     if is_stale:
         allowed_ids = parse_allowed_server_ids(user)

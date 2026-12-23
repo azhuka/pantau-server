@@ -23,7 +23,7 @@ function onKeyDown(e: KeyboardEvent) {
 
 export function useModalEsc(isOpen: (() => boolean) | boolean, onClose: () => void) {
   const entry: ModalEntry = {
-    isOpen: typeof isOpen === 'function' ? isOpen : () => true,
+    isOpen: typeof isOpen === 'function' ? isOpen : () => Boolean(isOpen),
     close: onClose,
   }
   onMounted(() => {

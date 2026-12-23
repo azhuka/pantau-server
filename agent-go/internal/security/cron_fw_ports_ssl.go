@@ -324,7 +324,7 @@ func CollectFirewall() FirewallInfo {
 			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 			out, _ := exec.CommandContext(ctx, "systemctl", "is-active", "ufw").Output()
 			cancel()
-			if strings.Contains(strings.ToLower(string(out)), "active") {
+			if strings.TrimSpace(strings.ToLower(string(out))) == "active" {
 				fw.Status = "active"
 			}
 		} else if _, err := exec.LookPath("iptables"); err == nil {

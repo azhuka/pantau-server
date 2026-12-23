@@ -111,6 +111,7 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
     if (!silent) {
       loading.value = true
       if (server.value && server.value.id !== sid) {
+        server.value = null
         servicesList.value = []
         monitoredServicesList.value = []
         serverProblems.value = []

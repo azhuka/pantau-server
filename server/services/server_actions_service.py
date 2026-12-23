@@ -315,10 +315,29 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
 
     if action == "firewall_port_rule":
         port_spec = str(params.get("port") or "").strip()
-        rule_type = str(params.get("rule") or "deny").strip().lower()
-        port_num_str = port_spec.split("/")[0].strip()
-        if rule_type in ("deny", "block", "deny-port") and port_num_str in ("22", str(settings.SERVER_PORT)):
-            raise HTTPException(status_code=400, detail=f"Management port {port_num_str} cannot be blocked.")
+        raw_rule = params.get("rule") or params.get("mode") or "deny"
+        rule_type = str(raw_rule).strip().lower()
+        params["rule"] = rule_type
+        params["mode"] = rule_type
+        port_part = port_spec.split("/")[0].strip()
+        protected_ports = {22, int(settings.SERVER_PORT)}
+        if rule_type in ("deny", "block", "reject", "deny-port"):
+            def _port_hits_protected(spec: str) -> bool:
+                if ":" in spec or "-" in spec:
+                    sep = ":" if ":" in spec else "-"
+                    parts = spec.split(sep, 1)
+                    try:
+                        lo, hi = int(parts[0].strip()), int(parts[1].strip())
+                        return any(lo <= pp <= hi for pp in protected_ports)
+                    except ValueError:
+                        return True
+                try:
+                    return int(spec) in protected_ports
+                except ValueError:
+                    return False
+
+            if _port_hits_protected(port_part):
+                raise HTTPException(status_code=400, detail=f"Management port ({port_part}) cannot be blocked.")
 
     if action in ("poweroff_host", "shutdown_host", "reboot_host"):
         target_srv = db.query(Server).filter(Server.id == sid, Server.is_active == 1).first()

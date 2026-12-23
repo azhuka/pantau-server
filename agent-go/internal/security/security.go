@@ -91,6 +91,9 @@ func parseAuthLineUTC(line string, nowLocal time.Time) (time.Time, bool) {
 			}
 		}
 	}
+	if t, err := time.Parse("2006-01-02 15:04:05", strings.TrimSpace(line)); err == nil {
+		return t.UTC(), true
+	}
 	if m := syslogTSRe.FindStringSubmatch(line); len(m) == 2 {
 		t, err := time.ParseInLocation("Jan _2 15:04:05 2006", m[1]+" "+strconv.Itoa(nowLocal.Year()), nowLocal.Location())
 		if err == nil {
