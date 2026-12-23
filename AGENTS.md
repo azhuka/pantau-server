@@ -54,7 +54,7 @@ tools/                  # sop_release.py dan test suites
 ## 3. Referensi Teknis & Kamus Standar
 
 ### Tipologi 4-Tier Tombol
-- **Tier 1 (Ikon SVG Saja):** Aksi universal (minimize, maximize/restore, close, clear screen, refresh, chevrons, download).
+- **Tier 1 (Ikon SVG + Tooltip + `aria-label`):** Aksi universal (minimize, maximize/restore, close, clear screen, refresh, chevrons, download). Tidak ada tombol yang boleh hadir tanpa informasi fungsi (`title` dan `aria-label`).
 - **Tier 2 (Ikon + Label):** Tab navigasi & kontrol domain (`Maintenance Mode`, `Performance`, `Services & Ports`).
 - **Tier 3 (Ikon Saja + Tooltip):** Aksi baris tabel padat berukuran baku `26x26px` (`border-radius: 4px`, ikon SVG `13–14px`), atau dropdown `Actions ▾` (`height: 24px`, `min-width: 58px`, `z-index: 9999`).
 - **Tier 4 (Ikon + Label + Tooltip Konsekuensi):** Aksi kritis sistemik (`Update OS`, `Upgrade OS`, `Reboot`, `Power OFF`).
