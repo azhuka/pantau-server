@@ -8,7 +8,7 @@ import re
 from datetime import datetime, timedelta
 from core.time_utils import utcnow, is_agent_online
 from fastapi import HTTPException
-from sqlalchemy import desc, text
+from sqlalchemy import desc, func, text
 from sqlalchemy.orm import Session
 from models.command import Command, LogRequest
 from models.misc import AuditLog
@@ -83,7 +83,7 @@ def get_pending_commands_payload(db: Session, server: Server, is_go_agent: bool 
             Command.server_id == server.id,
             Command.action == "update_agent",
             Command.status == "executing",
-            Command.created_at < stale_ota_cutoff,
+            func.coalesce(Command.executed_at, Command.created_at) < stale_ota_cutoff,
         ).all()
     ]
     if stale_ids:
@@ -151,7 +151,10 @@ def update_command_status_entry(db: Session, server: Server, cmd_id: int, raw_st
     if not cmd:
         raise HTTPException(status_code=404, detail="Command not found")
     st = str(raw_status or "executing").strip().lower()
-    cmd.status = "success" if st == "executed" else (st if st in ("pending", "executing", "success", "failed") else "executing")
+    new_status = "success" if st == "executed" else (st if st in ("pending", "executing", "success", "failed") else "executing")
+    cmd.status = new_status
+    if new_status == "executing" and not cmd.executed_at:
+        cmd.executed_at = utcnow()
     db.commit()
     return {"ok": True}
 

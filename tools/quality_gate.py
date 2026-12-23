@@ -161,6 +161,15 @@ def check_behavioral_regressions() -> list[str]:
     if 'v-if="scope !== \'endpoints\'"' not in rpm_src:
         errors.append("[TEST] ReportPreviewModal.vue must guard server views with scope !== 'endpoints'")
 
+    # Verify regressions fixed in v0.5.47 stay fixed
+    tel_src = (ROOT_DIR / "server" / "services" / "telemetry_service.py").read_text(encoding="utf-8")
+    if "not services_truncated" not in tel_src or "not paths_truncated" not in tel_src:
+        errors.append("[TEST] telemetry_service.py must guard missing-item sweeps against truncated reports")
+    if 'Command.status.in_(["success", "executed"])' not in tel_src:
+        errors.append("[TEST] telemetry_service.py must require successful poweroff_host before enabling Proxmox HA")
+    if "func.coalesce(Command.executed_at, Command.created_at) < stale_ota_cutoff" not in ads_src:
+        errors.append("[TEST] agent_dispatch_service.py must measure executing OTA timeout from execution start")
+
     from models.user import User
     scoped_empty = User(id=999, username="t", role="operator", is_active=1, allowed_server_ids="[]")
     if scoped_empty.get_allowed_server_ids() != []:

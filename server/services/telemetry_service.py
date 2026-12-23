@@ -146,7 +146,8 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
         }
         seen_svc_names: set[str] = set()
         seen_svc_ports: set[int] = set()
-        for svc_item in raw_services[:100]:
+        services_truncated = len(raw_services) > 500
+        for svc_item in raw_services[:500]:
             if not isinstance(svc_item, dict):
                 continue
             sname = str(svc_item.get("service_name") or svc_item.get("name") or "").strip()[:100]
@@ -209,7 +210,7 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
 
         # Agents only emit currently listening sockets; record missing services as down.
         # Skip legacy alias/fallback names whose port is actively served under another name.
-        if seen_svc_names:
+        if seen_svc_names and not services_truncated:
             for sname, svc_obj in existing_svcs.items():
                 if sname in seen_svc_names or sname.startswith("(") or sname.startswith("port-") or sname == "systemd":
                     continue
@@ -243,7 +244,8 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
                 for fp in db.query(FIMPath).filter(FIMPath.server_id == srv.id).all()
             }
             seen_p = set()
-            for item in raw_paths[:200]:
+            paths_truncated = len(raw_paths) > 1000
+            for item in raw_paths[:1000]:
                 if not isinstance(item, dict):
                     continue
                 p_str = str(item.get("path") or "").strip()[:500]
@@ -271,9 +273,10 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
                     fp.excludes = None
                 fp.last_checked_at = now
                 fp.is_active = 1
-            for old_p, old_fp in existing_paths.items():
-                if old_p not in seen_p:
-                    old_fp.is_active = 0
+            if not paths_truncated:
+                for old_p, old_fp in existing_paths.items():
+                    if old_p not in seen_p:
+                        old_fp.is_active = 0
 
         raw_events = fim_payload.get("events") or []
         if isinstance(raw_events, list):
@@ -340,6 +343,7 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
             .filter(
                 Command.server_id == srv.id,
                 Command.action == "poweroff_host",
+                Command.status.in_(["success", "executed"]),
                 Command.created_at >= recent_cutoff,
             )
             .order_by(desc(Command.created_at))
