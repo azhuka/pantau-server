@@ -176,6 +176,27 @@ export function useWorkspaceServices({ props, emit }) {
     }
   }
 
+  async function deleteMonitoredService(ms) {
+    menuTarget.value = null
+    if (!ms?.id) return
+    const ok = await confirmAction({
+      title: 'Delete Monitored Service',
+      message: `Remove '${ms.service_name}' from Pantau Server monitoring? Client server will not be modified.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    })
+    if (!ok) return
+    try {
+      const res = await apiFetch(`/api/servers/${props.serverId}/services/${ms.id}`, {
+        method: 'DELETE',
+      })
+      const data = await res.json().catch(() => ({}))
+      emit('monitored-updated', { ok: res.ok && data.ok, message: data.message || data.detail || 'Failed to delete monitored service' })
+    } catch (err) {
+      emit('monitored-updated', { ok: false, message: err.message || 'Network error' })
+    }
+  }
+
   async function cleanStale() {
     const list = staleServices.value
     if (!list.length || cleaning.value) return
@@ -213,6 +234,6 @@ export function useWorkspaceServices({ props, emit }) {
     filteredServices, paginatedServices, dropdownStyle,
     toggleSort, isUnitActive, isProtected, hasSystemdUnit, svcBadgeClass,
     openMenu, execSvc, openLogs, submitAddService,
-    openIgnoreModal, openPurgeModal, unignoreService, cleanStale,
+    openIgnoreModal, openPurgeModal, unignoreService, deleteMonitoredService, cleanStale,
   }
 }

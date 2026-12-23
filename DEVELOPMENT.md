@@ -400,6 +400,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.54
+
+### Penyempurnaan (v0.5.54)\n- **Label & Aksi Layanan Terpantau (`WorkspaceMonitoredServicesCard.vue`, `WorkspaceServiceActionMenu.vue`, `WorkspaceServicesTab.vue`, `useWorkspaceServices.js`):** Mengubah label tombol `Monitor Service` menjadi `Add Service` dan menambahkan aksi `Delete` di menu `Actions` untuk menghapus entri layanan dari daftar pantauan Pantau Server tanpa memodifikasi server klien.\n- **Penutupan Insiden Otomatis (`server/services/server_workspace_inspect_service.py`):** Saat layanan dihapus dari daftar pantauan via `delete_monitored_service_entry`, insiden terbuka `service_down`/`service_flapping` terkait otomatis diselesaikan (`service_deleted`).
+
+
 ### Versi v0.5.53
 
 ### Perbaikan (v0.5.53)\n- **Kejelasan Aksi Layanan Terpantau (`WorkspaceServiceActionMenu.vue`, `WorkspaceMonitoredServicesCard.vue`, `useWorkspaceServices.js`):** Menonaktifkan tombol `Restart`, `Start`, `Stop`, dan `Ignore` dengan tooltip alasan yang spesifik pada rekaman berstatus `STALE` atau rekaman proses yang tidak memiliki unit `systemd` di host, serta menampilkan pesan langsung `Stale record — click Clean to remove` pada kolom Info agar operator tidak salah mengeksekusi `Restart Service`.

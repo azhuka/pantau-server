@@ -183,6 +183,7 @@
       @select-history="ms => { historyTarget = ms; menuTarget = null }"
       @ignore="openIgnoreModal"
       @unignore="unignoreService"
+      @delete="deleteMonitoredService"
       @purge="openPurgeModal"
     />
 
@@ -239,7 +240,7 @@ const {
   filteredServices, paginatedServices, dropdownStyle,
   toggleSort, isUnitActive, isProtected, hasSystemdUnit, svcBadgeClass,
   openMenu, execSvc, openLogs, submitAddService,
-  openIgnoreModal, openPurgeModal, unignoreService, cleanStale,
+  openIgnoreModal, openPurgeModal, unignoreService, deleteMonitoredService, cleanStale,
 } = useWorkspaceServices({ props, emit })
 
 const activeLogTarget = computed(() => {

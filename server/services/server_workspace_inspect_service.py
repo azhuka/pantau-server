@@ -80,7 +80,15 @@ def delete_monitored_service_entry(db: Session, sid: int, svc_id: int, username:
         raise HTTPException(status_code=404, detail="Monitored service not found")
 
     sname = svc.service_name
+    now = utcnow()
     db.query(Metric).filter(Metric.service_id == svc.id).delete(synchronize_session=False)
+    s_clean = str(sname or "").replace(".service", "").strip().lower()
+    if s_clean:
+        db.query(ServerProblem).filter(
+            ServerProblem.server_id == sid,
+            ServerProblem.key.in_((f"service_down:{s_clean}", f"service_flapping:{s_clean}")),
+            ServerProblem.resolved_at.is_(None),
+        ).update({"resolved_at": now, "resolved_note": "service_deleted"}, synchronize_session=False)
     db.delete(svc)
     db.add(AuditLog(
         server_id=sid,
@@ -89,7 +97,7 @@ def delete_monitored_service_entry(db: Session, sid: int, svc_id: int, username:
         target=sname,
         result="success",
         meta=f"Removed service '{sname}' from monitoring",
-        created_at=utcnow(),
+        created_at=now,
     ))
     db.commit()
     return {"ok": True, "message": f"Service '{sname}' removed from monitoring."}
