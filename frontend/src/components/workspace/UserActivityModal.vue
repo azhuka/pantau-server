@@ -2,6 +2,7 @@
   <Teleport to="body">
     <div
       v-if="isOpen"
+      v-show="!isMinimized"
       class="fixed inset-0 z-[100020] bg-black/80 flex items-center justify-center p-4 text-xs"
     >
       <div class="bg-noc-card border border-cyan-500/40 rounded-xl w-full max-w-5xl max-h-[88vh] flex flex-col shadow-lg overflow-hidden">
@@ -41,6 +42,11 @@
               class="px-2.5 py-1 rounded border border-gray-700 bg-gray-900 text-gray-300 hover:text-white cursor-pointer disabled:opacity-40"
             >
               Export CSV
+            </button>
+            <button type="button" @click="minimize" class="p-1 text-gray-400 hover:text-cyan-300 cursor-pointer" title="Minimize" aria-label="Minimize">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
             </button>
             <button type="button" @click="$emit('close')" class="p-1 text-gray-400 hover:text-white cursor-pointer" title="Close" aria-label="Close">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -176,6 +182,7 @@
 <script setup>
 import { useI18n } from '../../i18n'
 import { useModalEsc } from '../../utils/useModalEsc'
+import { useModalMinimize } from '../../utils/useModalMinimize'
 import { useUserActivity } from '../../utils/useUserActivity'
 import NocTablePagination from '../common/NocTablePagination.vue'
 import NocSelect from '../common/NocSelect.vue'
@@ -198,5 +205,13 @@ const {
   formatTypeLabel, typeBadgeClass, fetchActivity, exportCsv,
 } = useUserActivity(props)
 
-useModalEsc(() => props.isOpen, () => emit('close'))
+const { isMinimized, minimize } = useModalMinimize({
+  id: 'user-activity',
+  isOpen: () => props.isOpen,
+  title: () => 'User Activity',
+  subtitle: () => props.username || '',
+  onClose: () => emit('close'),
+})
+
+useModalEsc(() => props.isOpen && !isMinimized.value, () => emit('close'))
 </script>

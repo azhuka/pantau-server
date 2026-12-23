@@ -1,5 +1,5 @@
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-[20000] bg-black/85 flex items-center justify-center p-4 select-none">
+  <div v-if="isOpen" v-show="!isMinimized" class="fixed inset-0 z-[20000] bg-black/85 flex items-center justify-center p-4 select-none">
     <div class="noc-panel rounded-xl max-w-6xl w-full max-h-[90vh] flex flex-col shadow-lg border border-cyan-500/40">
 
       <!-- Header -->
@@ -20,6 +20,9 @@
           <div class="inline-flex bg-noc-void border border-cyan-900/50 rounded p-0.5 text-[11px]">
             <button v-for="r in ranges" :key="r.id" type="button" @click="selectedRange = r.id" class="px-2 py-0.5 rounded transition cursor-pointer" :class="selectedRange === r.id ? 'bg-cyan-950 text-cyan-300 font-bold' : 'text-gray-400 hover:text-white'">{{ r.label }}</button>
           </div>
+          <button type="button" @click="minimize" class="p-1 text-gray-400 hover:text-cyan-300 rounded hover:bg-gray-800/70 transition cursor-pointer" title="Minimize" aria-label="Minimize">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
           <button type="button" @click="$emit('close')" class="p-1 text-gray-400 hover:text-white rounded hover:bg-gray-800/70 transition cursor-pointer" title="Close" aria-label="Close">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
@@ -81,6 +84,7 @@ import { parseUtcDate } from '../../utils/formatters'
 import { ref, watch } from 'vue'
 import { apiFetch } from '../../utils/api'
 import { useModalEsc } from '../../utils/useModalEsc'
+import { useModalMinimize } from '../../utils/useModalMinimize'
 import { exportServerHostReportCsv, printServerHostReportHtml, exportServerIncidentsReportCsv, printServerIncidentsReportHtml } from '../../utils/exportReports'
 import ServerReportCoreSections from './ServerReportCoreSections.vue'
 import ServerReportSecuritySections from './ServerReportSecuritySections.vue'
@@ -124,5 +128,12 @@ async function fetchReport() {
 }
 
 watch([() => props.isOpen, selectedRange, () => props.serverId], ([open]) => { if (open) fetchReport() })
-useModalEsc(() => props.isOpen, () => emit('close'))
+const { isMinimized, minimize } = useModalMinimize({
+  id: 'server-report',
+  isOpen: () => props.isOpen,
+  title: () => 'Server Report',
+  subtitle: () => report.value?.host?.hostname || props.server?.hostname || 'Server',
+  onClose: () => emit('close'),
+})
+useModalEsc(() => props.isOpen && !isMinimized.value, () => emit('close'))
 </script>

@@ -101,12 +101,15 @@
       @refresh-problems="store.fetchProblems"
     />
 
-    <WorkspaceShelfTray
-      v-if="store.isWorkspaceOpen && store.isWorkspaceMinimized"
-      :workspace-host="store.workspaceHost ?? undefined"
-      @restore="store.restoreWorkspace"
-      @close="store.closeWorkspace"
-    />
+    <div class="fixed bottom-10 right-6 z-[100040] flex flex-wrap-reverse items-end justify-end gap-2 max-w-[calc(100vw-3rem)] pointer-events-none">
+      <MinimizedModalsTray />
+      <WorkspaceShelfTray
+        v-if="store.isWorkspaceOpen && store.isWorkspaceMinimized"
+        :workspace-host="store.workspaceHost ?? undefined"
+        @restore="store.restoreWorkspace"
+        @close="store.closeWorkspace"
+      />
+    </div>
 
     <ThemeCustomizerModal :is-open="store.themeModalOpen" @close="store.themeModalOpen = false" />
     <ProblemDetailModal
@@ -158,6 +161,7 @@ import { confirmAction, useToast } from './utils/useToast'
 import type { OperatorMessageItem, ProblemItem, TabName, User } from './types/api'
 import Navbar from './components/Navbar.vue'
 import ThemeCustomizerModal from './components/common/ThemeCustomizerModal.vue'
+import MinimizedModalsTray from './components/common/MinimizedModalsTray.vue'
 import MessageBoxModal from './components/common/MessageBoxModal.vue'
 import MessageNotificationPopup from './components/common/MessageNotificationPopup.vue'
 import NocToastContainer from './components/common/NocToastContainer.vue'

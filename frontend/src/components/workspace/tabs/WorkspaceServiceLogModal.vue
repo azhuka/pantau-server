@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div v-if="target" class="fixed inset-0 z-[100020] bg-black/75 flex items-center justify-center p-4 font-mono">
+    <div v-if="target" v-show="!isMinimized" class="fixed inset-0 z-[100020] bg-black/75 flex items-center justify-center p-4 font-mono">
       <div class="w-full max-w-5xl max-h-[85vh] flex flex-col rounded-xl bg-noc-surface border border-noc-border-strong shadow-2xl overflow-hidden">
         <!-- 1. Header: Identity + Live Tail, Refresh, Copy, Download, Open in Logs Tab, Close -->
         <div class="flex items-center justify-between px-4 py-3 border-b border-cyan-500/20 bg-noc-void flex-wrap gap-2">
@@ -87,6 +87,17 @@
               title="Open in full Logs tab"
              aria-label="Open in full Logs tab">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </button>
+
+            <!-- Minimize -->
+            <button
+              type="button"
+              @click="minimize"
+              class="w-[26px] h-[26px] rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 text-gray-400 hover:text-cyan-300 inline-flex items-center justify-center cursor-pointer"
+              title="Minimize"
+              aria-label="Minimize"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
 
             <!-- Close -->
@@ -204,6 +215,7 @@
 
 <script setup>
 import { useModalEsc } from '../../../utils/useModalEsc'
+import { useModalMinimize } from '../../../utils/useModalMinimize'
 import { useServiceLogModal } from '../../../utils/useServiceLogModal'
 import { useAiAdvisoryModal } from '../../../utils/useAiAdvisoryModal'
 import AiAdvisoryModal from '../../common/AiAdvisoryModal.vue'
@@ -250,5 +262,13 @@ function analyzeServiceLogs() {
   })
 }
 
-useModalEsc(() => Boolean(props.target) && !aiOpen.value, () => emit('close'))
+const { isMinimized, minimize } = useModalMinimize({
+  id: 'service-logs',
+  isOpen: () => Boolean(props.target),
+  title: () => 'Service Logs',
+  subtitle: () => displayTitle.value || props.target?.unit || '',
+  onClose: () => emit('close'),
+})
+
+useModalEsc(() => Boolean(props.target) && !isMinimized.value && !aiOpen.value, () => emit('close'))
 </script>

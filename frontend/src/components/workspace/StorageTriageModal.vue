@@ -1,6 +1,7 @@
 <template>
   <div
     v-if="isOpen"
+    v-show="!isMinimized"
     class="fixed inset-0 z-[20000] bg-black/85 flex items-center justify-center p-4 text-xs"
   >
     <div class="bg-noc-card border border-cyan-500/40 rounded-xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-lg overflow-hidden">
@@ -17,6 +18,11 @@
             class="px-2.5 py-1 rounded border border-gray-700 bg-gray-900 text-gray-300 hover:text-white cursor-pointer disabled:opacity-40"
           >
             {{ loading ? 'Scanning...' : 'Refresh' }}
+          </button>
+          <button type="button" @click="minimize" class="p-1 text-gray-400 hover:text-cyan-300 cursor-pointer" title="Minimize" aria-label="Minimize">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
           </button>
           <button type="button" @click="$emit('close')" class="p-1 text-gray-400 hover:text-white cursor-pointer" title="Close" aria-label="Close">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -158,6 +164,7 @@
 import { apiFetch } from '../../utils/api'
 import { ref, watch } from 'vue'
 import { useModalEsc } from '../../utils/useModalEsc'
+import { useModalMinimize } from '../../utils/useModalMinimize'
 import { useToast } from '../../utils/useToast'
 
 const props = defineProps({
@@ -249,5 +256,12 @@ watch(() => props.isOpen, (open) => {
     loadTriage()
   }
 })
-useModalEsc(() => props.isOpen, () => emit('close'))
+const { isMinimized, minimize } = useModalMinimize({
+  id: 'storage-triage',
+  isOpen: () => props.isOpen,
+  title: () => 'Storage Analysis',
+  subtitle: () => partition.value?.mount_point || props.mountPath || '/',
+  onClose: () => emit('close'),
+})
+useModalEsc(() => props.isOpen && !isMinimized.value, () => emit('close'))
 </script>

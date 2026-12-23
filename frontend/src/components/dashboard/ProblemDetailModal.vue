@@ -1,6 +1,7 @@
 <template>
   <div
     v-if="isOpen && problem"
+    v-show="!isMinimized"
     id="problem-detail-modal"
     class="fixed inset-0 z-[30000] bg-black/85 flex items-center justify-center p-4 select-none"
   >
@@ -31,6 +32,17 @@
           <span class="text-[10px] px-2 py-0.5 rounded font-bold uppercase border" :class="sevBadgeClass">
             {{ normalizedSeverityLabel }}
           </span>
+          <button
+            type="button"
+            class="p-1.5 text-noc-muted hover:text-cyan-300 rounded-md hover:bg-noc-card transition-colors cursor-pointer"
+            title="Minimize"
+            aria-label="Minimize"
+            @click="minimize"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </button>
           <button
             type="button"
             class="p-1.5 text-noc-muted hover:text-noc-text rounded-md hover:bg-noc-card transition-colors cursor-pointer"
@@ -301,6 +313,7 @@
 
 <script setup>
 import { useModalEsc } from '../../utils/useModalEsc'
+import { useModalMinimize } from '../../utils/useModalMinimize'
 import { copyToClipboard } from '../../utils/clipboard'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../i18n'
@@ -438,5 +451,13 @@ async function copyCli() {
     setTimeout(() => { copied.value = false }, 2000)
   }
 }
-useModalEsc(() => props.isOpen && Boolean(props.problem), () => emit('close'))
+const { isMinimized, minimize } = useModalMinimize({
+  id: 'problem-detail',
+  isOpen: () => props.isOpen && Boolean(props.problem),
+  title: () => `INC-${props.problem?.id || '?'}`,
+  subtitle: () => headerComponentLabel.value,
+  onClose: () => emit('close'),
+})
+
+useModalEsc(() => props.isOpen && Boolean(props.problem) && !isMinimized.value, () => emit('close'))
 </script>

@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div v-if="pkgName" class="fixed inset-0 z-[100020] bg-black/75 flex items-center justify-center p-4 font-mono">
+    <div v-if="pkgName" v-show="!isMinimized" class="fixed inset-0 z-[100020] bg-black/75 flex items-center justify-center p-4 font-mono">
       <div class="w-full max-w-4xl max-h-[82vh] flex flex-col rounded-xl bg-noc-surface border border-cyan-500/40 shadow-lg overflow-hidden">
         <div class="flex items-center justify-between px-4 py-3 border-b border-cyan-500/20 bg-noc-void gap-2">
           <div class="flex items-center gap-2 min-w-0">
@@ -31,6 +31,15 @@
             </button>
             <button
               type="button"
+              @click="minimize"
+              class="w-[26px] h-[26px] rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 text-gray-300 hover:text-cyan-300 inline-flex items-center justify-center cursor-pointer"
+              title="Minimize"
+              aria-label="Minimize"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <button
+              type="button"
               @click="$emit('close')"
               class="w-[26px] h-[26px] rounded bg-gray-900 hover:bg-rose-950 border border-gray-700 text-gray-300 hover:text-rose-300 inline-flex items-center justify-center cursor-pointer"
               title="Close"
@@ -54,6 +63,7 @@
 import { apiFetch } from '../../../utils/api'
 import { ref, watch } from 'vue'
 import { useModalEsc } from '../../../utils/useModalEsc'
+import { useModalMinimize } from '../../../utils/useModalMinimize'
 import { copyToClipboard } from '../../../utils/clipboard'
 
 const props = defineProps({
@@ -118,5 +128,13 @@ watch(() => props.pkgName, (val) => {
   else { logText.value = ''; errorMsg.value = '' }
 })
 
-useModalEsc(() => Boolean(props.pkgName), () => emit('close'))
+const { isMinimized, minimize } = useModalMinimize({
+  id: 'package-logs',
+  isOpen: () => Boolean(props.pkgName),
+  title: () => 'Package Logs',
+  subtitle: () => props.pkgName || '',
+  onClose: () => emit('close'),
+})
+
+useModalEsc(() => Boolean(props.pkgName) && !isMinimized.value, () => emit('close'))
 </script>

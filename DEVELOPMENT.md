@@ -400,6 +400,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.50
+
+- **UI/Modal Minimize**: Menambahkan composable `useModalMinimize.ts` dan komponen `MinimizedModalsTray.vue` terpusat di `App.vue` bersama `WorkspaceShelfTray.vue`, serta tombol minimize pada `StorageTriageModal`, `ServerFullReportModal`, `WorkspaceServiceLogModal`, `PackageLogsModal`, `UserActivityModal`, dan `ProblemDetailModal`.
+
+
 ### Versi v0.5.49
 
 Added matching aria-label to all 50 icon-only buttons across 26 Vue components, enforced title + aria-label for every icon-only button in tools/quality_gate.py, upgraded all WorkspaceCommandDeck and action tooltips in frontend/src/i18n/en.js to describe concrete actions and consequences, clarified Monitored Servers KPI and Processes / Cron & Timers tab labels, and synced WORKFLOW_RULES.md.

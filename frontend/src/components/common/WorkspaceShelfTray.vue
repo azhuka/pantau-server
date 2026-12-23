@@ -11,7 +11,7 @@ const emit = defineEmits(['restore', 'close'])
 </script>
 
 <template>
-  <div class="fixed bottom-10 right-6 z-40 bg-noc-card border border-cyan-500/50 rounded-xl shadow-lg p-2 px-4 flex items-center gap-3 transition-all hover:border-cyan-400 group select-none">
+  <div class="pointer-events-auto bg-noc-card border border-cyan-500/50 rounded-xl shadow-lg p-2 px-4 flex items-center gap-3 transition-all hover:border-cyan-400 group select-none">
     <div class="flex items-center gap-2.5 cursor-pointer" @click="emit('restore')" :title="t('tooltip_shelf_open')">
       <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect width="20" height="14" x="2" y="3" rx="2"/>
