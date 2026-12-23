@@ -33,6 +33,11 @@ Dokumen referensi tunggal yang merangkum **seluruh aturan, angka default, batas 
 
 > **Catatan Purge Service:** Menghapus layanan (`purge_service`) mewajibkan **dua izin sekaligus** (`can_services` **dan** `can_apt`), host harus online, dan nama konfirmasi wajib sama persis dengan nama unit.
 
+### Kebijakan Kata Sandi, 2FA & Cakupan Aset
+- **Kata Sandi (NIST SP 800-63B):** panjang **`12–128`** karakter, wajib kombinasi huruf besar, huruf kecil, angka, dan karakter spesial, serta diperiksa terhadap daftar blokir kata sandi umum.
+- **2FA (RFC 6238 TOTP):** kode 6 digit (berlaku 30 detik), **`8`** *recovery codes* sekali pakai (hash SHA-256), dan token pra-autentikasi berbatas waktu **`300 detik`**.
+- **Cakupan Aset (`allowed_server_ids`):** `None`/`null` = akses global semua host; daftar ID `[1, 2]` = hanya host tersebut; `[]` atau JSON rusak = **tertutup total (`0` akses / *fail-closed*)**.
+
 ### Step-up Lease (Terminal & File Manager)
 - Sebelum membuka **Web Terminal** atau **Remote File Manager**, operator wajib verifikasi ulang sandi akun (+ kode TOTP 2FA bila aktif).
 - Sesi terisolasi per pasangan `(pengguna, host)` dan otomatis terkunci kembali saat waktu *lease* habis.
@@ -61,7 +66,12 @@ Dokumen referensi tunggal yang merangkum **seluruh aturan, angka default, batas 
 ## 4. Ambang Batas Insiden Default & Konektivitas
 
 - **Batas agen dianggap online:** laporan terakhir diterima dalam **`≤ 90 detik`** (`AGENT_ONLINE_SECONDS = 90`).
-- **Ambang batas bawaan (`DEFAULT_THRESHOLDS`, dapat diubah global di *Incidents* atau per host di *Server Details → Settings*):**
+- **Probe otomatis saat agen diam (`check_server_stale`):** bila agen diam **`≥ 60 detik`**, backend melakukan probe cepat **TCP/22 + ICMP Ping** (maksimal tiap **`30 detik`**) untuk membedakan:
+  - **`Agent Down`**: TCP/22 merespons (mesin hidup, agen mati).
+  - **`SSH Unreachable`**: hanya ICMP merespons.
+  - **`Server Offline`**: keduanya gagal.
+- **Anti-flapping hysteresis:** lonjakan CPU, RAM, Swap, dan Disk I/O latency wajib bertahan **`3` snapshot beruntun** sebelum membuka insiden.
+- **Ambang batas bawaan (`DEFAULT_THRESHOLDS`, dapat diubah global di *Incidents* atau *Settings → Master Control*, atau per host di *Server Details → Settings*):**
 
 | Metrik | Warning | Critical (`average`) | Danger |
 |---|---:|---:|---:|
