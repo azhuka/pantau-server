@@ -292,6 +292,7 @@ def dispatch_server_action_entry(db: Session, sid: int, body: dict, user: User) 
             "agent_pantau", "agent-pantau", "pantau-agent", "pantau-server",
             "sshd", "ssh", "systemd", "dbus", "networkmanager", "networking",
             "udev", "journald", "polkit", "getty", "logind",
+            "cloudflared", "ufw", "firewalld",
         )
         for sname in service_candidates:
             if sname and any(cs in sname for cs in critical_services):

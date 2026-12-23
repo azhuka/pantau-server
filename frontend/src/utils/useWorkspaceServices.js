@@ -83,7 +83,12 @@ export function useWorkspaceServices({ props, emit }) {
 
   function isProtected(name) {
     const n = String(name || '').toLowerCase()
-    return ['agent_pantau', 'agent-pantau', 'pantau-server', 'sshd', 'ssh', 'systemd'].some(p => n.includes(p))
+    return [
+      'agent_pantau', 'agent-pantau', 'pantau-agent', 'pantau-server',
+      'sshd', 'ssh', 'systemd', 'dbus', 'networkmanager', 'networking',
+      'udev', 'journald', 'polkit', 'getty', 'logind',
+      'cloudflared', 'ufw', 'firewalld',
+    ].some(p => n.includes(p))
   }
 
   function hasSystemdUnit(ms) {

@@ -400,6 +400,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.55
+
+### Penyempurnaan (v0.5.55)\n- **Guardrail Layanan Esensial (Backend, Go Agent & Frontend):** Menyinkronkan daftar layanan esensial (`pantau-agent`, `pantau-server`, `sshd`, `systemd`, `dbus`, `networkmanager`, `networking`, `udev`, `journald`, `polkit`, `getty`, `logind`, `cloudflared`, `ufw`, `firewalld`) pada UI (`useWorkspaceServices.js`, `WorkspaceServiceActionMenu.vue`), backend (`server_actions_service.py`, `server_workspace_inspect_service.py`), dan agen Go (`purge_service.go`). Aksi `Delete`, `Purge`, `Stop`, dan `Disable Autostart` pada layanan esensial kini diblokir baik di antarmuka maupun API.
+
+
 ### Versi v0.5.54
 
 ### Penyempurnaan (v0.5.54)\n- **Label & Aksi Layanan Terpantau (`WorkspaceMonitoredServicesCard.vue`, `WorkspaceServiceActionMenu.vue`, `WorkspaceServicesTab.vue`, `useWorkspaceServices.js`):** Mengubah label tombol `Monitor Service` menjadi `Add Service` dan menambahkan aksi `Delete` di menu `Actions` untuk menghapus entri layanan dari daftar pantauan Pantau Server tanpa memodifikasi server klien.\n- **Penutupan Insiden Otomatis (`server/services/server_workspace_inspect_service.py`):** Saat layanan dihapus dari daftar pantauan via `delete_monitored_service_entry`, insiden terbuka `service_down`/`service_flapping` terkait otomatis diselesaikan (`service_deleted`).

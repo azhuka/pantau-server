@@ -80,6 +80,16 @@ def delete_monitored_service_entry(db: Session, sid: int, svc_id: int, username:
         raise HTTPException(status_code=404, detail="Monitored service not found")
 
     sname = svc.service_name
+    s_clean = str(sname or "").replace(".service", "").strip().lower()
+    p_clean = str(svc.process_name or "").replace(".service", "").strip().lower()
+    protected_tokens = (
+        "agent_pantau", "agent-pantau", "pantau-agent", "pantau-server",
+        "sshd", "ssh", "systemd", "dbus", "networkmanager", "networking",
+        "udev", "journald", "polkit", "getty", "logind",
+        "cloudflared", "ufw", "firewalld",
+    )
+    if any(tok in cand for cand in (s_clean, p_clean) if cand for tok in protected_tokens):
+        raise HTTPException(status_code=400, detail=f"Protected essential service '{sname}' cannot be removed from monitoring.")
     now = utcnow()
     db.query(Metric).filter(Metric.service_id == svc.id).delete(synchronize_session=False)
     s_clean = str(sname or "").replace(".service", "").strip().lower()

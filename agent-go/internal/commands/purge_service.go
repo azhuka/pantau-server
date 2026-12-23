@@ -29,6 +29,9 @@ var protectedPurgeTokens = []string{
 	"polkit",
 	"getty",
 	"logind",
+	"cloudflared",
+	"ufw",
+	"firewalld",
 }
 
 type serviceOrigin struct {
