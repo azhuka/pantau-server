@@ -170,6 +170,10 @@ def check_behavioral_regressions() -> list[str]:
     if "func.coalesce(Command.executed_at, Command.created_at) < stale_ota_cutoff" not in ads_src:
         errors.append("[TEST] agent_dispatch_service.py must measure executing OTA timeout from execution start")
 
+    maint_src = (ROOT_DIR / "server" / "services" / "maintenance_service.py").read_text(encoding="utf-8")
+    if "timedelta" in maint_src and "import datetime, timedelta" not in maint_src:
+        errors.append("[TEST] maintenance_service.py uses timedelta and must import it from datetime")
+
     from models.user import User
     scoped_empty = User(id=999, username="t", role="operator", is_active=1, allowed_server_ids="[]")
     if scoped_empty.get_allowed_server_ids() != []:

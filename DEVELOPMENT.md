@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.48
+
+Added WORKFLOW_RULES.md documenting all verified rules, RBAC matrix, thresholds, Auto-Fix limits, system guardrails, OTA/retention parameters, and tooltip/UI standards. Fixed missing timedelta import in maintenance_service.py for weekly overnight maintenance windows and added regression check in quality_gate.py.
+
+
 ### Versi v0.5.47
 
 Raised telemetry ingestion caps to 500 services and 1000 FIM paths and skipped missing-item sweeps when truncated, required Command.status in (success, executed) before enabling Proxmox HA auto-revive protection, and anchored executing OTA timeout to execution start time (coalesce executed_at, created_at) without extending on retries.

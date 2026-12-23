@@ -1,6 +1,6 @@
 """Scheduled Maintenance Windows evaluation service."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from core.time_utils import utcnow
 import json
 from typing import Optional
