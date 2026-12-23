@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.44
+
+Fixed SLA report period availability calculation and bounded 2h raw snapshot fallback (eliminated multi-minute scan), removed lexicographical MAX() on JSON TEXT columns in workspace performance history, validated PKG_LIST JSON and expired orphaned SHELL LogRequests, added operator message updates and SQL RBAC push-down before LIMIT, fixed audit meta/label search and SSH paren trimming, resolved frontend async races and wall-clock lease countdowns (useServiceLogModal, useWorkspaceActions, useUserActivity, useEndpointInventory, useWorkspaceConsole, useFileManagerNav/Ops), scoped ResolvedIncidentsTable MTTR ribbon to active filters, and improved NocSelect Tab/disabled keyboard handling.
+
+
 ### Versi v0.5.43
 
 Perbaikan menyeluruh sisa temuan logika tingkat sedang: (1) Backend: wraparound counter 32-bit SNMP, prioritas error interface terberat, skip delta error poll pertama; perbaikan transisi degraded probe; dukungan weekly overnight & perpanjangan overlap jendela maintenance; isolasi cooldown disk_usage per mount, deteksi OTA aktif di luar Auto-Fix, penerusan flag operator_stopped/oom_killed manual, penghentian penurunan ambang SSH global, dan skip block_ip gagal; perlindungan rule permanent Trusted SSH, izin granular create/revoke, dan pencegahan penghapusan trust session saat accounts kosong; perlindungan ignore duration di retention prune; perbaikan routing tab operator_messages; serta pembatasan purge_service ke nama unit. (2) Agen Go: guard underflow CPU, exact match lo & socket port, deduplikasi Let's Encrypt fullchain & pembulatan floor hari kedaluwarsa SSL, deteksi event chmod/chown di FIM, dukungan idle '?' & nobody di accounts, perbaikan pemotongan nama paket dnf/yum, penghapusan duplikat iptables unblock, serta batas baca nativeCat/nativeTail. (3) Frontend: sanitasi formatBytes & NaN tanggal (+ unit test formatters.spec.ts), sticky toast saat hover, pembatalan promise confirmAction lama, sort aset transitif, filter resolved di tab masalah host, refresh tunggal pada blokir banyak IP, parseUtcDate di APT runner & guard pindah host, clamp bar storage 100%, toast error di IgnoreProblemModal, dan penghapusan duplikat useModalEsc.
