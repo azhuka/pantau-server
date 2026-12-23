@@ -400,6 +400,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.52
+
+### Perbaikan (v0.5.52)\n- **Evaluasi Insiden Layanan Terpantau ():** Menghapus filter `CRITICAL_SERVICES or is_core` pada daftar `Service` terpantau agar seluruh layanan non-ignored di *Monitored Services* (termasuk layanan *auto-discovery* seperti `ollama`) memicu insiden `service_down` ketika mati, sambil tetap menyaring unit non-daemon dan duplikat alias port.\n- **Uji Regresi ():** Menambahkan kasus uji `test_auto_discovered_monitored_service_alerts_when_down`.
+
+
 ### Versi v0.5.51
 
 - **UI/Modal Minimize**: Memperjelas label judul dan subjudul pada `MinimizedModalsTray.vue` serta 6 modal terkait (`ProblemDetailModal`, `ServerFullReportModal`, `StorageTriageModal`, `UserActivityModal`, `PackageLogsModal`, `WorkspaceServiceLogModal`).

@@ -171,6 +171,56 @@ class V0531FixesTestCase(unittest.TestCase):
             db.commit()
             db.close()
 
+    def test_auto_discovered_monitored_service_alerts_when_down(self) -> None:
+        db = self.SessionLocal()
+        now = utcnow()
+        srv = Server(
+            hostname=f"t552-svc-{uuid.uuid4().hex[:6]}",
+            ip_address="192.0.2.93",
+            api_key=f"k-{uuid.uuid4().hex[:10]}",
+            is_active=1,
+            tier=1,
+            last_seen=now,
+        )
+        db.add(srv)
+        db.commit()
+        db.refresh(srv)
+        extras = ServerExtras(server_id=srv.id)
+        db.add(extras)
+        db.add_all([
+            Service(server_id=srv.id, service_name="ollama", port=11434, process_name="ollama", is_core=0, is_ignored=0),
+            Service(server_id=srv.id, service_name="ignored_app", port=19999, process_name="ignored_app", is_core=0, is_ignored=1),
+        ])
+        db.commit()
+        srv_id = srv.id
+        try:
+            report = {
+                "hostname": srv.hostname,
+                "services": [],
+                "units": [
+                    {"name": "ollama", "active": "inactive", "sub": "dead"},
+                ],
+                "system": {"cpu": 5.0, "mem_total": 8000, "mem_used": 2000, "disks": [{"mount": "/", "pct": 20.0}]},
+            }
+            with patch("services.problem_service.queue_auto_fix_plan", return_value=[]):
+                evaluate_server_problems(db, srv, report, extras)
+                db.commit()
+
+            open_keys = {
+                p.key
+                for p in db.query(ServerProblem).filter(ServerProblem.server_id == srv_id, ServerProblem.resolved_at.is_(None)).all()
+            }
+            self.assertIn("service_down:ollama", open_keys)
+            self.assertNotIn("service_down:ignored_app", open_keys)
+        finally:
+            db.rollback()
+            db.query(ServerProblem).filter(ServerProblem.server_id == srv_id).delete(synchronize_session=False)
+            db.query(Service).filter(Service.server_id == srv_id).delete(synchronize_session=False)
+            db.query(ServerExtras).filter(ServerExtras.server_id == srv_id).delete(synchronize_session=False)
+            db.query(Server).filter(Server.id == srv_id).delete(synchronize_session=False)
+            db.commit()
+            db.close()
+
     def test_stale_ai_briefing_triggers_refresh_and_excludes_ignored(self) -> None:
         user = SimpleNamespace(id=1, allowed_server_ids=None, can_access_server=lambda _sid: True)
         now = utcnow()

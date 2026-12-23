@@ -766,8 +766,6 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         s_clean = str(db_svc.service_name or "").replace(".service", "").strip().lower()
         if not s_clean or s_clean in _NON_DAEMON_UNITS:
             continue
-        if not (s_clean in CRITICAL_SERVICES or bool(getattr(db_svc, "is_core", 0))):
-            continue
         # Skip legacy alias/fallback row when another active service serves its port or canonical unit exists.
         if db_svc.port is not None and db_svc.port in active_report_ports and not _is_service_running(s_clean):
             continue
