@@ -400,6 +400,14 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.62
+
+### v0.5.62
+- **Backend ():** Memperbaiki  pada  (berdampak pada analisis log & keamanan host) dan mengamankan  dengan .
+- **Backend ():** Mengamankan pembacaan  dengan  agar tidak gagal jika objek parsial tidak memiliki atribut x86_64.
+- **Testing & CI (, , ):** Menggunakan  dan  dari  () agar perbandingan  konsisten UTC, serta menambahkan  dan  ke .
+
+
 ### Versi v0.5.61
 
 - **Dashboard Layout & Accessibility:** Fixed nested interactive buttons inside anchor tag on KPI card, converted clickable severity tiles and resource peak/SLA elements to semantic buttons, and balanced KPI card vertical alignment.

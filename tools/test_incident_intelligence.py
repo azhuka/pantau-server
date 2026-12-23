@@ -7,10 +7,9 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy import text
 
-from config import settings
+from core.database import SessionLocal, engine
 from core.security import create_access_token
 from core.time_utils import utcnow
 from main import app
@@ -23,8 +22,8 @@ class IncidentIntelligenceTestCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.client = TestClient(app)
-        cls.engine = create_engine(settings.database_url)
-        cls.SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=cls.engine)
+        cls.engine = engine
+        cls.SessionLocal = SessionLocal
         cls.sid = uuid.uuid4().hex
         with cls.engine.begin() as conn:
             row = conn.execute(

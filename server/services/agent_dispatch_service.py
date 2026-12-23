@@ -95,7 +95,7 @@ def get_pending_commands_payload(db: Session, server: Server, is_go_agent: bool 
 
     extras = db.query(ServerExtras).filter(ServerExtras.server_id == server.id).first()
     if is_go_agent:
-        raw_arch = ((extras.arch if extras else "") or "").strip().lower()
+        raw_arch = ((getattr(extras, "arch", "") if extras else "") or "").strip().lower()
         target_arch = "arm64" if raw_arch in ("arm64", "aarch64") else "amd64"
         _, latest_ver, sha256 = get_go_agent_binary_meta(target_arch)
         ota_params = {"version": latest_ver, "mode": "binary", "binary_sha256": sha256}

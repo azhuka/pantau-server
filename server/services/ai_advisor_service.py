@@ -604,14 +604,16 @@ def _execute_problem_ai_analysis(
 
 
 def _serialize_problem_state(problem: ServerProblem) -> dict[str, Any]:
+    resolved_at = getattr(problem, "resolved_at", None)
+    acknowledged_at = getattr(problem, "acknowledged_at", None)
     return {
         "id": problem.id,
-        "resolved_at": problem.resolved_at.isoformat() if problem.resolved_at else None,
-        "resolved_note": problem.resolved_note,
-        "acknowledged_by": problem.acknowledged_by,
-        "acknowledged_at": problem.acknowledged_at.isoformat() if problem.acknowledged_at else None,
-        "is_ignored": bool(problem.is_ignored),
-        "ignored_reason": problem.ignored_reason,
+        "resolved_at": resolved_at.isoformat() if resolved_at else None,
+        "resolved_note": getattr(problem, "resolved_note", None),
+        "acknowledged_by": getattr(problem, "acknowledged_by", None),
+        "acknowledged_at": acknowledged_at.isoformat() if acknowledged_at else None,
+        "is_ignored": bool(getattr(problem, "is_ignored", False)),
+        "ignored_reason": getattr(problem, "ignored_reason", None),
     }
 
 
@@ -669,7 +671,7 @@ def analyze_incident(db: Session, problem_id: int, user: Any, force_refresh: boo
         server_id=problem.server_id,
     ))
     db.commit()
-    return {**payload, "problem_state": _serialize_problem_state(problem)}
+    return payload
 
 
 _AI_EXECUTOR = ThreadPoolExecutor(max_workers=3, thread_name_prefix="pantau-ai-inc")
@@ -894,7 +896,7 @@ def _run_structured_analysis(
         server_id=server_id,
     ))
     db.commit()
-    return {**payload, "problem_state": _serialize_problem_state(problem)}
+    return payload
 
 
 _AUTO_CONDITION_DEBOUNCE_SECONDS = 60.0

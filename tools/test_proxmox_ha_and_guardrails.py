@@ -11,10 +11,8 @@ sys.path.insert(0, "/home/bos/pantau-server/server")
 os.environ["PYTHONPATH"] = "/home/bos/pantau-server/server"
 
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
 
-from config import settings
+from core.database import engine, SessionLocal
 from main import app
 from core.security import create_access_token
 from core.time_utils import utcnow
@@ -23,8 +21,6 @@ from models.server import Server
 from models.misc import AuditLog
 
 client = TestClient(app)
-engine = create_engine(settings.database_url)
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
 class TestProxmoxHAAndGuardrails(unittest.TestCase):
