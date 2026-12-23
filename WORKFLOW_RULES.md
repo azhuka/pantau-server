@@ -16,7 +16,7 @@ Dokumen referensi tunggal yang merangkum **seluruh aturan, angka default, batas 
 | **Asset Inventory** | Daftar lengkap **Servers** (host Linux), **Endpoints** (HTTP/ICMP/TCP), dan **Network Devices** (SNMP). Tambah/edit/hapus aset & unduh laporan SLA. | Tidak ada kontrol proses/service per host (ada di **Server Details**). |
 | **Server Details (Host Workspace)** | Pusat inspeksi & kendali penuh 1 host: performa, insiden host, services, ports, processes, firewall, users & SSH, cron & timers, FIM, OS packages, SSL, logs, settings per host, **Web Terminal**, dan **File Manager**. | Tidak mengatur akun pengguna Pantau Server. |
 | **Audit Trail** | Riwayat kronologis seluruh tindakan operator & perintah jarak jauh beserta hasil dan filter waktu/host/aktor. | Tidak menampilkan aktivitas internal `master-admin` kepada non-master (disamarkan sebagai `System`). |
-| **Settings** | Profil akun sendiri, 2FA TOTP, manajemen akun Operator/Viewer, cakupan aset per operator, Trusted SSH global, dan (khusus Master Admin) **Master Control** termasuk AI Advisor. | Ambang batas alarm global ada di halaman **Incidents** (bukan di sini). |
+| **Settings** | Profil akun sendiri, 2FA TOTP, manajemen akun Operator/Viewer, cakupan aset per operator, Trusted SSH global, dan (khusus Master Admin) **Master Control** (KPI server, **Global Thresholds**, **AI Advisor**, dan **Optimize Database**). | Tidak mengatur *Auto-Fix Policy* (ada di halaman **Incidents**). |
 
 ---
 
@@ -148,18 +148,46 @@ Smart Auto-Fix bersifat **deterministik (tanpa AI/LLM)** dan bisa diatur mode pe
 
 ---
 
-## 9. Standar UI, Dropdown, Modal, Paginasi & Tooltip
+## 9. Standar Tombol, Tooltip, Dropdown, Modal & Paginasi
 
+### 9.1 Tipologi 4-Tier Tombol (Resmi dari `AGENTS.md`)
+| Tier | Format Wajib | Kapan Dipakai & Contoh |
+|---|---|---|
+| **Tier 1** | **Ikon SVG Saja** | Aksi universal yang semua orang sudah tahu: *minimize*, *maximize/restore*, *close*, *clear screen*, *refresh*, *chevrons*, *download*. |
+| **Tier 2** | **Ikon + Label** | Tab navigasi & kontrol domain: `Maintenance Mode`, `Performance`, `Services & Ports`, `Terminal`, `File Manager`. |
+| **Tier 3** | **Ikon Saja + Tooltip** | Aksi baris tabel padat berukuran baku **`26×26px`** (`border-radius: 4px`, ikon SVG `13–14px`), **atau** dropdown `Actions ▾` (`height: 24px`, `min-width: 58px`, `z-index: 9999`). |
+| **Tier 4** | **Ikon + Label + Tooltip Konsekuensi** | Aksi kritis sistemik yang berdampak besar: `Update OS`, `Upgrade OS`, `Reboot`, `Power OFF`. |
+
+### 9.2 Keseragaman Aksi Baris Tabel (Resmi dari `GEMINI.md`)
+- Tabel dengan **`> 2` jenis aksi** → **wajib seragam memakai dropdown `Actions ▾`** (`height: 24px`, `min-width: 58px`, `z-index: 9999`).
+- Tabel dengan **`1–2` jenis aksi** → **wajib memakai tombol inline `26×26px`**.
+- Peran **Viewer** → hanya ikon lihat `26×26px`.
+- **Dilarang mencampur** tombol inline dan dropdown dalam satu tabel.
+- Header kolom wajib **Title Case** (`Actions`, `Triggered At`, `Incident Description`, `Severity`, `Duration`, `Solution`).
+
+### 9.3 Status Nonaktif (*Disabled*) & Tooltip (Wajib Informatif)
+- **Tombol nonaktif:** wajib `opacity: 0.38`, `cursor: not-allowed`, klik diblokir, dan `title="..."` berisi **alasan spesifik** mengapa tombol tidak bisa ditekan.
+- **Aturan Tooltip — Dilarang Cuma Mengulang Label:**
+  - ❌ **Salah (temuan nyata di `frontend/src/i18n/en.js:526-532`):**
+    - `tooltip_terminal_btn: 'Web Terminal'`
+    - `tooltip_fm_btn: 'File Manager'`
+    - `tooltip_maint_btn: 'Maintenance Mode'`
+    - `tooltip_reboot_btn: 'Reboot host'`
+    - `tooltip_poweroff_btn: 'Power off host'`
+  - ✅ **Benar:** jelaskan **aksi + dampak/konsekuensi**, contoh:
+    - `"Open an interactive root/operator shell session (requires password/2FA re-auth)."`
+    - `"Enable Maintenance Mode to mute new alerts on this host and its linked endpoints."`
+    - `"Restart the host operating system (~4s delay). Active SSH and service sessions will disconnect briefly."`
+    - `"Power OFF blocked: this host is protected by Proxmox HA."`
+
+> **Temuan penyimpangan nyata saat ini (belum diubah, menunggu persetujuan):**
+> 1. `WorkspaceCommandDeck.vue` merender tombol **Tier 2** (`Terminal`, `File Manager`, `Maintenance Mode`) dan **Tier 4** (`Update OS`, `Upgrade OS`, `Reboot`, `Power OFF`) sebagai ikon `28×28px` tanpa label — **melanggar aturan Tier 2 & Tier 4 di `AGENTS.md`**.
+> 2. 5 tooltip di `frontend/src/i18n/en.js:526-532` masih sekadar mengulang nama tombol tanpa menjelaskan konsekuensi/dampak.
+
+### 9.4 Dropdown, Modal, Paginasi & Bahasa
 - **Dropdown wajib `NocSelect.vue`:** dilarang memakai `<select>` bawaan browser di seluruh komponen Vue (ditegakkan otomatis oleh `tools/quality_gate.py`).
 - **Paginasi tabel sekunder:** disembunyikan otomatis jika jumlah baris `≤ 10` (dilarang `alwaysShow: true`). Dashboard utama tanpa paginasi.
 - **Proteksi modal:** seluruh modal (kecuali modal login) **tidak tertutup** saat klik area luar; hanya via tombol **Close** atau **`Esc`**. Saat dropdown `NocSelect` terbuka, `Esc` menutup dropdown dulu sebelum modal induk.
-- **Tombol nonaktif:** wajib `opacity: 0.38`, `cursor: not-allowed`, klik diblokir, dan `title="..."` berisi **alasan spesifik** mengapa tombol nonaktif.
-- **Aturan Tooltip (Wajib Informatif — Dilarang Cuma Mengulang Label):**
-  - ❌ **Salah:** label `Reboot` → tooltip `"Reboot"` (tidak memberi info baru).
-  - ❌ **Salah:** ikon perisai → tooltip `"Maintenance Mode"` (tidak menjelaskan dampaknya).
-  - ✅ **Benar:** `"Restart the host operating system (~4s delay). Active SSH and service sessions will disconnect briefly."`
-  - ✅ **Benar:** `"Enable Maintenance Mode to mute new alerts on this host and its linked endpoints."`
-  - ✅ **Benar (saat nonaktif):** `"Power OFF blocked: this host is protected by Proxmox HA."`
 - **Ikon:** wajib vektor SVG tipis (dilarang emoji).
 - **Bahasa UI & API:** Bahasa Inggris baku NOC/sysadmin; dilarang kata `fleet`/`armada` (gunakan `Assets`/`Host`).
 
