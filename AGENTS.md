@@ -44,7 +44,7 @@ tools/                  # sop_release.py dan test suites
 |---|---|---|
 | `cd agent-go && go test ./... && CGO_ENABLED=0 go build -o pantau-agent ./cmd/pantau-agent` | `agent-go/` | Uji & kompilasi static binary agen Go |
 | `env/bin/python3 -m py_compile server/config.py server/main.py` | root | Uji sintaksis Python backend |
-| `source env/bin/activate && uvicorn main:app --app-dir server --host 0.0.0.0 --port 8401` | root | Menjalankan backend daemon FastAPI |
+| `source env/bin/activate && uvicorn main:app --app-dir server --host 0.0.0.0 --port 8400` | root | Menjalankan backend daemon FastAPI |
 | `npm run dev` | `frontend/` | Menjalankan Vite dev server frontend |
 | `npm run build` | `frontend/` | Kompilasi Vue 3 SPA ke aset produksi |
 | `tools/sop_release.py --patch --commit-msg "..." --title "..."` | root | Otomasi rilis SemVer & GitHub Release |
