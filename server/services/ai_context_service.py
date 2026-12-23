@@ -20,6 +20,7 @@ from models.probe import ProbeTarget
 from models.problem import ServerProblem
 from models.server import Server, ServerExtras, SystemSnapshot
 from models.user import User
+from services.problem_helpers import _NON_DAEMON_UNITS
 
 _SECRET_PATTERNS = [
     (re.compile(r"(?i)(authorization\s*:\s*bearer\s+)[^\s\"']+"), r"\1[REDACTED]"),
@@ -79,6 +80,25 @@ def _safe_json_slice(raw: str | None, max_chars: int = 1800) -> Any:
         return _trim_head(dumped, max_chars)
     except (json.JSONDecodeError, TypeError):
         return _trim_head(raw, max_chars)
+
+
+def _filter_host_systemd_units(raw_units: str | None, max_chars: int = 1600) -> Any:
+    """Filter out noisy non-daemon timer units and OTA agent restart counters."""
+    parsed = _safe_json_slice(raw_units, max_chars * 2)
+    if not isinstance(parsed, list):
+        return _safe_json_slice(raw_units, max_chars)
+    cleaned = []
+    for item in parsed:
+        if not isinstance(item, dict):
+            continue
+        uname = str(item.get("name") or item.get("unit") or "").replace(".service", "").strip().lower()
+        if uname in _NON_DAEMON_UNITS:
+            continue
+        entry = dict(item)
+        if uname in ("agent_pantau", "agent-pantau", "pantau-agent", "pantau-server"):
+            entry.pop("n_restarts", None)
+        cleaned.append(entry)
+    return _safe_json_slice(json.dumps(cleaned, ensure_ascii=False), max_chars)
 
 
 def _iso(dt: Any) -> str | None:
@@ -328,8 +348,24 @@ def build_host_health_context(db: Session, server_id: int, user: User | None = N
                 "severity": p.severity,
                 "message": p.message,
                 "started_at": _iso(p.started_at),
+                **({"details": _safe_json_slice(p.details, 400)} if getattr(p, "details", None) else {}),
             }
             for p in active_problems
+        ],
+        "probe_targets": [
+            {
+                "id": pt.id,
+                "name": pt.name,
+                "probe_type": pt.probe_type,
+                "target": pt.target,
+                "status": pt.status,
+                "last_error": pt.last_error,
+                "last_status_code": pt.last_status_code,
+                "last_latency_ms": pt.last_latency_ms,
+                "ssl_days_remaining": pt.ssl_days_remaining,
+                "ssl_expires_at": _iso(pt.ssl_expires_at),
+            }
+            for pt in db.query(ProbeTarget).filter(ProbeTarget.server_id == srv.id, ProbeTarget.is_active == 1).all()
         ],
     }
 
@@ -339,7 +375,7 @@ def build_host_health_context(db: Session, server_id: int, user: User | None = N
             "kernel": extras.kernel,
             "arch": extras.arch,
             "agent_version": extras.agent_version,
-            "systemd_units": _safe_json_slice(extras.systemd_units, 1600),
+            "systemd_units": _filter_host_systemd_units(extras.systemd_units, 1600),
             "listening_ports": _safe_json_slice(extras.listening_ports, 1000),
             "top_procs": _safe_json_slice(extras.top_procs, 1200),
             "backup_status": _safe_json_slice(extras.backup_status, 600),

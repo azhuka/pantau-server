@@ -435,7 +435,11 @@ _ANALYZE_SYSTEM_PROMPT = (
 
 _HOST_HEALTH_SYSTEM_PROMPT = (
     _BASE_STRUCTURED_RULES
-    + "\n8. Summarize overall host health across CPU, memory, disks, active_incidents, and systemd_units/listening_ports; if no issues exist, state that the host is healthy and use empty arrays or low-risk verification steps."
+    + "\n8. Summarize overall host health across CPU, memory, disks, active_incidents, probe_targets, and systemd_units/listening_ports; if no issues exist, state that the host is healthy and use empty arrays or low-risk verification steps."
+    + "\n9. For `probe_failed` / endpoint DOWN incidents, rely strictly on `probe_targets` (`last_error`, `last_status_code`, `ssl_days_remaining`):"
+    + "\n   - NEVER blame TLS certificate expiry or `certbot` when `ssl_days_remaining > 0` or when `last_error` is an HTTP/TCP timeout or connection error."
+    + "\n   - When `last_error` is a timeout, diagnose upstream/app stalls (web server, PHP-FPM workers, Docker proxy/backend, or firewall) using concrete inspection commands (e.g. nginx/php-fpm error logs, docker ps, ss -tlnp)."
+    + "\n   - Never treat `agent_pantau` / `pantau-agent` restart counts (normal OTA updates) as a host issue."
 )
 
 _LOG_ANALYZE_SYSTEM_PROMPT = (
@@ -912,10 +916,15 @@ def _compute_host_health_fingerprint(ctx: dict[str, Any]) -> str:
     extras = ctx.get("host_extras") or {}
     units = extras.get("systemd_units")
     ports = extras.get("listening_ports")
+    probes = [
+        (pt.get("id"), pt.get("status"), pt.get("last_error"))
+        for pt in (ctx.get("probe_targets") or [])
+    ]
     stable = {
         "online": bool(host.get("is_online")),
         "maint": bool(host.get("is_maintenance")),
         "incidents": sorted(incidents, key=lambda x: str(x[0] or "")),
+        "probes": sorted(probes, key=lambda x: int(x[0] or 0)),
         "cpu_b": cpu_bucket,
         "ram_b": ram_bucket,
         "units": str(units or "")[:400],

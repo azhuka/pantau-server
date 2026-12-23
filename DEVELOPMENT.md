@@ -400,6 +400,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.56
+
+### Perbaikan (v0.5.56)\n- **Konteks & Prompt Analisis Kesehatan Host AI (`ai_context_service.py`, `ai_advisor_service.py`):** Menambahkan `probe_targets` dan `details` insiden ke `build_host_health_context`, menyertakan status probe pada fingerprint cache analisis, menyaring `_NON_DAEMON_UNITS` serta `n_restarts` agen OTA dari `systemd_units`, dan memperketat aturan prompt agar AI tidak menyalahkan `certbot`/sertifikat TLS saat sertifikat masih valid atau error berupa *HTTP timeout*.
+
+
 ### Versi v0.5.55
 
 ### Penyempurnaan (v0.5.55)\n- **Guardrail Layanan Esensial (Backend, Go Agent & Frontend):** Menyinkronkan daftar layanan esensial (`pantau-agent`, `pantau-server`, `sshd`, `systemd`, `dbus`, `networkmanager`, `networking`, `udev`, `journald`, `polkit`, `getty`, `logind`, `cloudflared`, `ufw`, `firewalld`) pada UI (`useWorkspaceServices.js`, `WorkspaceServiceActionMenu.vue`), backend (`server_actions_service.py`, `server_workspace_inspect_service.py`), dan agen Go (`purge_service.go`). Aksi `Delete`, `Purge`, `Stop`, dan `Disable Autostart` pada layanan esensial kini diblokir baik di antarmuka maupun API.
