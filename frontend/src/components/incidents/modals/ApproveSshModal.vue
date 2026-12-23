@@ -79,15 +79,18 @@
         </div>
 
         <div v-if="scope === 'temporary'" class="pt-1">
-          <select
-            v-model.number="durationHours"
-            class="w-full bg-noc-void border border-gray-700 text-gray-200 rounded p-2 text-xs focus:border-emerald-400 focus:outline-none cursor-pointer"
-          >
-            <option :value="4">4 Hours</option>
-            <option :value="24">24 Hours (1 Day)</option>
-            <option :value="168">7 Days</option>
-            <option :value="720">30 Days</option>
-          </select>
+          <NocSelect
+            v-model="durationHours"
+            full-width
+            size="md"
+            aria-label="Trust Duration"
+            :options="[
+              { value: 4, label: '4 Hours' },
+              { value: 24, label: '24 Hours (1 Day)' },
+              { value: 168, label: '7 Days' },
+              { value: 720, label: '30 Days' },
+            ]"
+          />
         </div>
       </div>
 
@@ -139,6 +142,7 @@ import { apiJson } from '../../../utils/api'
 import { isViewerUser } from '../../../utils/formatters'
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { useToast } from '../../../utils/useToast'
+import NocSelect from '../../common/NocSelect.vue'
 
 const toast = useToast()
 

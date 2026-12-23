@@ -6,14 +6,14 @@
         <h4 class="text-xs font-bold text-gray-100 uppercase tracking-wider">
           Service History:
         </h4>
-        <select
+        <NocSelect
           v-if="services && services.length > 1"
-          :value="serviceId"
-          @change="$emit('select-service', Number($event.target.value))"
-          class="bg-noc-void border border-cyan-900/50 rounded px-2 py-0.5 text-xs text-cyan-300 font-bold outline-none cursor-pointer"
-        >
-          <option v-for="s in services" :key="s.id" :value="s.id">{{ s.service_name }}</option>
-        </select>
+          :model-value="serviceId"
+          @update:model-value="$emit('select-service', Number($event))"
+          class="min-w-[140px]"
+          aria-label="Select Service"
+          :options="serviceOptions"
+        />
         <span v-else class="text-xs font-bold text-cyan-300">{{ serviceName }}</span>
         <span class="px-2 py-0.5 rounded text-[10px] font-bold" :class="uptimeBadgeClass">
           {{ uptimePct !== null ? `${uptimePct}% uptime` : 'No data' }}
@@ -108,6 +108,7 @@ import { apiFetch } from '../../../utils/api'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { PERF_RANGES } from '../../../utils/usePerfCharts'
 import NocChartCard from './NocChartCard.vue'
+import NocSelect from '../../common/NocSelect.vue'
 
 const props = defineProps({
   serverId: { type: [Number, String], required: true },
@@ -120,6 +121,7 @@ const props = defineProps({
 defineEmits(['close', 'select-service'])
 
 const ranges = PERF_RANGES
+const serviceOptions = computed(() => (props.services || []).map((s) => ({ value: s.id, label: s.service_name })))
 
 const selectedRange = ref('24h')
 const loading = ref(false)

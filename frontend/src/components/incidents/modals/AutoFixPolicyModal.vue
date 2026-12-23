@@ -31,11 +31,17 @@
               <div class="font-bold text-gray-200">{{ cat.label }}</div>
               <div class="text-[10px] text-gray-500">{{ cat.hint }}</div>
             </div>
-            <select v-model="form.modes[cat.key]" class="bg-gray-900 border border-gray-700 rounded px-2 py-1 text-[11px] text-gray-200 cursor-pointer">
-              <option value="off">Off</option>
-              <option value="suggest">Suggest (1-Click)</option>
-              <option value="auto">Auto-Execute</option>
-            </select>
+            <NocSelect
+              v-model="form.modes[cat.key]"
+              class="shrink-0 w-36"
+              full-width
+              :aria-label="cat.label"
+              :options="[
+                { value: 'off', label: 'Off' },
+                { value: 'suggest', label: 'Suggest (1-Click)' },
+                { value: 'auto', label: 'Auto-Execute' },
+              ]"
+            />
           </div>
         </div>
       </div>
@@ -82,6 +88,7 @@ import { ref, watch } from 'vue'
 import { useI18n } from '../../../i18n'
 import { useToast } from '../../../utils/useToast'
 import { useModalEsc } from '../../../utils/useModalEsc'
+import NocSelect from '../../common/NocSelect.vue'
 
 const { t } = useI18n()
 const toast = useToast()

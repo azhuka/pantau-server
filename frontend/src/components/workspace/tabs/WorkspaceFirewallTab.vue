@@ -75,10 +75,17 @@
 
         <form v-if="!isViewer" @submit.prevent="submitPortRule('allow')" class="flex items-center gap-2 flex-wrap p-2.5 rounded-lg bg-noc-void border border-cyan-900/40">
           <input v-model.number="portInput" type="number" min="1" max="65535" placeholder="Port (e.g. 443)" required class="bg-noc-card border border-gray-800 focus:border-cyan-500 rounded px-3 py-1.5 text-xs text-gray-200 outline-none w-36" />
-          <select v-model="portProto" class="bg-noc-card border border-gray-800 focus:border-cyan-500 rounded px-2.5 py-1.5 text-xs text-gray-200 outline-none">
-            <option value="tcp">TCP</option>
-            <option value="udp">UDP</option>
-          </select>
+          <NocSelect
+            v-model="portProto"
+            class="w-24"
+            full-width
+            size="md"
+            aria-label="Protocol"
+            :options="[
+              { value: 'tcp', label: 'TCP' },
+              { value: 'udp', label: 'UDP' },
+            ]"
+          />
           <button
             type="submit"
             :disabled="!isOnline || busy"
@@ -195,6 +202,7 @@
 import { useI18n } from '../../../i18n'
 import { useWorkspaceFirewall } from '../../../utils/useWorkspaceFirewall'
 import NocTablePagination from '../../common/NocTablePagination.vue'
+import NocSelect from '../../common/NocSelect.vue'
 
 const { t } = useI18n()
 

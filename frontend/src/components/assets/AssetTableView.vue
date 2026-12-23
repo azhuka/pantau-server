@@ -107,7 +107,7 @@
       <NetworkDeviceFormModal :is-open="showNetworkFormModal" :device="editingNetworkDevice" @close="showNetworkFormModal = false; editingNetworkDevice = null" @saved="onNetworkSaved" />
       <NetworkDeviceDetailModal :is-open="showNetworkDetailModal" :device-id="inspectingNetworkDeviceId" :can-manage="!isViewer && Boolean(userPerms.can_probing || userPerms.can_manage_servers)" @close="showNetworkDetailModal = false" @updated="onNetworkSaved" />
     </Teleport>
-    <ReportPreviewModal :is-open="showReportModal" :scope="assetCategory" :group-name="groupFilter" @close="showReportModal = false" />
+    <ReportPreviewModal v-if="assetCategory !== 'network'" :is-open="showReportModal" :scope="assetCategory" :group-name="groupFilter" @close="showReportModal = false" />
   </div>
 </template>
 

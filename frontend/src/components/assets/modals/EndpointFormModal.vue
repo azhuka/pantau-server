@@ -38,11 +38,17 @@
             </div>
             <div>
               <label class="block text-gray-400 font-bold mb-1">Environment &amp; Criticality</label>
-              <select v-model="form.tier" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none">
-                <option :value="1">Production (Crucial / Core)</option>
-                <option :value="3">Production (Standard / Supporting)</option>
-                <option :value="2">Non-Production (Staging / Test)</option>
-              </select>
+              <NocSelect
+                v-model="form.tier"
+                full-width
+                size="md"
+                aria-label="Environment & Criticality"
+                :options="[
+                  { value: 1, label: 'Production (Crucial / Core)' },
+                  { value: 3, label: 'Production (Standard / Supporting)' },
+                  { value: 2, label: 'Non-Production (Staging / Test)' },
+                ]"
+              />
             </div>
           </div>
 
@@ -64,10 +70,14 @@
               <label class="block text-gray-400 font-bold mb-1">
                 Linked Host {{ isScopedOperator ? '*' : '(Optional)' }}
               </label>
-              <select v-model="form.server_id" :required="isScopedOperator" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none">
-                <option v-if="!isScopedOperator" value="">-- Standalone / External --</option>
-                <option v-for="s in servers" :key="s.id" :value="s.id">{{ s.hostname }} ({{ s.ip_address }})</option>
-              </select>
+              <NocSelect
+                v-model="form.server_id"
+                full-width
+                size="md"
+                aria-label="Linked Host"
+                placeholder="-- Select Host --"
+                :options="hostOptions"
+              />
             </div>
           </div>
 
@@ -86,11 +96,17 @@
               <div v-if="activeCategory === 'web'" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block text-gray-400 font-bold mb-1">HTTP Method</label>
-                  <select v-model="form.http_method" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100">
-                    <option value="GET">GET</option>
-                    <option value="HEAD">HEAD</option>
-                    <option value="POST">POST</option>
-                  </select>
+                  <NocSelect
+                    v-model="form.http_method"
+                    full-width
+                    size="md"
+                    aria-label="HTTP Method"
+                    :options="[
+                      { value: 'GET', label: 'GET' },
+                      { value: 'HEAD', label: 'HEAD' },
+                      { value: 'POST', label: 'POST' },
+                    ]"
+                  />
                 </div>
                 <div>
                   <label class="block text-gray-400 font-bold mb-1">Expected Status</label>
@@ -167,8 +183,10 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { useEndpointForm } from '../../../utils/useEndpointForm'
+import NocSelect from '../../common/NocSelect.vue'
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
@@ -182,6 +200,11 @@ const {
   typeOptions, form, activeCategory, saving, testing, testResult, isEdit,
   selectType, autoFillName, runAdhocTest, submit, closeModal,
 } = useEndpointForm({ props, emit })
+
+const hostOptions = computed(() => [
+  ...(!props.isScopedOperator ? [{ value: '', label: '-- Standalone / External --' }] : []),
+  ...(props.servers || []).map((s) => ({ value: s.id, label: `${s.hostname} (${s.ip_address})` })),
+])
 
 useModalEsc(() => props.isOpen, closeModal)
 </script>

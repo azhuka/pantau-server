@@ -41,14 +41,17 @@
         placeholder="IP or CIDR (e.g. 103.10.20.0/24)"
         class="bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 focus:border-emerald-400 focus:outline-none"
       />
-      <select
+      <NocSelect
         v-model="form.scope"
-        class="bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-200 focus:border-emerald-400 focus:outline-none cursor-pointer"
-      >
-        <option value="temporary_24h">24 Hours</option>
-        <option value="temporary_168h">7 Days</option>
-        <option value="permanent">Permanent</option>
-      </select>
+        full-width
+        size="md"
+        aria-label="Trust Duration"
+        :options="[
+          { value: 'temporary_24h', label: '24 Hours' },
+          { value: 'temporary_168h', label: '7 Days' },
+          { value: 'permanent', label: 'Permanent' },
+        ]"
+      />
       <input
         v-model="form.reason"
         type="text"
@@ -128,6 +131,7 @@ import { apiJson } from '../../utils/api'
 import { formatFullTime } from '../../utils/formatters'
 import { useToast } from '../../utils/useToast'
 import NocTablePagination from './NocTablePagination.vue'
+import NocSelect from './NocSelect.vue'
 
 const toast = useToast()
 

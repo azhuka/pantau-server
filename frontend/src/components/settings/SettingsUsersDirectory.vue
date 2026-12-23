@@ -44,20 +44,29 @@
       <div class="flex items-center gap-2 flex-wrap flex-1">
         <div class="flex items-center gap-1.5">
           <span class="text-gray-400 text-[11px]">{{ t('settings_filter_role') }}</span>
-          <select :value="roleFilter" @change="$emit('update:roleFilter', $event.target.value)" class="bg-noc-card border border-gray-800 rounded px-2.5 py-1 text-gray-200 text-xs focus:border-cyan-500 outline-none">
-            <option value="">{{ t('settings_all_roles') }}</option>
-            <option v-if="profile?.is_master_admin" value="master_admin">{{ t('settings_role_master_admin') }}</option>
-            <option value="operator">{{ t('settings_role_operator') }}</option>
-            <option value="viewer">{{ t('settings_role_viewer') }}</option>
-          </select>
+          <NocSelect
+            :model-value="roleFilter"
+            @update:model-value="$emit('update:roleFilter', $event)"
+            class="min-w-[125px]"
+            full-width
+            :aria-label="t('settings_filter_role')"
+            :options="roleFilterOptions"
+          />
         </div>
         <div class="flex items-center gap-1.5">
           <span class="text-gray-400 text-[11px]">{{ t('settings_filter_status') }}</span>
-          <select :value="statusFilter" @change="$emit('update:statusFilter', $event.target.value)" class="bg-noc-card border border-gray-800 rounded px-2.5 py-1 text-gray-200 text-xs focus:border-cyan-500 outline-none">
-            <option value="">{{ t('settings_all_status') }}</option>
-            <option value="active">{{ t('settings_status_active') }}</option>
-            <option value="disabled">{{ t('settings_status_disabled') }}</option>
-          </select>
+          <NocSelect
+            :model-value="statusFilter"
+            @update:model-value="$emit('update:statusFilter', $event)"
+            class="min-w-[115px]"
+            full-width
+            :aria-label="t('settings_filter_status')"
+            :options="[
+              { value: '', label: t('settings_all_status') },
+              { value: 'active', label: t('settings_status_active') },
+              { value: 'disabled', label: t('settings_status_disabled') },
+            ]"
+          />
         </div>
       </div>
 
@@ -132,9 +141,11 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from '../../i18n'
+import NocSelect from '../common/NocSelect.vue'
 
-defineProps({
+const props = defineProps({
   users: { type: Array, default: () => [] },
   filteredUsers: { type: Array, default: () => [] },
   profile: { type: Object, default: null },
@@ -148,6 +159,12 @@ defineProps({
 defineEmits(['add-user', 'update:roleFilter', 'update:statusFilter', 'update:searchQuery', 'reset-filters', 'toggle-dropdown'])
 
 const { t } = useI18n()
+const roleFilterOptions = computed(() => [
+  { value: '', label: t('settings_all_roles') },
+  ...(props.profile?.is_master_admin ? [{ value: 'master_admin', label: t('settings_role_master_admin') }] : []),
+  { value: 'operator', label: t('settings_role_operator') },
+  { value: 'viewer', label: t('settings_role_viewer') },
+])
 const countEnabled = (p) => (p ? Object.values(p).filter(Boolean).length : 0)
 const getRoleClass = (r) => (r === 'master_admin' ? 'bg-cyan-950 text-cyan-300 border border-cyan-800' : (r === 'operator' ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-amber-950 text-amber-300 border border-amber-800'))
 </script>

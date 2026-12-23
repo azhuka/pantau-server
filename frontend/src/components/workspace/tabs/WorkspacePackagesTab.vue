@@ -64,24 +64,34 @@
           </div>
         </div>
         <div class="noc-filter-col">
-          <label class="noc-filter-label" for="pkg-type-filter">{{ t('flt_pkg_type') }}</label>
-          <select id="pkg-type-filter" v-model="typeFilter" class="noc-filter-select">
-            <option value="all">{{ t('flt_pkg_all_types') }}</option>
-            <option value="user">{{ t('flt_pkg_user') }}</option>
-            <option value="system">{{ t('flt_pkg_system') }}</option>
-          </select>
+          <label class="noc-filter-label">{{ t('flt_pkg_type') }}</label>
+          <NocSelect
+            v-model="typeFilter"
+            class="min-w-[125px]"
+            :aria-label="t('flt_pkg_type')"
+            :options="[
+              { value: 'all', label: t('flt_pkg_all_types') },
+              { value: 'user', label: t('flt_pkg_user') },
+              { value: 'system', label: t('flt_pkg_system') },
+            ]"
+          />
         </div>
         <div class="noc-filter-col">
-          <label class="noc-filter-label" for="pkg-status-filter">{{ t('flt_status') }}</label>
-          <select id="pkg-status-filter" v-model="statusFilter" class="noc-filter-select">
-            <option value="all">{{ t('flt_all_statuses') }}</option>
-            <option value="upgradable">Upgradable Available</option>
-            <option value="running">running</option>
-            <option value="exited">exited (active)</option>
-            <option value="failed">failed</option>
-            <option value="inactive">inactive</option>
-            <option value="installed">installed</option>
-          </select>
+          <label class="noc-filter-label">{{ t('flt_status') }}</label>
+          <NocSelect
+            v-model="statusFilter"
+            class="min-w-[155px]"
+            :aria-label="t('flt_status')"
+            :options="[
+              { value: 'all', label: t('flt_all_statuses') },
+              { value: 'upgradable', label: 'Upgradable Available' },
+              { value: 'running', label: 'running' },
+              { value: 'exited', label: 'exited (active)' },
+              { value: 'failed', label: 'failed' },
+              { value: 'inactive', label: 'inactive' },
+              { value: 'installed', label: 'installed' },
+            ]"
+          />
         </div>
       </template>
     </NocFilterPanel>
@@ -193,6 +203,7 @@ import { useI18n } from '../../../i18n'
 import { useWorkspacePackages } from '../../../utils/useWorkspacePackages'
 import NocFilterPanel from '../../common/NocFilterPanel.vue'
 import NocTablePagination from '../../common/NocTablePagination.vue'
+import NocSelect from '../../common/NocSelect.vue'
 
 const { t } = useI18n()
 

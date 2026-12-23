@@ -33,20 +33,36 @@
         </div>
         <div>
           <label class="block text-noc-muted font-bold mb-1">Environment Tier</label>
-          <select v-model="generalForm.tier" :disabled="!canManage" class="w-full px-3 py-1.5 bg-noc-void border border-noc-border rounded text-noc-text outline-none focus:border-cyan-500 cursor-pointer disabled:opacity-50">
-            <option :value="1">Production (Crucial / Core)</option>
-            <option :value="3">Production (Standard / Supporting)</option>
-            <option :value="2">Non-Production (Staging / Test)</option>
-          </select>
+          <NocSelect
+            v-model="generalForm.tier"
+            :disabled="!canManage"
+            disabled-reason="Read-only permission"
+            full-width
+            size="md"
+            aria-label="Environment Tier"
+            :options="[
+              { value: 1, label: 'Production (Crucial / Core)' },
+              { value: 3, label: 'Production (Standard / Supporting)' },
+              { value: 2, label: 'Non-Production (Staging / Test)' },
+            ]"
+          />
         </div>
         <div>
           <label class="block text-noc-muted font-bold mb-1">Platform Override</label>
-          <select v-model="generalForm.platform_override" :disabled="!canManage" class="w-full px-3 py-1.5 bg-noc-void border border-noc-border rounded text-noc-text outline-none focus:border-cyan-500 cursor-pointer disabled:opacity-50">
-            <option value="auto">Auto Detect</option>
-            <option value="baremetal">Baremetal</option>
-            <option value="vm">Virtual Machine (VM)</option>
-            <option value="lxc">LXC Container</option>
-          </select>
+          <NocSelect
+            v-model="generalForm.platform_override"
+            :disabled="!canManage"
+            disabled-reason="Read-only permission"
+            full-width
+            size="md"
+            aria-label="Platform Override"
+            :options="[
+              { value: 'auto', label: 'Auto Detect' },
+              { value: 'baremetal', label: 'Baremetal' },
+              { value: 'vm', label: 'Virtual Machine (VM)' },
+              { value: 'lxc', label: 'LXC Container' },
+            ]"
+          />
         </div>
         <div>
           <label class="block text-noc-muted font-bold mb-1">Public Status Label</label>
@@ -156,6 +172,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { apiFetch } from '../../../utils/api'
 import { confirmAction, useToast } from '../../../utils/useToast'
 import { copyToClipboard } from '../../../utils/clipboard'
+import NocSelect from '../../common/NocSelect.vue'
 
 const props = defineProps({
   server: { type: Object, required: true },

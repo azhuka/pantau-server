@@ -96,7 +96,7 @@ export interface NocSelectOption {
 
 const props = withDefaults(
   defineProps<{
-    modelValue: string | number
+    modelValue: string | number | null | undefined
     options: NocSelectOption[]
     placeholder?: string
     disabled?: boolean
@@ -127,7 +127,7 @@ const highlightedIndex = ref(-1)
 const dropdownStyle = ref<Record<string, string>>({})
 
 const selectedLabel = computed(() => {
-  const match = props.options.find((o) => o.value === props.modelValue)
+  const match = props.options.find((o) => o.value === props.modelValue || String(o.value) === String(props.modelValue ?? ''))
   return match ? match.label : props.placeholder
 })
 
@@ -153,8 +153,8 @@ function toggleOpen() {
   if (props.disabled) return
   isOpen.value = !isOpen.value
   if (isOpen.value) {
-    const currentIdx = props.options.findIndex((o) => o.value === props.modelValue)
-    highlightedIndex.value = currentIdx >= 0 ? currentIdx : 0
+    const currentIdx = props.options.findIndex((o) => o.value === props.modelValue || String(o.value) === String(props.modelValue ?? ''))
+    highlightedIndex.value = currentIdx >= 0 ? currentIdx : Math.max(0, props.options.findIndex((o) => !o.disabled))
     updatePosition()
     nextTick(updatePosition)
   }

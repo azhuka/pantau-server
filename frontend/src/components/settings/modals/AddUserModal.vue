@@ -34,10 +34,16 @@
 
         <div>
           <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">{{ t('settings_col_role') || 'Role / Authority' }} *</label>
-          <select v-model="form.role" class="w-full bg-noc-card-hover border border-gray-800 focus:border-cyan-500 rounded px-3 py-2 text-xs text-gray-100 outline-none cursor-pointer">
-            <option value="operator">{{ t('settings_role_operator') || 'Operator (Custom granular permissions)' }}</option>
-            <option value="viewer">{{ t('settings_role_viewer') || 'Viewer (Read-only monitoring)' }}</option>
-          </select>
+          <NocSelect
+            v-model="form.role"
+            full-width
+            size="md"
+            :aria-label="t('settings_col_role') || 'Role / Authority'"
+            :options="[
+              { value: 'operator', label: t('settings_role_operator') || 'Operator (Custom granular permissions)' },
+              { value: 'viewer', label: t('settings_role_viewer') || 'Viewer (Read-only monitoring)' },
+            ]"
+          />
         </div>
 
         <OperatorPermissionsScopeSection
@@ -67,6 +73,7 @@ import { ref, reactive, watch } from 'vue'
 import { useModalEsc } from '../../../utils/useModalEsc'
 import { useI18n } from '../../../i18n'
 import OperatorPermissionsScopeSection from './OperatorPermissionsScopeSection.vue'
+import NocSelect from '../../common/NocSelect.vue'
 
 const props = defineProps({
   permissionsMeta: { type: Object, default: () => ({}) },

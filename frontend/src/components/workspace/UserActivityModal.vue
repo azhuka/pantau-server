@@ -101,19 +101,25 @@
         <!-- Search & Type Filter Bar -->
         <div class="px-5 py-2 border-b border-gray-800 bg-noc-surface flex items-center justify-between gap-3 flex-wrap shrink-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <select v-model="typeFilter" class="bg-noc-void border border-gray-700 rounded px-2.5 py-1 text-xs text-gray-200 outline-none">
-              <option value="">All Event Types</option>
-              <option value="aktif">Active Session</option>
-              <option value="login">Login</option>
-              <option value="selesai">Logout / Completed</option>
-              <option value="shell">Shell Command</option>
-              <option value="sudo">Sudo Execution</option>
-              <option value="proses">Active Process</option>
-              <option value="cron">Cron Task</option>
-              <option value="sistem">System Journal</option>
-              <option value="gagal">Failed Login</option>
-              <option value="sudo_gagal">Failed Sudo</option>
-            </select>
+            <NocSelect
+              v-model="typeFilter"
+              class="w-44"
+              full-width
+              aria-label="Event Type Filter"
+              :options="[
+                { value: '', label: 'All Event Types' },
+                { value: 'aktif', label: 'Active Session' },
+                { value: 'login', label: 'Login' },
+                { value: 'selesai', label: 'Logout / Completed' },
+                { value: 'shell', label: 'Shell Command' },
+                { value: 'sudo', label: 'Sudo Execution' },
+                { value: 'proses', label: 'Active Process' },
+                { value: 'cron', label: 'Cron Task' },
+                { value: 'sistem', label: 'System Journal' },
+                { value: 'gagal', label: 'Failed Login' },
+                { value: 'sudo_gagal', label: 'Failed Sudo' },
+              ]"
+            />
             <input
               v-model="search"
               type="search"
@@ -172,6 +178,7 @@ import { useI18n } from '../../i18n'
 import { useModalEsc } from '../../utils/useModalEsc'
 import { useUserActivity } from '../../utils/useUserActivity'
 import NocTablePagination from '../common/NocTablePagination.vue'
+import NocSelect from '../common/NocSelect.vue'
 
 const { t } = useI18n()
 

@@ -29,10 +29,16 @@
           </div>
           <div>
             <label class="block text-noc-sub mb-1 font-semibold cursor-help" title="SNMPv2c uses a community password; SNMPv3 uses encrypted username and password">SNMP Version</label>
-            <select v-model="form.snmp_version" class="w-full bg-noc-void border border-noc-border rounded px-3 py-2 text-noc-text outline-none">
-              <option value="v2c">SNMPv2c</option>
-              <option value="v3">SNMPv3 (Encrypted)</option>
-            </select>
+            <NocSelect
+              v-model="form.snmp_version"
+              full-width
+              size="md"
+              aria-label="SNMP Version"
+              :options="[
+                { value: 'v2c', label: 'SNMPv2c' },
+                { value: 'v3', label: 'SNMPv3 (Encrypted)' },
+              ]"
+            />
           </div>
           <div>
             <label class="block text-noc-sub mb-1 font-semibold cursor-help" title="How often Pantau Server checks this device automatically (minimum 15 seconds)">Poll Interval (s)</label>
@@ -53,11 +59,17 @@
             </div>
             <div>
               <label class="block text-noc-sub mb-1 font-semibold">Auth Protocol</label>
-              <select v-model="form.snmp_v3_auth_proto" class="w-full bg-noc-void border border-noc-border rounded px-2.5 py-1.5 text-noc-text outline-none">
-                <option value="SHA">SHA</option>
-                <option value="SHA256">SHA256</option>
-                <option value="MD5">MD5</option>
-              </select>
+              <NocSelect
+                v-model="form.snmp_v3_auth_proto"
+                full-width
+                size="md"
+                aria-label="Auth Protocol"
+                :options="[
+                  { value: 'SHA', label: 'SHA' },
+                  { value: 'SHA256', label: 'SHA256' },
+                  { value: 'MD5', label: 'MD5' },
+                ]"
+              />
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
@@ -105,6 +117,7 @@ import { ref, watch } from 'vue'
 import { apiFetch } from '../../../utils/api'
 import { useToast } from '../../../utils/useToast'
 import { useModalEsc } from '../../../utils/useModalEsc'
+import NocSelect from '../../common/NocSelect.vue'
 
 const props = defineProps({ isOpen: Boolean, device: { type: Object, default: null } })
 const emit = defineEmits(['close', 'saved'])

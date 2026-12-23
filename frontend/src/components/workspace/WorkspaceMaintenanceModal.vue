@@ -63,16 +63,19 @@
         <!-- Duration Picker -->
         <div>
           <label class="block text-gray-300 font-bold mb-1.5">{{ t('maint_duration_label') }}</label>
-          <select
+          <NocSelect
             v-model="durationMinutes"
-            class="w-full bg-noc-void border border-cyan-900 focus:border-cyan-400 rounded px-3 py-2 text-gray-200 text-xs focus:outline-none transition cursor-pointer"
-          >
-            <option :value="30">{{ t('maint_dur_30m') }}</option>
-            <option :value="60">{{ t('maint_dur_1h') }}</option>
-            <option :value="240">{{ t('maint_dur_4h') }}</option>
-            <option :value="1440">{{ t('maint_dur_24h') }}</option>
-            <option :value="0">{{ t('maint_dur_manual') }}</option>
-          </select>
+            full-width
+            size="md"
+            :aria-label="t('maint_duration_label')"
+            :options="[
+              { value: 30, label: t('maint_dur_30m') },
+              { value: 60, label: t('maint_dur_1h') },
+              { value: 240, label: t('maint_dur_4h') },
+              { value: 1440, label: t('maint_dur_24h') },
+              { value: 0, label: t('maint_dur_manual') },
+            ]"
+          />
         </div>
 
         <!-- Reason Input -->
@@ -132,6 +135,7 @@ import { ref, watch } from 'vue'
 import { useI18n } from '../../i18n'
 import { useModalEsc } from '../../utils/useModalEsc'
 import { useToast } from '../../utils/useToast'
+import NocSelect from '../common/NocSelect.vue'
 
 const { t } = useI18n()
 const toast = useToast()

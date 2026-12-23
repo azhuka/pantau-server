@@ -142,6 +142,25 @@ def check_behavioral_regressions() -> list[str]:
     if "timedelta(hours=2)" not in rep_src:
         errors.append("[TEST] report_service.py must bound raw sys_snapshots fallback to 2h to prevent multi-minute scans")
 
+    # Ensure zero native <select> elements remain and spline clamps control points
+    native_selects = []
+    for p in (ROOT_DIR / "frontend" / "src").rglob("*.vue"):
+        if "<select" in p.read_text(encoding="utf-8"):
+            native_selects.append(str(p.relative_to(ROOT_DIR)))
+    if native_selects:
+        errors.append(f"[TEST] Native <select> forbidden (use NocSelect.vue): {', '.join(native_selects)}")
+
+    perf_src = (ROOT_DIR / "frontend" / "src" / "utils" / "usePerfCharts.js").read_text(encoding="utf-8")
+    if "clampY(" not in perf_src:
+        errors.append("[TEST] usePerfCharts.js buildSmoothSpline must clamp control points to [minY, maxY]")
+
+    if "_backfill_hourly_disk_pct" not in ps_src:
+        errors.append("[TEST] problem_service.py rollup_sys_snapshots_hourly must compute disk_max_pct")
+
+    rpm_src = (ROOT_DIR / "frontend" / "src" / "components" / "common" / "ReportPreviewModal.vue").read_text(encoding="utf-8")
+    if 'v-if="scope !== \'endpoints\'"' not in rpm_src:
+        errors.append("[TEST] ReportPreviewModal.vue must guard server views with scope !== 'endpoints'")
+
     from models.user import User
     scoped_empty = User(id=999, username="t", role="operator", is_active=1, allowed_server_ids="[]")
     if scoped_empty.get_allowed_server_ids() != []:

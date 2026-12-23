@@ -32,17 +32,20 @@
       <!-- Duration Selection -->
       <div class="space-y-1.5 text-xs">
         <label class="text-gray-300 font-bold block">{{ t('ipm_duration_label') }}</label>
-        <select
+        <NocSelect
           v-model="duration"
-          class="w-full bg-noc-void border border-gray-700 text-gray-200 rounded p-2 text-xs focus:border-amber-400 focus:outline-none cursor-pointer"
-        >
-          <option value="incident">{{ t('ipm_dur_incident') }}</option>
-          <option value="2h">{{ t('ipm_dur_2h') }}</option>
-          <option value="24h">{{ t('ipm_dur_24h') }}</option>
-          <option value="7d">{{ t('ipm_dur_7d') }}</option>
-          <option value="30d">{{ t('ipm_dur_30d') }}</option>
-          <option value="permanent">{{ t('ipm_dur_permanent') }}</option>
-        </select>
+          full-width
+          size="md"
+          :aria-label="t('ipm_duration_label')"
+          :options="[
+            { value: 'incident', label: t('ipm_dur_incident') },
+            { value: '2h', label: t('ipm_dur_2h') },
+            { value: '24h', label: t('ipm_dur_24h') },
+            { value: '7d', label: t('ipm_dur_7d') },
+            { value: '30d', label: t('ipm_dur_30d') },
+            { value: 'permanent', label: t('ipm_dur_permanent') },
+          ]"
+        />
       </div>
 
       <!-- Reason Input -->
@@ -85,6 +88,7 @@ import { ref, watch } from 'vue'
 import { useI18n } from '../../i18n'
 import { formatIncidentMessage, isViewerUser } from '../../utils/formatters'
 import { useToast } from '../../utils/useToast'
+import NocSelect from '../common/NocSelect.vue'
 
 const { t, locale } = useI18n()
 const toast = useToast()

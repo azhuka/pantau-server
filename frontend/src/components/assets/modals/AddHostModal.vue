@@ -59,20 +59,32 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-gray-400 font-bold mb-1">Environment &amp; Criticality</label>
-                <select v-model="form.tier" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none">
-                  <option :value="1">Production (Crucial / Core)</option>
-                  <option :value="3">Production (Standard / Supporting)</option>
-                  <option :value="2">Non-Production (Staging / Test)</option>
-                </select>
+                <NocSelect
+                  v-model="form.tier"
+                  full-width
+                  size="md"
+                  aria-label="Environment & Criticality"
+                  :options="[
+                    { value: 1, label: 'Production (Crucial / Core)' },
+                    { value: 3, label: 'Production (Standard / Supporting)' },
+                    { value: 2, label: 'Non-Production (Staging / Test)' },
+                  ]"
+                />
               </div>
               <div>
                 <label class="block text-gray-400 font-bold mb-1">Platform Type</label>
-                <select v-model="form.platform_override" class="w-full bg-noc-surface border border-gray-700 rounded px-2.5 py-1.5 text-gray-100 focus:border-cyan-500 focus:outline-none">
-                  <option value="auto">Auto Detect (Agent Report)</option>
-                  <option value="baremetal">Physical / Baremetal</option>
-                  <option value="vm">Virtual Machine (VM)</option>
-                  <option value="lxc">Container (LXC)</option>
-                </select>
+                <NocSelect
+                  v-model="form.platform_override"
+                  full-width
+                  size="md"
+                  aria-label="Platform Type"
+                  :options="[
+                    { value: 'auto', label: 'Auto Detect (Agent Report)' },
+                    { value: 'baremetal', label: 'Physical / Baremetal' },
+                    { value: 'vm', label: 'Virtual Machine (VM)' },
+                    { value: 'lxc', label: 'Container (LXC)' },
+                  ]"
+                />
               </div>
             </div>
 
@@ -142,6 +154,7 @@ import { ref, computed } from 'vue'
 import { apiFetch, extractErrorMessage } from '../../../utils/api'
 import { useToast } from '../../../utils/useToast'
 import { copyToClipboard } from '../../../utils/clipboard'
+import NocSelect from '../../common/NocSelect.vue'
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },

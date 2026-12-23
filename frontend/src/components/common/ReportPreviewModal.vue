@@ -39,7 +39,7 @@
         <div v-else-if="errorMsg" class="py-10 text-center text-rose-400">{{ errorMsg }}</div>
         <template v-else-if="report">
           <!-- Server KPI Strip -->
-          <div v-if="scope === 'servers'" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div v-if="scope !== 'endpoints'" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             <div class="bg-noc-void border border-cyan-900/40 rounded-lg p-2.5">
               <div class="text-[10px] text-gray-400 uppercase font-bold">Servers Online</div>
               <div class="text-base font-black text-emerald-400 mt-0.5">{{ report.summary.availability_pct }}%</div>
@@ -92,7 +92,7 @@
           </div>
 
           <!-- Servers Table -->
-          <div v-if="scope === 'servers'" class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden">
+          <div v-if="scope !== 'endpoints'" class="bg-noc-void border border-gray-800 rounded-lg overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-[11px]">
                 <thead>

@@ -70,14 +70,17 @@
 
         <div>
           <label class="block text-gray-300 font-bold mb-1.5">{{ t('terminal_unlock_duration_label') }}</label>
-          <select
+          <NocSelect
             v-model="duration"
-            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition cursor-pointer"
-          >
-            <option value="15">{{ t('terminal_15_min') }}</option>
-            <option value="30">{{ t('terminal_30_min') }}</option>
-            <option value="60">{{ t('terminal_60_min') }}</option>
-          </select>
+            full-width
+            size="md"
+            :aria-label="t('terminal_unlock_duration_label')"
+            :options="[
+              { value: '15', label: t('terminal_15_min') },
+              { value: '30', label: t('terminal_30_min') },
+              { value: '60', label: t('terminal_60_min') },
+            ]"
+          />
         </div>
 
         <div>
@@ -124,6 +127,7 @@ import { apiFetch } from '../../utils/api'
 import { useModalEsc } from '../../utils/useModalEsc'
 import { ref, watch, nextTick } from 'vue'
 import { useI18n } from '../../i18n'
+import NocSelect from '../common/NocSelect.vue'
 
 const props = defineProps({
   isOpen: Boolean,

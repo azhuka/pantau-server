@@ -29,15 +29,18 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono">
       <div>
         <label class="block text-[11px] text-gray-400 uppercase font-bold mb-1">AI Provider</label>
-        <select
-          v-model="form.provider"
-          @change="onProviderChange"
-          class="w-full px-3 py-2 rounded bg-noc-void border border-gray-800 text-gray-200 focus:border-cyan-500 focus:outline-none"
-        >
-          <option value="gemini">Google Gemini API (Free Tier / Paid)</option>
-          <option value="openai_compatible">OpenAI-Compatible (Groq / OpenAI / vLLM)</option>
-          <option value="ollama">Ollama (Local On-Premise)</option>
-        </select>
+        <NocSelect
+          :model-value="form.provider"
+          @update:model-value="(val) => { form.provider = val; onProviderChange() }"
+          full-width
+          size="md"
+          aria-label="AI Provider"
+          :options="[
+            { value: 'gemini', label: 'Google Gemini API (Free Tier / Paid)' },
+            { value: 'openai_compatible', label: 'OpenAI-Compatible (Groq / OpenAI / vLLM)' },
+            { value: 'ollama', label: 'Ollama (Local On-Premise)' },
+          ]"
+        />
       </div>
 
       <div>
@@ -53,14 +56,14 @@
             {{ fetchingModels ? 'Fetching...' : 'Fetch Models' }}
           </button>
         </div>
-        <select
-          v-model="selectedModelOption"
-          @change="statusMsg = ''"
-          class="w-full px-3 py-2 rounded bg-noc-void border border-gray-800 text-gray-200 focus:border-cyan-500 focus:outline-none"
-        >
-          <option v-for="m in modelOptions" :key="m" :value="m">{{ m }}</option>
-          <option value="__custom__">Custom model ID...</option>
-        </select>
+        <NocSelect
+          :model-value="selectedModelOption"
+          @update:model-value="(val) => { selectedModelOption = val; statusMsg = '' }"
+          full-width
+          size="md"
+          aria-label="Model Name"
+          :options="modelSelectOptions"
+        />
         <input
           v-if="useCustomModel"
           v-model="form.model"
@@ -147,11 +150,18 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useAiAdvisorConfig } from '../../utils/useAiAdvisorConfig'
+import NocSelect from '../common/NocSelect.vue'
 
 const {
   form, hasApiKey, apiKeyMasked, saving, testing, fetchingModels,
   useCustomModel, statusMsg, statusOk, modelOptions, selectedModelOption,
   onProviderChange, toggleClearKey, handleFetchModels, handleTest, handleSave,
 } = useAiAdvisorConfig()
+
+const modelSelectOptions = computed(() => [
+  ...(modelOptions.value || []).map((m) => ({ value: m, label: m })),
+  { value: '__custom__', label: 'Custom model ID...' },
+])
 </script>

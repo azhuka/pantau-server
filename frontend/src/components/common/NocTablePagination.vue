@@ -36,21 +36,19 @@
     <!-- 3. RIGHT: Show: [ 10 Unit ▾ ] -->
     <div class="table-pagination-limit flex items-center gap-2 text-[11.5px]">
       <span>Show:</span>
-      <select
-        :value="pageSize"
-        @change="onSizeChange($event.target.value)"
-        class="bg-noc-card border border-gray-700 rounded px-2 py-0.5 text-gray-200 cursor-pointer text-[11.5px] focus:outline-none focus:border-cyan-500 font-mono"
-      >
-        <option v-for="opt in pageSizeOptions" :key="opt" :value="opt">
-          {{ opt === 'all' ? 'All ' + unitLabel : opt + ' ' + unitLabel }}
-        </option>
-      </select>
+      <NocSelect
+        :model-value="pageSize"
+        @update:model-value="onSizeChange"
+        aria-label="Rows per page"
+        :options="pageSizeSelectOptions"
+      />
     </div>
   </div>
 </template>
 
 <script setup>
 import { computed, watch } from 'vue'
+import NocSelect from './NocSelect.vue'
 
 const props = defineProps({
   total: { type: Number, required: true },
@@ -61,6 +59,13 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:page', 'update:pageSize'])
+
+const pageSizeSelectOptions = computed(() =>
+  props.pageSizeOptions.map((opt) => ({
+    value: opt,
+    label: opt === 'all' ? `All ${props.unitLabel}` : `${opt} ${props.unitLabel}`,
+  }))
+)
 
 const minPageLimit = computed(() => {
   if (Array.isArray(props.pageSizeOptions) && props.pageSizeOptions.length) {

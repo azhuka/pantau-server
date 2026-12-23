@@ -18,15 +18,20 @@
     >
       <template #fields>
         <div class="noc-filter-col">
-          <label class="noc-filter-label" for="ws-prob-sev">{{ t('flt_severity') }}</label>
-          <select id="ws-prob-sev" v-model="sevFilter" class="noc-filter-select">
-            <option value="">{{ t('flt_all_severities') }}</option>
-            <option value="danger">{{ t('inc_filter_danger') }}</option>
-            <option value="critical">{{ t('inc_filter_critical') }}</option>
-            <option value="warning">{{ t('inc_filter_warning') }}</option>
-            <option value="info">{{ t('inc_filter_info') }}</option>
-            <option value="ignored">{{ t('inc_filter_ignored') }}</option>
-          </select>
+          <label class="noc-filter-label">{{ t('flt_severity') }}</label>
+          <NocSelect
+            v-model="sevFilter"
+            class="min-w-[140px]"
+            :aria-label="t('flt_severity')"
+            :options="[
+              { value: '', label: t('flt_all_severities') },
+              { value: 'danger', label: t('inc_filter_danger') },
+              { value: 'critical', label: t('inc_filter_critical') },
+              { value: 'warning', label: t('inc_filter_warning') },
+              { value: 'info', label: t('inc_filter_info') },
+              { value: 'ignored', label: t('inc_filter_ignored') },
+            ]"
+          />
         </div>
         <div class="noc-filter-col-search">
           <label class="noc-filter-label" for="ws-prob-search">{{ t('flt_search') }}</label>
@@ -191,6 +196,7 @@ import { formatIncidentMessage, formatIncidentRootCause, formatIncidentTime, for
 import { useWorkspaceProblems } from '../../../utils/useWorkspaceProblems'
 import NocFilterPanel from '../../common/NocFilterPanel.vue'
 import NocTablePagination from '../../common/NocTablePagination.vue'
+import NocSelect from '../../common/NocSelect.vue'
 import ProblemDetailModal from '../../dashboard/ProblemDetailModal.vue'
 import IgnoreIncidentModal from '../../incidents/modals/IgnoreIncidentModal.vue'
 import ApproveSshModal from '../../incidents/modals/ApproveSshModal.vue'

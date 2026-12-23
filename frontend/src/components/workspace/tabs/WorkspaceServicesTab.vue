@@ -82,23 +82,33 @@
             </div>
           </div>
           <div class="noc-filter-col">
-            <label class="noc-filter-label" for="sysd-status-filter">{{ t('flt_status') }}</label>
-            <select id="sysd-status-filter" v-model="statusFilter" class="noc-filter-select">
-              <option value="all">{{ t('flt_all_statuses') }}</option>
-              <option value="running">running (active)</option>
-              <option value="exited">exited (active)</option>
-              <option value="failed">failed</option>
-              <option value="inactive">inactive (stopped)</option>
-            </select>
+            <label class="noc-filter-label">{{ t('flt_status') }}</label>
+            <NocSelect
+              v-model="statusFilter"
+              class="min-w-[155px]"
+              :aria-label="t('flt_status')"
+              :options="[
+                { value: 'all', label: t('flt_all_statuses') },
+                { value: 'running', label: 'running (active)' },
+                { value: 'exited', label: 'exited (active)' },
+                { value: 'failed', label: 'failed' },
+                { value: 'inactive', label: 'inactive (stopped)' },
+              ]"
+            />
           </div>
           <div class="noc-filter-col">
-            <label class="noc-filter-label" for="sysd-boot-filter">{{ t('flt_boot') }}</label>
-            <select id="sysd-boot-filter" v-model="bootFilter" class="noc-filter-select">
-              <option value="all">{{ t('flt_all_boot') }}</option>
-              <option value="enabled">enabled (auto)</option>
-              <option value="disabled">disabled (manual)</option>
-              <option value="static">static / masked</option>
-            </select>
+            <label class="noc-filter-label">{{ t('flt_boot') }}</label>
+            <NocSelect
+              v-model="bootFilter"
+              class="min-w-[145px]"
+              :aria-label="t('flt_boot')"
+              :options="[
+                { value: 'all', label: t('flt_all_boot') },
+                { value: 'enabled', label: 'enabled (auto)' },
+                { value: 'disabled', label: 'disabled (manual)' },
+                { value: 'static', label: 'static / masked' },
+              ]"
+            />
           </div>
         </template>
       </NocFilterPanel>
@@ -198,6 +208,7 @@ import { useI18n } from '../../../i18n'
 import { useWorkspaceServices } from '../../../utils/useWorkspaceServices'
 import NocFilterPanel from '../../common/NocFilterPanel.vue'
 import NocTablePagination from '../../common/NocTablePagination.vue'
+import NocSelect from '../../common/NocSelect.vue'
 import WorkspaceServiceHistoryPanel from './WorkspaceServiceHistoryPanel.vue'
 import WorkspaceServiceLogModal from './WorkspaceServiceLogModal.vue'
 import WorkspaceMonitoredServicesCard from './WorkspaceMonitoredServicesCard.vue'

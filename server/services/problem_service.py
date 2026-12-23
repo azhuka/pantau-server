@@ -1334,7 +1334,64 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 prob.resolved_note = "resolved"
 
 
-def rollup_sys_snapshots_hourly(db: Session, max_hours_per_tick: int = 48) -> int:
+def _compute_disk_max_pct(raw_disks) -> float | None:
+    if not raw_disks:
+        return None
+    try:
+        items = json.loads(raw_disks) if isinstance(raw_disks, str) else raw_disks
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(items, list):
+        return None
+    pcts = []
+    for d in items:
+        if isinstance(d, dict) and d.get("pct") is not None:
+            try:
+                pcts.append(float(d["pct"]))
+            except (TypeError, ValueError):
+                pass
+    return round(max(pcts), 1) if pcts else None
+
+
+def _backfill_hourly_disk_pct(db: Session, start_hour: datetime, end_hour: datetime) -> int:
+    rep_rows = db.execute(
+        text(
+            """
+            SELECT server_id, DATE_FORMAT(timestamp, '%Y-%m-%d %H:00:00') AS bucket, MAX(id) AS snap_id
+            FROM sys_snapshots
+            WHERE timestamp >= :start_hour AND timestamp < :end_hour AND disks IS NOT NULL
+            GROUP BY server_id, DATE_FORMAT(timestamp, '%Y-%m-%d %H:00:00')
+            """
+        ),
+        {"start_hour": start_hour, "end_hour": end_hour},
+    ).all()
+    if not rep_rows:
+        return 0
+    snap_ids = [r[2] for r in rep_rows if r[2] is not None]
+    disk_map: dict[int, float | None] = {}
+    for i in range(0, len(snap_ids), 500):
+        chunk = snap_ids[i : i + 500]
+        placeholders = ",".join(f":id{j}" for j in range(len(chunk)))
+        params = {f"id{j}": v for j, v in enumerate(chunk)}
+        for sid_id, disks_raw in db.execute(
+            text(f"SELECT id, disks FROM sys_snapshots WHERE id IN ({placeholders})"),
+            params,
+        ).all():
+            disk_map[sid_id] = _compute_disk_max_pct(disks_raw)
+    updates = []
+    for server_id, bucket_str, snap_id in rep_rows:
+        pct = disk_map.get(snap_id)
+        if pct is not None:
+            updates.append({"sid": server_id, "bucket": bucket_str, "pct": pct})
+    if updates:
+        db.execute(
+            text("UPDATE sys_snapshots_hourly SET disk_max_pct = :pct WHERE server_id = :sid AND bucket = :bucket"),
+            updates,
+        )
+    return len(updates)
+
+
+def rollup_sys_snapshots_hourly(db: Session, max_hours_per_tick: int = 168) -> int:
     """Aggregate completed UTC hours from sys_snapshots into sys_snapshots_hourly idempotently."""
     now = utcnow()
     current_hour = now.replace(minute=0, second=0, microsecond=0)
@@ -1403,6 +1460,7 @@ def rollup_sys_snapshots_hourly(db: Session, max_hours_per_tick: int = 48) -> in
         ),
         {"start_hour": start_hour, "end_hour": end_hour},
     )
+    _backfill_hourly_disk_pct(db, start_hour, end_hour)
     db.commit()
     return int(res.rowcount or 0)
 

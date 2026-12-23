@@ -35,20 +35,30 @@
     >
       <template #fields>
         <div class="noc-filter-col">
-          <label class="noc-filter-label" for="port-proto-filter">{{ t('flt_protocol') }}</label>
-          <select id="port-proto-filter" v-model="protoFilter" class="noc-filter-select">
-            <option value="">{{ t('flt_all_protocols') }}</option>
-            <option value="tcp">TCP</option>
-            <option value="udp">UDP</option>
-          </select>
+          <label class="noc-filter-label">{{ t('flt_protocol') }}</label>
+          <NocSelect
+            v-model="protoFilter"
+            class="min-w-[125px]"
+            :aria-label="t('flt_protocol')"
+            :options="[
+              { value: '', label: t('flt_all_protocols') },
+              { value: 'tcp', label: 'TCP' },
+              { value: 'udp', label: 'UDP' },
+            ]"
+          />
         </div>
         <div class="noc-filter-col">
-          <label class="noc-filter-label" for="port-access-filter">{{ t('flt_access') }}</label>
-          <select id="port-access-filter" v-model="accessFilter" class="noc-filter-select">
-            <option value="">{{ t('flt_all_access') }}</option>
-            <option value="public">{{ t('flt_access_public') }}</option>
-            <option value="local">{{ t('flt_access_local') }}</option>
-          </select>
+          <label class="noc-filter-label">{{ t('flt_access') }}</label>
+          <NocSelect
+            v-model="accessFilter"
+            class="min-w-[125px]"
+            :aria-label="t('flt_access')"
+            :options="[
+              { value: '', label: t('flt_all_access') },
+              { value: 'public', label: t('flt_access_public') },
+              { value: 'local', label: t('flt_access_local') },
+            ]"
+          />
         </div>
         <div class="noc-filter-col-search">
           <label class="noc-filter-label" for="port-search-input">{{ t('flt_search') }}</label>
@@ -187,6 +197,7 @@ import { useI18n } from '../../../i18n'
 import { useWorkspacePorts } from '../../../utils/useWorkspacePorts'
 import NocFilterPanel from '../../common/NocFilterPanel.vue'
 import NocTablePagination from '../../common/NocTablePagination.vue'
+import NocSelect from '../../common/NocSelect.vue'
 
 const { t } = useI18n()
 

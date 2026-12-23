@@ -43,12 +43,18 @@
             </button>
           </div>
           <div class="flex items-center gap-1.5">
-            <select v-model="statusFilter" class="bg-noc-void border border-noc-border rounded px-2 py-1 text-noc-text outline-none cursor-pointer flex-1">
-              <option value="all">All Statuses</option>
-              <option value="up">UP</option>
-              <option value="degraded">Degraded</option>
-              <option value="down">DOWN</option>
-            </select>
+            <NocSelect
+              v-model="statusFilter"
+              class="flex-1"
+              full-width
+              aria-label="Status Filter"
+              :options="[
+                { value: 'all', label: 'All Statuses' },
+                { value: 'up', label: 'UP' },
+                { value: 'degraded', label: 'Degraded' },
+                { value: 'down', label: 'DOWN' },
+              ]"
+            />
             <button
               v-if="searchQuery || statusFilter !== 'all'"
               type="button"
@@ -110,6 +116,7 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { apiFetch } from '../../utils/api'
 import NetworkDeviceDetailPane from './NetworkDeviceDetailPane.vue'
+import NocSelect from '../common/NocSelect.vue'
 
 defineProps({ canManage: { type: Boolean, default: false } })
 const emit = defineEmits(['inspect', 'edit', 'count-updated'])

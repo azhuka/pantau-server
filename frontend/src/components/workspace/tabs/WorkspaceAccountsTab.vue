@@ -93,11 +93,17 @@
       <form v-if="showCreateForm && subView === 'users' && !isViewer" @submit.prevent="submitCreateUser" class="grid grid-cols-1 sm:grid-cols-5 gap-2 p-3 rounded-lg bg-noc-void border border-cyan-800/50 text-xs">
         <input v-model="createForm.username" type="text" required placeholder="Username (lowercase)" class="px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
         <input v-model="createForm.password" type="password" required placeholder="Password" class="px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
-        <select v-model="createForm.shell" class="px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none">
-          <option value="/bin/bash">/bin/bash</option>
-          <option value="/bin/sh">/bin/sh</option>
-          <option value="/usr/sbin/nologin">/usr/sbin/nologin</option>
-        </select>
+        <NocSelect
+          v-model="createForm.shell"
+          full-width
+          size="md"
+          aria-label="Login Shell"
+          :options="[
+            { value: '/bin/bash', label: '/bin/bash' },
+            { value: '/bin/sh', label: '/bin/sh' },
+            { value: '/usr/sbin/nologin', label: '/usr/sbin/nologin' },
+          ]"
+        />
         <label class="flex items-center gap-2 px-2 text-gray-300 cursor-pointer">
           <input v-model="createForm.is_sudo" type="checkbox" class="accent-cyan-500" />
           <span>Sudo Access</span>
@@ -244,6 +250,7 @@ import TrustedSshPanel from '../../common/TrustedSshPanel.vue'
 import ApproveSshModal from '../../incidents/modals/ApproveSshModal.vue'
 import UserActivityModal from '../UserActivityModal.vue'
 import WorkspaceGroupsTable from './WorkspaceGroupsTable.vue'
+import NocSelect from '../../common/NocSelect.vue'
 
 const { t } = useI18n()
 const props = defineProps({

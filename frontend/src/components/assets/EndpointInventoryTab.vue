@@ -51,24 +51,38 @@
             </button>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
-            <select v-model="typeFilter" class="bg-noc-void border border-noc-border rounded px-2 py-1 text-noc-text outline-none cursor-pointer flex-1 min-w-[110px]">
-              <option value="all">All Protocols</option>
-              <option value="web">HTTP / HTTPS</option>
-              <option value="icmp">ICMP Ping</option>
-              <option value="tcp">TCP Port</option>
-            </select>
-            <select v-model="statusFilter" class="bg-noc-void border border-noc-border rounded px-2 py-1 text-noc-text outline-none cursor-pointer flex-1 min-w-[100px]">
-              <option value="all">All Statuses</option>
-              <option value="up">UP</option>
-              <option value="down">DOWN</option>
-              <option value="degraded">Degraded</option>
-              <option value="paused">Paused</option>
-            </select>
-            <select v-model="serverFilter" class="bg-noc-void border border-noc-border rounded px-2 py-1 text-noc-text outline-none cursor-pointer flex-1 min-w-[110px]">
-              <option value="all">All Hosts</option>
-              <option value="standalone">Standalone</option>
-              <option v-for="srv in serverOptions" :key="srv.id" :value="String(srv.id)">{{ srv.hostname }}</option>
-            </select>
+            <NocSelect
+              v-model="typeFilter"
+              class="flex-1 min-w-[110px]"
+              full-width
+              aria-label="Protocol Filter"
+              :options="[
+                { value: 'all', label: 'All Protocols' },
+                { value: 'web', label: 'HTTP / HTTPS' },
+                { value: 'icmp', label: 'ICMP Ping' },
+                { value: 'tcp', label: 'TCP Port' },
+              ]"
+            />
+            <NocSelect
+              v-model="statusFilter"
+              class="flex-1 min-w-[100px]"
+              full-width
+              aria-label="Status Filter"
+              :options="[
+                { value: 'all', label: 'All Statuses' },
+                { value: 'up', label: 'UP' },
+                { value: 'down', label: 'DOWN' },
+                { value: 'degraded', label: 'Degraded' },
+                { value: 'paused', label: 'Paused' },
+              ]"
+            />
+            <NocSelect
+              v-model="serverFilter"
+              class="flex-1 min-w-[110px]"
+              full-width
+              aria-label="Host Filter"
+              :options="serverFilterOptions"
+            />
             <button
               v-if="searchQuery || typeFilter !== 'all' || statusFilter !== 'all' || serverFilter !== 'all'"
               type="button"
@@ -146,8 +160,10 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useEndpointInventory } from '../../utils/useEndpointInventory'
 import EndpointDetailPane from './EndpointDetailPane.vue'
+import NocSelect from '../common/NocSelect.vue'
 
 defineProps({
   canManage: { type: Boolean, default: false },
@@ -159,6 +175,12 @@ const {
   selectedProbe, testingId, togglingId,
   selectProbe, statusBadgeClass, fetchProbes, resetFilters, testNow, toggleProbe, deleteProbe,
 } = useEndpointInventory({ emit })
+
+const serverFilterOptions = computed(() => [
+  { value: 'all', label: 'All Hosts' },
+  { value: 'standalone', label: 'Standalone' },
+  ...serverOptions.value.map((srv) => ({ value: String(srv.id), label: srv.hostname })),
+])
 
 function padChecks(checks) {
   const list = Array.isArray(checks) ? checks.slice(-24) : []

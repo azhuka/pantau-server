@@ -120,20 +120,29 @@
         <!-- 3. Filter Controls -->
         <div class="px-4 py-2 border-b border-gray-800/80 flex items-center justify-between flex-wrap gap-2 text-xs">
           <div class="flex items-center gap-2 flex-wrap">
-            <select v-model.number="lineLimit" @change="fetchLogs(false)" class="noc-filter-select">
-              <option :value="50">50 Lines</option>
-              <option :value="100">100 Lines</option>
-              <option :value="200">200 Lines</option>
-              <option :value="500">500 Lines</option>
-              <option :value="1000">1000 Lines</option>
-            </select>
-            <select v-model="levelFilter" class="noc-filter-select">
-              <option value="all">All Levels</option>
-              <option value="err">Error / Critical</option>
-              <option value="warn">Warning</option>
-              <option value="http_err">HTTP 4xx / 5xx</option>
-              <option value="info">Info / Notice</option>
-            </select>
+            <NocSelect
+              :model-value="lineLimit"
+              @update:model-value="(val) => { lineLimit = Number(val); fetchLogs(false) }"
+              aria-label="Log Line Limit"
+              :options="[
+                { value: 50, label: '50 Lines' },
+                { value: 100, label: '100 Lines' },
+                { value: 200, label: '200 Lines' },
+                { value: 500, label: '500 Lines' },
+                { value: 1000, label: '1000 Lines' },
+              ]"
+            />
+            <NocSelect
+              v-model="levelFilter"
+              aria-label="Log Level Filter"
+              :options="[
+                { value: 'all', label: 'All Levels' },
+                { value: 'err', label: 'Error / Critical' },
+                { value: 'warn', label: 'Warning' },
+                { value: 'http_err', label: 'HTTP 4xx / 5xx' },
+                { value: 'info', label: 'Info / Notice' },
+              ]"
+            />
             <div class="noc-filter-search-box">
               <svg class="w-3.5 h-3.5 text-gray-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
               <input v-model="search" type="search" placeholder="Filter log lines..." />
@@ -198,6 +207,7 @@ import { useModalEsc } from '../../../utils/useModalEsc'
 import { useServiceLogModal } from '../../../utils/useServiceLogModal'
 import { useAiAdvisoryModal } from '../../../utils/useAiAdvisoryModal'
 import AiAdvisoryModal from '../../common/AiAdvisoryModal.vue'
+import NocSelect from '../../common/NocSelect.vue'
 
 const props = defineProps({
   serverId: { type: [Number, String], default: null },

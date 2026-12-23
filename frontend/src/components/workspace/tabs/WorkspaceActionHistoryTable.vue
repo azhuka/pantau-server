@@ -20,18 +20,24 @@
         placeholder="Search operator, action, target, result..."
         class="flex-1 min-w-[180px] bg-noc-void border border-gray-800 rounded px-2.5 py-1 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-cyan-500/60"
       />
-      <select v-model="filterUser" class="bg-noc-void border border-gray-800 rounded px-2 py-1 text-xs text-gray-200 focus:outline-none focus:border-cyan-500/60">
-        <option value="">All Operators</option>
-        <option v-for="u in uniqueUsers" :key="u" :value="u">{{ u }}</option>
-      </select>
-      <select v-model="filterAction" class="bg-noc-void border border-gray-800 rounded px-2 py-1 text-xs text-gray-200 focus:outline-none focus:border-cyan-500/60">
-        <option value="">All Actions</option>
-        <option v-for="a in uniqueActions" :key="a" :value="a">{{ a }}</option>
-      </select>
-      <select v-model="filterStatus" class="bg-noc-void border border-gray-800 rounded px-2 py-1 text-xs text-gray-200 focus:outline-none focus:border-cyan-500/60">
-        <option value="">All Statuses</option>
-        <option v-for="s in uniqueStatuses" :key="s" :value="s">{{ s }}</option>
-      </select>
+      <NocSelect
+        v-model="filterUser"
+        class="min-w-[130px]"
+        aria-label="Filter Operator"
+        :options="userFilterOptions"
+      />
+      <NocSelect
+        v-model="filterAction"
+        class="min-w-[140px]"
+        aria-label="Filter Action"
+        :options="actionFilterOptions"
+      />
+      <NocSelect
+        v-model="filterStatus"
+        class="min-w-[120px]"
+        aria-label="Filter Status"
+        :options="statusFilterOptions"
+      />
       <button
         v-if="hasActiveFilter"
         type="button"
@@ -112,6 +118,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from '../../../i18n'
 import { formatIncidentTime } from '../../../utils/formatters'
 import NocTablePagination from '../../common/NocTablePagination.vue'
+import NocSelect from '../../common/NocSelect.vue'
 
 const { t } = useI18n()
 
@@ -132,6 +139,9 @@ const filterStatus = ref('')
 const uniqueUsers = computed(() => [...new Set(actions.value.map((a) => a.user || 'System'))].sort())
 const uniqueActions = computed(() => [...new Set(actions.value.map((a) => a.action_label || a.action || '-'))].sort())
 const uniqueStatuses = computed(() => [...new Set(actions.value.map((a) => (a.status || 'INFO').toUpperCase()))].sort())
+const userFilterOptions = computed(() => [{ value: '', label: 'All Operators' }, ...uniqueUsers.value.map((u) => ({ value: u, label: u }))])
+const actionFilterOptions = computed(() => [{ value: '', label: 'All Actions' }, ...uniqueActions.value.map((a) => ({ value: a, label: a }))])
+const statusFilterOptions = computed(() => [{ value: '', label: 'All Statuses' }, ...uniqueStatuses.value.map((s) => ({ value: s, label: s }))])
 const hasActiveFilter = computed(() => !!(searchQuery.value || filterUser.value || filterAction.value || filterStatus.value))
 
 const filteredActions = computed(() => {

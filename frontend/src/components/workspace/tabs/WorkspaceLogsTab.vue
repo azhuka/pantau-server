@@ -39,36 +39,45 @@
     >
       <template #fields>
         <div class="noc-filter-col" style="min-width:210px;max-width:300px">
-          <label class="noc-filter-label" for="log-unit-select">{{ t('flt_log_source') }}</label>
-          <select id="log-unit-select" v-model="selectedSource" @change="fetchOnDemandLogs" class="noc-filter-select w-full">
-            <optgroup v-for="(items, grp) in groupedSources" :key="grp" :label="grp">
-              <option v-for="src in items" :key="src.id" :value="src.id">
-                {{ src.name }} ({{ src.desc || src.id }})
-              </option>
-            </optgroup>
-          </select>
+          <label class="noc-filter-label">{{ t('flt_log_source') }}</label>
+          <NocSelect
+            :model-value="selectedSource"
+            @update:model-value="(val) => { selectedSource = val; fetchOnDemandLogs() }"
+            full-width
+            :aria-label="t('flt_log_source')"
+            :options="logSourceOptions"
+          />
         </div>
 
         <div class="noc-filter-col">
-          <label class="noc-filter-label" for="log-lines-select">{{ t('flt_log_lines') }}</label>
-          <select id="log-lines-select" v-model.number="lineLimit" @change="fetchOnDemandLogs" class="noc-filter-select">
-            <option :value="50">50 Lines</option>
-            <option :value="100">100 Lines</option>
-            <option :value="200">200 Lines</option>
-            <option :value="500">500 Lines</option>
-            <option :value="1000">1000 Lines</option>
-          </select>
+          <label class="noc-filter-label">{{ t('flt_log_lines') }}</label>
+          <NocSelect
+            :model-value="lineLimit"
+            @update:model-value="(val) => { lineLimit = Number(val); fetchOnDemandLogs() }"
+            :aria-label="t('flt_log_lines')"
+            :options="[
+              { value: 50, label: '50 Lines' },
+              { value: 100, label: '100 Lines' },
+              { value: 200, label: '200 Lines' },
+              { value: 500, label: '500 Lines' },
+              { value: 1000, label: '1000 Lines' },
+            ]"
+          />
         </div>
 
         <div class="noc-filter-col">
-          <label class="noc-filter-label" for="log-level-select">{{ t('flt_log_level') }}</label>
-          <select id="log-level-select" v-model="levelFilter" class="noc-filter-select">
-            <option value="all">All Levels</option>
-            <option value="err">Error / Critical</option>
-            <option value="warn">Warning</option>
-            <option value="http_err">HTTP 4xx / 5xx</option>
-            <option value="info">Info / Notice</option>
-          </select>
+          <label class="noc-filter-label">{{ t('flt_log_level') }}</label>
+          <NocSelect
+            v-model="levelFilter"
+            :aria-label="t('flt_log_level')"
+            :options="[
+              { value: 'all', label: 'All Levels' },
+              { value: 'err', label: 'Error / Critical' },
+              { value: 'warn', label: 'Warning' },
+              { value: 'http_err', label: 'HTTP 4xx / 5xx' },
+              { value: 'info', label: 'Info / Notice' },
+            ]"
+          />
         </div>
 
         <div class="noc-filter-col-search">
@@ -109,6 +118,7 @@ import { apiFetch } from '../../../utils/api'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../../../i18n'
 import NocFilterPanel from '../../common/NocFilterPanel.vue'
+import NocSelect from '../../common/NocSelect.vue'
 import AiAdvisoryModal from '../../common/AiAdvisoryModal.vue'
 import { useAiAdvisoryModal } from '../../../utils/useAiAdvisoryModal'
 
@@ -145,6 +155,16 @@ const groupedSources = computed(() => {
     groups[g].push(s)
   }
   return groups
+})
+
+const logSourceOptions = computed(() => {
+  const out = []
+  for (const [grp, items] of Object.entries(groupedSources.value)) {
+    for (const src of items) {
+      out.push({ value: src.id, label: `[${grp}] ${src.name} (${src.desc || src.id})` })
+    }
+  }
+  return out
 })
 
 watch(() => props.serverId, (newId, oldId) => {

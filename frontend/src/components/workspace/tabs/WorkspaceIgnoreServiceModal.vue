@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { apiFetch } from '../../../utils/api'
 import { useModalEsc } from '../../../utils/useModalEsc'
+import NocSelect from '../../common/NocSelect.vue'
 
 const props = defineProps({
   serverId: { type: [Number, String], required: true },
@@ -86,13 +87,19 @@ async function submit() {
 
       <div class="space-y-1.5 text-xs">
         <label class="text-gray-300 font-bold block">Duration</label>
-        <select v-model="duration" class="w-full bg-noc-void border border-gray-700 text-gray-200 rounded p-2 text-xs focus:border-amber-400 focus:outline-none cursor-pointer">
-          <option value="2h">2 Hours</option>
-          <option value="24h">24 Hours</option>
-          <option value="7d">7 Days</option>
-          <option value="30d">30 Days</option>
-          <option value="permanent">Permanent</option>
-        </select>
+        <NocSelect
+          v-model="duration"
+          full-width
+          size="md"
+          aria-label="Duration"
+          :options="[
+            { value: '2h', label: '2 Hours' },
+            { value: '24h', label: '24 Hours' },
+            { value: '7d', label: '7 Days' },
+            { value: '30d', label: '30 Days' },
+            { value: 'permanent', label: 'Permanent' },
+          ]"
+        />
       </div>
 
       <div class="space-y-1.5 text-xs">

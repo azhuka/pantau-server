@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.46
+
+Replaced all 51 remaining native <select> elements across 33 components with NocSelect.vue (dark-mode Teleported dropdown with Escape/Tab/keyboard support), enforced zero-native-select rule in quality_gate.py, clamped Catmull-Rom spline control points to plot bounds in usePerfCharts.js/NocChartCard.vue, guarded ReportPreviewModal.vue and AssetTableView.vue against network scope mismatch, and added disk_max_pct backfill + faster 168h catch-up to rollup_sys_snapshots_hourly.
+
+
 ### Versi v0.5.45
 
 Includes all 16 backend, frontend, and quality-gate fixes (v0.5.44 only bumped version files without --extra-files): SLA period availability and bounded 2h raw snapshot fallback, latest-id disks/net in workspace history, PKG_LIST JSON validation and stale SHELL timeout, operator message updates and SQL RBAC push-down, audit meta/label search and SSH paren fix, frontend async race and wall-clock lease countdown fixes, scoped ResolvedIncidentsTable MTTR ribbon, and NocSelect Tab/disabled arrow navigation.

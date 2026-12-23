@@ -30,13 +30,21 @@
           <input v-model="addForm.ident" type="text" required placeholder="Job ID (e.g. backup-db)" class="px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
           <input v-model="addForm.user" type="text" required placeholder="Run as user (e.g. root)" class="px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
           <input v-model="addForm.schedule" type="text" required placeholder="Schedule (e.g. 0 2 * * *)" class="px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
-          <select @change="applyPreset($event.target.value)" class="px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-300 outline-none">
-            <option value="">Schedule Presets...</option>
-            <option value="*/5 * * * *">Every 5 minutes</option>
-            <option value="0 * * * *">Hourly (0 * * * *)</option>
-            <option value="0 2 * * *">Daily at 02:00</option>
-            <option value="0 3 * * 0">Weekly (Sunday 03:00)</option>
-          </select>
+          <NocSelect
+            model-value=""
+            @update:model-value="applyPreset"
+            full-width
+            size="md"
+            placeholder="Schedule Presets..."
+            aria-label="Schedule Presets"
+            :options="[
+              { value: '', label: 'Schedule Presets...' },
+              { value: '*/5 * * * *', label: 'Every 5 minutes' },
+              { value: '0 * * * *', label: 'Hourly (0 * * * *)' },
+              { value: '0 2 * * *', label: 'Daily at 02:00' },
+              { value: '0 3 * * 0', label: 'Weekly (Sunday 03:00)' },
+            ]"
+          />
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           <input v-model="addForm.command" type="text" required placeholder="Execution command (e.g. /usr/local/bin/backup.sh)" class="flex-1 min-w-[240px] px-2.5 py-1.5 rounded bg-gray-900 border border-gray-700 text-gray-100 outline-none focus:border-cyan-500" />
@@ -160,6 +168,7 @@
 import { useI18n } from '../../../i18n'
 import { useWorkspaceCron } from '../../../utils/useWorkspaceCron'
 import NocTablePagination from '../../common/NocTablePagination.vue'
+import NocSelect from '../../common/NocSelect.vue'
 
 const { t } = useI18n()
 const props = defineProps({

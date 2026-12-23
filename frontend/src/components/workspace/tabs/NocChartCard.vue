@@ -195,7 +195,7 @@ const renderedSeries = computed(() => {
     vals.forEach((v, idx) => {
       if (v != null) ptsList.push({ x: xOf(props.points[idx].t), y: yOf(v) })
     })
-    const linePath = buildSmoothSpline(ptsList)
+    const linePath = buildSmoothSpline(ptsList, PT, baseY)
     const areaPath = linePath && ptsList.length > 1
       ? `${linePath} L ${ptsList[ptsList.length - 1].x.toFixed(1)} ${baseY.toFixed(1)} L ${ptsList[0].x.toFixed(1)} ${baseY.toFixed(1)} Z`
       : ''

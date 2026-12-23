@@ -90,15 +90,13 @@
       >
         <template #header-right>
           <div class="flex items-center gap-1.5 text-[11px]">
-            <label for="perf-net-iface" class="text-gray-400">Interface:</label>
-            <select
-              id="perf-net-iface"
+            <span class="text-gray-400">Interface:</span>
+            <NocSelect
               v-model="selectedIface"
-              class="bg-noc-surface border border-cyan-900/60 focus:border-cyan-400 rounded px-2 py-0.5 text-[11px] text-gray-200 outline-none cursor-pointer"
-            >
-              <option value="all">All Interfaces (Total)</option>
-              <option v-for="ifc in netIfaces" :key="ifc" :value="ifc">{{ ifc }}</option>
-            </select>
+              class="min-w-[155px]"
+              aria-label="Network Interface"
+              :options="ifaceOptions"
+            />
           </div>
         </template>
       </NocChartCard>
@@ -110,6 +108,7 @@
 import { computed } from 'vue'
 import { usePerfCharts, PERF_RANGES, DISK_SERIES_COLORS } from '../../../utils/usePerfCharts'
 import NocChartCard from './NocChartCard.vue'
+import NocSelect from '../../common/NocSelect.vue'
 
 const props = defineProps({
   serverId: { type: [Number, String], default: null },
@@ -117,6 +116,10 @@ const props = defineProps({
 })
 
 const { selectedRange, selectedIface, points, diskMounts, netIfaces, loading } = usePerfCharts(props)
+const ifaceOptions = computed(() => [
+  { value: 'all', label: 'All Interfaces (Total)' },
+  ...(netIfaces.value || []).map((ifc) => ({ value: ifc, label: ifc })),
+])
 
 const cpuCapacity = computed(() => {
   const c = props.server?.hardware?.cpu?.cores || props.server?.hardware_specs?.cpu?.cores || props.server?.cpu_cores

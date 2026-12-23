@@ -62,14 +62,17 @@
           </div>
           <div>
             <label class="block text-gray-400 font-bold mb-1.5">{{ t('host_field_tier') }}</label>
-            <select
+            <NocSelect
               v-model="form.tier"
-              class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition cursor-pointer"
-            >
-              <option :value="1">Production (Crucial / Core)</option>
-              <option :value="3">Production (Standard / Supporting)</option>
-              <option :value="2">Non-Production (Staging / Test)</option>
-            </select>
+              full-width
+              size="md"
+              :aria-label="t('host_field_tier')"
+              :options="[
+                { value: 1, label: 'Production (Crucial / Core)' },
+                { value: 3, label: 'Production (Standard / Supporting)' },
+                { value: 2, label: 'Non-Production (Staging / Test)' },
+              ]"
+            />
           </div>
         </div>
 
@@ -88,15 +91,18 @@
         <!-- Platform Override -->
         <div>
           <label class="block text-gray-400 font-bold mb-1.5">{{ t('host_field_platform') }}</label>
-          <select
+          <NocSelect
             v-model="form.platform_override"
-            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition cursor-pointer"
-          >
-            <option value="auto">{{ t('platform_auto') }}</option>
-            <option value="baremetal">{{ t('platform_baremetal') }}</option>
-            <option value="vm">{{ t('platform_vm') }}</option>
-            <option value="lxc">{{ t('platform_lxc') }}</option>
-          </select>
+            full-width
+            size="md"
+            :aria-label="t('host_field_platform')"
+            :options="[
+              { value: 'auto', label: t('platform_auto') },
+              { value: 'baremetal', label: t('platform_baremetal') },
+              { value: 'vm', label: t('platform_vm') },
+              { value: 'lxc', label: t('platform_lxc') },
+            ]"
+          />
         </div>
 
         <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer pt-1">
@@ -174,6 +180,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from '../../../i18n'
 import { confirmAction, useToast } from '../../../utils/useToast'
 import { copyToClipboard } from '../../../utils/clipboard'
+import NocSelect from '../../common/NocSelect.vue'
 
 const toast = useToast()
 
