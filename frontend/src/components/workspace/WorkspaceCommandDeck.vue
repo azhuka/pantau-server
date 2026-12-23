@@ -33,7 +33,7 @@
         @click="$emit('open-maintenance')"
         class="w-[28px] h-[28px] rounded transition cursor-pointer flex items-center justify-center relative"
         :class="server?.is_maintenance ? 'bg-amber-950/90 text-amber-300 border border-amber-500/80' : 'text-gray-300 hover:text-amber-300 hover:bg-amber-950/40'"
-        :title="server?.is_maintenance ? 'Maintenance Mode (Active)' : t('tooltip_maint_btn')"
+        :title="server?.is_maintenance ? 'Maintenance Mode is active — new alerts are muted. Click to adjust or disable.' : t('tooltip_maint_btn')"
         :aria-label="t('toolbar_maint')"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>

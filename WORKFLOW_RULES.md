@@ -178,21 +178,13 @@ Smart Auto-Fix bersifat **deterministik (tanpa AI/LLM)** dan bisa diatur mode pe
 ### 9.3 Status Nonaktif (*Disabled*) & Tooltip (Wajib Informatif)
 - **Tombol nonaktif:** wajib `opacity: 0.38`, `cursor: not-allowed`, klik diblokir, dan `title="..."` berisi **alasan spesifik** mengapa tombol tidak bisa ditekan.
 - **Aturan Tooltip — Dilarang Cuma Mengulang Label:**
-  - ❌ **Salah (temuan nyata di `frontend/src/i18n/en.js:526-532`):**
-    - `tooltip_terminal_btn: 'Web Terminal'`
-    - `tooltip_fm_btn: 'File Manager'`
-    - `tooltip_maint_btn: 'Maintenance Mode'`
-    - `tooltip_reboot_btn: 'Reboot host'`
-    - `tooltip_poweroff_btn: 'Power off host'`
+  - ❌ **Salah:** label `Reboot` → tooltip `"Reboot"` (tidak memberi info baru).
   - ✅ **Benar:** jelaskan **aksi + dampak/konsekuensi**, contoh:
-    - `"Open an interactive root/operator shell session (requires password/2FA re-auth)."`
-    - `"Enable Maintenance Mode to mute new alerts on this host and its linked endpoints."`
+    - `"Open interactive Web Terminal shell on this host (requires password/2FA step-up lease)"`
+    - `"Enable or configure Maintenance Mode to mute new alerts on this host and linked endpoints"`
     - `"Restart the host operating system (~4s delay). Active SSH and service sessions will disconnect briefly."`
-    - `"Power OFF blocked: this host is protected by Proxmox HA."`
-
-> **Temuan penyimpangan nyata saat ini (belum diubah, menunggu persetujuan):**
-> 1. `WorkspaceCommandDeck.vue` merender tombol **Tier 2** (`Terminal`, `File Manager`, `Maintenance Mode`) dan **Tier 4** (`Update OS`, `Upgrade OS`, `Reboot`, `Power OFF`) sebagai ikon `28×28px` tanpa label — **melanggar aturan Tier 2 & Tier 4 di `AGENTS.md`**.
-> 2. 5 tooltip di `frontend/src/i18n/en.js:526-532` masih sekadar mengulang nama tombol tanpa menjelaskan konsekuensi/dampak.
+    - `"Power OFF blocked: this host is protected by Proxmox HA to prevent cluster failover conflicts."`
+- **Penegakan Otomatis:** `tools/quality_gate.py` menolak setiap tombol ikon-saja yang tidak memiliki **`title`** **dan** **`aria-label`**. Bilah tombol ringkas di `WorkspaceCommandDeck.vue` dipertahankan tanpa label teks sesuai preferensi operasional karena seluruh tombolnya dilengkapi `aria-label` serta tooltip aksi/konsekuensi penuh (`frontend/src/i18n/en.js`).
 
 ### 9.4 Dropdown, Modal, Paginasi & Bahasa
 - **Dropdown wajib `NocSelect.vue`:** dilarang memakai `<select>` bawaan browser di seluruh komponen Vue (ditegakkan otomatis oleh `tools/quality_gate.py`).

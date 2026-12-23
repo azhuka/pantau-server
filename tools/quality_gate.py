@@ -174,6 +174,23 @@ def check_behavioral_regressions() -> list[str]:
     if "timedelta" in maint_src and "import datetime, timedelta" not in maint_src:
         errors.append("[TEST] maintenance_service.py uses timedelta and must import it from datetime")
 
+    # Enforce title + aria-label on every icon-only button across all Vue components
+    bare_buttons = []
+    for p in sorted((ROOT_DIR / "frontend" / "src" / "components").rglob("*.vue")):
+        txt = p.read_text(encoding="utf-8")
+        for m in re.finditer(r"<button\b([^>]*)>(.*?)</button>", txt, re.S):
+            attrs, body = m.group(1), m.group(2).strip()
+            text_only = re.sub(r"<svg\b.*?</svg>", "", body, flags=re.S)
+            text_only = re.sub(r"<[^>]+>", "", text_only).strip()
+            if not text_only and "<svg" in body:
+                has_title = bool(re.search(r"(?::title|title)=", attrs))
+                has_aria = bool(re.search(r"(?::aria-label|aria-label)=", attrs))
+                if not has_title or not has_aria:
+                    ln = txt[: m.start()].count("\n") + 1
+                    bare_buttons.append(f"{p.relative_to(ROOT_DIR)}:{ln}")
+    if bare_buttons:
+        errors.append(f"[TEST] Icon-only buttons missing title or aria-label: {', '.join(bare_buttons[:10])} (total {len(bare_buttons)})")
+
     from models.user import User
     scoped_empty = User(id=999, username="t", role="operator", is_active=1, allowed_server_ids="[]")
     if scoped_empty.get_allowed_server_ids() != []:

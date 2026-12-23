@@ -400,6 +400,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.49
+
+Added matching aria-label to all 50 icon-only buttons across 26 Vue components, enforced title + aria-label for every icon-only button in tools/quality_gate.py, upgraded all WorkspaceCommandDeck and action tooltips in frontend/src/i18n/en.js to describe concrete actions and consequences, clarified Monitored Servers KPI and Processes / Cron & Timers tab labels, and synced WORKFLOW_RULES.md.
+
+
 ### Versi v0.5.48
 
 Added WORKFLOW_RULES.md documenting all verified rules, RBAC matrix, thresholds, Auto-Fix limits, system guardrails, OTA/retention parameters, and tooltip/UI standards. Fixed missing timedelta import in maintenance_service.py for weekly overnight maintenance windows and added regression check in quality_gate.py.

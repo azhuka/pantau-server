@@ -41,7 +41,7 @@
           <span>Kernel {{ server?.kernel || '-' }}</span>
           <span class="text-gray-600">·</span>
           <span>Agent v{{ server?.agent_version || '-' }}</span>
-          <button @click="$emit('refresh')" :disabled="loading" class="ml-1 text-gray-400 hover:text-cyan-300 transition cursor-pointer disabled:opacity-50" :title="loading ? t('syncing') : (t('dash_sync_tooltip') || 'Refresh')">
+          <button @click="$emit('refresh')" :disabled="loading" class="ml-1 text-gray-400 hover:text-cyan-300 transition cursor-pointer disabled:opacity-50" :title="loading ? t('syncing') : (t('dash_sync_tooltip') || 'Refresh')" :aria-label="loading ? t('syncing') : (t('dash_sync_tooltip') || 'Refresh')">
             <svg class="w-3.5 h-3.5 inline" :class="{ 'animate-spin text-cyan-400': loading }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
               <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/>
@@ -53,7 +53,7 @@
 
     <div class="flex items-center gap-2 shrink-0 ml-auto" @click.stop>
       <div class="flex items-center bg-noc-void border border-slate-800 rounded-md p-0.5">
-        <button @click="$emit('navigate-host', -1)" class="px-2 py-1 text-xs text-gray-400 hover:text-white hover:bg-gray-800 rounded transition cursor-pointer flex items-center justify-center" title="Previous server ([)">
+        <button @click="$emit('navigate-host', -1)" class="px-2 py-1 text-xs text-gray-400 hover:text-white hover:bg-gray-800 rounded transition cursor-pointer flex items-center justify-center" title="Previous server ([)" aria-label="Previous server ([)">
           <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
 
@@ -89,20 +89,20 @@
           </div>
         </div>
 
-        <button @click="$emit('navigate-host', 1)" class="px-2 py-1 text-xs text-gray-400 hover:text-white hover:bg-gray-800 rounded transition cursor-pointer flex items-center justify-center" title="Next server (])">
+        <button @click="$emit('navigate-host', 1)" class="px-2 py-1 text-xs text-gray-400 hover:text-white hover:bg-gray-800 rounded transition cursor-pointer flex items-center justify-center" title="Next server (])" aria-label="Next server (])">
           <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
       </div>
 
       <div class="flex items-center gap-1 border-l border-cyan-500/30 pl-2">
-        <button @click="$emit('minimize')" class="p-1.5 rounded text-gray-400 hover:text-white hover:bg-gray-800/80 transition cursor-pointer" :title="t('ws_minimize')">
+        <button @click="$emit('minimize')" class="p-1.5 rounded text-gray-400 hover:text-white hover:bg-gray-800/80 transition cursor-pointer" :title="t('ws_minimize')" :aria-label="t('ws_minimize')">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
         </button>
-        <button @click="$emit('toggle-maximize')" class="p-1.5 rounded text-gray-400 hover:text-white hover:bg-gray-800/80 transition cursor-pointer font-bold text-xs" :title="isMaximized ? t('ws_restore') : t('ws_maximize')">
+        <button @click="$emit('toggle-maximize')" class="p-1.5 rounded text-gray-400 hover:text-white hover:bg-gray-800/80 transition cursor-pointer font-bold text-xs" :title="isMaximized ? t('ws_restore') : t('ws_maximize')" :aria-label="isMaximized ? t('ws_restore') : t('ws_maximize')">
           <svg v-if="!isMaximized" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
           <svg v-else class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="13" height="13" x="8" y="3" rx="1.5"/><path d="M4 8H3a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-1"/></svg>
         </button>
-        <button @click="$emit('close')" class="p-1.5 rounded text-gray-400 hover:text-rose-400 hover:bg-rose-950/60 transition cursor-pointer" :title="t('ws_close')">
+        <button @click="$emit('close')" class="p-1.5 rounded text-gray-400 hover:text-rose-400 hover:bg-rose-950/60 transition cursor-pointer" :title="t('ws_close')" :aria-label="t('ws_close')">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>

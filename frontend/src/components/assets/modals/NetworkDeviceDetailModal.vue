@@ -15,7 +15,7 @@
             {{ polling ? 'Polling...' : 'Poll Now' }}
           </button>
           <button v-if="canManage" type="button" @click="deleteDevice" class="px-2.5 py-1 rounded border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-xs text-rose-300 cursor-pointer" title="Remove this network device and its interface history">Delete</button>
-          <button type="button" @click="$emit('close')" class="p-1.5 text-noc-muted hover:text-noc-text cursor-pointer" title="Close">
+          <button type="button" @click="$emit('close')" class="p-1.5 text-noc-muted hover:text-noc-text cursor-pointer" title="Close" aria-label="Close">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>

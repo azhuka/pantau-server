@@ -62,7 +62,7 @@
           @click="emit('refresh')"
           class="w-[28px] h-[28px] rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 text-gray-300 hover:text-cyan-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           :title="isOnline ? 'Refresh systemd units list' : 'Server offline: refresh disabled'"
-        >
+         :aria-label="isOnline ? 'Refresh systemd units list' : 'Server offline: refresh disabled'">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
         </button>
       </div>
@@ -148,7 +148,7 @@
                   @click="openLogs({ unit: svc.name || svc.unit, status: svc.sub || svc.status || svc.active, port: svc.port })"
                   class="w-[26px] h-[26px] min-w-[26px] rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 text-gray-300 inline-flex items-center justify-center cursor-pointer"
                   :title="`View logs for ${svc.name || svc.unit}`"
-                >
+                 :aria-label="`View logs for ${svc.name || svc.unit}`">
                   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                 </button>
                 <button

@@ -32,7 +32,7 @@
           class="w-[26px] h-[26px] rounded border transition inline-flex items-center justify-center"
           :class="!isOnline || refreshing ? 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-40 cursor-not-allowed' : 'border-gray-700 bg-gray-900 text-gray-300 hover:bg-cyan-950 hover:text-cyan-300 hover:border-cyan-600/50 cursor-pointer'"
           :title="!isOnline ? 'Host is offline' : (refreshing ? 'Refreshing package inventory...' : 'Refresh packages list from host')"
-        >
+         :aria-label="!isOnline ? 'Host is offline' : (refreshing ? 'Refreshing package inventory...' : 'Refresh packages list from host')">
           <svg class="w-3.5 h-3.5" :class="{ 'animate-spin': refreshing }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
         </button>
         <button
@@ -43,7 +43,7 @@
           class="w-[26px] h-[26px] rounded border transition inline-flex items-center justify-center"
           :class="(!isOnline || upgradableTotal <= 0 || aptTaskRunning) ? 'border-gray-800 bg-gray-900/40 text-gray-500 opacity-40 cursor-not-allowed' : 'border-amber-700/60 bg-amber-950/50 text-amber-300 hover:bg-amber-900/70 hover:text-white cursor-pointer'"
           :title="!isOnline ? 'Host is offline' : (aptTaskRunning ? 'Another APT task is currently running' : (upgradableTotal <= 0 ? 'All packages are up-to-date' : `Upgrade all ${upgradableTotal} upgradable packages`))"
-        >
+         :aria-label="!isOnline ? 'Host is offline' : (aptTaskRunning ? 'Another APT task is currently running' : (upgradableTotal <= 0 ? 'All packages are up-to-date' : `Upgrade all ${upgradableTotal} upgradable packages`))">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="16 12 12 8 8 12"/><line x1="12" y1="16" x2="12" y2="8"/></svg>
         </button>
       </div>
@@ -141,7 +141,7 @@
                 @click="$emit('view-logs', pkg.name)"
                 class="w-[26px] h-[26px] rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 hover:border-cyan-600/50 text-gray-300 hover:text-cyan-300 inline-flex items-center justify-center cursor-pointer"
                 :title="`View dpkg/apt logs for ${pkg.name}`"
-              >
+               :aria-label="`View dpkg/apt logs for ${pkg.name}`">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
               <button

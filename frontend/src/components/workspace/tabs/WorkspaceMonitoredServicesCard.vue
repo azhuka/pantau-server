@@ -115,7 +115,7 @@ const emit = defineEmits([
                 @click="emit('select-history', ms)"
                 class="w-[26px] h-[26px] min-w-[26px] rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 text-gray-300 inline-flex items-center justify-center cursor-pointer"
                 :title="`View history for ${ms.service_name}`"
-              >
+               :aria-label="`View history for ${ms.service_name}`">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
               </button>
               <button

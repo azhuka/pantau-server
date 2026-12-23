@@ -71,7 +71,7 @@
               </td>
               <td class="py-2 px-3 text-gray-400 text-[11px] whitespace-nowrap">{{ formatTs(fp.last_checked_at) }}</td>
               <td class="py-2 px-3 text-center">
-                <button v-if="isViewer" type="button" :disabled="!fp.sha256_hash || fp.sha256_hash === '-'" @click="copyHash(fp.sha256_hash)" class="w-[26px] h-[26px] min-w-[26px] rounded bg-gray-900 border border-gray-700 text-gray-300 hover:text-cyan-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-40" title="Copy SHA-256 checksum">
+                <button v-if="isViewer" type="button" :disabled="!fp.sha256_hash || fp.sha256_hash === '-'" @click="copyHash(fp.sha256_hash)" class="w-[26px] h-[26px] min-w-[26px] rounded bg-gray-900 border border-gray-700 text-gray-300 hover:text-cyan-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-40" title="Copy SHA-256 checksum" aria-label="Copy SHA-256 checksum">
                   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 </button>
                 <button v-else type="button" @click.stop="openMenu(fp, $event)" class="w-[26px] h-[26px] min-w-[26px] p-0 rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 hover:border-cyan-600/50 text-gray-300 hover:text-cyan-300 transition cursor-pointer inline-flex items-center justify-center" title="Path integrity actions" aria-label="Actions">

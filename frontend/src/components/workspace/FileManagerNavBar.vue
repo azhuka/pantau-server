@@ -45,7 +45,7 @@ watch(() => props.isManualPathInput, (val) => {
         :disabled="historyIndex <= 0"
         @click="emit('go-back')"
         title="Back"
-      >
+       aria-label="Back">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="15 18 9 12 15 6"/>
         </svg>
@@ -67,7 +67,7 @@ watch(() => props.isManualPathInput, (val) => {
         :disabled="currentPath === '/' || !currentPath"
         @click="emit('navigate-up')"
         title="Up One Level"
-      >
+       aria-label="Up One Level">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="18 15 12 9 6 15"/>
         </svg>
@@ -77,7 +77,7 @@ watch(() => props.isManualPathInput, (val) => {
         class="w-7 h-7 rounded border border-gray-700 bg-gray-900/80 hover:bg-gray-800 text-gray-300 flex items-center justify-center cursor-pointer transition"
         @click="emit('load-directory', '/home/operator')"
         title="Home (~)"
-      >
+       aria-label="Home (~)">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
           <polyline points="9 22 9 12 15 12 15 22"/>
@@ -88,7 +88,7 @@ watch(() => props.isManualPathInput, (val) => {
         class="w-7 h-7 rounded border border-gray-700 bg-gray-900/80 hover:bg-gray-800 text-gray-300 flex items-center justify-center cursor-pointer transition"
         @click="emit('refresh')"
         title="Refresh Directory"
-      >
+       aria-label="Refresh Directory">
         <svg class="w-3.5 h-3.5" :class="{ 'animate-spin': loading }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
           <path d="M3 3v5h5"/>
@@ -138,7 +138,7 @@ watch(() => props.isManualPathInput, (val) => {
           class="text-gray-400 hover:text-gray-200 px-1 cursor-pointer"
           @click="emit('update:isManualPathInput', false)"
           title="Cancel"
-        >
+         aria-label="Cancel">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </form>
@@ -149,7 +149,7 @@ watch(() => props.isManualPathInput, (val) => {
         class="text-gray-400 hover:text-cyan-300 p-1 rounded hover:bg-gray-800 transition cursor-pointer shrink-0"
         @click="emit('toggle-manual-path')"
         title="Edit / Paste Path Manually"
-      >
+       aria-label="Edit / Paste Path Manually">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
         </svg>
@@ -161,7 +161,7 @@ watch(() => props.isManualPathInput, (val) => {
         class="text-gray-400 hover:text-cyan-300 p-1 rounded hover:bg-gray-800 transition cursor-pointer shrink-0"
         @click="emit('open-terminal-at-path')"
         :title="t('fm_terminal_at_path') || 'Open Web Terminal at this path'"
-      >
+       :aria-label="t('fm_terminal_at_path') || 'Open Web Terminal at this path'">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="4 17 10 11 4 5"/>
           <line x1="12" y1="19" x2="20" y2="19"/>

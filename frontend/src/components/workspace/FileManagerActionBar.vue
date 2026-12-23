@@ -123,7 +123,7 @@ const emit = defineEmits([
           @click="emit('update:searchFilter', '')"
           class="absolute right-2 text-gray-500 hover:text-gray-300 cursor-pointer"
           title="Clear"
-        >
+         aria-label="Clear">
           <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -204,6 +204,6 @@ const emit = defineEmits([
     :class="feedbackMsg.type === 'error' ? 'bg-rose-950/80 border-rose-800 text-rose-300' : 'bg-emerald-950/80 border-emerald-800 text-emerald-300'"
   >
     <span>{{ feedbackMsg.text }}</span>
-    <button @click="emit('dismiss-feedback')" class="ml-2 cursor-pointer" title="Dismiss"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <button @click="emit('dismiss-feedback')" class="ml-2 cursor-pointer" title="Dismiss" aria-label="Dismiss"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
   </div>
 </template>

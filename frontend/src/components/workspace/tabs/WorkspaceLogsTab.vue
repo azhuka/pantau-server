@@ -22,10 +22,10 @@
           </svg>
           <span>Analysis</span>
         </button>
-        <button type="button" @click="fetchOnDemandLogs" :disabled="!serverOnline" class="w-[26px] h-[26px] p-0 flex items-center justify-center rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 text-gray-300 hover:text-cyan-300 transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="serverOnline ? 'Refresh log output from agent' : 'Host is offline'">
+        <button type="button" @click="fetchOnDemandLogs" :disabled="!serverOnline" class="w-[26px] h-[26px] p-0 flex items-center justify-center rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 text-gray-300 hover:text-cyan-300 transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="serverOnline ? 'Refresh log output from agent' : 'Host is offline'" :aria-label="serverOnline ? 'Refresh log output from agent' : 'Host is offline'">
           <svg class="w-3.5 h-3.5" :class="{ 'animate-spin': fetching }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
         </button>
-        <button type="button" @click="downloadLogs" :disabled="filteredLines.length === 0" class="w-[26px] h-[26px] p-0 flex items-center justify-center rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 text-gray-300 hover:text-cyan-300 transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="filteredLines.length === 0 ? 'No log lines to download' : 'Download visible log lines (.log)'">
+        <button type="button" @click="downloadLogs" :disabled="filteredLines.length === 0" class="w-[26px] h-[26px] p-0 flex items-center justify-center rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 text-gray-300 hover:text-cyan-300 transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed" :title="filteredLines.length === 0 ? 'No log lines to download' : 'Download visible log lines (.log)'" :aria-label="filteredLines.length === 0 ? 'No log lines to download' : 'Download visible log lines (.log)'">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         </button>
       </div>

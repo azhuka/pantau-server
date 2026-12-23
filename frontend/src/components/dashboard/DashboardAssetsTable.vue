@@ -103,7 +103,7 @@
                   @click.stop="copyIp(s.ip_address, s.id, $event)"
                   class="text-gray-500 hover:text-cyan-400 transition p-0.5 rounded cursor-pointer"
                   :title="copiedHostId === s.id ? t('dash_copied_ip') : t('dash_click_to_copy')"
-                >
+                 :aria-label="copiedHostId === s.id ? t('dash_copied_ip') : t('dash_click_to_copy')">
                   <svg v-if="copiedHostId === s.id" class="w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   <svg v-else class="w-3 h-3 opacity-60 group-hover/ip:opacity-100 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                 </button>

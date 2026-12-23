@@ -176,7 +176,7 @@
                     @click="openUserActivity(acc.user || acc.name)"
                     class="w-[26px] h-[26px] min-w-[26px] rounded bg-gray-900 hover:bg-cyan-950 border border-gray-700 text-cyan-300 inline-flex items-center justify-center cursor-pointer"
                     :title="`View activity for ${acc.user || acc.name}`"
-                  >
+                   :aria-label="`View activity for ${acc.user || acc.name}`">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
                   </button>
                   <button

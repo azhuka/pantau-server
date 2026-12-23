@@ -150,7 +150,7 @@
                   :disabled="probingServerId === s.id"
                   class="w-[26px] h-[26px] min-w-[26px] p-0 flex items-center justify-center rounded bg-noc-card hover:bg-emerald-950 text-emerald-400 hover:text-emerald-300 border border-cyan-800/40 transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed"
                   :title="probingServerId === s.id ? 'Syncing telemetry...' : t('tooltip_sync')"
-                >
+                 :aria-label="probingServerId === s.id ? 'Syncing telemetry...' : t('tooltip_sync')">
                   <svg class="w-3.5 h-3.5" :class="{ 'animate-spin text-cyan-300': probingServerId === s.id }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
                 </button>
               </template>
