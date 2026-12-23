@@ -8,53 +8,38 @@
     <template #fields>
       <!-- 1. Asset Group Filter -->
       <div class="noc-filter-col">
-        <label class="noc-filter-label" for="assets-group-filter">{{ t('flt_group') }}</label>
-        <select
-          id="assets-group-filter"
-          :value="group"
-          @change="$emit('update:group', $event.target.value)"
-          class="noc-filter-select max-w-[175px]"
-        >
-          <option value="">{{ t('flt_all_groups') }} ({{ totalCount }})</option>
-          <option v-for="g in groupMeta.groups" :key="g" :value="g">
-            {{ g }} ({{ groupMeta.counts[g] }})
-          </option>
-          <option v-if="groupMeta.ungroupedCount > 0" value="__none__">
-            {{ t('flt_ungrouped') }} ({{ groupMeta.ungroupedCount }})
-          </option>
-        </select>
+        <label class="noc-filter-label">{{ t('flt_group') }}</label>
+        <NocSelect
+          :model-value="group"
+          :options="groupSelectOptions"
+          :aria-label="t('flt_group')"
+          size="md"
+          @update:model-value="$emit('update:group', $event)"
+        />
       </div>
 
       <!-- 2. Connectivity & Health Status Filter -->
       <div class="noc-filter-col">
-        <label class="noc-filter-label" for="assets-status-filter">{{ t('flt_status') }}</label>
-        <select
-          id="assets-status-filter"
-          :value="status"
-          @change="$emit('update:status', $event.target.value)"
-          class="noc-filter-select"
-        >
-          <option value="all">{{ t('flt_all_statuses') }}</option>
-          <option value="online">{{ t('online') }}</option>
-          <option value="offline">{{ t('offline') }}</option>
-          <option value="problem">{{ t('flt_status_with_incidents') }}</option>
-          <option value="maint">{{ t('flt_status_maint') }}</option>
-        </select>
+        <label class="noc-filter-label">{{ t('flt_status') }}</label>
+        <NocSelect
+          :model-value="status"
+          :options="statusSelectOptions"
+          :aria-label="t('flt_status')"
+          size="md"
+          @update:model-value="$emit('update:status', $event)"
+        />
       </div>
 
       <!-- 3. Environment Filter -->
       <div class="noc-filter-col">
-        <label class="noc-filter-label" for="assets-env-filter">{{ t('flt_env') }}</label>
-        <select
-          id="assets-env-filter"
-          :value="environment"
-          @change="$emit('update:environment', $event.target.value)"
-          class="noc-filter-select"
-        >
-          <option value="">{{ t('flt_all_envs') }}</option>
-          <option value="1">{{ t('flt_env_prod') }}</option>
-          <option value="2">{{ t('flt_env_nonprod') }}</option>
-        </select>
+        <label class="noc-filter-label">{{ t('flt_env') }}</label>
+        <NocSelect
+          :model-value="environment"
+          :options="envSelectOptions"
+          :aria-label="t('flt_env')"
+          size="md"
+          @update:model-value="$emit('update:environment', $event)"
+        />
       </div>
 
       <!-- 4. Comprehensive Search -->
@@ -89,6 +74,7 @@ import { computed } from 'vue'
 import { useI18n } from '../../i18n'
 import { extractGroupOptions } from '../../utils/filterHelpers'
 import NocFilterPanel from '../common/NocFilterPanel.vue'
+import NocSelect from '../common/NocSelect.vue'
 import ColumnCustomizerDropdown from './ColumnCustomizerDropdown.vue'
 
 const { t } = useI18n()
@@ -110,6 +96,31 @@ defineEmits([
 ])
 
 const groupMeta = computed(() => extractGroupOptions(props.servers))
+
+const groupSelectOptions = computed(() => {
+  const opts = [{ value: '', label: `${t('flt_all_groups')} (${props.totalCount})` }]
+  for (const g of groupMeta.value.groups) {
+    opts.push({ value: g, label: `${g} (${groupMeta.value.counts[g]})` })
+  }
+  if (groupMeta.value.ungroupedCount > 0) {
+    opts.push({ value: '__none__', label: `${t('flt_ungrouped')} (${groupMeta.value.ungroupedCount})` })
+  }
+  return opts
+})
+
+const statusSelectOptions = computed(() => [
+  { value: 'all', label: t('flt_all_statuses') },
+  { value: 'online', label: t('online') },
+  { value: 'offline', label: t('offline') },
+  { value: 'problem', label: t('flt_status_with_incidents') },
+  { value: 'maint', label: t('flt_status_maint') },
+])
+
+const envSelectOptions = computed(() => [
+  { value: '', label: t('flt_all_envs') },
+  { value: '1', label: t('flt_env_prod') },
+  { value: '2', label: t('flt_env_nonprod') },
+])
 
 const hasActiveFilters = computed(() => Boolean(
   props.group || (props.status && props.status !== 'all') || props.environment || props.search.trim()

@@ -1304,10 +1304,82 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 prob.resolved_note = "resolved"
 
 
+def rollup_sys_snapshots_hourly(db: Session, max_hours_per_tick: int = 48) -> int:
+    """Aggregate completed UTC hours from sys_snapshots into sys_snapshots_hourly idempotently."""
+    now = utcnow()
+    current_hour = now.replace(minute=0, second=0, microsecond=0)
+    last_bucket = db.execute(text("SELECT MAX(bucket) FROM sys_snapshots_hourly")).scalar()
+    min_snap_ts = db.execute(text("SELECT MIN(timestamp) FROM sys_snapshots")).scalar()
+    if not min_snap_ts:
+        return 0
+    floor_hour = min_snap_ts.replace(minute=0, second=0, microsecond=0)
+    if last_bucket is None:
+        start_hour = max(floor_hour, current_hour - timedelta(days=40))
+    else:
+        start_hour = max(floor_hour, last_bucket)
+    if start_hour >= current_hour:
+        return 0
+
+    end_hour = min(current_hour, start_hour + timedelta(hours=max_hours_per_tick))
+    res = db.execute(
+        text(
+            """
+            INSERT INTO sys_snapshots_hourly (
+                server_id, bucket, samples,
+                cpu_avg, cpu_max, load1_avg, load5_avg, load15_avg,
+                mem_total, mem_used_avg, mem_avail_avg,
+                swap_total, swap_used_avg, procs_avg, disk_max_pct
+            )
+            SELECT
+                server_id,
+                DATE_FORMAT(timestamp, '%Y-%m-%d %H:00:00') AS bucket,
+                COUNT(*) AS samples,
+                COALESCE(AVG(cpu), 0) AS cpu_avg,
+                COALESCE(MAX(cpu), 0) AS cpu_max,
+                AVG(load1) AS load1_avg,
+                AVG(load5) AS load5_avg,
+                AVG(load15) AS load15_avg,
+                COALESCE(MAX(mem_total), 0) AS mem_total,
+                COALESCE(ROUND(AVG(mem_used)), 0) AS mem_used_avg,
+                COALESCE(ROUND(AVG(mem_avail)), 0) AS mem_avail_avg,
+                COALESCE(MAX(swap_total), 0) AS swap_total,
+                COALESCE(ROUND(AVG(swap_used)), 0) AS swap_used_avg,
+                ROUND(AVG(procs)) AS procs_avg,
+                NULL AS disk_max_pct
+            FROM sys_snapshots
+            WHERE timestamp >= :start_hour AND timestamp < :end_hour
+            GROUP BY server_id, DATE_FORMAT(timestamp, '%Y-%m-%d %H:00:00')
+            ON DUPLICATE KEY UPDATE
+                samples = VALUES(samples),
+                cpu_avg = VALUES(cpu_avg),
+                cpu_max = VALUES(cpu_max),
+                load1_avg = VALUES(load1_avg),
+                load5_avg = VALUES(load5_avg),
+                load15_avg = VALUES(load15_avg),
+                mem_total = VALUES(mem_total),
+                mem_used_avg = VALUES(mem_used_avg),
+                mem_avail_avg = VALUES(mem_avail_avg),
+                swap_total = VALUES(swap_total),
+                swap_used_avg = VALUES(swap_used_avg),
+                procs_avg = VALUES(procs_avg)
+            """
+        ),
+        {"start_hour": start_hour, "end_hour": end_hour},
+    )
+    db.commit()
+    return int(res.rowcount or 0)
+
+
 def run_retention_prune(db: Session) -> None:
-    """Prune expired sessions, old audit/command/log/metric rows, and transient resolved incidents."""
+    """Roll up hourly metrics, then prune expired sessions, old telemetry/audit/command history, and transient resolved incidents."""
     from models.command import Command, LogRequest
     from models.user import AppSession
+
+    try:
+        rollup_sys_snapshots_hourly(db)
+    except Exception:
+        db.rollback()
+        logger.warning("sys_snapshots_hourly rollup failed; continuing retention prune", exc_info=True)
 
     now = utcnow()
     db.query(Command).filter(

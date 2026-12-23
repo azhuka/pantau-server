@@ -7,65 +7,50 @@
     <template #fields>
       <!-- Operator / user filter -->
       <div class="noc-filter-col">
-        <label class="noc-filter-label" for="audit-user-filter">{{ t('flt_operator') }}</label>
-        <select
-          id="audit-user-filter"
-          :value="user"
-          @change="$emit('update:user', $event.target.value)"
-          class="noc-filter-select max-w-[155px]"
-        >
-          <option value="">{{ t('flt_all_operators') }}</option>
-          <option v-for="u in users" :key="u" :value="u">{{ u }}</option>
-        </select>
+        <label class="noc-filter-label">{{ t('flt_operator') }}</label>
+        <NocSelect
+          :model-value="user"
+          :options="userSelectOptions"
+          :aria-label="t('flt_operator')"
+          size="md"
+          @update:model-value="$emit('update:user', $event)"
+        />
       </div>
 
       <!-- Target server / asset filter -->
       <div class="noc-filter-col">
-        <label class="noc-filter-label" for="audit-server-filter">{{ t('flt_asset') }}</label>
-        <select
-          id="audit-server-filter"
-          :value="serverId"
-          @change="$emit('update:serverId', $event.target.value)"
-          class="noc-filter-select max-w-[155px]"
-        >
-          <option value="">{{ t('flt_all_assets') }}</option>
-          <option v-for="srv in servers" :key="srv.id" :value="String(srv.id)">{{ srv.hostname }}</option>
-        </select>
+        <label class="noc-filter-label">{{ t('flt_asset') }}</label>
+        <NocSelect
+          :model-value="serverId"
+          :options="serverSelectOptions"
+          :aria-label="t('flt_asset')"
+          size="md"
+          @update:model-value="$emit('update:serverId', $event)"
+        />
       </div>
 
       <!-- Action category & specific action filter -->
       <div class="noc-filter-col">
-        <label class="noc-filter-label" for="audit-action-filter">{{ t('flt_action') }}</label>
-        <select
-          id="audit-action-filter"
-          :value="action"
-          @change="$emit('update:action', $event.target.value)"
-          class="noc-filter-select max-w-[190px]"
-        >
-          <option value="">{{ t('flt_all_actions') }}</option>
-          <optgroup v-for="cat in categories" :key="cat.id" :label="cat.name">
-            <option :value="cat.id">All {{ cat.name }}</option>
-            <option v-for="act in cat.actions" :key="act.key" :value="act.key">{{ act.label }}</option>
-          </optgroup>
-        </select>
+        <label class="noc-filter-label">{{ t('flt_action') }}</label>
+        <NocSelect
+          :model-value="action"
+          :options="actionSelectOptions"
+          :aria-label="t('flt_action')"
+          size="md"
+          @update:model-value="$emit('update:action', $event)"
+        />
       </div>
 
       <!-- Status filter -->
       <div class="noc-filter-col">
-        <label class="noc-filter-label" for="audit-status-filter">{{ t('flt_status') }}</label>
-        <select
-          id="audit-status-filter"
-          :value="status"
-          @change="$emit('update:status', $event.target.value)"
-          class="noc-filter-select"
-        >
-          <option value="">{{ t('audit_status_all') }}</option>
-          <option value="SUCCESS">{{ t('audit_status_success') }}</option>
-          <option value="RESOLVED">{{ t('audit_status_resolved') || 'Resolved' }}</option>
-          <option value="FAILED">{{ t('audit_status_failed') }}</option>
-          <option value="EXECUTING">{{ t('audit_status_executing') }}</option>
-          <option value="PENDING">{{ t('audit_status_pending') }}</option>
-        </select>
+        <label class="noc-filter-label">{{ t('flt_status') }}</label>
+        <NocSelect
+          :model-value="status"
+          :options="statusSelectOptions"
+          :aria-label="t('flt_status')"
+          size="md"
+          @update:model-value="$emit('update:status', $event)"
+        />
       </div>
 
       <!-- Custom date range -->
@@ -137,6 +122,7 @@
 import { computed } from 'vue'
 import { useI18n } from '../../i18n'
 import NocFilterPanel from '../common/NocFilterPanel.vue'
+import NocSelect from '../common/NocSelect.vue'
 
 const { t } = useI18n()
 
@@ -161,6 +147,36 @@ const props = defineProps({
 const emit = defineEmits([
   'update:user', 'update:serverId', 'update:action', 'update:status',
   'update:period', 'update:startDate', 'update:endDate', 'update:search', 'update:limit', 'reset'
+])
+
+const userSelectOptions = computed(() => [
+  { value: '', label: t('flt_all_operators') },
+  ...props.users.map(u => ({ value: u, label: u })),
+])
+
+const serverSelectOptions = computed(() => [
+  { value: '', label: t('flt_all_assets') },
+  ...props.servers.map(srv => ({ value: String(srv.id), label: srv.hostname })),
+])
+
+const actionSelectOptions = computed(() => {
+  const opts = [{ value: '', label: t('flt_all_actions') }]
+  for (const cat of props.categories) {
+    opts.push({ value: cat.id, label: `All ${cat.name}` })
+    for (const act of cat.actions || []) {
+      opts.push({ value: act.key, label: `${cat.name}: ${act.label}` })
+    }
+  }
+  return opts
+})
+
+const statusSelectOptions = computed(() => [
+  { value: '', label: t('audit_status_all') },
+  { value: 'SUCCESS', label: t('audit_status_success') },
+  { value: 'RESOLVED', label: t('audit_status_resolved') || 'Resolved' },
+  { value: 'FAILED', label: t('audit_status_failed') },
+  { value: 'EXECUTING', label: t('audit_status_executing') },
+  { value: 'PENDING', label: t('audit_status_pending') },
 ])
 
 const presets = computed(() => [

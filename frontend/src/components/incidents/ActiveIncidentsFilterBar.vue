@@ -25,33 +25,26 @@
       <template #fields>
         <!-- Asset Dropdown -->
         <div class="noc-filter-col">
-          <label class="noc-filter-label" for="inc-active-asset">{{ t('flt_asset') }}</label>
-          <select
-            id="inc-active-asset"
-            :value="serverId"
-            @change="$emit('update:serverId', $event.target.value)"
-            class="noc-filter-select max-w-[175px]"
-          >
-            <option value="">{{ t('flt_all_assets') }}</option>
-            <option v-for="srv in servers" :key="srv.id" :value="String(srv.id)">
-              {{ srv.hostname }}
-            </option>
-          </select>
+          <label class="noc-filter-label">{{ t('flt_asset') }}</label>
+          <NocSelect
+            :model-value="serverId"
+            :options="assetSelectOptions"
+            :aria-label="t('flt_asset')"
+            size="md"
+            @update:model-value="$emit('update:serverId', $event)"
+          />
         </div>
 
         <!-- Group Dropdown -->
         <div class="noc-filter-col">
-          <label class="noc-filter-label" for="inc-active-group">{{ t('flt_group') }}</label>
-          <select
-            id="inc-active-group"
-            :value="group"
-            @change="$emit('update:group', $event.target.value)"
-            class="noc-filter-select max-w-[165px]"
-          >
-            <option value="">{{ t('flt_all_groups') }}</option>
-            <option v-for="g in groupMeta.groups" :key="g" :value="g">{{ g }}</option>
-            <option v-if="groupMeta.ungroupedCount > 0" value="__none__">{{ t('flt_ungrouped') }}</option>
-          </select>
+          <label class="noc-filter-label">{{ t('flt_group') }}</label>
+          <NocSelect
+            :model-value="group"
+            :options="groupSelectOptions"
+            :aria-label="t('flt_group')"
+            size="md"
+            @update:model-value="$emit('update:group', $event)"
+          />
         </div>
 
         <!-- Search Input -->
@@ -78,6 +71,7 @@ import { computed } from 'vue'
 import { useI18n } from '../../i18n'
 import { extractGroupOptions } from '../../utils/filterHelpers'
 import NocFilterPanel from '../common/NocFilterPanel.vue'
+import NocSelect from '../common/NocSelect.vue'
 
 const { t } = useI18n()
 
@@ -95,6 +89,18 @@ const props = defineProps({
 defineEmits(['update:serverId', 'update:group', 'update:severity', 'update:search', 'reset'])
 
 const groupMeta = computed(() => extractGroupOptions(props.servers))
+
+const assetSelectOptions = computed(() => [
+  { value: '', label: t('flt_all_assets') },
+  ...props.servers.map(srv => ({ value: String(srv.id), label: srv.hostname })),
+])
+
+const groupSelectOptions = computed(() => {
+  const opts = [{ value: '', label: t('flt_all_groups') }]
+  for (const g of groupMeta.value.groups) opts.push({ value: g, label: g })
+  if (groupMeta.value.ungroupedCount > 0) opts.push({ value: '__none__', label: t('flt_ungrouped') })
+  return opts
+})
 
 const hasActiveFilters = computed(() => Boolean(props.serverId || props.group || props.severity !== 'all' || props.search.trim()))
 

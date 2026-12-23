@@ -9,55 +9,38 @@
     <template #fields>
       <!-- 1. Asset Filter -->
       <div class="noc-filter-col">
-        <label class="noc-filter-label" for="res-filter-asset">{{ t('flt_asset') }}</label>
-        <select
-          id="res-filter-asset"
-          :value="serverId"
-          @change="$emit('update:serverId', $event.target.value)"
-          class="noc-filter-select max-w-[165px]"
-        >
-          <option value="">{{ t('flt_all_assets') }}</option>
-          <option v-for="srv in servers" :key="srv.id" :value="String(srv.id)">
-            {{ srv.hostname }}
-          </option>
-        </select>
+        <label class="noc-filter-label">{{ t('flt_asset') }}</label>
+        <NocSelect
+          :model-value="serverId"
+          :options="assetSelectOptions"
+          :aria-label="t('flt_asset')"
+          size="md"
+          @update:model-value="$emit('update:serverId', $event)"
+        />
       </div>
 
       <!-- 2. Severity Filter -->
       <div class="noc-filter-col">
-        <label class="noc-filter-label" for="res-filter-sev">{{ t('flt_severity') }}</label>
-        <select
-          id="res-filter-sev"
-          :value="severity"
-          @change="$emit('update:severity', $event.target.value)"
-          class="noc-filter-select"
-        >
-          <option value="">{{ t('flt_all_severities') }}</option>
-          <option value="danger">{{ t('inc_filter_danger') }}</option>
-          <option value="critical">{{ t('inc_filter_critical') }}</option>
-          <option value="warning">{{ t('inc_filter_warning') }}</option>
-          <option value="info">{{ t('inc_filter_info') }}</option>
-        </select>
+        <label class="noc-filter-label">{{ t('flt_severity') }}</label>
+        <NocSelect
+          :model-value="severity"
+          :options="severitySelectOptions"
+          :aria-label="t('flt_severity')"
+          size="md"
+          @update:model-value="$emit('update:severity', $event)"
+        />
       </div>
 
       <!-- 3. Resolution Type Filter (7 Blueprint Categories) -->
       <div class="noc-filter-col">
-        <label class="noc-filter-label" for="res-filter-type">{{ t('flt_resolution') }}</label>
-        <select
-          id="res-filter-type"
-          :value="resType"
-          @change="$emit('update:resType', $event.target.value)"
-          class="noc-filter-select max-w-[195px]"
-        >
-          <option value="all">{{ t('inc_type_all') }}</option>
-          <option value="auto">{{ t('inc_type_auto') }}</option>
-          <option value="manual">{{ t('inc_type_manual') }}</option>
-          <option value="online">{{ t('inc_type_online') }}</option>
-          <option value="service_up">{{ t('inc_type_service_up') }}</option>
-          <option value="stale_closed">{{ t('inc_type_stale_closed') }}</option>
-          <option value="session_closed">{{ t('inc_type_session_closed') }}</option>
-          <option value="dedup">{{ t('inc_type_dedup') }}</option>
-        </select>
+        <label class="noc-filter-label">{{ t('flt_resolution') }}</label>
+        <NocSelect
+          :model-value="resType"
+          :options="resTypeSelectOptions"
+          :aria-label="t('flt_resolution')"
+          size="md"
+          @update:model-value="$emit('update:resType', $event)"
+        />
       </div>
 
       <!-- 4. Custom Date Range -->
@@ -129,6 +112,7 @@
 import { computed } from 'vue'
 import { useI18n } from '../../i18n'
 import NocFilterPanel from '../common/NocFilterPanel.vue'
+import NocSelect from '../common/NocSelect.vue'
 
 const { t } = useI18n()
 
@@ -148,6 +132,30 @@ const props = defineProps({
 const emit = defineEmits([
   'update:period', 'update:startDate', 'update:endDate',
   'update:serverId', 'update:severity', 'update:resType', 'update:search', 'reset'
+])
+
+const assetSelectOptions = computed(() => [
+  { value: '', label: t('flt_all_assets') },
+  ...props.servers.map(srv => ({ value: String(srv.id), label: srv.hostname })),
+])
+
+const severitySelectOptions = computed(() => [
+  { value: '', label: t('flt_all_severities') },
+  { value: 'danger', label: t('inc_filter_danger') },
+  { value: 'critical', label: t('inc_filter_critical') },
+  { value: 'warning', label: t('inc_filter_warning') },
+  { value: 'info', label: t('inc_filter_info') },
+])
+
+const resTypeSelectOptions = computed(() => [
+  { value: 'all', label: t('inc_type_all') },
+  { value: 'auto', label: t('inc_type_auto') },
+  { value: 'manual', label: t('inc_type_manual') },
+  { value: 'online', label: t('inc_type_online') },
+  { value: 'service_up', label: t('inc_type_service_up') },
+  { value: 'stale_closed', label: t('inc_type_stale_closed') },
+  { value: 'session_closed', label: t('inc_type_session_closed') },
+  { value: 'dedup', label: t('inc_type_dedup') },
 ])
 
 const presets = computed(() => [

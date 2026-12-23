@@ -362,9 +362,20 @@ def build_server_full_report_payload(
     top_mem = procs_raw.get("mem") if isinstance(procs_raw, dict) and isinstance(procs_raw.get("mem"), list) else []
 
     actor_obj = user_actor or User(id=0, username=generated_by, role="operator")
-    action_history_rows = get_server_action_history_payload(db, sid, actor_obj, limit=100).get("actions", [])
+    is_master = bool(actor_obj.is_master_admin)
+    is_viewer = bool(getattr(actor_obj, "is_viewer", False))
+    can_ports = is_master or is_viewer or actor_obj.has_perm("can_services") or actor_obj.has_perm("can_processes") or actor_obj.has_perm("can_firewall")
+    can_fw = is_master or actor_obj.has_perm("can_firewall")
+    can_accts = is_master or is_viewer or actor_obj.has_perm("can_users_sys")
+    can_cron = is_master or is_viewer or actor_obj.has_perm("can_cron")
+    can_apt = is_master or is_viewer or actor_obj.has_perm("can_apt")
+    can_ssl = is_master or is_viewer or actor_obj.has_perm("can_ssl")
+    can_procs = is_master or actor_obj.has_perm("can_processes")
+    can_audit = is_master or is_viewer or actor_obj.has_perm("can_audit")
+
+    action_history_rows = get_server_action_history_payload(db, sid, actor_obj, limit=100).get("actions", []) if can_audit else []
     master_names: set[str] = set()
-    if not actor_obj.is_master_admin:
+    if not is_master:
         master_names = {
             u[0].lower()
             for u in db.query(User.username).filter(User.role.in_(["master_admin", "master-admin"])).all()
@@ -449,7 +460,7 @@ def build_server_full_report_payload(
             for n in net_raw if isinstance(n, dict) and (n.get("iface") or n.get("name")) != "lo"
         ],
         "services": services_out,
-        "listening_ports": [
+        "listening_ports": ([
             {
                 "proto": (pt.get("proto") or "tcp").upper(),
                 "ip": pt.get("ip") or "*",
@@ -459,15 +470,15 @@ def build_server_full_report_payload(
                 "scope": "PUBLIC" if pt.get("is_public") else ("LOOPBACK" if pt.get("is_loopback") else "INTERNAL"),
             }
             for pt in (ports if isinstance(ports, list) else []) if isinstance(pt, dict)
-        ],
-        "firewall": {
+        ] if can_ports else []),
+        "firewall": ({
             "backend": fw_raw.get("backend") or "-",
             "status": fw_raw.get("status") or "unknown",
             "rules_count": len(fw_rules),
             "blocked_ips": fw_blocked[:50],
             "rules": fw_rules[:60],
-        },
-        "accounts": [
+        } if can_fw else {"backend": "-", "status": "restricted", "rules_count": 0, "blocked_ips": [], "rules": []}),
+        "accounts": ([
             {
                 "user": a.get("user") or "-",
                 "uid": a.get("uid"),
@@ -478,13 +489,13 @@ def build_server_full_report_payload(
             }
             for a in (accts_raw if isinstance(accts_raw, list) else [])
             if isinstance(a, dict) and (not a.get("is_system") or a.get("is_sudo") or len(a.get("sessions") or []) > 0)
-        ],
-        "cron": {"jobs_count": len(cron_jobs), "timers_count": len(cron_timers), "jobs": cron_jobs[:50], "timers": cron_timers[:50]},
-        "pending_packages": [
+        ] if can_accts else []),
+        "cron": ({"jobs_count": len(cron_jobs), "timers_count": len(cron_timers), "jobs": cron_jobs[:50], "timers": cron_timers[:50]} if can_cron else {"jobs_count": 0, "timers_count": 0, "jobs": [], "timers": []}),
+        "pending_packages": ([
             {"name": pk.get("name") or "-", "version": pk.get("version") or "-"}
             for pk in (apt_pkgs if isinstance(apt_pkgs, list) else [])[:100] if isinstance(pk, dict)
-        ],
-        "ssl_certs": [
+        ] if can_apt else []),
+        "ssl_certs": ([
             {
                 "path": c.get("path") or "-",
                 "domains": ", ".join(c.get("domains") or []) or c.get("subject") or "-",
@@ -493,8 +504,8 @@ def build_server_full_report_payload(
                 "status": "EXPIRED" if c.get("is_expired") else ("CRITICAL" if c.get("is_critical") else ("WARNING" if c.get("is_warning") else "VALID")),
             }
             for c in (ssl_list if isinstance(ssl_list, list) else []) if isinstance(c, dict)
-        ],
-        "fim": {
+        ] if can_ssl else []),
+        "fim": ({
             "paths": [
                 {"path": fp.path, "status": fp.status or "ok", "sha256": (fp.sha256_hash or "-")[:16], "last_checked": fp.last_checked_at.isoformat() + "Z" if fp.last_checked_at else "-"}
                 for fp in fim_path_rows
@@ -503,16 +514,16 @@ def build_server_full_report_payload(
                 {"path": ev.path, "event_type": ev.event_type or "modified", "acknowledged": bool(ev.acknowledged), "detected_at": ev.detected_at.isoformat() + "Z" if ev.detected_at else "-"}
                 for ev in fim_event_rows
             ],
-        },
-        "top_processes": top_cpu[:15],
-        "top_mem_processes": top_mem[:15],
+        } if can_audit else {"paths": [], "events": []}),
+        "top_processes": (top_cpu[:15] if can_procs else []),
+        "top_mem_processes": (top_mem[:15] if can_procs else []),
         "action_history": action_history_rows,
         "security": {
-            "apt_upgradable": int(ex.apt_upgradable or 0) if ex else 0,
-            "listening_ports": len(ports) if isinstance(ports, list) else 0,
-            "ssl_certs": len(ssl_list) if isinstance(ssl_list, list) else 0,
-            "fim_paths": len(fim_path_rows),
-            "fim_unacked": int(fim_unacked),
+            "apt_upgradable": int(ex.apt_upgradable or 0) if (ex and can_apt) else 0,
+            "listening_ports": len(ports) if (isinstance(ports, list) and can_ports) else 0,
+            "ssl_certs": len(ssl_list) if (isinstance(ssl_list, list) and can_ssl) else 0,
+            "fim_paths": len(fim_path_rows) if can_audit else 0,
+            "fim_unacked": int(fim_unacked) if can_audit else 0,
         },
         "incident_summary": inc_summary,
         "incidents": [
