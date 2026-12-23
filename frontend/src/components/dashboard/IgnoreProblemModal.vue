@@ -137,6 +137,7 @@ async function submitIgnore() {
     }
   } catch (err) {
     console.error('Failed to ignore incident:', err)
+    toast.error(err?.message || 'Network error ignoring incident')
   } finally {
     submitting.value = false
   }

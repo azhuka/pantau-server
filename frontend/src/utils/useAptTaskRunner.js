@@ -2,6 +2,7 @@ import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { Terminal } from 'xterm'
 import { FitAddon } from 'xterm-addon-fit'
 import { apiFetch } from './api'
+import { parseUtcDate } from './formatters'
 
 /**
  * Manages APT/package task runner xterm.js viewport, polling, and elapsed timer.
@@ -138,7 +139,7 @@ export function useAptTaskRunner({ props, emit }) {
 
   function computeElapsed() {
     if (!props.startedAt) return 0
-    const ms = typeof props.startedAt === 'number' ? props.startedAt : Date.parse(String(props.startedAt).endsWith('Z') ? props.startedAt : `${props.startedAt}Z`)
+    const ms = typeof props.startedAt === 'number' ? props.startedAt : parseUtcDate(props.startedAt).getTime()
     if (!ms || Number.isNaN(ms)) return 0
     return Math.max(0, Math.floor((Date.now() - ms) / 1000))
   }

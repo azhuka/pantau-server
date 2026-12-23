@@ -179,7 +179,7 @@ func getSystemdSocketService(port int) string {
 	needle := fmt.Sprintf(":%d", port)
 	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
 		fields := strings.Fields(line)
-		if len(fields) >= 3 && strings.Contains(fields[0], needle) {
+		if len(fields) >= 3 && strings.HasSuffix(fields[0], needle) {
 			svc := strings.TrimSuffix(fields[2], ".service")
 			if svc != "" && svc != "-" {
 				return svc

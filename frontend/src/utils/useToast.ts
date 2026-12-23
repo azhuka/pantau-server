@@ -68,7 +68,7 @@ function startTimer(id: number, ms: number) {
 
 export function pauseToast(id: number) {
   const item = toasts.value.find(t => t.id === id)
-  if (!item || item.paused) return
+  if (!item || item.paused || !timers.has(id)) return
   clearTimer(id)
   const elapsed = Date.now() - (item.startedAt || Date.now())
   item.remainingMs = Math.max(600, (item.remainingMs || 5000) - elapsed)
@@ -161,6 +161,11 @@ const confirmState = ref({
 let activeResolve: ((result: unknown) => void) | null = null
 
 export function confirmAction(opts: ConfirmOptions = {}): Promise<unknown> {
+  if (activeResolve) {
+    const prev = activeResolve
+    activeResolve = null
+    prev(false)
+  }
   return new Promise((resolve) => {
     activeResolve = resolve
     confirmState.value = {

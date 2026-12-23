@@ -297,6 +297,11 @@ func execUnblockIP(params map[string]any) Result {
 		var res Result
 		if os.Geteuid() == 0 {
 			res = runNative("iptables -D INPUT -s "+ip+" -j DROP", "iptables", "-D", "INPUT", "-s", ip, "-j", "DROP")
+			for i := 0; i < 10; i++ {
+				if err := exec.Command("iptables", "-D", "INPUT", "-s", ip, "-j", "DROP").Run(); err != nil {
+					break
+				}
+			}
 			if _, err := exec.LookPath("ufw"); err == nil {
 				_, _ = exec.Command("ufw", "delete", "deny", "from", ip, "to", "any").Output()
 			}

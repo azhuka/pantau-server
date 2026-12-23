@@ -184,6 +184,11 @@ def _upsert_trusted_ssh_rule(
     q = q.filter(TrustedSshSource.server_id.is_(None)) if server_id is None else q.filter(TrustedSshSource.server_id == server_id)
     existing = q.order_by(TrustedSshSource.id.desc()).first()
     if existing:
+        if existing.scope == "permanent" and scope in ("session", "temporary"):
+            return existing, True
+        if existing.scope == "session" and scope == "session" and existing.session_key and session_key and existing.session_key != session_key:
+            existing = None
+    if existing:
         existing.scope = scope
         existing.session_key = session_key
         existing.expires_at = expires_at
@@ -293,11 +298,13 @@ def list_trusted_ssh_rules(db: Session, user: User, server_id: Optional[int] = N
     rules = q.order_by(TrustedSshSource.id.desc()).all()
 
     server_map = {s.id: s.hostname for s in db.query(Server.id, Server.hostname).all()}
-    master_names = {
-        u.username.lower()
-        for u in db.query(User.username).filter(User.role.in_(["master_admin", "master-admin"])).all()
-        if u.username
-    }
+    master_names: set[str] = set()
+    if not user.is_master_admin:
+        master_names = {
+            u.username.lower()
+            for u in db.query(User.username).filter(User.role.in_(["master_admin", "master-admin"])).all()
+            if u.username
+        }
 
     out = []
     for r in rules:
@@ -313,6 +320,8 @@ def create_trusted_ssh_rule(db: Session, user: User, body: dict) -> dict:
     """Manually create a trusted SSH source rule from Host Workspace or Settings."""
     if user.is_viewer:
         raise HTTPException(status_code=403, detail="Access denied: Viewer accounts cannot add trusted SSH sources")
+    if not (user.is_master_admin or user.has_perm("can_manage_servers") or user.has_perm("can_users_sys") or user.has_perm("can_firewall")):
+        raise HTTPException(status_code=403, detail="Access denied: Server, user, or firewall management permission is required")
 
     raw_sid = body.get("server_id")
     server_id = int(raw_sid) if raw_sid not in (None, "", 0, "0") else None
@@ -383,6 +392,8 @@ def revoke_trusted_ssh_rule(db: Session, user: User, tid: int) -> dict:
     """Revoke (delete) a trusted SSH source rule."""
     if user.is_viewer:
         raise HTTPException(status_code=403, detail="Access denied: Viewer accounts cannot revoke trusted SSH rules")
+    if not (user.is_master_admin or user.has_perm("can_manage_servers") or user.has_perm("can_users_sys") or user.has_perm("can_firewall")):
+        raise HTTPException(status_code=403, detail="Access denied: Server, user, or firewall management permission is required")
     rule = db.query(TrustedSshSource).filter(TrustedSshSource.id == tid).first()
     if not rule:
         raise HTTPException(status_code=404, detail="Trusted SSH rule not found")

@@ -250,5 +250,4 @@ watch(() => props.isOpen, (open) => {
   }
 })
 useModalEsc(() => props.isOpen, () => emit('close'))
-useModalEsc(() => props.isOpen, () => emit('close'))
 </script>

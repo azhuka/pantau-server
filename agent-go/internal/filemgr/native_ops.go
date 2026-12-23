@@ -149,12 +149,14 @@ func nativeLS(p string) map[string]any {
 }
 
 func nativeCat(p string) map[string]any {
-	b, err := os.ReadFile(p)
+	f, err := os.Open(p)
 	if err != nil {
 		return errRes(err.Error())
 	}
-	if len(b) > maxTextBytes {
-		b = b[:maxTextBytes]
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, maxTextBytes))
+	if err != nil {
+		return errRes(err.Error())
 	}
 	return map[string]any{"ok": true, "path": p, "content": string(b)}
 }
@@ -342,7 +344,30 @@ func nativeTail(p string, lines int) map[string]any {
 	if lines <= 0 {
 		lines = 200
 	}
-	b, err := os.ReadFile(p)
+	f, err := os.Open(p)
+	if err != nil {
+		return errRes(err.Error())
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil {
+		return errRes(err.Error())
+	}
+	size := fi.Size()
+	chunk := int64(lines * 512)
+	if chunk < 65536 {
+		chunk = 65536
+	}
+	if chunk > maxTextBytes {
+		chunk = maxTextBytes
+	}
+	if chunk > size {
+		chunk = size
+	}
+	if size > chunk {
+		_, _ = f.Seek(size-chunk, io.SeekStart)
+	}
+	b, err := io.ReadAll(io.LimitReader(f, chunk))
 	if err != nil {
 		return errRes(err.Error())
 	}

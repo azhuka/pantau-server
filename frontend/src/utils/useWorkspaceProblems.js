@@ -35,9 +35,9 @@ export function useWorkspaceProblems({ props, emit }) {
   const filteredProblems = computed(() => {
     return displayList.value.filter((p) => {
       if (sevFilter.value === 'ignored') {
-        if (!p.is_ignored) return false
+        if (p.resolved_at || !p.is_ignored) return false
       } else if (sevFilter.value) {
-        if (p.is_ignored) return false
+        if (p.resolved_at || p.is_ignored) return false
         const s = (p.severity || 'info').toLowerCase()
         if (sevFilter.value === 'critical') {
           if (s !== 'critical' && s !== 'average') return false
@@ -92,7 +92,7 @@ export function useWorkspaceProblems({ props, emit }) {
     return []
   }
 
-  async function dispatchAction(action, params, successMsg) {
+  async function dispatchAction(action, params, successMsg, { skipRefresh = false } = {}) {
     try {
       const res = await apiFetch(`/api/servers/${props.serverId}/actions`, {
         method: 'POST',
@@ -103,9 +103,12 @@ export function useWorkspaceProblems({ props, emit }) {
         toast.error(data.detail || `Action '${action}' failed`)
         return false
       }
-      toast.success(successMsg || data.message || 'Command queued')
-      actionRefreshKey.value++
-      emit('refresh')
+      if (successMsg) toast.success(successMsg || data.message || 'Command queued')
+      else if (successMsg === undefined) toast.success(data.message || 'Command queued')
+      if (!skipRefresh) {
+        actionRefreshKey.value++
+        emit('refresh')
+      }
       return true
     } catch (e) {
       toast.error(`Network error while executing '${action}'`)
@@ -127,9 +130,13 @@ export function useWorkspaceProblems({ props, emit }) {
     if (!ok) return
     let blocked = 0
     for (const ip of ips) {
-      if (await dispatchAction('block_ip', { ip }, null)) blocked++
+      if (await dispatchAction('block_ip', { ip }, null, { skipRefresh: true })) blocked++
     }
-    if (blocked > 0) toast.success(`Queued firewall block for ${blocked} IP(s)`)
+    if (blocked > 0) {
+      toast.success(`Queued firewall block for ${blocked} IP(s)`)
+      actionRefreshKey.value++
+      emit('refresh')
+    }
   }
 
   async function mitigateUpdateAgent() {

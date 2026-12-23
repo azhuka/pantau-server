@@ -115,7 +115,7 @@
               <span :class="getUsageToneClass(s.disk_pct, thresholds.disk_warn, thresholds.disk_average)">{{ s.disk_pct || 0 }}%</span>
               <span class="text-gray-500 ml-1 text-[11px]">/root</span>
             </div>
-            <div class="cyber-bar-track"><div :class="getBarFillClass(s.disk_pct, 'cyber-bar-fill-cyan', thresholds.disk_warn, thresholds.disk_average)" :style="{ width: `${s.disk_pct || 0}%` }"></div></div>
+            <div class="cyber-bar-track"><div :class="getBarFillClass(s.disk_pct, 'cyber-bar-fill-cyan', thresholds.disk_warn, thresholds.disk_average)" :style="{ width: `${Math.min(100, Math.max(0, s.disk_pct || 0))}%` }"></div></div>
           </td>
 
           <td v-if="isColVisible('uptime')" class="py-2 px-2 whitespace-nowrap text-gray-300 text-xs">{{ formatUptime(s.uptime_secs) }}</td>

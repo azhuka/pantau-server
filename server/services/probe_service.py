@@ -380,12 +380,12 @@ def record_probe_execution(db: Session, probe_id: int, res: ProbeResult, checked
                 )
     elif res.status == "degraded":
         probe.consecutive_successes = (probe.consecutive_successes or 0) + 1
-        probe.consecutive_failures = 0
-        _resolve_probe_keys((f"probe_failed:{probe_id}",))
         deg_streak = _DEGRADED_STREAKS.get(probe_id, 0) + 1
         _DEGRADED_STREAKS[probe_id] = deg_streak
         deg_thresh = max(2, int(probe.consecutive_threshold or 2))
         if deg_streak >= deg_thresh:
+            probe.consecutive_failures = 0
+            _resolve_probe_keys((f"probe_failed:{probe_id}",))
             probe.status = "degraded"
             if not linked_suppressed:
                 sev = "warning"
@@ -395,8 +395,8 @@ def record_probe_execution(db: Session, probe_id: int, res: ProbeResult, checked
                     f"Endpoint Degraded: {probe.name} ({int(res.latency_ms or 0)} ms)",
                     f"Response latency exceeded threshold ({probe.latency_threshold_ms or 1000} ms) for {deg_streak} consecutive checks.",
                 )
-        elif probe.status in ("down", "unknown"):
-            probe.status = "up"
+        elif probe.status == "unknown":
+            probe.status = "degraded"
     else:
         probe.consecutive_successes = (probe.consecutive_successes or 0) + 1
         probe.consecutive_failures = 0

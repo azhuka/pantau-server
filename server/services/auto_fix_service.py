@@ -374,8 +374,7 @@ def evaluate_auto_fix_plan(
             return _plan("skipped", "failed_logins", "no_source_ips", "No source IP telemetry available")
 
         threshold = int(policy.get("ssh_block_threshold", 10))
-        invalid_users = int(ctx.get("invalid_users") or 0)
-        eff_threshold = min(threshold, 4) if invalid_users >= 4 else threshold
+        eff_threshold = threshold
         max_ips = int(policy.get("ssh_max_ips_per_cycle", 5))
         whitelist = policy.get("ip_whitelist") or []
 
@@ -383,6 +382,8 @@ def evaluate_auto_fix_plan(
         already_blocked: set[str] = set()
         in_flight_ips: set[str] = set()
         for c in recent_blocks:
+            if c.status == "failed":
+                continue
             try:
                 cp = json.loads(c.params) if isinstance(c.params, str) else (c.params or {})
                 bip = str(cp.get("ip") or "").strip()
@@ -434,10 +435,19 @@ def evaluate_auto_fix_plan(
 
         cd_hours = int(policy.get("disk_cooldown_hours", 6))
         recent_clean = _recent_autofix_commands(db, srv.id, "cleanup_disk_safe", now - timedelta(hours=cd_hours))
+        mount_clean = []
         for c in recent_clean:
+            try:
+                cp = json.loads(c.params) if isinstance(c.params, str) else (c.params or {})
+                cmount = str(cp.get("mount") or "/").strip()
+            except Exception:
+                cmount = "/"
+            if cmount == mount:
+                mount_clean.append(c)
+        for c in mount_clean:
             if c.status in ("pending", "executing"):
                 return _plan("executing" if c.status == "executing" else "queued", "disk_usage", "disk_full", f"Safe disk cleanup on {mount} is {c.status}", [{"action": "cleanup_disk_safe", "params": {"mount": mount}}], f"Run safe disk cleanup ({mount})")
-            return _plan("tripped", "disk_usage", "disk_full_after_cleanup", f"Disk cleanup already ran within {cd_hours}h; free space manually or expand disk", [{"action": "cleanup_disk_safe", "params": {"mount": mount}}], f"Re-run safe disk cleanup ({mount})", len(recent_clean), 1)
+            return _plan("tripped", "disk_usage", "disk_full_after_cleanup", f"Disk cleanup already ran on {mount} within {cd_hours}h; free space manually or expand disk", [{"action": "cleanup_disk_safe", "params": {"mount": mount}}], f"Re-run safe disk cleanup ({mount})", len(mount_clean), 1)
 
         actions = [{"action": "cleanup_disk_safe", "params": {"mount": mount}}]
         summary = f"Safe disk cleanup on {mount} (journal vacuum, package cache, stale /tmp)"
@@ -461,6 +471,13 @@ def evaluate_auto_fix_plan(
         ota_params = {"version": latest_ver, "mode": "binary", "binary_sha256": sha256} if (latest_ver and sha256) else {}
         if not ota_params:
             return _plan("skipped", "agent_outdated", "binary_missing", "Agent binary not available on server for OTA")
+        active_any_ota = (
+            db.query(Command)
+            .filter(Command.server_id == srv.id, Command.action == "update_agent", Command.status.in_(["pending", "executing"]))
+            .first()
+        )
+        if active_any_ota:
+            return _plan("executing" if active_any_ota.status == "executing" else "queued", "agent_outdated", "version_mismatch", "Agent OTA update in progress", [{"action": "update_agent", "params": ota_params}], "Update pantau-agent via OTA")
         max_ota = int(policy.get("agent_ota_max_attempts_24h", 2))
         recent_ota = _recent_autofix_commands(db, srv.id, "update_agent", now - timedelta(hours=24))
         for c in recent_ota:
@@ -564,6 +581,8 @@ def execute_manual_auto_fix(db: Session, user: User, pid: int) -> dict[str, Any]
         context=ctx,
         now=now,
         policy=policy,
+        operator_stopped=bool(ctx.get("operator_stopped")),
+        is_oom=bool(ctx.get("oom_killed")),
         journal_excerpt=str(ctx.get("journal_excerpt") or ""),
     )
 

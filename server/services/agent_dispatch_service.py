@@ -188,7 +188,7 @@ def save_command_result_entry(db: Session, server: Server, cmd_id: int, body: di
             from models.server import Metric, Service
             svcs = db.query(Service).filter(
                 Service.server_id == server.id,
-                (Service.service_name == unit_name) | (Service.service_name == f"{unit_name}.service") | (Service.process_name == unit_name),
+                (Service.service_name == unit_name) | (Service.service_name == f"{unit_name}.service"),
             ).all()
             if svcs:
                 svc_ids = [s.id for s in svcs]

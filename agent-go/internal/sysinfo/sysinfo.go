@@ -223,6 +223,11 @@ func cpuPercent() float64 {
 		prevTotal = total
 		return 0
 	}
+	if idle < prevIdle || total < prevTotal {
+		prevIdle = idle
+		prevTotal = total
+		return 0
+	}
 	idleD := float64(idle - prevIdle)
 	totalD := float64(total - prevTotal)
 	prevIdle = idle
@@ -505,7 +510,7 @@ func CollectNet() []NetIface {
 		tx, _ := strconv.ParseUint(parts[9], 10, 64)
 		newPrev[name] = [2]uint64{rx, tx}
 
-		if strings.HasPrefix(name, "lo") {
+		if name == "lo" {
 			continue
 		}
 		var rxRate, txRate int64

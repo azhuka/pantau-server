@@ -41,9 +41,15 @@ export function useAssetTableFilters(props) {
     const list = [...filteredServers.value]
     if (!sortCol.value || sortCol.value === 'id') return list
     return list.sort((a, b) => {
-      let aVal = sortCol.value === 'uptime' ? (a.uptime_secs || 0) : (sortCol.value === 'last_seen' ? (a.last_seen ? parseUtcDate(a.last_seen).getTime() : 0) : a[sortCol.value])
-      let bVal = sortCol.value === 'uptime' ? (b.uptime_secs || 0) : (sortCol.value === 'last_seen' ? (b.last_seen ? parseUtcDate(b.last_seen).getTime() : 0) : b[sortCol.value])
-      if (sortCol.value === 'hostname' || typeof aVal === 'string') { aVal = (aVal || '').toLowerCase(); bVal = (bVal || '').toLowerCase() }
+      let aVal = sortCol.value === 'uptime' ? (a.uptime_secs || 0) : (sortCol.value === 'last_seen' ? (parseUtcDate(a.last_seen).getTime() || 0) : a[sortCol.value])
+      let bVal = sortCol.value === 'uptime' ? (b.uptime_secs || 0) : (sortCol.value === 'last_seen' ? (parseUtcDate(b.last_seen).getTime() || 0) : b[sortCol.value])
+      if (sortCol.value === 'hostname' || typeof aVal === 'string' || typeof bVal === 'string') {
+        aVal = String(aVal ?? '').toLowerCase()
+        bVal = String(bVal ?? '').toLowerCase()
+      } else {
+        aVal = Number.isFinite(Number(aVal)) ? Number(aVal) : 0
+        bVal = Number.isFinite(Number(bVal)) ? Number(bVal) : 0
+      }
       if (aVal < bVal) return sortAsc.value ? -1 : 1
       if (aVal > bVal) return sortAsc.value ? 1 : -1
       return 0

@@ -22,13 +22,13 @@ MESSAGE_RETENTION_DAYS = 30
 
 def _infer_workspace_tab(problem_key: str | None) -> str:
     k = problem_key or ""
-    if k.startswith("service_down"):
+    if k.startswith(("service_down", "service_flapping:")):
         return "services"
-    if k.startswith("ssh_"):
+    if k.startswith("ssh_") or k == "failed_logins":
         return "ssh"
-    if k.startswith("high_cpu") or k.startswith("high_ram"):
+    if k.startswith(("high_cpu", "high_ram", "cpu_usage", "ram_usage", "swap_usage")):
         return "processes"
-    if k.startswith("disk_") or k.startswith("mount_"):
+    if k.startswith(("disk_", "mount_")):
         return "storage"
     if k.startswith("ssl_"):
         return "ssl"

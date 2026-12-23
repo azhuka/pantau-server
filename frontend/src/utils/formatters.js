@@ -1,9 +1,11 @@
 export function formatBytes(bytes) {
-  if (!bytes) return '0 B'
+  const n = Number(bytes)
+  if (!Number.isFinite(n) || n <= 0) return '0 B'
+  if (n < 1) return `${n} B`
   const k = 1024
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i]
+  const sizes = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
+  const i = Math.min(sizes.length - 1, Math.floor(Math.log(n) / Math.log(k)))
+  return parseFloat((n / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i]
 }
 
 export function formatUptime(secs) {
@@ -30,6 +32,7 @@ export function formatIncidentTime(isoStr) {
   if (!isoStr) return '-'
   try {
     const d = parseUtcDate(isoStr)
+    if (Number.isNaN(d.getTime())) return '-'
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
     const day = String(d.getDate()).padStart(2, '0')
     const mon = months[d.getMonth()]
@@ -44,7 +47,9 @@ export function formatIncidentTime(isoStr) {
 export function formatFullTime(isoStr) {
   if (!isoStr) return '-'
   try {
-    return parseUtcDate(isoStr).toLocaleString('en-GB', { hour12: false })
+    const d = parseUtcDate(isoStr)
+    if (Number.isNaN(d.getTime())) return '-'
+    return d.toLocaleString('en-GB', { hour12: false })
   } catch {
     return String(isoStr)
   }
@@ -53,7 +58,9 @@ export function formatFullTime(isoStr) {
 export function formatRelativeTime(isoStr) {
   if (!isoStr) return 'Never'
   try {
-    const diffSec = Math.max(0, Math.floor((Date.now() - parseUtcDate(isoStr).getTime()) / 1000))
+    const ts = parseUtcDate(isoStr).getTime()
+    if (Number.isNaN(ts)) return '-'
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000))
     if (diffSec < 60) return `${diffSec}s ago`
     if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`
     if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`
@@ -84,6 +91,7 @@ export function formatIncidentDuration(startedAt, _locale = null, resolvedAt = n
   try {
     const start = parseUtcDate(startedAt).getTime()
     const end = resolvedAt ? parseUtcDate(resolvedAt).getTime() : Date.now()
+    if (Number.isNaN(start) || Number.isNaN(end)) return '-'
     const diff = Math.max(0, Math.floor((end - start) / 1000))
     if (diff < 60) return `${diff}s`
     const d = Math.floor(diff / 86400)

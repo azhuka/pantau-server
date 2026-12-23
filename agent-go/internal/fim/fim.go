@@ -635,8 +635,11 @@ func CollectFIM(force bool) FIMResult {
 			}
 		} else {
 			prevHash, _ := lastMap["sha256"].(string)
-			changed := !hasLast || (prevHash != "" && prevHash != info.SHA256)
-			if hasLast && prevHash != "" && prevHash != info.SHA256 {
+			prevPerm, _ := lastMap["permissions"].(string)
+			prevOwner, _ := lastMap["owner_group"].(string)
+			metaChanged := (prevPerm != "" && prevPerm != info.Permissions) || (prevOwner != "" && prevOwner != info.OwnerGroup)
+			changed := !hasLast || (prevHash != "" && prevHash != info.SHA256) || metaChanged
+			if hasLast && ((prevHash != "" && prevHash != info.SHA256) || metaChanged) {
 				eventsOut = append(eventsOut, FIMEvent{
 					Path: spec.Path, EventType: "MODIFIED", Severity: "warning",
 					Details: describeChanges(lastMap, info), DetectedAt: nowISO,

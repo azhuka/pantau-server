@@ -513,11 +513,14 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
     trusted_ssh_rules = get_active_trusted_ssh_rules(db, srv.id, now)
     active_ssh_session_keys: set[str] = set()
     accounts = report_dict.get("accounts")
+    accounts_present = isinstance(accounts, list)
     if isinstance(accounts, str):
         try:
             accounts = json.loads(accounts)
+            accounts_present = isinstance(accounts, list)
         except Exception:
             accounts = []
+            accounts_present = False
     if isinstance(accounts, list):
         for acc in accounts:
             if not isinstance(acc, dict):
@@ -585,7 +588,8 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                             "data_teknis": {"user": u_name, "source_ip": raw_from, "tty": r_tty, "login_time": r_time, "permit_root_login": permit_root_login},
                         },
                     )
-    cleanup_closed_session_trusts(db, srv.id, active_ssh_session_keys)
+    if accounts_present:
+        cleanup_closed_session_trusts(db, srv.id, active_ssh_session_keys)
 
     # 4. SSH Failed Logins (warning up to threshold, critical above; never danger) & Confirmed Breaches (danger)
     if sec_raw:
@@ -1493,8 +1497,8 @@ def run_retention_prune(db: Session) -> None:
         text(
             "DELETE FROM server_problems WHERE resolved_at IS NOT NULL AND resolved_at < :pcut "
             "AND resolved_note IN ('duplicate_cleanup', 'auto', 'server_online', 'service_up') "
-            "AND (is_ignored = 0 OR is_ignored IS NULL OR ignore_mode != 'permanent')"
+            "AND (is_ignored = 0 OR is_ignored IS NULL OR (ignore_mode != 'permanent' AND (ignored_until IS NULL OR ignored_until < :now_utc)))"
         ),
-        {"pcut": pcut},
+        {"pcut": pcut, "now_utc": now},
     )
     db.commit()

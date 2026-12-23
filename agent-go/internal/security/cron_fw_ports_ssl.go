@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/x509"
 	"encoding/pem"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -484,7 +485,6 @@ func CollectSSLCerts() []SSLCertInfo {
 	}
 
 	patterns := []string{
-		"/etc/letsencrypt/live/*/cert.pem",
 		"/etc/letsencrypt/live/*/fullchain.pem",
 		"/etc/ssl/certs/*.crt",
 		"/etc/nginx/ssl/*.crt",
@@ -521,7 +521,7 @@ func CollectSSLCerts() []SSLCertInfo {
 		if err != nil {
 			continue
 		}
-		daysLeft := int(cert.NotAfter.UTC().Sub(utcNow).Hours() / 24)
+		daysLeft := int(math.Floor(cert.NotAfter.UTC().Sub(utcNow).Hours() / 24))
 		isCustom := false
 		if real, err := filepath.EvalSymlinks(p); err == nil {
 			isCustom = customReals[real]

@@ -215,8 +215,11 @@ func CollectAPT() *AptStatus {
 						continue
 					}
 					fields := strings.Fields(line)
-					if len(fields) >= 2 && strings.Contains(fields[0], ".") {
-						name, _, _ := strings.Cut(fields[0], ".")
+					if len(fields) >= 2 {
+						name := fields[0]
+						if dot := strings.LastIndex(name, "."); dot > 0 {
+							name = name[:dot]
+						}
 						apt.Upgradable++
 						apt.Packages = append(apt.Packages, UpgradablePkg{Name: name, Version: fields[1]})
 					}

@@ -543,13 +543,17 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
                 dt = (now - iface.last_counter_at).total_seconds()
                 if dt > 0:
                     d_in = item["in_octets"] - iface.last_in_octets
+                    if d_in < 0 and iface.last_in_octets < (1 << 32) and item["in_octets"] < (1 << 32):
+                        d_in += 1 << 32
                     d_out = item["out_octets"] - iface.last_out_octets
+                    if d_out < 0 and iface.last_out_octets < (1 << 32) and item["out_octets"] < (1 << 32):
+                        d_out += 1 << 32
                     if d_in >= 0:
                         in_bps = int((d_in * 8) / dt)
                     if d_out >= 0:
                         out_bps = int((d_out * 8) / dt)
 
-            if iface.is_monitored and not rebooted:
+            if iface.is_monitored and not rebooted and iface.last_counter_at is not None:
                 in_err_d = max(0, item["in_errors"] - (iface.in_errors or 0))
                 out_err_d = max(0, item["out_errors"] - (iface.out_errors or 0))
                 err_delta = in_err_d + out_err_d
@@ -557,13 +561,16 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
                     if_low = (item["if_name"] or "").lower()
                     is_virtual_iface = if_low.startswith(("wg", "tun", "tap", "ppp", "l2tp", "ovpn", "vlan", "br", "lo", "gre", "vxlan"))
                     if is_virtual_iface:
-                        iface_error_msg = f"Tunnel {item['if_name']}: +{err_delta} dropped/error packets (RX +{in_err_d}, TX +{out_err_d})"
-                        iface_error_sev = "warning" if err_delta >= 500 else "info"
-                        iface_error_tip = "Check VPN/tunnel peer connectivity, handshake status, or MTU settings."
+                        cand_msg = f"Tunnel {item['if_name']}: +{err_delta} dropped/error packets (RX +{in_err_d}, TX +{out_err_d})"
+                        cand_sev = "warning" if err_delta >= 500 else "info"
+                        cand_tip = "Check VPN/tunnel peer connectivity, handshake status, or MTU settings."
                     else:
-                        iface_error_msg = f"Port {item['if_name']}: +{err_delta} packet errors (RX +{in_err_d}, TX +{out_err_d})"
-                        iface_error_sev = "warning"
-                        iface_error_tip = "Inspect Ethernet/SFP cable quality, duplex mismatch, or port hardware."
+                        cand_msg = f"Port {item['if_name']}: +{err_delta} packet errors (RX +{in_err_d}, TX +{out_err_d})"
+                        cand_sev = "warning"
+                        cand_tip = "Inspect Ethernet/SFP cable quality, duplex mismatch, or port hardware."
+                    sev_rank = {"info": 1, "warning": 2, "critical": 3, "danger": 4}
+                    if not iface_error_msg or sev_rank.get(cand_sev, 0) > sev_rank.get(iface_error_sev, 0):
+                        iface_error_msg, iface_error_sev, iface_error_tip = cand_msg, cand_sev, cand_tip
 
             iface.if_name = item["if_name"]
             iface.if_descr = item["if_descr"]

@@ -17,7 +17,7 @@ import (
 )
 
 var (
-	whoRe = regexp.MustCompile(`^(\S+)\s+(\S+)\s+(.+?)(?:\s+(\.|\d+:\d+|old))?\s*(?:(\d+))?\s*(?:\((.*?)\))?$`)
+	whoRe = regexp.MustCompile(`^(\S+)\s+(\S+)\s+(.+?)(?:\s+(\.|\?|\d+:\d+|old))?\s*(?:(\d+))?\s*(?:\((.*?)\))?$`)
 
 	mu               sync.Mutex
 	activeWebTerms   = map[string]WebTermSession{}
@@ -405,7 +405,7 @@ func CollectAccounts() []AccountInfo {
 		supp := append([]string{}, userSuppGroups[pw.name]...)
 		sort.Strings(supp)
 
-		isSys := pw.uid < 1000 && pw.uid != 0
+		isSys := (pw.uid < 1000 && pw.uid != 0) || pw.uid == 65534 || pw.name == "nobody"
 		isSudo := pw.uid == 0 || sudoPrivGroups[pGrp]
 		if !isSudo {
 			for _, g := range supp {

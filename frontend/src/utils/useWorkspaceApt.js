@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue'
 import { apiFetch, getAuthHeaders } from './api'
+import { parseUtcDate } from './formatters'
 import { useToast, confirmAction } from './useToast'
 
 export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOnline, packagesList, loadServerData, emit }) {
@@ -55,7 +56,7 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
       if (!aptTaskStartedAt.value) return
       const ms = typeof aptTaskStartedAt.value === 'number'
         ? aptTaskStartedAt.value
-        : Date.parse(String(aptTaskStartedAt.value).endsWith('Z') ? aptTaskStartedAt.value : `${aptTaskStartedAt.value}Z`)
+        : parseUtcDate(aptTaskStartedAt.value).getTime()
       if (ms && !Number.isNaN(ms)) aptElapsedSec.value = Math.max(0, Math.floor((Date.now() - ms) / 1000))
     }
     updateElapsed()
@@ -174,16 +175,21 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
   async function refreshPackagesOnDemand() {
     if (!currentServerId.value || !isServerOnline(server.value) || refreshingPackages.value) return
     refreshingPackages.value = true
+    const targetSid = currentServerId.value
     try {
-      const res = await apiFetch('/api/logs/request', { method: 'POST', headers: authHeaders(true), body: JSON.stringify({ server_id: currentServerId.value, unit: 'PKG_LIST' }) })
+      const res = await apiFetch('/api/logs/request', { method: 'POST', headers: authHeaders(true), body: JSON.stringify({ server_id: targetSid, unit: 'PKG_LIST' }) })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`)
       for (let i = 0; i < 60; i++) {
         await new Promise(r => setTimeout(r, 600))
+        if (currentServerId.value !== targetSid) return
         const poll = await apiFetch(`/api/logs/request/${data.id}`, { headers: authHeaders() })
         const pData = await poll.json().catch(() => ({}))
+        if (currentServerId.value !== targetSid) return
         if (pData.status === 'success') {
-          const pkgJson = await apiFetch(`/api/servers/${currentServerId.value}/packages`, { headers: authHeaders() }).then(r => r.json()).catch(() => ({}))
+          const pkgRes = await apiFetch(`/api/servers/${targetSid}/packages`, { headers: authHeaders() })
+          const pkgJson = pkgRes.ok ? await pkgRes.json().catch(() => ({})) : {}
+          if (currentServerId.value !== targetSid) return
           if (pkgJson.packages) packagesList.value = pkgJson.packages
           toast.success(`Package inventory refreshed (${(packagesList.value || []).length} packages)`)
           return

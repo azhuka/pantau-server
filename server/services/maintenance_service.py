@@ -59,12 +59,17 @@ def evaluate_maintenance_windows(db: Session, now: Optional[datetime] = None) ->
                 w.status = "completed"
             else:
                 day_match = True
-                if w.schedule_type == "weekly" and w.repeat_days:
-                    days = [d.strip().lower()[:3] for d in w.repeat_days.split(",") if d.strip()]
-                    day_match = weekday_str in days
                 t_start = w.repeat_time_start or "00:00"
                 t_end = w.repeat_time_end or "23:59"
-                time_match = (t_start <= curr_hm < t_end) if t_start <= t_end else (curr_hm >= t_start or curr_hm < t_end)
+                is_overnight = t_start > t_end
+                if w.schedule_type == "weekly" and w.repeat_days:
+                    days = [d.strip().lower()[:3] for d in w.repeat_days.split(",") if d.strip()]
+                    if is_overnight:
+                        prev_weekday_str = (now - timedelta(days=1)).strftime("%a").lower()[:3]
+                        day_match = (curr_hm >= t_start and weekday_str in days) or (curr_hm < t_end and prev_weekday_str in days)
+                    else:
+                        day_match = weekday_str in days
+                time_match = (t_start <= curr_hm < t_end) if not is_overnight else (curr_hm >= t_start or curr_hm < t_end)
                 if day_match and time_match:
                     w.status = "active"
                     active_windows.append(w)
@@ -73,12 +78,17 @@ def evaluate_maintenance_windows(db: Session, now: Optional[datetime] = None) ->
 
     servers = db.query(Server).filter(Server.is_active == 1).all()
     for srv in servers:
-        matched_w = next((w for w in active_windows if _window_matches_server(w, srv)), None)
-        if matched_w is not None:
+        matching_ws = [w for w in active_windows if _window_matches_server(w, srv)]
+        if matching_ws:
+            max_end = max((w.end_time for w in matching_ws if w.end_time is not None), default=None)
+            lead_w = matching_ws[0]
             if not srv.is_maintenance:
                 srv.is_maintenance = 1
-                srv.maintenance_reason = f"Scheduled: {matched_w.title}"
-                srv.maintenance_until = matched_w.end_time
+                srv.maintenance_reason = f"Scheduled: {lead_w.title}"
+                srv.maintenance_until = max_end
+            elif (srv.maintenance_reason or "").startswith("Scheduled: "):
+                if max_end and (srv.maintenance_until is None or max_end > srv.maintenance_until):
+                    srv.maintenance_until = max_end
         elif srv.is_maintenance and (srv.maintenance_reason or "").startswith("Scheduled: "):
             srv.is_maintenance = 0
             srv.maintenance_reason = None
