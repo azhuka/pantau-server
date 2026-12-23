@@ -17,7 +17,7 @@ export function useServiceLogModal({ props, emit }) {
   const userScrolledUp = ref(false)
   const copied = ref(false)
 
-  let pollCancelled = false
+  let pollGen = 0
   let tailTimer = null
 
   const cleanUnit = computed(() => String(props.target?.unit || '').replace(/\.service$/, '').trim())
@@ -90,7 +90,7 @@ export function useServiceLogModal({ props, emit }) {
   }
 
   watch(() => props.target ? `${props.target.unit || ''}|${props.target.processName || ''}` : '', (val) => {
-    pollCancelled = true
+    pollGen++
     stopTailTimer()
     rawLogText.value = ''
     pollStatus.value = ''
@@ -172,10 +172,8 @@ export function useServiceLogModal({ props, emit }) {
   async function fetchLogs(isTail) {
     if (!props.serverId || !props.serverOnline || !selectedSource.value) return
     if (fetching.value && isTail) return
-    pollCancelled = true
+    const myGen = ++pollGen
     stopTailTimer()
-    await new Promise(r => setTimeout(r, 20))
-    pollCancelled = false
     fetching.value = true
     pollStatus.value = isTail ? 'Tail polling...' : 'Requesting logs...'
     try {
@@ -185,19 +183,21 @@ export function useServiceLogModal({ props, emit }) {
         body: JSON.stringify({ server_id: props.serverId, unit: selectedSource.value, lines: lineLimit.value }),
       })
       const data = await res.json()
+      if (myGen !== pollGen) return
       if (!res.ok || !data.id) { pollStatus.value = data.detail || 'Request failed'; return }
       const deadline = Date.now() + 25000
-      while (!pollCancelled && Date.now() < deadline) {
+      while (myGen === pollGen && Date.now() < deadline) {
         await new Promise(r => setTimeout(r, 1000))
-        if (pollCancelled) break
+        if (myGen !== pollGen) break
         const pRes = await apiFetch(`/api/logs/request/${data.id}`)
         const pData = await pRes.json()
+        if (myGen !== pollGen) break
         if (pData.status === 'success') {
           rawLogText.value = pData.result || ''
           pollStatus.value = ''
           if (!userScrolledUp.value) {
             await nextTick()
-            if (viewportRef.value) viewportRef.value.scrollTop = viewportRef.value.scrollHeight
+            if (myGen === pollGen && viewportRef.value) viewportRef.value.scrollTop = viewportRef.value.scrollHeight
           }
           break
         }
@@ -205,10 +205,12 @@ export function useServiceLogModal({ props, emit }) {
         pollStatus.value = pData.status === 'executing' ? 'Reading journal...' : 'Queued...'
       }
     } catch (e) {
-      pollStatus.value = 'Network error'
+      if (myGen === pollGen) pollStatus.value = 'Network error'
     } finally {
-      fetching.value = false
-      scheduleNextTail()
+      if (myGen === pollGen) {
+        fetching.value = false
+        scheduleNextTail()
+      }
     }
   }
 
@@ -234,12 +236,12 @@ export function useServiceLogModal({ props, emit }) {
   function openInFullTab() {
     const src = selectedSource.value || cleanUnit.value
     stopTailTimer()
-    pollCancelled = true
+    pollGen++
     emit('open-full-tab', src)
   }
 
   onUnmounted(() => {
-    pollCancelled = true
+    pollGen++
     stopTailTimer()
   })
 

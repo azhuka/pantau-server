@@ -383,11 +383,16 @@ def save_log_result_entry(db: Session, server: Server, req_id: int, body: dict) 
     elif req.unit == "PKG_LIST" and req.status == "success":
         raw_res = (req.result or "").strip()
         if raw_res.startswith("[") and raw_res.endswith("]"):
-            extras = db.query(ServerExtras).filter(ServerExtras.server_id == server.id).first()
-            if not extras:
-                extras = ServerExtras(server_id=server.id)
-                db.add(extras)
-            extras.installed_packages = raw_res
+            try:
+                parsed_pkgs = json.loads(raw_res)
+            except ValueError:
+                parsed_pkgs = None
+            if isinstance(parsed_pkgs, list):
+                extras = db.query(ServerExtras).filter(ServerExtras.server_id == server.id).first()
+                if not extras:
+                    extras = ServerExtras(server_id=server.id)
+                    db.add(extras)
+                extras.installed_packages = raw_res
     db.commit()
     return {"ok": True}
 
@@ -451,6 +456,13 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
     ).update({"status": "failed", "result": "[timeout]"}, synchronize_session=False)
     db.query(LogRequest).filter(
         LogRequest.server_id == sid, LogRequest.status == "executing", LogRequest.unit.in_(list(_APT_UNITS)), LogRequest.created_at < now - timedelta(minutes=25),
+    ).update({"status": "failed", "result": "[timeout]"}, synchronize_session=False)
+    db.query(LogRequest).filter(
+        LogRequest.server_id == sid,
+        LogRequest.status == "executing",
+        LogRequest.unit == _SHELL_UNIT,
+        LogRequest.updated_at < now - timedelta(hours=2),
+        LogRequest.created_at < now - timedelta(hours=6),
     ).update({"status": "failed", "result": "[timeout]"}, synchronize_session=False)
 
     if is_apt:

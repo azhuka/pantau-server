@@ -284,8 +284,7 @@ def get_server_perf_history_payload(db: Session, sid: int, range_key: str) -> di
             func.avg(SystemSnapshot.load15),
             func.max(SystemSnapshot.mem_total),
             func.avg(SystemSnapshot.mem_used),
-            func.max(SystemSnapshot.disks),
-            func.max(SystemSnapshot.net),
+            func.max(SystemSnapshot.id),
         )
         .filter(
             SystemSnapshot.server_id == sid,
@@ -297,9 +296,22 @@ def get_server_perf_history_payload(db: Session, sid: int, range_key: str) -> di
         .all()
     )
 
+    rep_ids = [r[7] for r in raw_rows if r[7] is not None]
+    rep_map = {
+        snap_id: (disks_raw, net_raw)
+        for snap_id, disks_raw, net_raw in (
+            db.query(SystemSnapshot.id, SystemSnapshot.disks, SystemSnapshot.net)
+            .filter(SystemSnapshot.id.in_(rep_ids))
+            .all()
+            if rep_ids
+            else []
+        )
+    }
+
     seen_mounts: set[str] = set()
     seen_ifaces: set[str] = set()
-    for tb_stamp, cpu_avg, load1_avg, load5_avg, load15_avg, mem_total, mem_used, disks_raw, net_raw in raw_rows:
+    for tb_stamp, cpu_avg, load1_avg, load5_avg, load15_avg, mem_total, mem_used, rep_id in raw_rows:
+        disks_raw, net_raw = rep_map.get(rep_id, (None, None))
         mem_pct = round((float(mem_used) / float(mem_total)) * 100.0, 1) if mem_total and mem_used is not None else None
         disks_map = _extract_disk_mounts(disks_raw)
         ifaces_map = _extract_net_ifaces(net_raw)

@@ -36,9 +36,12 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
       method: 'POST',
       body: JSON.stringify(payload)
     })
-    if (res.status === 423 && onLeaseExpired) onLeaseExpired()
+    if (res.status === 423) {
+      if (onLeaseExpired) onLeaseExpired()
+      return { ok: false, leaseExpired: true, data: {} }
+    }
     const data = await res.json().catch(() => ({}))
-    return { ok: res.ok && data.ok, data }
+    return { ok: res.ok && data.ok, leaseExpired: false, data }
   }
 
   function copyItem(item) {
@@ -58,10 +61,11 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
     if (!clipboard.value?.items?.length) return
     const isCutMode = clipboard.value.mode === 'cut'
     try {
-      const { ok, data } = await postJson(isCutMode ? 'move' : 'copy', {
+      const { ok, leaseExpired, data } = await postJson(isCutMode ? 'move' : 'copy', {
         sources: clipboard.value.items,
         destination: currentPath.value
       })
+      if (leaseExpired) return
       if (ok) {
         notify(`Pasted ${clipboard.value.items.length} item(s) successfully`)
         if (isCutMode) clipboard.value = null
@@ -91,7 +95,8 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
     const targetName = duplicateNewName.value.trim()
     if (!itemToDuplicate.value || !targetName) return
     try {
-      const { ok, data } = await postJson('duplicate', { source: itemToDuplicate.value.path, target_name: targetName })
+      const { ok, leaseExpired, data } = await postJson('duplicate', { source: itemToDuplicate.value.path, target_name: targetName })
+      if (leaseExpired) return
       if (ok) {
         notify(`Duplicated to ${targetName}`)
         itemToDuplicate.value = null
@@ -113,7 +118,7 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
   }
 
   async function submitUpload() {
-    if (!selectedUploadFile.value) return
+    if (!selectedUploadFile.value || uploading.value) return
     uploading.value = true
     const formData = new FormData()
     formData.append('destination', currentPath.value)
@@ -145,7 +150,8 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
     if (!name) return
     const newPath = dirPrefix() + name
     try {
-      const { ok, data } = await postJson('touch', { path: newPath })
+      const { ok, leaseExpired, data } = await postJson('touch', { path: newPath })
+      if (leaseExpired) return
       if (ok) {
         showNewFileDialog.value = false
         newFileName.value = ''
@@ -162,7 +168,8 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
     const name = newDirName.value.trim()
     if (!name) return
     try {
-      const { ok, data } = await postJson('mkdir', { path: dirPrefix() + name })
+      const { ok, leaseExpired, data } = await postJson('mkdir', { path: dirPrefix() + name })
+      if (leaseExpired) return
       if (ok) {
         showNewDirDialog.value = false
         newDirName.value = ''
@@ -187,7 +194,8 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
       return
     }
     try {
-      const { ok, data } = await postJson('rename', { old_path: itemToRename.value.path, new_path: dirPrefix() + newName })
+      const { ok, leaseExpired, data } = await postJson('rename', { old_path: itemToRename.value.path, new_path: dirPrefix() + newName })
+      if (leaseExpired) return
       if (ok) {
         notify(`Renamed to ${newName}`)
         itemToRename.value = null
@@ -215,10 +223,11 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
     const mode = chmodOctalMode.value.trim()
     if (!itemToChmod.value || !mode) return
     try {
-      const { ok, data } = await postJson(
+      const { ok, leaseExpired, data } = await postJson(
         isBatchChmod.value ? 'batch-chmod' : 'chmod',
         isBatchChmod.value ? { paths: selectedPaths.value, mode } : { path: itemToChmod.value.path, mode }
       )
+      if (leaseExpired) return
       if (ok) {
         notify(`Permissions updated to ${mode}`)
         itemToChmod.value = null
@@ -241,7 +250,8 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
     const group = chownGroup.value.trim()
     if (!itemToChown.value || !owner) return
     try {
-      const { ok, data } = await postJson('chown', { path: itemToChown.value.path, owner, group: group || null })
+      const { ok, leaseExpired, data } = await postJson('chown', { path: itemToChown.value.path, owner, group: group || null })
+      if (leaseExpired) return
       if (ok) {
         notify(`Ownership updated to ${group ? `${owner}:${group}` : owner}`)
         itemToChown.value = null
@@ -257,7 +267,8 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
   async function executeDeleteItem() {
     if (!itemToDelete.value) return
     try {
-      const { ok, data } = await postJson('rm', { path: itemToDelete.value.path })
+      const { ok, leaseExpired, data } = await postJson('rm', { path: itemToDelete.value.path })
+      if (leaseExpired) return
       if (ok) {
         notify(`Deleted: ${itemToDelete.value.name}`)
         itemToDelete.value = null
@@ -269,7 +280,8 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
   }
 
   async function confirmBulkDelete() {
-    const count = selectedPaths.value.length
+    const targets = [...selectedPaths.value]
+    const count = targets.length
     if (!count) return
     const confirmed = await confirmAction({
       title: 'Delete Selected Items',
@@ -279,7 +291,8 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
     })
     if (!confirmed) return
     try {
-      const { ok, data } = await postJson('batch-rm', { paths: selectedPaths.value })
+      const { ok, leaseExpired, data } = await postJson('batch-rm', { paths: targets })
+      if (leaseExpired) return
       if (ok) {
         notify(`Deleted ${data.count ?? count} items`)
         selectedPaths.value = []
@@ -308,7 +321,8 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
     if (!editingFile.value || savingFile.value) return
     savingFile.value = true
     try {
-      const { ok, data } = await postJson('save', { path: editingFile.value.path, content: editorContent.value, make_backup: true })
+      const { ok, leaseExpired, data } = await postJson('save', { path: editingFile.value.path, content: editorContent.value, make_backup: true })
+      if (leaseExpired) return
       if (ok) {
         notify(`Saved ${editingFile.value.name}` + (data.backup_created ? ' (.bak created)' : ''))
         await loadDirectory(currentPath.value, false)
@@ -325,11 +339,15 @@ export function useFileManagerOps({ props, currentPath, selectedPaths, notify, l
   function downloadFile(item) {
     apiFetch(`/api/servers/${props.server.id}/files/download?path=${encodeURIComponent(item.path)}`)
       .then(res => {
-        if (res.status === 423 && onLeaseExpired) onLeaseExpired()
+        if (res.status === 423) {
+          if (onLeaseExpired) onLeaseExpired()
+          return null
+        }
         if (!res.ok) throw new Error('File download failed')
         return res.blob()
       })
       .then(blob => {
+        if (!blob) return
         const downloadUrl = window.URL.createObjectURL(blob)
         const a = document.createElement('a')
         a.href = downloadUrl

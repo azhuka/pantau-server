@@ -103,6 +103,45 @@ def check_behavioral_regressions() -> list[str]:
     if "Array.isArray(src)" not in wp_src:
         errors.append("[TEST] useWorkspaceProblems.js getAttackerIps must handle array source_ips")
 
+    # Verify regressions fixed in v0.5.44 stay fixed
+    from services.audit_formatters import _format_audit_action_and_target
+    _, ssh_desc = _format_audit_action_and_target("incident_detected", "ssh_active_session:root:pts_0:192.168.1.10", None)
+    if ssh_desc != "root (pts/0 · 192.168.1.10)":
+        errors.append(f"[TEST] _format_audit_action_and_target stripped paren: got {ssh_desc!r}")
+
+    ws_src = (ROOT_DIR / "server" / "services" / "workspace_service.py").read_text(encoding="utf-8")
+    if "func.max(SystemSnapshot.disks)" in ws_src or "func.max(SystemSnapshot.net)" in ws_src:
+        errors.append("[TEST] workspace_service.py must not apply func.max() to JSON TEXT columns disks/net")
+
+    ads_src = (ROOT_DIR / "server" / "services" / "agent_dispatch_service.py").read_text(encoding="utf-8")
+    if "json.loads(raw_res)" not in ads_src or "isinstance(parsed_pkgs, list)" not in ads_src:
+        errors.append("[TEST] agent_dispatch_service.py must validate PKG_LIST JSON as a list")
+    if "LogRequest.unit == _SHELL_UNIT" not in ads_src:
+        errors.append("[TEST] agent_dispatch_service.py must expire stale executing SHELL requests")
+
+    oms_src = (ROOT_DIR / "server" / "services" / "operator_message_service.py").read_text(encoding="utf-8")
+    if "OperatorMessage.asset_id.in_(allowed_sids)" not in oms_src:
+        errors.append("[TEST] operator_message_service.py must push RBAC server filter down before LIMIT")
+
+    slm_src = (ROOT_DIR / "frontend" / "src" / "utils" / "useServiceLogModal.js").read_text(encoding="utf-8")
+    if "let pollGen = 0" not in slm_src or "setTimeout(r, 20)" in slm_src:
+        errors.append("[TEST] useServiceLogModal.js must use monotonic pollGen instead of 20ms sleep race")
+
+    fmo_src = (ROOT_DIR / "frontend" / "src" / "utils" / "useFileManagerOps.js").read_text(encoding="utf-8")
+    if "const targets = [...selectedPaths.value]" not in fmo_src or "uploading.value)" not in fmo_src:
+        errors.append("[TEST] useFileManagerOps.js must snapshot bulk delete targets and guard duplicate upload")
+
+    rit_src = (ROOT_DIR / "frontend" / "src" / "components" / "incidents" / "ResolvedIncidentsTable.vue").read_text(encoding="utf-8")
+    if "displayStats" not in rit_src:
+        errors.append("[TEST] ResolvedIncidentsTable.vue must compute displayStats from filteredProblems")
+
+    if "if (e.key === 'Tab')" not in sel_src or "!props.options[next]?.disabled" not in sel_src:
+        errors.append("[TEST] NocSelect.vue must close on Tab and skip disabled options on arrow keys")
+
+    rep_src = (ROOT_DIR / "server" / "services" / "report_service.py").read_text(encoding="utf-8")
+    if "timedelta(hours=2)" not in rep_src:
+        errors.append("[TEST] report_service.py must bound raw sys_snapshots fallback to 2h to prevent multi-minute scans")
+
     from models.user import User
     scoped_empty = User(id=999, username="t", role="operator", is_active=1, allowed_server_ids="[]")
     if scoped_empty.get_allowed_server_ids() != []:

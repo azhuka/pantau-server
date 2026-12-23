@@ -35,9 +35,11 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
 
   function startLeaseCountdown(seconds) {
     stopLeaseCountdown()
-    terminalLeaseSeconds.value = seconds
+    const endsAt = Date.now() + Math.max(0, Number(seconds) || 0) * 1000
+    terminalLeaseSeconds.value = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))
     terminalLeaseTimer = setInterval(() => {
-      if (terminalLeaseSeconds.value > 0) terminalLeaseSeconds.value -= 1
+      const rem = Math.ceil((endsAt - Date.now()) / 1000)
+      if (rem > 0) terminalLeaseSeconds.value = rem
       else handleTerminalLeaseExpired()
     }, 1000)
   }
@@ -56,23 +58,27 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
 
   function startFileManagerLeaseCountdown(seconds) {
     stopFileManagerLeaseCountdown()
-    fileManagerLeaseSeconds.value = seconds
+    const endsAt = Date.now() + Math.max(0, Number(seconds) || 0) * 1000
+    fileManagerLeaseSeconds.value = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))
     fileManagerLeaseTimer = setInterval(() => {
-      if (fileManagerLeaseSeconds.value > 0) fileManagerLeaseSeconds.value -= 1
+      const rem = Math.ceil((endsAt - Date.now()) / 1000)
+      if (rem > 0) fileManagerLeaseSeconds.value = rem
       else handleFileManagerLeaseExpired()
     }, 1000)
   }
 
   async function openTerminalModal() {
     if (!server.value || !currentServerId.value) return
+    const targetSid = currentServerId.value
     if (!isServerOnline(server.value)) {
       toast.warning('Host agent is offline or stale: Web Terminal unavailable.')
       return
     }
     if (isTerminalOpen.value) { showTerminalCloseModal.value = true; return }
     try {
-      const res = await apiFetch(`/api/servers/${currentServerId.value}/terminal/status`)
+      const res = await apiFetch(`/api/servers/${targetSid}/terminal/status`)
       const data = await res.json().catch(() => ({}))
+      if (currentServerId.value !== targetSid) return
       if (!res.ok) { toast.error(data.detail || 'Failed to check terminal status'); return }
       if (!data.allow_web_terminal) { toast.warning(t('term_disabled_msg') || 'Web Terminal is disabled for this asset.'); return }
       if (!data.can_terminal) { toast.error(t('term_no_permission_msg') || 'Access denied: Web Terminal permission is required.'); return }
@@ -83,7 +89,9 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
         showTerminalUnlockModal.value = true
       }
     } catch (err) {
-      toast.error('Failed to initialize terminal session: ' + (err.message || 'Error'))
+      if (currentServerId.value === targetSid) {
+        toast.error('Failed to initialize terminal session: ' + (err.message || 'Error'))
+      }
     }
   }
 
@@ -117,13 +125,15 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
 
   async function openFileManagerModal() {
     if (!server.value || !currentServerId.value) return
+    const targetSid = currentServerId.value
     if (!isServerOnline(server.value)) {
       toast.warning('Host agent is offline or stale: File Manager unavailable.')
       return
     }
     try {
-      const res = await apiFetch(`/api/servers/${currentServerId.value}/files/status`)
+      const res = await apiFetch(`/api/servers/${targetSid}/files/status`)
       const data = await res.json().catch(() => ({}))
+      if (currentServerId.value !== targetSid) return
       if (!res.ok) { toast.error(data.detail || 'Failed to check File Manager status'); return }
       if (!data.can_file_manager) { toast.error('Access denied: File Manager permission (can_file_manager) is required.'); return }
       userHasTotp.value = Boolean(data.user_has_totp)
@@ -134,7 +144,9 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
         showFileManagerUnlockModal.value = true
       }
     } catch (err) {
-      toast.error('Failed to initialize File Manager: ' + (err.message || 'Error'))
+      if (currentServerId.value === targetSid) {
+        toast.error('Failed to initialize File Manager: ' + (err.message || 'Error'))
+      }
     }
   }
 

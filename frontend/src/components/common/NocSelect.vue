@@ -189,17 +189,34 @@ function onKeydown(e: KeyboardEvent) {
     return
   }
 
+  if (e.key === 'Tab') {
+    close()
+    return
+  }
+
   if (e.key === 'ArrowDown') {
     e.preventDefault()
     if (props.options.length === 0) return
-    highlightedIndex.value = (highlightedIndex.value + 1) % props.options.length
+    for (let step = 1; step <= props.options.length; step++) {
+      const next = (highlightedIndex.value + step) % props.options.length
+      if (!props.options[next]?.disabled) {
+        highlightedIndex.value = next
+        break
+      }
+    }
     return
   }
 
   if (e.key === 'ArrowUp') {
     e.preventDefault()
     if (props.options.length === 0) return
-    highlightedIndex.value = (highlightedIndex.value - 1 + props.options.length) % props.options.length
+    for (let step = 1; step <= props.options.length; step++) {
+      const prev = (highlightedIndex.value - step + props.options.length) % props.options.length
+      if (!props.options[prev]?.disabled) {
+        highlightedIndex.value = prev
+        break
+      }
+    }
     return
   }
 

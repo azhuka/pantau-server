@@ -129,18 +129,23 @@ export function useFileManagerNav({ props, emit, onOpenEditor, onMinimize }) {
     window.removeEventListener('resize', closeDropdown)
   })
 
+  let loadSeq = 0
+
   async function loadDirectory(path = currentPath.value, pushToHistory = true) {
     if (!props.server?.id) return
+    const mySeq = ++loadSeq
     loading.value = true
     closeDropdown()
     selectedPaths.value = []
     try {
       const res = await apiFetch(`/api/servers/${props.server.id}/files?path=${encodeURIComponent(path)}`)
+      if (mySeq !== loadSeq) return
       if (res.status === 423) {
         emit('lease-expired')
         return
       }
       const data = await res.json()
+      if (mySeq !== loadSeq) return
       if (data.ok) {
         currentPath.value = data.path
         items.value = data.items || []
@@ -157,9 +162,9 @@ export function useFileManagerNav({ props, emit, onOpenEditor, onMinimize }) {
         notify(data.detail || 'Failed to list directory', 'error')
       }
     } catch (err) {
-      notify('Network error: ' + err.message, 'error')
+      if (mySeq === loadSeq) notify('Network error: ' + err.message, 'error')
     } finally {
-      loading.value = false
+      if (mySeq === loadSeq) loading.value = false
     }
   }
 

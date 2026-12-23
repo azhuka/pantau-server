@@ -15,19 +15,19 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
           <div class="bg-noc-void px-2.5 py-1.5 rounded border border-gray-800">
             <div class="text-[10px] text-gray-500 uppercase">{{ t('inc_stat_avg_mttr') }}</div>
-            <div class="font-extrabold text-cyan-300 text-sm">{{ stats.avg_mttr_formatted || '-' }}</div>
+            <div class="font-extrabold text-cyan-300 text-sm">{{ displayStats.avg_mttr_formatted || '-' }}</div>
           </div>
           <div class="bg-noc-void px-2.5 py-1.5 rounded border border-gray-800">
             <div class="text-[10px] text-gray-500 uppercase">{{ t('inc_stat_total_resolved') }}</div>
-            <div class="font-extrabold text-gray-200 text-sm">{{ stats.total || 0 }}</div>
+            <div class="font-extrabold text-gray-200 text-sm">{{ displayStats.total || 0 }}</div>
           </div>
           <div class="bg-noc-void px-2.5 py-1.5 rounded border border-gray-800">
             <div class="text-[10px] text-gray-500 uppercase">{{ t('inc_stat_auto_healed') }}</div>
-            <div class="font-extrabold text-emerald-400 text-sm">{{ stats.auto_count || 0 }}</div>
+            <div class="font-extrabold text-emerald-400 text-sm">{{ displayStats.auto_count || 0 }}</div>
           </div>
           <div class="bg-noc-void px-2.5 py-1.5 rounded border border-gray-800">
             <div class="text-[10px] text-gray-500 uppercase">{{ t('inc_stat_manual') }}</div>
-            <div class="font-extrabold text-cyan-400 text-sm">{{ stats.manual_count || 0 }}</div>
+            <div class="font-extrabold text-cyan-400 text-sm">{{ displayStats.manual_count || 0 }}</div>
           </div>
         </div>
       </div>
@@ -231,6 +231,41 @@ const filteredProblems = computed(() => {
     }
     return true
   })
+})
+
+const hasLocalFilter = computed(() =>
+  Boolean(selectedServerId.value || severityFilter.value || typeFilter.value !== 'all' || searchQuery.value.trim())
+)
+
+const displayStats = computed(() => {
+  if (!hasLocalFilter.value) return props.stats
+  const list = filteredProblems.value
+  let autoCount = 0
+  let manualCount = 0
+  let totalSec = 0
+  let durCount = 0
+  for (const p of list) {
+    const mode = inferResolutionType(p)
+    if (mode === 'manual') manualCount++
+    else if (mode !== 'stale_closed') autoCount++
+    if (p.duration_sec !== undefined && p.duration_sec !== null && Number.isFinite(Number(p.duration_sec))) {
+      totalSec += Math.max(0, Number(p.duration_sec))
+      durCount++
+    }
+  }
+  let avgFormatted = '-'
+  if (durCount > 0) {
+    const avgS = Math.round(totalSec / durCount)
+    if (avgS < 60) avgFormatted = `${avgS}s`
+    else if (avgS < 3600) avgFormatted = `${Math.floor(avgS / 60)}m ${avgS % 60}s`
+    else avgFormatted = `${Math.floor(avgS / 3600)}h ${Math.floor((avgS % 3600) / 60)}m`
+  }
+  return {
+    total: list.length,
+    auto_count: autoCount,
+    manual_count: manualCount,
+    avg_mttr_formatted: avgFormatted,
+  }
 })
 
 const paginatedProblems = computed(() => {

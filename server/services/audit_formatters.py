@@ -542,7 +542,8 @@ def _format_audit_action_and_target(action: str, target: Optional[str], meta: Op
             u = parts[1] if len(parts) > 1 else "-"
             tty = parts[2].replace("_", "/") if len(parts) > 2 else ""
             ip = parts[3] if len(parts) > 3 else ""
-            desc = f"{u} ({tty} · {ip})".strip(" ·()")
+            meta_part = " · ".join(x for x in (tty, ip) if x)
+            desc = f"{u} ({meta_part})" if meta_part else u
             return ("SSH Session Closed" if is_res else "SSH Session Detected", desc or raw_t)
         if raw_t.startswith("fim_anomaly:"):
             return ("FIM Restored" if is_res else "FIM Changed", raw_t.split(":", 1)[1])

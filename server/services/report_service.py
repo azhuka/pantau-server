@@ -31,14 +31,17 @@ def _collect_snap_stats(db: Session, srv_ids: list[int], range_key: str, start: 
     if not srv_ids:
         return {}
     stats: dict[int, dict] = {}
+    mem_pct_expr = case(
+        (SysSnapshotHour.mem_total > 0, (SysSnapshotHour.mem_used_avg * 100.0) / SysSnapshotHour.mem_total),
+        else_=None,
+    )
     rows = (
         db.query(
             SysSnapshotHour.server_id,
             func.avg(SysSnapshotHour.cpu_avg),
             func.max(SysSnapshotHour.cpu_max),
-            func.max(SysSnapshotHour.mem_total),
-            func.avg(SysSnapshotHour.mem_used_avg),
-            func.max(SysSnapshotHour.mem_used_avg),
+            func.avg(mem_pct_expr),
+            func.max(mem_pct_expr),
             func.max(SysSnapshotHour.disk_max_pct),
         )
         .filter(
@@ -49,14 +52,63 @@ def _collect_snap_stats(db: Session, srv_ids: list[int], range_key: str, start: 
         .group_by(SysSnapshotHour.server_id)
         .all()
     )
-    for sid, cpu_avg, cpu_max, mem_tot, mem_avg, mem_max, disk_pct in rows:
+    for sid, cpu_avg, cpu_max, ram_avg, ram_max, disk_pct in rows:
         stats[sid] = {
             "cpu_avg": round(float(cpu_avg), 1) if cpu_avg is not None else None,
             "cpu_max": round(float(cpu_max), 1) if cpu_max is not None else None,
-            "ram_avg": round((float(mem_avg) / float(mem_tot)) * 100.0, 1) if mem_tot and mem_avg is not None else None,
-            "ram_max": round((float(mem_max) / float(mem_tot)) * 100.0, 1) if mem_tot and mem_max is not None else None,
+            "ram_avg": round(float(ram_avg), 1) if ram_avg is not None else None,
+            "ram_max": round(float(ram_max), 1) if ram_max is not None else None,
             "disk_pct": round(float(disk_pct), 1) if disk_pct is not None else None,
         }
+
+    # Bound raw sys_snapshots fallback strictly to the recent 2h window so large historical ranges stay fast.
+    missing_ids = [sid for sid in srv_ids if sid not in stats]
+    if missing_ids:
+        raw_start = max(start, now - timedelta(hours=2))
+        raw_mem_pct = case(
+            (SystemSnapshot.mem_total > 0, (SystemSnapshot.mem_used * 100.0) / SystemSnapshot.mem_total),
+            else_=None,
+        )
+        raw_rows = (
+            db.query(
+                SystemSnapshot.server_id,
+                func.avg(SystemSnapshot.cpu),
+                func.max(SystemSnapshot.cpu),
+                func.avg(raw_mem_pct),
+                func.max(raw_mem_pct),
+                func.max(SystemSnapshot.id),
+            )
+            .filter(
+                SystemSnapshot.server_id.in_(missing_ids),
+                SystemSnapshot.timestamp >= raw_start,
+                SystemSnapshot.timestamp <= now,
+            )
+            .group_by(SystemSnapshot.server_id)
+            .all()
+        )
+        latest_ids = [r[5] for r in raw_rows if r[5] is not None]
+        disk_by_id: dict[int, float | None] = {}
+        if latest_ids:
+            for snap_id, disks_raw in db.query(SystemSnapshot.id, SystemSnapshot.disks).filter(SystemSnapshot.id.in_(latest_ids)).all():
+                disks = _safe_json(disks_raw, [])
+                pcts = []
+                if isinstance(disks, list):
+                    for d in disks:
+                        if isinstance(d, dict) and d.get("pct") is not None:
+                            try:
+                                pcts.append(float(d["pct"]))
+                            except (TypeError, ValueError):
+                                pass
+                disk_by_id[snap_id] = max(pcts) if pcts else None
+        for sid, cpu_avg, cpu_max, ram_avg, ram_max, latest_id in raw_rows:
+            disk_pct = disk_by_id.get(latest_id) if latest_id is not None else None
+            stats[sid] = {
+                "cpu_avg": round(float(cpu_avg), 1) if cpu_avg is not None else None,
+                "cpu_max": round(float(cpu_max), 1) if cpu_max is not None else None,
+                "ram_avg": round(float(ram_avg), 1) if ram_avg is not None else None,
+                "ram_max": round(float(ram_max), 1) if ram_max is not None else None,
+                "disk_pct": round(float(disk_pct), 1) if disk_pct is not None else None,
+            }
     return stats
 
 
@@ -218,7 +270,32 @@ def build_sla_report_payload(
         for pr in probes
     ]
 
-    avail_pct = round((online_count / len(servers)) * 100.0, 1) if servers else 100.0
+    total_window_sec = max(1.0, (now - start).total_seconds())
+    downtime_by_srv: dict[int, float] = {sid: 0.0 for sid in srv_ids}
+    if srv_ids:
+        stale_rows = (
+            db.query(ServerProblem.server_id, ServerProblem.started_at, ServerProblem.resolved_at)
+            .filter(
+                ServerProblem.server_id.in_(srv_ids),
+                ServerProblem.key == "agent_stale",
+                ServerProblem.started_at <= now,
+                (ServerProblem.resolved_at.is_(None)) | (ServerProblem.resolved_at >= start),
+            )
+            .all()
+        )
+        for p_sid, p_start, p_end in stale_rows:
+            if p_sid not in downtime_by_srv or not p_start:
+                continue
+            ov_start = max(start, p_start)
+            ov_end = min(now, p_end or now)
+            if ov_end > ov_start:
+                downtime_by_srv[p_sid] += (ov_end - ov_start).total_seconds()
+    if servers:
+        total_possible = total_window_sec * len(servers)
+        total_down = sum(min(total_window_sec, dt) for dt in downtime_by_srv.values())
+        avail_pct = round(max(0.0, min(100.0, ((total_possible - total_down) / total_possible) * 100.0)), 1)
+    else:
+        avail_pct = 100.0
     return {
         "ok": True,
         "range": range_key,
@@ -287,6 +364,13 @@ def build_server_full_report_payload(
         .filter(SysSnapshotHour.server_id == sid, SysSnapshotHour.bucket >= start, SysSnapshotHour.bucket <= now)
         .first()
     )
+    if not load_row or (load_row[0] is None and load_row[1] is None):
+        raw_load_start = max(start, now - timedelta(hours=2))
+        load_row = (
+            db.query(func.avg(SystemSnapshot.load1), func.max(SystemSnapshot.load1))
+            .filter(SystemSnapshot.server_id == sid, SystemSnapshot.timestamp >= raw_load_start, SystemSnapshot.timestamp <= now)
+            .first()
+        )
 
     inc_summary, _ = _collect_incident_stats(db, [sid], sid, start)
     recent_probs = (

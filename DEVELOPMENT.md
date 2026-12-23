@@ -348,6 +348,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.45
+
+Includes all 16 backend, frontend, and quality-gate fixes (v0.5.44 only bumped version files without --extra-files): SLA period availability and bounded 2h raw snapshot fallback, latest-id disks/net in workspace history, PKG_LIST JSON validation and stale SHELL timeout, operator message updates and SQL RBAC push-down, audit meta/label search and SSH paren fix, frontend async race and wall-clock lease countdown fixes, scoped ResolvedIncidentsTable MTTR ribbon, and NocSelect Tab/disabled arrow navigation.
+
+
 ### Versi v0.5.44
 
 Fixed SLA report period availability calculation and bounded 2h raw snapshot fallback (eliminated multi-minute scan), removed lexicographical MAX() on JSON TEXT columns in workspace performance history, validated PKG_LIST JSON and expired orphaned SHELL LogRequests, added operator message updates and SQL RBAC push-down before LIMIT, fixed audit meta/label search and SSH paren trimming, resolved frontend async races and wall-clock lease countdowns (useServiceLogModal, useWorkspaceActions, useUserActivity, useEndpointInventory, useWorkspaceConsole, useFileManagerNav/Ops), scoped ResolvedIncidentsTable MTTR ribbon to active filters, and improved NocSelect Tab/disabled keyboard handling.

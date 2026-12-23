@@ -36,7 +36,11 @@ export function useEndpointInventory({ emit }) {
     return 'bg-slate-800 text-slate-400 border border-slate-700'
   }
 
+  let fetchSeq = 0
+  let searchTimer = null
+
   async function fetchProbes() {
+    const mySeq = ++fetchSeq
     loading.value = true
     try {
       const qs = new URLSearchParams()
@@ -46,6 +50,7 @@ export function useEndpointInventory({ emit }) {
       if (searchQuery.value.trim()) qs.set('search', searchQuery.value.trim())
       const res = await apiFetch(`/api/probes?${qs.toString()}`)
       const data = await res.json()
+      if (mySeq !== fetchSeq) return
       if (!res.ok) throw new Error(data.detail || 'Failed to load endpoints')
       probes.value = data.probes || []
       serverOptions.value = data.servers || []
@@ -55,9 +60,9 @@ export function useEndpointInventory({ emit }) {
       }
       emit('count-updated', summary.value.total || 0)
     } catch (err) {
-      toast.error(err.message)
+      if (mySeq === fetchSeq) toast.error(err.message)
     } finally {
-      loading.value = false
+      if (mySeq === fetchSeq) loading.value = false
     }
   }
 
@@ -119,7 +124,11 @@ export function useEndpointInventory({ emit }) {
     }
   }
 
-  watch([typeFilter, statusFilter, serverFilter, searchQuery], () => { fetchProbes() })
+  watch([typeFilter, statusFilter, serverFilter], () => { fetchProbes() })
+  watch(searchQuery, () => {
+    if (searchTimer) clearTimeout(searchTimer)
+    searchTimer = setTimeout(() => { fetchProbes() }, 250)
+  })
   let probePollTimer = null
   onMounted(() => {
     fetchProbes()
@@ -127,6 +136,8 @@ export function useEndpointInventory({ emit }) {
   })
   onUnmounted(() => {
     if (probePollTimer) clearInterval(probePollTimer)
+    if (searchTimer) clearTimeout(searchTimer)
+    fetchSeq++
   })
 
   return {

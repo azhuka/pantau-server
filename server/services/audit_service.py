@@ -55,7 +55,13 @@ def query_audit_entries_with_meta(
 
     kw = q.strip().lower()
     matching_sids = [sid for sid, hname in server_map.items() if kw and kw in (hname or "").lower()]
-    push_kw_sql = bool(kw and kw not in ("system", "sistem") and (user_actor.is_master_admin or not any(kw in m.lower() for m in master_names)))
+    matches_action_label = bool(kw and any(kw in lbl.lower() for lbl in AUDIT_ACTION_LABELS.values()))
+    push_kw_sql = bool(
+        kw
+        and kw not in ("system", "sistem")
+        and not matches_action_label
+        and (user_actor.is_master_admin or not any(kw in m.lower() for m in master_names))
+    )
 
     # 1. AuditLog rows (exclude passive incident lifecycle events; those belong in Incidents, not Audit Trail)
     _EXCLUDED_INCIDENT_ACTIONS = (
@@ -84,6 +90,7 @@ def query_audit_entries_with_meta(
             AuditLog.action.ilike(like_pat),
             AuditLog.target.ilike(like_pat),
             AuditLog.result.ilike(like_pat),
+            AuditLog.meta.ilike(like_pat),
         ]
         if matching_sids:
             log_conds.append(AuditLog.server_id.in_(matching_sids))

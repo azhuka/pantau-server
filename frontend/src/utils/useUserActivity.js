@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { apiFetch } from './api'
 
 /**
@@ -70,8 +70,11 @@ export function useUserActivity(props) {
     return 'bg-gray-800 text-gray-300 border-gray-700'
   }
 
+  let fetchGen = 0
+
   async function fetchActivity() {
     if (!props.serverId || !props.username) return
+    const myGen = ++fetchGen
     loading.value = true
     errorMsg.value = ''
     rows.value = []
@@ -81,13 +84,16 @@ export function useUserActivity(props) {
         body: JSON.stringify({ server_id: props.serverId, unit: 'USER_ACTIVITY', lines: 200, detail: props.username }),
       })
       const created = await res.json()
+      if (myGen !== fetchGen) return
       if (!res.ok) throw new Error(created.detail || 'Failed to request user activity')
       const rid = created.request_id || created.id
 
       for (let i = 0; i < 20; i++) {
         await new Promise((r) => setTimeout(r, 700))
+        if (myGen !== fetchGen) return
         const poll = await apiFetch(`/api/logs/request/${rid}`)
         const pdata = await poll.json()
+        if (myGen !== fetchGen) return
         if (pdata.status === 'success') {
           const parsed = typeof pdata.result === 'string' ? JSON.parse(pdata.result || '{}') : (pdata.result || {})
           rows.value = Array.isArray(parsed) ? parsed : (parsed.logins || parsed.events || parsed.entries || parsed.logs || [])
@@ -97,9 +103,9 @@ export function useUserActivity(props) {
       }
       throw new Error('Timed out waiting for agent user activity response')
     } catch (e) {
-      errorMsg.value = e.message || 'Failed to load user activity'
+      if (myGen === fetchGen) errorMsg.value = e.message || 'Failed to load user activity'
     } finally {
-      loading.value = false
+      if (myGen === fetchGen) loading.value = false
     }
   }
 
@@ -124,7 +130,10 @@ export function useUserActivity(props) {
 
   watch(() => props.isOpen, (open) => {
     if (open) { typeFilter.value = ''; search.value = ''; fetchActivity() }
+    else { fetchGen++; loading.value = false }
   })
+
+  onBeforeUnmount(() => { fetchGen++ })
 
   return {
     loading, errorMsg, rows, search, typeFilter, currentPage, pageSize,

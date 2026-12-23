@@ -143,7 +143,19 @@ def _sync_incident_messages(db: Session) -> None:
 
     for p in active_incidents:
         dedup_key = f"inc:{p.id}"
-        if dedup_key in existing_open:
+        sev_label = (p.severity or "critical").upper()
+        new_title = f"{sev_label}: {p.message}"[:255]
+        new_summary = str(p.tip or p.message or "")[:500]
+        new_rec = str(p.tip or "")[:500] or None
+        existing = existing_open.get(dedup_key)
+        if existing is not None:
+            if existing.is_deleted == 0:
+                if existing.title != new_title:
+                    existing.title = new_title
+                if existing.summary != new_summary:
+                    existing.summary = new_summary
+                if existing.recommendation != new_rec:
+                    existing.recommendation = new_rec
             continue
         if p.probe_id:
             asset_type = "endpoint"
@@ -161,7 +173,6 @@ def _sync_incident_messages(db: Session) -> None:
             asset_name = srv_names.get(p.server_id, f"Host #{p.server_id}") if p.server_id else "Host"
             ws_tab = _infer_workspace_tab(p.key)
 
-        sev_label = (p.severity or "critical").upper()
         db.add(OperatorMessage(
             source_type="incident",
             priority="important",
@@ -169,9 +180,9 @@ def _sync_incident_messages(db: Session) -> None:
             asset_id=asset_id,
             asset_name=str(asset_name)[:160],
             dedup_key=dedup_key,
-            title=f"{sev_label}: {p.message}"[:255],
-            summary=str(p.tip or p.message or "")[:500],
-            recommendation=str(p.tip or "")[:500] or None,
+            title=new_title,
+            summary=new_summary,
+            recommendation=new_rec,
             workspace_tab=ws_tab,
             status="active",
             is_read=0,
@@ -267,10 +278,14 @@ def _can_access_message(user: User, msg: OperatorMessage) -> bool:
 
 def list_messages_payload(db: Session, user: User, limit: int = 100) -> dict:
     masked_names = get_masked_master_names(db, user)
+    allowed_sids = user.get_allowed_server_ids()
+    q = db.query(OperatorMessage).filter(OperatorMessage.is_deleted == 0)
+    if allowed_sids is not None:
+        if not allowed_sids:
+            return {"ok": True, "messages": [], "unread_count": 0, "total": 0}
+        q = q.filter(OperatorMessage.asset_type == "server", OperatorMessage.asset_id.in_(allowed_sids))
     rows = (
-        db.query(OperatorMessage)
-        .filter(OperatorMessage.is_deleted == 0)
-        .order_by(OperatorMessage.id.desc())
+        q.order_by(OperatorMessage.id.desc())
         .limit(min(max(limit, 1), 200))
         .all()
     )

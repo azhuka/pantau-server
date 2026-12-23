@@ -1,14 +1,36 @@
+import { onBeforeUnmount } from 'vue'
 import { apiFetch, getAuthHeaders } from './api'
 import { useToast, confirmAction } from './useToast'
 
 export function useWorkspaceActions({ props, currentServerId, actionBusy, loadServerData, emit, t }) {
   const toast = useToast()
   const authHeaders = (json = false) => getAuthHeaders(json ? { 'Content-Type': 'application/json' } : {})
+  const refreshTimers = new Set()
+
+  function scheduleRefresh(delayMs, targetSid, clearBusy = false) {
+    const id = setTimeout(() => {
+      refreshTimers.delete(id)
+      if (props.isOpen && currentServerId.value === targetSid) {
+        loadServerData()
+        emit('refresh-problems')
+      }
+      if (clearBusy && currentServerId.value === targetSid) {
+        actionBusy.value = false
+      }
+    }, delayMs)
+    refreshTimers.add(id)
+  }
+
+  onBeforeUnmount(() => {
+    for (const id of refreshTimers) clearTimeout(id)
+    refreshTimers.clear()
+  })
 
   async function dispatchAction(action, params) {
+    const targetSid = currentServerId.value
     actionBusy.value = true
     try {
-      const res = await apiFetch(`/api/servers/${currentServerId.value}/actions`, {
+      const res = await apiFetch(`/api/servers/${targetSid}/actions`, {
         method: 'POST',
         headers: authHeaders(true),
         body: JSON.stringify({ action, params }),
@@ -16,22 +38,11 @@ export function useWorkspaceActions({ props, currentServerId, actionBusy, loadSe
       const data = await res.json()
       if (data.ok) {
         toast.success(data.message)
-        loadServerData()
-        setTimeout(() => {
-          if (props.isOpen) {
-            loadServerData()
-            emit('refresh-problems')
-          }
-          actionBusy.value = false
-        }, 2200)
+        if (currentServerId.value === targetSid) loadServerData()
+        scheduleRefresh(2200, targetSid, true)
         // Follow-up refreshes for async agent commands (e.g., fim_rebaseline) that report on the next heartbeat
         for (const delay of [6500, 12000]) {
-          setTimeout(() => {
-            if (props.isOpen) {
-              loadServerData()
-              emit('refresh-problems')
-            }
-          }, delay)
+          scheduleRefresh(delay, targetSid, false)
         }
       } else {
         actionBusy.value = false
