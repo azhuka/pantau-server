@@ -217,8 +217,12 @@ const {
   loading, server, servicesList, monitoredServicesList, processesList, portsList,
   accountsList, groupsList, serverProblems, firewallData, cronData, packagesList,
   sslCertsList, logsList, availableLogsList, fimPathsList, fimEventsList,
-  userPerms, activeSSHSessions, subTabs, allAssets, filteredHosts, loadServerData
-} = useWorkspaceState({ props, currentServerId, hostSearchQuery, t })
+  userPerms, activeSSHSessions, subTabs, allAssets, filteredHosts, loadServerData, ensureTabLoaded
+} = useWorkspaceState({ props, currentServerId, hostSearchQuery, activeSubTab, t })
+
+watch(activeSubTab, (tabId) => {
+  ensureTabLoaded(tabId)
+})
 
 const {
   isTerminalOpen, showTerminalUnlockModal, showTerminalCloseModal, showTerminalLockModal,

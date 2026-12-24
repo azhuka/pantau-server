@@ -399,6 +399,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.72
+
+Load ServerWorkspaceModal sub-tab data on demand, remove duplicate Terminal button and button-like AUTO .bak badge from FileManagerActionBar, and catch WebSocketDisconnect/CancelledError cleanly in api_agent_control_ws.
+
+
 ### Versi v0.5.71
 
 Remove redundant Analysis button and duplicate AiAdvisoryModal from IncidentView (AiSummaryBanner already handles /api/problems/ai-briefing), shorten ProblemDetailModal tooltips, and drop unused computed.

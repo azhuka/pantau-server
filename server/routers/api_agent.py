@@ -181,49 +181,55 @@ def api_logs_request_poll(rid: int, user: User = Depends(get_current_user), db: 
 
 async def _agent_ws_writer(websocket: WebSocket, conn) -> None:
     """Drain outbound control frames and emit periodic ping heartbeats."""
-    while not conn.closed:
-        try:
-            frame = await asyncio.wait_for(conn.send_queue.get(), timeout=20.0)
-        except asyncio.TimeoutError:
-            frame = {"type": "ping", "ts": time.time()}
-        await websocket.send_text(json.dumps(frame))
+    try:
+        while not conn.closed:
+            try:
+                frame = await asyncio.wait_for(conn.send_queue.get(), timeout=20.0)
+            except asyncio.TimeoutError:
+                frame = {"type": "ping", "ts": time.time()}
+            await websocket.send_text(json.dumps(frame))
+    except (WebSocketDisconnect, asyncio.CancelledError):
+        return
 
 
 async def _agent_ws_reader(websocket: WebSocket, server_id: int, conn) -> None:
     """Receive multiplexed control responses and PTY output frames from agent."""
-    while not conn.closed:
-        raw = await websocket.receive_text()
-        try:
-            frame = json.loads(raw)
-        except Exception:
-            logger.warning("[AGENT WS] Malformed JSON frame from server_id=%s", server_id)
-            continue
-        if not isinstance(frame, dict):
-            continue
+    try:
+        while not conn.closed:
+            raw = await websocket.receive_text()
+            try:
+                frame = json.loads(raw)
+            except Exception:
+                logger.warning("[AGENT WS] Malformed JSON frame from server_id=%s", server_id)
+                continue
+            if not isinstance(frame, dict):
+                continue
 
-        ftype = frame.get("type")
-        if ftype == "ping":
-            conn.enqueue({"type": "pong", "ts": frame.get("ts")})
-        elif ftype == "pong":
-            conn.last_pong = time.time()
-        elif ftype == "file_res":
-            req_id = str(frame.get("id") or "")
-            result = frame.get("result")
-            if req_id and isinstance(result, dict):
-                file_dispatcher.resolve(req_id, result, server_id=server_id)
-        elif ftype == "term_stdout":
-            sess_id = str(frame.get("session_id") or "")
-            if sess_id:
-                await term_dispatcher.handle_agent_stdout(
-                    server_id,
-                    sess_id,
-                    chunk=str(frame.get("chunk") or ""),
-                    busy=frame.get("busy", None),
-                )
-        elif ftype == "term_closed":
-            sess_id = str(frame.get("session_id") or "")
-            if sess_id:
-                await term_dispatcher.handle_agent_close(server_id, sess_id)
+            ftype = frame.get("type")
+            if ftype == "ping":
+                conn.enqueue({"type": "pong", "ts": frame.get("ts")})
+            elif ftype == "pong":
+                conn.last_pong = time.time()
+            elif ftype == "file_res":
+                req_id = str(frame.get("id") or "")
+                result = frame.get("result")
+                if req_id and isinstance(result, dict):
+                    file_dispatcher.resolve(req_id, result, server_id=server_id)
+            elif ftype == "term_stdout":
+                sess_id = str(frame.get("session_id") or "")
+                if sess_id:
+                    await term_dispatcher.handle_agent_stdout(
+                        server_id,
+                        sess_id,
+                        chunk=str(frame.get("chunk") or ""),
+                        busy=frame.get("busy", None),
+                    )
+            elif ftype == "term_closed":
+                sess_id = str(frame.get("session_id") or "")
+                if sess_id:
+                    await term_dispatcher.handle_agent_close(server_id, sess_id)
+    except (WebSocketDisconnect, asyncio.CancelledError):
+        return
 
 
 @router.websocket("/api/agent/control/ws")
@@ -249,9 +255,15 @@ async def api_agent_control_ws(websocket: WebSocket):
         await asyncio.gather(*pending, return_exceptions=True)
         for task in done:
             exc = task.exception()
-            if exc and not isinstance(exc, WebSocketDisconnect):
+            if exc and not isinstance(exc, (WebSocketDisconnect, asyncio.CancelledError)):
                 logger.debug("[AGENT WS] Control tunnel closed for server_id=%s: %s", server_id, exc)
+    except asyncio.CancelledError:
+        pass
     finally:
+        for task in (writer_task, reader_task):
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(writer_task, reader_task, return_exceptions=True)
         removed = await agent_control_hub.unregister(server_id, conn)
         if removed:
             file_dispatcher.fail_server_waiters(server_id, "Remote agent control connection disconnected.")

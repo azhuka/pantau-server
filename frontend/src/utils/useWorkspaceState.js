@@ -1,7 +1,7 @@
 import { ref, computed } from 'vue'
 import { apiFetch } from './api'
 
-export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }) {
+export function useWorkspaceState({ props, currentServerId, hostSearchQuery, activeSubTab = null, t }) {
   const loading = ref(false)
   const server = ref(null)
   const servicesList = ref([])
@@ -97,6 +97,53 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
 
   let activeAbortController = null
   let loadSeq = 0
+  let loadedServerId = null
+  const loadedTabs = new Set()
+
+  const TAB_ENDPOINTS = {
+    overview: ['/problems', '/services'],
+    problems: ['/problems'],
+    services: ['/services', '/problems'],
+    ports: ['/ports', '/services'],
+    processes: ['/processes'],
+    firewall: ['/firewall'],
+    accounts: ['/accounts'],
+    cron: ['/cron'],
+    fim: ['/fim'],
+    packages: ['/packages'],
+    ssl: ['/ssl'],
+    logs: ['/logs'],
+    settings: [],
+  }
+
+  async function fetchTabEndpoints(sid, endpoints, signal, seq) {
+    if (!endpoints.length) return
+    const fetchJson = (path) => apiFetch(`/api/servers/${sid}${path}`, { signal }).then(r => r.json()).catch(() => ({}))
+    const handlers = {
+      '/services': () => fetchJson('/services').then(d => { if (seq === loadSeq) { servicesList.value = d.services || []; monitoredServicesList.value = d.monitored_services || [] } }),
+      '/processes': () => fetchJson('/processes').then(d => { if (seq === loadSeq) processesList.value = d.processes || [] }),
+      '/ports': () => fetchJson('/ports').then(d => { if (seq === loadSeq) portsList.value = d.ports || [] }),
+      '/accounts': () => fetchJson('/accounts').then(d => { if (seq === loadSeq) { accountsList.value = d.accounts || []; groupsList.value = d.groups || [] } }),
+      '/problems': () => fetchJson('/problems').then(d => { if (seq === loadSeq) serverProblems.value = d.problems || [] }),
+      '/firewall': () => fetchJson('/firewall').then(d => { if (seq === loadSeq) firewallData.value = d.firewall || { status: 'unknown', rules: [] } }),
+      '/cron': () => fetchJson('/cron').then(d => { if (seq === loadSeq) cronData.value = d.cron || { jobs: [] } }),
+      '/packages': () => fetchJson('/packages').then(d => { if (seq === loadSeq) packagesList.value = d.packages || [] }),
+      '/ssl': () => fetchJson('/ssl').then(d => { if (seq === loadSeq) sslCertsList.value = d.certs || [] }),
+      '/logs': () => fetchJson('/logs').then(d => { if (seq === loadSeq) { logsList.value = d.logs || []; availableLogsList.value = d.available_logs || [] } }),
+      '/fim': () => fetchJson('/fim').then(d => { if (seq === loadSeq) { fimPathsList.value = d.paths || []; fimEventsList.value = d.events || d.fim || [] } }),
+    }
+    await Promise.allSettled(endpoints.filter(ep => handlers[ep]).map(ep => handlers[ep]()))
+  }
+
+  async function ensureTabLoaded(tabId) {
+    const sid = currentServerId.value
+    if (!sid || !props.isOpen) return
+    if (loadedServerId === sid && loadedTabs.has(tabId)) return
+    const seq = loadSeq
+    const endpoints = TAB_ENDPOINTS[tabId] || []
+    loadedTabs.add(tabId)
+    await fetchTabEndpoints(sid, endpoints, activeAbortController?.signal, seq)
+  }
 
   async function loadServerData(onAfterLoad, opts = {}) {
     const silent = Boolean(opts?.silent)
@@ -107,6 +154,11 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
     const { signal } = activeAbortController
     const seq = ++loadSeq
     const sid = currentServerId.value
+
+    if (loadedServerId !== sid || !silent) {
+      loadedTabs.clear()
+      loadedServerId = sid
+    }
 
     if (!silent) {
       loading.value = true
@@ -136,20 +188,10 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
       if (!res.ok || !data.ok) return
       server.value = data.server
 
-      const fetchJson = (path) => apiFetch(`/api/servers/${sid}${path}`, { signal }).then(r => r.json()).catch(() => ({}))
-      await Promise.allSettled([
-        fetchJson('/services').then(d => { if (seq === loadSeq) { servicesList.value = d.services || []; monitoredServicesList.value = d.monitored_services || [] } }),
-        fetchJson('/processes').then(d => { if (seq === loadSeq) processesList.value = d.processes || [] }),
-        fetchJson('/ports').then(d => { if (seq === loadSeq) portsList.value = d.ports || [] }),
-        fetchJson('/accounts').then(d => { if (seq === loadSeq) { accountsList.value = d.accounts || []; groupsList.value = d.groups || [] } }),
-        fetchJson('/problems').then(d => { if (seq === loadSeq) serverProblems.value = d.problems || [] }),
-        fetchJson('/firewall').then(d => { if (seq === loadSeq) firewallData.value = d.firewall || { status: 'unknown', rules: [] } }),
-        fetchJson('/cron').then(d => { if (seq === loadSeq) cronData.value = d.cron || { jobs: [] } }),
-        fetchJson('/packages').then(d => { if (seq === loadSeq) packagesList.value = d.packages || [] }),
-        fetchJson('/ssl').then(d => { if (seq === loadSeq) sslCertsList.value = d.certs || [] }),
-        fetchJson('/logs').then(d => { if (seq === loadSeq) { logsList.value = d.logs || []; availableLogsList.value = d.available_logs || [] } }),
-        fetchJson('/fim').then(d => { if (seq === loadSeq) { fimPathsList.value = d.paths || []; fimEventsList.value = d.events || d.fim || [] } }),
-      ])
+      const currentTab = opts?.tab || activeSubTab?.value || 'overview'
+      const endpoints = Array.from(new Set([...(TAB_ENDPOINTS[currentTab] || []), '/problems']))
+      loadedTabs.add(currentTab)
+      await fetchTabEndpoints(sid, endpoints, signal, seq)
       if (seq === loadSeq && onAfterLoad) onAfterLoad()
     } catch (err) {
       if (err?.name !== 'AbortError') console.error('Error fetching server workspace data:', err)
@@ -162,6 +204,6 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, t }
     loading, server, servicesList, monitoredServicesList, processesList, portsList,
     accountsList, groupsList, serverProblems, firewallData, cronData, packagesList,
     sslCertsList, logsList, availableLogsList, fimPathsList, fimEventsList,
-    userPerms, activeSSHSessions, subTabs, allAssets, filteredHosts, loadServerData
+    userPerms, activeSSHSessions, subTabs, allAssets, filteredHosts, loadServerData, ensureTabLoaded
   }
 }

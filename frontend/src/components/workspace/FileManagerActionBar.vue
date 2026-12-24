@@ -81,18 +81,6 @@ const emit = defineEmits([
         </svg>
         <span>Analyze Storage</span>
       </button>
-      <!-- Open Terminal Here -->
-      <button
-        type="button"
-        @click="emit('open-terminal', currentPath)"
-        class="px-2.5 py-1 rounded bg-gray-900 hover:bg-cyan-950 text-emerald-300 border border-emerald-800/70 hover:border-emerald-500 transition flex items-center gap-1 cursor-pointer font-bold"
-        title="Open terminal here"
-      >
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>
-        </svg>
-        <span>Terminal</span>
-      </button>
       <!-- Paste (visible when clipboard has items) -->
       <button
         v-if="clipboard && clipboard.items && clipboard.items.length > 0"
@@ -127,9 +115,9 @@ const emit = defineEmits([
           <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <!-- Auto .bak Badge -->
-      <span class="text-[10px] text-amber-400 font-bold px-2 py-0.5 rounded bg-amber-950/60 border border-amber-800/60 hidden sm:inline select-none">
-        AUTO .bak ENABLED
+      <!-- Auto-backup info -->
+      <span class="text-[11px] font-mono text-amber-400/90 hidden sm:inline select-none">
+        Auto-backup: .bak
       </span>
     </div>
   </div>
