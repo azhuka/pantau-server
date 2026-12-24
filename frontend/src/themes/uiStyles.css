@@ -1,4 +1,4 @@
-/* Modular UI Design Styles (independent of color palette, accent, and table density). */
+/* Modular UI Design Styles — transforms layout geometry, card framing, table structure, and typography independently of colors. */
 
 :root {
   --ui-radius-card: 0.75rem;
@@ -7,66 +7,124 @@
   --ui-letter-spacing-heading: 0.05em;
 }
 
-:root[data-ui-style="linear"] {
-  --ui-radius-card: 0.625rem;
-  --ui-radius-control: 0.45rem;
-  --ui-panel-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.03);
-  --ui-letter-spacing-heading: 0.02em;
-}
-
-:root[data-ui-style="patternfly"] {
-  --ui-radius-card: 0.375rem;
-  --ui-radius-control: 0.25rem;
-  --ui-panel-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
-  --ui-letter-spacing-heading: 0.04em;
-}
-
-:root[data-ui-style="carbon"] {
-  --ui-radius-card: 0.125rem;
-  --ui-radius-control: 0.125rem;
-  --ui-panel-shadow: none;
-  --ui-letter-spacing-heading: 0.06em;
-}
-
-:root[data-ui-style="grafana"] {
-  --ui-radius-card: 0.25rem;
-  --ui-radius-control: 0.25rem;
-  --ui-panel-shadow: none;
-  --ui-letter-spacing-heading: 0.03em;
-}
-
-:root[data-ui-style] .noc-panel {
-  border-radius: var(--ui-radius-card);
-  box-shadow: var(--ui-panel-shadow);
-  transition: border-radius 150ms ease, box-shadow 150ms ease;
-}
-
-:root[data-ui-style] .noc-panel h2,
-:root[data-ui-style] .noc-panel h3 {
-  letter-spacing: var(--ui-letter-spacing-heading);
-}
-
 :root[data-ui-style] .font-mono,
 :root[data-ui-style] table td,
 :root[data-ui-style] table th {
   font-variant-numeric: tabular-nums;
 }
 
-:root[data-ui-style="carbon"] .rounded-xl,
-:root[data-ui-style="carbon"] .rounded-lg {
-  border-radius: var(--ui-radius-card);
-}
-
-:root[data-ui-style="carbon"] .rounded-md,
-:root[data-ui-style="carbon"] .rounded {
-  border-radius: var(--ui-radius-control);
-}
-
-:root[data-ui-style="patternfly"] .rounded-xl,
-:root[data-ui-style="grafana"] .rounded-xl {
-  border-radius: var(--ui-radius-card);
+/* 1. Linear Minimal — airy, hairline borders, soft top sheen, clean lowercase/sentence headings */
+:root[data-ui-style="linear"] {
+  --ui-radius-card: 0.75rem;
+  --ui-radius-control: 0.5rem;
+  --ui-panel-shadow: 0 1px 3px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 :root[data-ui-style="linear"] .noc-panel {
-  border-color: rgba(148, 163, 184, 0.12);
+  border-radius: var(--ui-radius-card);
+  border-color: rgba(148, 163, 184, 0.14);
+  box-shadow: var(--ui-panel-shadow);
+  padding: 1.15rem;
+}
+
+:root[data-ui-style="linear"] .noc-panel h2,
+:root[data-ui-style="linear"] .noc-panel h3 {
+  text-transform: none;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+
+:root[data-ui-style="linear"] table thead th {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+:root[data-ui-style="linear"] table tbody tr {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+/* 2. PatternFly Enterprise — structured 4px-6px console, top accent rule on panels, crisp header bands */
+:root[data-ui-style="patternfly"] {
+  --ui-radius-card: 0.375rem;
+  --ui-radius-control: 0.25rem;
+  --ui-panel-shadow: 0 2px 8px rgba(0, 0, 0, 0.36);
+}
+
+:root[data-ui-style="patternfly"] .noc-panel {
+  border-radius: var(--ui-radius-card);
+  border-top: 2px solid var(--hud-accent);
+  box-shadow: var(--ui-panel-shadow);
+}
+
+:root[data-ui-style="patternfly"] .rounded-xl,
+:root[data-ui-style="patternfly"] .rounded-lg {
+  border-radius: var(--ui-radius-card);
+}
+
+:root[data-ui-style="patternfly"] .rounded-md,
+:root[data-ui-style="patternfly"] .rounded {
+  border-radius: var(--ui-radius-control);
+}
+
+:root[data-ui-style="patternfly"] table thead th {
+  background-color: var(--bg-elevated);
+  border-bottom: 2px solid var(--border-strong);
+}
+
+/* 3. Carbon Dense — sharp 0px architectural corners, strict grid lines, flat zero-shadow surfaces */
+:root[data-ui-style="carbon"] {
+  --ui-radius-card: 0px;
+  --ui-radius-control: 0px;
+  --ui-panel-shadow: none;
+}
+
+:root[data-ui-style="carbon"] .noc-panel,
+:root[data-ui-style="carbon"] .rounded-xl,
+:root[data-ui-style="carbon"] .rounded-lg,
+:root[data-ui-style="carbon"] .rounded-md,
+:root[data-ui-style="carbon"] .rounded {
+  border-radius: 0px !important;
+  box-shadow: none;
+}
+
+:root[data-ui-style="carbon"] .noc-panel {
+  border: 1px solid var(--border-strong);
+}
+
+:root[data-ui-style="carbon"] .noc-accent-active {
+  border-radius: 0px !important;
+  border-bottom: 2px solid var(--hud-accent) !important;
+}
+
+:root[data-ui-style="carbon"] table td,
+:root[data-ui-style="carbon"] table th {
+  border-right: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+/* 4. Grafana Calm — flat matte observability panels, subtle 3px corners, quiet headers */
+:root[data-ui-style="grafana"] {
+  --ui-radius-card: 0.25rem;
+  --ui-radius-control: 0.2rem;
+  --ui-panel-shadow: none;
+}
+
+:root[data-ui-style="grafana"] .noc-panel {
+  border-radius: var(--ui-radius-card);
+  box-shadow: none;
+  border: 1px solid var(--border-default);
+}
+
+:root[data-ui-style="grafana"] .rounded-xl,
+:root[data-ui-style="grafana"] .rounded-lg {
+  border-radius: var(--ui-radius-card);
+}
+
+:root[data-ui-style="grafana"] header {
+  border-bottom: 2px solid var(--border-default);
+}
+
+:root[data-ui-style="grafana"] table thead th {
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--hud-accent);
 }
