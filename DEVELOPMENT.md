@@ -399,6 +399,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.73
+
+Import watch from vue in ServerWorkspaceModal.vue so the workspace modal opens without ReferenceError.
+
+
 ### Versi v0.5.72
 
 Load ServerWorkspaceModal sub-tab data on demand, remove duplicate Terminal button and button-like AUTO .bak badge from FileManagerActionBar, and catch WebSocketDisconnect/CancelledError cleanly in api_agent_control_ws.
