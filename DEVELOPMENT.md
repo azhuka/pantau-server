@@ -399,6 +399,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.71
+
+Remove redundant Analysis button and duplicate AiAdvisoryModal from IncidentView (AiSummaryBanner already handles /api/problems/ai-briefing), shorten ProblemDetailModal tooltips, and drop unused computed.
+
+
 ### Versi v0.5.70
 
 Replace remaining button-like count badges in WorkspaceCronTab and WorkspaceProcessesTab with plain text and codify the Zero Button-Like Metadata rule in GEMINI.md.

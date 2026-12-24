@@ -259,7 +259,7 @@
               type="button"
               @click="$emit('approve-ssh', problem)"
               class="h-[28px] inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 rounded bg-emerald-950/70 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-800/80 hover:text-white text-[11px] font-semibold transition cursor-pointer"
-              title="Approve this SSH user and IP as trusted so it no longer triggers incidents"
+              title="Mark SSH user & IP as trusted"
             >
               <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
               <span>Approve SSH</span>
@@ -269,7 +269,7 @@
               type="button"
               @click="$emit('terminate-ssh', problem)"
               class="h-[28px] inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 rounded bg-rose-950/70 border border-rose-500/50 text-rose-300 hover:bg-rose-800/80 hover:text-white text-[11px] font-semibold transition cursor-pointer"
-              title="Immediately kill this remote SSH session (terminates user connection)"
+              title="Kill remote SSH session"
             >
               <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
               <span>Terminate Session</span>
@@ -285,7 +285,7 @@
             @click="aiPanelRef?.runAnalysis(!!aiPanelRef?.hasResult)"
             :disabled="Boolean(aiPanelRef?.isActionDisabled)"
             :style="aiPanelRef?.isActionDisabled ? 'opacity: 0.38; cursor: not-allowed;' : ''"
-            :title="aiPanelRef?.disabledReason || (aiPanelRef?.hasResult ? 'Re-analyze this incident using the latest host telemetry and event context' : 'Run root-cause and impact analysis for this incident')"
+            :title="aiPanelRef?.disabledReason || (aiPanelRef?.hasResult ? 'Re-analyze with latest telemetry' : 'Run incident root-cause analysis')"
             class="h-[28px] inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 rounded bg-cyan-950/70 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-900/70 text-[11px] font-semibold transition"
             :class="aiPanelRef?.isActionDisabled ? '' : 'cursor-pointer'"
           >
@@ -382,14 +382,6 @@ const normalizedSeverityLabel = computed(() => {
   const raw = (props.problem?.severity || 'info').toLowerCase()
   const norm = raw === 'average' ? 'critical' : raw
   return t(`sev_${norm}`) || norm.toUpperCase()
-})
-
-const sevTextClass = computed(() => {
-  const s = (props.problem?.severity || 'info').toLowerCase()
-  if (s === 'danger') return 'text-rose-400'
-  if (s === 'critical' || s === 'average') return 'text-orange-400'
-  if (s === 'warning') return 'text-amber-400'
-  return 'text-sky-400'
 })
 
 const headerComponentLabel = computed(() => {

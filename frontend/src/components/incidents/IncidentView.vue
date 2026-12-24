@@ -12,22 +12,6 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <!-- Assets Briefing Analysis -->
-        <button
-          type="button"
-          @click="openAssetsBriefing(false)"
-          :disabled="isViewer"
-          :style="isViewer ? 'opacity: 0.38; cursor: not-allowed;' : ''"
-          :title="isViewer ? 'Viewer accounts cannot trigger new analysis requests' : 'Generate or view a consolidated operational analysis across visible hosts and active incidents'"
-          class="px-2.5 py-1.5 rounded-md bg-cyan-950/60 border border-cyan-500/40 hover:bg-cyan-900/70 text-cyan-200 font-semibold text-xs transition flex items-center gap-1.5"
-          :class="isViewer ? '' : 'cursor-pointer'"
-        >
-          <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/>
-          </svg>
-          <span>Analysis</span>
-        </button>
-
         <!-- Export Incidents CSV -->
         <button
           type="button"
@@ -150,18 +134,6 @@
       @close="activeNetworkDeviceId = null"
       @updated="refreshAll"
     />
-
-    <AiAdvisoryModal
-      :is-open="aiOpen"
-      title="AI Assets Briefing"
-      :loading="aiLoading"
-      :error-msg="aiError"
-      :analysis="aiAnalysis"
-      :meta-label="aiMeta"
-      :allow-refresh="!isViewer"
-      @close="closeAiModal"
-      @refresh="openAssetsBriefing(true)"
-    />
   </div>
 </template>
 
@@ -178,10 +150,8 @@ import IncidentThresholdModal from './modals/IncidentThresholdModal.vue'
 import AutoFixPolicyModal from './modals/AutoFixPolicyModal.vue'
 import EndpointHistoryModal from '../assets/modals/EndpointHistoryModal.vue'
 import NetworkDeviceDetailModal from '../assets/modals/NetworkDeviceDetailModal.vue'
-import AiAdvisoryModal from '../common/AiAdvisoryModal.vue'
 import AiSummaryBanner from '../common/AiSummaryBanner.vue'
 import { computed } from 'vue'
-import { useAiAdvisoryModal } from '../../utils/useAiAdvisoryModal'
 
 const { t, locale } = useI18n()
 
@@ -192,21 +162,6 @@ const props = defineProps({
 
 const emit = defineEmits(['open-workspace'])
 const isViewer = computed(() => props.currentUser?.role === 'viewer')
-const {
-  isOpen: aiOpen,
-  loading: aiLoading,
-  errorMsg: aiError,
-  analysis: aiAnalysis,
-  metaLabel: aiMeta,
-  runRequest: runAiRequest,
-  closeModal: closeAiModal,
-} = useAiAdvisoryModal()
-
-function openAssetsBriefing(forceRefresh = false) {
-  if (isViewer.value) return
-  const suffix = forceRefresh ? '?force_refresh=true' : ''
-  runAiRequest(`/api/problems/ai-briefing${suffix}`)
-}
 
 const {
   activeProblems, resolvedProblems, potentialRisks, stats, thresholds, autoFixPolicy,
