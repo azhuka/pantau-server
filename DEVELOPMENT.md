@@ -399,6 +399,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.77
+
+Import uiStyles.css after style.css in main.js so UI Design Style overrides are not clobbered by base .noc-panel rules.
+
+
 ### Versi v0.5.76
 
 Upgrade uiStyles.css so Linear Minimal, PatternFly Enterprise, Carbon Dense, and Grafana Calm distinctly transform panel framing, corner geometry, heading typography, and table structure.

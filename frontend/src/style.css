@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "./themes/uiStyles.css";
 
 @theme inline {
   --color-noc-void: var(--bg-void);
