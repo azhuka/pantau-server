@@ -6,8 +6,8 @@
         <div>
           <div class="flex items-center gap-2">
             <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">{{ t('ws_cron_title') }}</h3>
-            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-cyan-950/60 text-cyan-300 border border-cyan-800/60">
-              {{ allJobs.length }} scheduled
+            <span class="text-[11px] font-mono text-noc-sub">
+              · {{ allJobs.length }} scheduled
             </span>
           </div>
           <p class="text-[11px] text-gray-400 mt-0.5">System crontab schedules (/etc/crontab &amp; /etc/cron.d/*)</p>

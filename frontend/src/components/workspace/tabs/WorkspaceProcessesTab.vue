@@ -3,8 +3,8 @@
     <div class="flex items-center justify-between flex-wrap gap-2">
       <div class="flex items-center gap-2">
         <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">{{ t('ws_procs_title') }}</h3>
-        <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-cyan-950/60 text-cyan-300 border border-cyan-800/60">
-          {{ filteredProcesses.length }} processes
+        <span class="text-[11px] font-mono text-noc-sub">
+          · {{ filteredProcesses.length }} processes
         </span>
       </div>
       <button

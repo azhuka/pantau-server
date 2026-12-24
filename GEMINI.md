@@ -39,6 +39,7 @@ Setiap sesi baru dan setiap tugas wajib menjalankan urutan ini tanpa terkecuali:
 - **Disabled States, Zero-Emoji & Zero-Floating Overlays:** Tombol non-aktif wajib `opacity: 0.38`, `cursor: not-allowed`, klik diblokir, dan `title="..."` alasan spesifik. Dilarang memakai emoji bergambar/simbol non-SVG di UI (wajib ikon SVG vektor tipis). Dilarang menempatkan tombol melayang menutupi teks log/tabel; warna wajib memakai CSS variabel semantik.
 - **Proteksi Penutupan Modal:** Seluruh modal (kecuali `LoginModal.vue`) dilarang tertutup saat mengklik area luar (*backdrop*); penutupan hanya via tombol *Close* atau tombol `Esc` (`useModalEsc`), dan proses latar belakang tidak boleh terhenti saat modal ditutup.
 - **Zero-Unrequested UI:** Dilarang menambah tab, tombol, ikon, atau fitur UI yang tidak diminta atau belum berfungsi penuh.
+- **Zero Button-Like Metadata:** Label informasi, jumlah item, atau nama platform baca-saja dilarang diberi kotak/border berwarna menyerupai tombol; tampilkan sebagai teks biasa atau indikator titik status.
 
 ---
 
