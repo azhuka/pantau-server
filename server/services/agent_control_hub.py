@@ -14,20 +14,38 @@ class AgentControlConn:
     def __init__(self, server_id: int, websocket: WebSocket, max_queue: int = 512) -> None:
         self.server_id = server_id
         self.websocket = websocket
+        self.loop = asyncio.get_running_loop()
         self.send_queue: asyncio.Queue[dict] = asyncio.Queue(maxsize=max_queue)
         self.connected_at = time.time()
         self.last_pong = time.time()
         self.closed = False
 
+    def _enqueue_on_loop(self, frame: dict) -> None:
+        if self.closed:
+            return
+        try:
+            self.send_queue.put_nowait(frame)
+        except asyncio.QueueFull:
+            logger.warning("[AGENT HUB] Outbound queue full for server_id=%s", self.server_id)
+
     def enqueue(self, frame: dict) -> bool:
-        """Queue an outbound control frame without blocking the caller."""
+        """Queue an outbound control frame safely across event loops without blocking."""
         if self.closed:
             return False
         try:
+            running = asyncio.get_running_loop()
+        except RuntimeError:
+            running = None
+        if running is self.loop:
+            if self.send_queue.full():
+                logger.warning("[AGENT HUB] Outbound queue full for server_id=%s", self.server_id)
+                return False
             self.send_queue.put_nowait(frame)
             return True
-        except asyncio.QueueFull:
-            logger.warning("[AGENT HUB] Outbound queue full for server_id=%s", self.server_id)
+        try:
+            self.loop.call_soon_threadsafe(self._enqueue_on_loop, frame)
+            return True
+        except RuntimeError:
             return False
 
 

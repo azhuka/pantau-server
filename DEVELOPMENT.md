@@ -399,6 +399,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.65
+
+Align WorkspaceCommandDeck labels/tooltips with the 4-Tier Button Standard and make AgentControlConn.enqueue cross-loop thread-safe.
+
+
 ### Versi v0.5.64
 
 Add visible text labels to the 7 workspace command deck buttons, remove duplicate LIVE badge from Navbar, and align Login 2FA step with semantic theme tokens.
