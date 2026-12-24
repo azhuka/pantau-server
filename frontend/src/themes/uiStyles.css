@@ -1,4 +1,4 @@
-/* Modular UI Design Styles — transforms layout geometry, card framing, table structure, and typography independently of colors. */
+/* Modular UI Design Styles — transforms spacing, typography, surface hierarchy, borders, and table breathing room. */
 
 :root {
   --ui-radius-card: 0.75rem;
@@ -13,38 +13,59 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 1. Linear Minimal — airy, hairline borders, soft top sheen, clean lowercase/sentence headings */
+/* 1. Linear Minimal — modern cloud console: airy spacing, clean sans headings, 90% calm neutral + subtle borders */
 :root[data-ui-style="linear"] {
-  --ui-radius-card: 0.75rem;
+  --ui-radius-card: 0.875rem;
   --ui-radius-control: 0.5rem;
-  --ui-panel-shadow: 0 1px 3px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --ui-panel-shadow: 0 2px 10px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+:root[data-ui-style="linear"] main {
+  padding-top: 1.5rem;
+  padding-bottom: 5rem;
+}
+
+:root[data-ui-style="linear"] .space-y-4 > :not(:last-child) {
+  margin-bottom: 1.25rem;
 }
 
 :root[data-ui-style="linear"] .noc-panel {
   border-radius: var(--ui-radius-card);
-  border-color: rgba(148, 163, 184, 0.14);
+  border-color: rgba(148, 163, 184, 0.12) !important;
   box-shadow: var(--ui-panel-shadow);
-  padding: 1.15rem;
+  padding: 1.25rem 1.35rem;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
 }
 
 :root[data-ui-style="linear"] .noc-panel h2,
 :root[data-ui-style="linear"] .noc-panel h3 {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
   text-transform: none;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text-primary);
 }
 
 :root[data-ui-style="linear"] table thead th {
+  padding-top: 0.7rem;
+  padding-bottom: 0.7rem;
   border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+:root[data-ui-style="linear"] table tbody td {
+  padding-top: 0.65rem;
+  padding-bottom: 0.65rem;
 }
 
 :root[data-ui-style="linear"] table tbody tr {
-  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.07);
 }
 
-/* 2. PatternFly Enterprise — structured 4px-6px console, top accent rule on panels, crisp header bands */
+/* 2. PatternFly Enterprise — structured 6px console, top accent rule on panels, crisp header bands */
 :root[data-ui-style="patternfly"] {
   --ui-radius-card: 0.375rem;
   --ui-radius-control: 0.25rem;
@@ -55,6 +76,7 @@
   border-radius: var(--ui-radius-card);
   border-top: 2px solid var(--hud-accent);
   box-shadow: var(--ui-panel-shadow);
+  padding: 1.15rem 1.25rem;
 }
 
 :root[data-ui-style="patternfly"] .rounded-xl,
@@ -70,6 +92,8 @@
 :root[data-ui-style="patternfly"] table thead th {
   background-color: var(--bg-elevated);
   border-bottom: 2px solid var(--border-strong);
+  padding-top: 0.65rem;
+  padding-bottom: 0.65rem;
 }
 
 /* 3. Carbon Dense — sharp 0px architectural corners, strict grid lines, flat zero-shadow surfaces */
@@ -102,7 +126,7 @@
   border-right: 1px solid rgba(148, 163, 184, 0.08);
 }
 
-/* 4. Grafana Calm — flat matte observability panels, subtle 3px corners, quiet headers */
+/* 4. Grafana Calm — flat matte observability panels, subtle 4px corners, quiet headers */
 :root[data-ui-style="grafana"] {
   --ui-radius-card: 0.25rem;
   --ui-radius-control: 0.2rem;
@@ -113,6 +137,7 @@
   border-radius: var(--ui-radius-card);
   box-shadow: none;
   border: 1px solid var(--border-default);
+  padding: 1.1rem 1.25rem;
 }
 
 :root[data-ui-style="grafana"] .rounded-xl,

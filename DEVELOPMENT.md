@@ -399,6 +399,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.78
+
+Enhance Linear Minimal, PatternFly, and Grafana UI styles with cleaner spacing, non-uppercase calm headings, neutral panel borders, and comfortable table cell padding.
+
+
 ### Versi v0.5.77
 
 Import uiStyles.css after style.css in main.js so UI Design Style overrides are not clobbered by base .noc-panel rules.
