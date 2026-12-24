@@ -399,6 +399,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.74
+
+Expose NocSelect fetch-limit selector in AuditFilterBar, replace button-like role/2FA badges in SettingsProfile2FaGrid with plain text/dot indicators, and add ServerWorkspaceModal smoke mount test.
+
+
 ### Versi v0.5.73
 
 Import watch from vue in ServerWorkspaceModal.vue so the workspace modal opens without ReferenceError.

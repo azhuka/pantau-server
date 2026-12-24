@@ -10,8 +10,8 @@
             <div>
               <div class="flex items-center gap-2">
                 <span class="text-sm font-bold text-gray-100">{{ profile?.username || 'Operator' }}</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded uppercase" :class="profile?.is_master_admin ? 'bg-cyan-950 text-cyan-300 border border-cyan-800' : 'bg-gray-800 text-gray-300 border border-gray-700'">
-                  {{ profile?.is_master_admin ? 'Master Admin' : profile?.role }}
+                <span class="text-[11px] font-mono" :class="profile?.is_master_admin ? 'text-cyan-300' : 'text-gray-400'">
+                  · {{ profile?.is_master_admin ? 'Master Admin' : profile?.role }}
                 </span>
               </div>
               <div class="text-[11px] text-gray-400 mt-0.5">{{ t('settings_col_last_login') }}: {{ formatTime(profile?.last_login_at) }}</div>
@@ -77,8 +77,9 @@
               <p class="text-[10px] text-gray-400">{{ t('settings_2fa_standard') }}</p>
             </div>
           </div>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded" :class="profile?.totp_enabled ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-amber-950 text-amber-300 border border-amber-800'">
-            {{ profile?.totp_enabled ? t('settings_2fa_active_badge') : t('settings_2fa_disabled_badge') }}
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold" :class="profile?.totp_enabled ? 'text-emerald-400' : 'text-amber-400'">
+            <span class="w-1.5 h-1.5 rounded-full" :class="profile?.totp_enabled ? 'bg-emerald-400' : 'bg-amber-400'"></span>
+            <span>{{ profile?.totp_enabled ? t('settings_2fa_active_badge') : t('settings_2fa_disabled_badge') }}</span>
           </span>
         </div>
 

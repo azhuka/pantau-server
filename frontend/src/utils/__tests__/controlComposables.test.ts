@@ -65,6 +65,7 @@ vi.mock('xterm-addon-fit', () => ({
 import { useFileManagerOps } from '../useFileManagerOps'
 import { useWorkspaceActions } from '../useWorkspaceActions'
 import { useWorkspaceTerminal } from '../useWorkspaceTerminal'
+import ServerWorkspaceModal from '../../components/ServerWorkspaceModal.vue'
 
 describe('useFileManagerOps (strict TS)', () => {
   beforeEach(() => {
@@ -209,5 +210,38 @@ describe('useWorkspaceTerminal (strict TS)', () => {
     wrapper.unmount()
     expect(mockTermDispose).toHaveBeenCalledTimes(1)
     vi.unstubAllGlobals()
+  })
+})
+
+describe('ServerWorkspaceModal smoke mount', () => {
+  it('mounts cleanly without missing Vue runtime imports', () => {
+    apiFetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: true, server: { id: 1, hostname: 'test-node', ip_address: '127.0.0.1' } }),
+    })
+    const wrapper = mount(ServerWorkspaceModal, {
+      props: {
+        isOpen: true,
+        isMinimized: false,
+        serverId: 1,
+        assetsList: [{ id: 1, hostname: 'test-node', ip_address: '127.0.0.1' }],
+        currentUser: { id: 1, username: 'admin', is_master_admin: true, permissions: {} },
+      },
+      global: {
+        stubs: {
+          Teleport: true,
+          AptTaskRunnerModal: true,
+          ServerWorkspaceTerminal: true,
+          WorkspaceTitlebar: true,
+          WorkspaceCommandDeck: true,
+          WorkspaceAptBanners: true,
+          WorkspaceSubTabsBar: true,
+          WorkspaceTabsBody: true,
+          WorkspaceChildModals: true,
+        },
+      },
+    })
+    expect(wrapper.exists()).toBe(true)
+    wrapper.unmount()
   })
 })

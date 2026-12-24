@@ -114,6 +114,20 @@
           {{ t('flt_preset_custom') }}
         </button>
       </div>
+      <div class="inline-flex items-center gap-1.5 ml-auto">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Limit</span>
+        <NocSelect
+          :model-value="String(limit)"
+          @update:model-value="$emit('update:limit', Number($event))"
+          size="sm"
+          aria-label="Fetch limit"
+          :options="[
+            { value: '100', label: '100 rows' },
+            { value: '300', label: '300 rows' },
+            { value: '500', label: '500 rows' },
+          ]"
+        />
+      </div>
     </template>
   </NocFilterPanel>
 </template>
