@@ -20,6 +20,7 @@ Setiap sesi baru dan setiap tugas wajib menjalankan urutan ini tanpa terkecuali:
 - **Prioritas Browser:** Gunakan Moli (`moli-webfetch` / `moli-cdp-server`) terlebih dahulu untuk inspeksi/uji UI; Chrome DevTools hanya cadangan.
 - **Otomasi Rilis Otonom (`sop-pantau`):** Setiap selesai perbaikan bug atau fitur (dan teruji `compileall -q` + `npm run build`), wajib langsung mengeksekusi [`sop-pantau`](file:///home/bos/pantau-server/.agents/skills/sop-pantau/SKILL.md) via [`tools/sop_release.py`](file:///home/bos/pantau-server/tools/sop_release.py), restart daemon `pantau-server`, dan verifikasi SQL 100% aset di `pantau_db`.
 - **Eksekusi `/learn`:** Instruksi `/learn` langsung dibukukan ke aturan yang tepat (global vs proyek) tanpa menunda.
+- **Klaim Berbasis Cakupan Audit:** Dilarang menyatakan keseluruhan aplikasi normal, bebas bug, atau layak penuh apabila pemeriksaan hanya dilakukan pada sebagian modul; wajib sebutkan cakupan pasti yang sudah diuji dan yang belum diuji.
 
 ---
 
