@@ -29,6 +29,16 @@ type Client struct {
 	http    *http.Client
 }
 
+// BaseURL returns the configured server base URL without trailing slash.
+func (c *Client) BaseURL() string {
+	return c.baseURL
+}
+
+// APIKey returns the configured agent API key.
+func (c *Client) APIKey() string {
+	return c.apiKey
+}
+
 // New creates a new Client from agent Config.
 func New(cfg config.Config) *Client {
 	return &Client{

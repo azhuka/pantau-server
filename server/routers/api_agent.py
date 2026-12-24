@@ -1,7 +1,10 @@
 """Transport-only API router for agent telemetry, command polling, file RPC, and log/APT task requests."""
 
 import asyncio
-from fastapi import APIRouter, Body, Depends, Header, HTTPException, Request
+import json
+import logging
+import time
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, PlainTextResponse
 from sqlalchemy.orm import Session
 from core.database import get_db
@@ -25,9 +28,12 @@ from services.agent_dispatch_service import (
     update_command_status_entry,
     update_log_status_entry,
 )
+from services.agent_control_hub import agent_control_hub
 from services.file_manager_service import file_dispatcher
+from services.terminal_bridge_service import term_dispatcher
 from services.telemetry_service import get_active_server_by_key, process_telemetry_report
 
+logger = logging.getLogger("pantau.api_agent")
 router = APIRouter(tags=["Agent API"])
 
 
@@ -171,3 +177,82 @@ def api_server_apt_active(sid: int, user: User = Depends(get_current_user), db: 
 @router.get("/api/logs/request/{rid}")
 def api_logs_request_poll(rid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return poll_log_request_payload(db, user, rid)
+
+
+async def _agent_ws_writer(websocket: WebSocket, conn) -> None:
+    """Drain outbound control frames and emit periodic ping heartbeats."""
+    while not conn.closed:
+        try:
+            frame = await asyncio.wait_for(conn.send_queue.get(), timeout=20.0)
+        except asyncio.TimeoutError:
+            frame = {"type": "ping", "ts": time.time()}
+        await websocket.send_text(json.dumps(frame))
+
+
+async def _agent_ws_reader(websocket: WebSocket, server_id: int, conn) -> None:
+    """Receive multiplexed control responses and PTY output frames from agent."""
+    while not conn.closed:
+        raw = await websocket.receive_text()
+        try:
+            frame = json.loads(raw)
+        except Exception:
+            logger.warning("[AGENT WS] Malformed JSON frame from server_id=%s", server_id)
+            continue
+        if not isinstance(frame, dict):
+            continue
+
+        ftype = frame.get("type")
+        if ftype == "ping":
+            conn.enqueue({"type": "pong", "ts": frame.get("ts")})
+        elif ftype == "pong":
+            conn.last_pong = time.time()
+        elif ftype == "file_res":
+            req_id = str(frame.get("id") or "")
+            result = frame.get("result")
+            if req_id and isinstance(result, dict):
+                file_dispatcher.resolve(req_id, result, server_id=server_id)
+        elif ftype == "term_stdout":
+            sess_id = str(frame.get("session_id") or "")
+            if sess_id:
+                await term_dispatcher.handle_agent_stdout(
+                    server_id,
+                    sess_id,
+                    chunk=str(frame.get("chunk") or ""),
+                    busy=frame.get("busy", None),
+                )
+        elif ftype == "term_closed":
+            sess_id = str(frame.get("session_id") or "")
+            if sess_id:
+                await term_dispatcher.handle_agent_close(server_id, sess_id)
+
+
+@router.websocket("/api/agent/control/ws")
+async def api_agent_control_ws(websocket: WebSocket):
+    """Persistent multiplexed WebSocket control tunnel for Go Agent File Manager and Terminal PTY."""
+    api_key = (websocket.headers.get("x-api-key") or "").strip()
+    server_id = await asyncio.to_thread(_get_cached_server_id, api_key) if api_key else None
+    if not server_id:
+        await websocket.close(code=4401, reason="Invalid API key")
+        return
+
+    await websocket.accept()
+    conn = await agent_control_hub.register(server_id, websocket)
+    writer_task = asyncio.create_task(_agent_ws_writer(websocket, conn))
+    reader_task = asyncio.create_task(_agent_ws_reader(websocket, server_id, conn))
+    try:
+        done, pending = await asyncio.wait(
+            {writer_task, reader_task},
+            return_when=asyncio.FIRST_COMPLETED,
+        )
+        for task in pending:
+            task.cancel()
+        await asyncio.gather(*pending, return_exceptions=True)
+        for task in done:
+            exc = task.exception()
+            if exc and not isinstance(exc, WebSocketDisconnect):
+                logger.debug("[AGENT WS] Control tunnel closed for server_id=%s: %s", server_id, exc)
+    finally:
+        removed = await agent_control_hub.unregister(server_id, conn)
+        if removed:
+            file_dispatcher.fail_server_waiters(server_id, "Remote agent control connection disconnected.")
+            await term_dispatcher.handle_agent_disconnect(server_id)

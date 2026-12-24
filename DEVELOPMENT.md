@@ -400,6 +400,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.63
+
+Replace File Manager & Terminal PTY long-polling with persistent multiplexed WebSocket (/api/agent/control/ws), migrate control composables to strict TypeScript, and add automated integration tests.
+
+
 ### Versi v0.5.62
 
 ### v0.5.62

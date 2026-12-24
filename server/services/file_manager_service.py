@@ -65,11 +65,18 @@ class FileManagerDispatcher:
         self._waiters[req_id] = (server_id, loop, fut)
         req_item = {"id": req_id, "action": action, "params": params, "created_at": time.time()}
 
-        async with self._get_lock():
-            self._pending.setdefault(server_id, []).append(req_item)
-            if server_id not in self._events:
-                self._events[server_id] = asyncio.Event()
-            self._events[server_id].set()
+        from services.agent_control_hub import agent_control_hub
+
+        sent_ws = agent_control_hub.send_frame(
+            server_id,
+            {"type": "file_req", "id": req_id, "action": action, "params": params},
+        )
+        if not sent_ws:
+            async with self._get_lock():
+                self._pending.setdefault(server_id, []).append(req_item)
+                if server_id not in self._events:
+                    self._events[server_id] = asyncio.Event()
+                self._events[server_id].set()
 
         try:
             return await asyncio.wait_for(fut, timeout=timeout)
@@ -105,6 +112,17 @@ class FileManagerDispatcher:
             loop.call_soon_threadsafe(lambda: fut.set_result(result) if not fut.done() else None)
             return True
         return False
+
+    def fail_server_waiters(self, server_id: int, error_msg: str) -> int:
+        """Fail all in-flight file requests for a disconnected agent immediately."""
+        failed = 0
+        for req_id, (owner_sid, loop, fut) in list(self._waiters.items()):
+            if owner_sid != server_id or fut.done():
+                continue
+            payload = {"ok": False, "error": error_msg}
+            loop.call_soon_threadsafe(lambda f=fut, p=payload: f.set_result(p) if not f.done() else None)
+            failed += 1
+        return failed
 
 
 file_dispatcher = FileManagerDispatcher()

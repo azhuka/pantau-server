@@ -46,9 +46,24 @@ func RunTerminalWorkerLoop(client *httpclient.Client) {
 	}
 }
 
-func runTerminalSession(client *httpclient.Client, sessionID string) {
+// PTYSession represents an active interactive PTY shell session.
+type PTYSession struct {
+	sessionID string
+	cmd       *exec.Cmd
+	ptmx      *os.File
+	stopCh    chan struct{}
+	stopOnce  sync.Once
+}
+
+// ShellCommandOverride allows tests to run a local shell without invoking sudo pantau-shell.
+var ShellCommandOverride []string
+
+// StartPTYSession spawns a PTY shell and streams stdout/busy updates until closed.
+func StartPTYSession(sessionID string, onStdout func(chunk string, busy bool), onClose func()) (*PTYSession, error) {
 	var cmd *exec.Cmd
-	if _, err := os.Stat(config.PantauShellCmd); err == nil {
+	if len(ShellCommandOverride) > 0 {
+		cmd = exec.Command(ShellCommandOverride[0], ShellCommandOverride[1:]...)
+	} else if _, err := os.Stat(config.PantauShellCmd); err == nil {
 		if os.Geteuid() == 0 {
 			cmd = exec.Command(config.PantauShellCmd)
 		} else {
@@ -60,13 +75,8 @@ func runTerminalSession(client *httpclient.Client, sessionID string) {
 
 	ptmx, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: 24, Cols: 80})
 	if err != nil {
-		client.DoJSON("POST", "/api/agent/terminal/"+sessionID+"/stdout", map[string]any{
-			"chunk": "\r\n[Failed to open terminal: " + err.Error() + "]\r\n",
-		}, 5*time.Second)
-		client.DoJSON("POST", "/api/agent/terminal/"+sessionID+"/close", nil, 5*time.Second)
-		return
+		return nil, err
 	}
-	defer ptmx.Close()
 
 	accounts.RegisterWebTerminal(sessionID, accounts.WebTermSession{
 		User: "operator",
@@ -74,25 +84,42 @@ func runTerminalSession(client *httpclient.Client, sessionID string) {
 		Time: time.Now().Format("2006-01-02 15:04:05"),
 		PID:  cmd.Process.Pid,
 	})
-	defer accounts.UnregisterWebTerminal(sessionID)
 
-	stopCh := make(chan struct{})
-	var stopOnce sync.Once
-	signalStop := func() {
-		stopOnce.Do(func() { close(stopCh) })
+	sess := &PTYSession{
+		sessionID: sessionID,
+		cmd:       cmd,
+		ptmx:      ptmx,
+		stopCh:    make(chan struct{}),
 	}
 
-	// Reader goroutine: PTY -> /stdout
+	// Reader goroutine: PTY -> callback
 	go func() {
-		defer signalStop()
+		defer sess.Close()
+		defer func() {
+			accounts.UnregisterWebTerminal(sessionID)
+			if cmd.Process != nil {
+				if pgid, gerr := unix.Getpgid(cmd.Process.Pid); gerr == nil {
+					_ = unix.Kill(-pgid, unix.SIGTERM)
+					time.Sleep(300 * time.Millisecond)
+					_ = unix.Kill(-pgid, unix.SIGKILL)
+				} else {
+					_ = cmd.Process.Kill()
+				}
+				_, _ = cmd.Process.Wait()
+			}
+			_ = ptmx.Close()
+			if onClose != nil {
+				onClose()
+			}
+		}()
+
 		buf := make([]byte, 4096)
-		var pending []string
 		shellPGID, _ := unix.Getpgid(cmd.Process.Pid)
 		lastBusy := false
 		lastBusyCheck := time.Now()
 		for {
 			select {
-			case <-stopCh:
+			case <-sess.stopCh:
 				return
 			default:
 			}
@@ -101,29 +128,11 @@ func runTerminalSession(client *httpclient.Client, sessionID string) {
 			if n > 0 {
 				chunk := daQueryRe.ReplaceAllString(string(buf[:n]), "")
 				if chunk != "" {
-					if len(pending) > 0 {
-						chunk = strings.Join(pending, "") + chunk
-						pending = nil
-					}
 					currBusy := isTerminalBusy(ptmx, shellPGID)
 					lastBusy = currBusy
 					lastBusyCheck = time.Now()
-					code, _ := client.DoJSON("POST", "/api/agent/terminal/"+sessionID+"/stdout", map[string]any{
-						"chunk": chunk,
-						"busy":  currBusy,
-					}, 10*time.Second)
-					if code == 410 {
-						return
-					}
-					if code == 0 {
-						pending = append(pending, chunk)
-						const maxPendingBytes = 256 * 1024
-						joined := strings.Join(pending, "")
-						if len(joined) > maxPendingBytes {
-							joined = joined[len(joined)-maxPendingBytes:]
-						}
-						pending = []string{joined}
-						time.Sleep(500 * time.Millisecond)
+					if onStdout != nil {
+						onStdout(chunk, currBusy)
 					}
 				}
 			}
@@ -134,10 +143,9 @@ func runTerminalSession(client *httpclient.Client, sessionID string) {
 						currBusy := isTerminalBusy(ptmx, shellPGID)
 						if currBusy != lastBusy {
 							lastBusy = currBusy
-							client.DoJSON("POST", "/api/agent/terminal/"+sessionID+"/stdout", map[string]any{
-								"chunk": "",
-								"busy":  currBusy,
-							}, 5*time.Second)
+							if onStdout != nil {
+								onStdout("", currBusy)
+							}
 						}
 					}
 					continue
@@ -150,12 +158,115 @@ func runTerminalSession(client *httpclient.Client, sessionID string) {
 		}
 	}()
 
+	return sess, nil
+}
+
+// WriteInput filters terminal DA responses and writes operator input to the PTY.
+func (s *PTYSession) WriteInput(text string) {
+	if s == nil || text == "" {
+		return
+	}
+	cleaned := daRespRe.ReplaceAllString(text, "")
+	if cleaned != "" {
+		_, _ = s.ptmx.Write([]byte(cleaned))
+	}
+}
+
+// Resize updates the PTY window dimensions.
+func (s *PTYSession) Resize(cols, rows int) {
+	if s == nil {
+		return
+	}
+	if cols <= 0 {
+		cols = 80
+	}
+	if rows <= 0 {
+		rows = 24
+	}
+	_ = pty.Setsize(s.ptmx, &pty.Winsize{
+		Rows: uint16(rows),
+		Cols: uint16(cols),
+	})
+}
+
+// Close signals the PTY session to terminate and stops the child process group so PTY Read unblocks.
+func (s *PTYSession) Close() {
+	if s == nil {
+		return
+	}
+	s.stopOnce.Do(func() {
+		close(s.stopCh)
+		if s.cmd != nil && s.cmd.Process != nil {
+			if pgid, err := unix.Getpgid(s.cmd.Process.Pid); err == nil {
+				_ = unix.Kill(-pgid, unix.SIGTERM)
+				go func(p int) {
+					time.Sleep(150 * time.Millisecond)
+					_ = unix.Kill(-p, unix.SIGKILL)
+				}(pgid)
+			} else {
+				_ = s.cmd.Process.Kill()
+			}
+		}
+	})
+}
+
+// Done returns a channel closed when the PTY session stops.
+func (s *PTYSession) Done() <-chan struct{} {
+	return s.stopCh
+}
+
+func runTerminalSession(client *httpclient.Client, sessionID string) {
+	var pendingMu sync.Mutex
+	var pending []string
+
+	sess, err := StartPTYSession(
+		sessionID,
+		func(chunk string, busy bool) {
+			pendingMu.Lock()
+			if chunk != "" && len(pending) > 0 {
+				chunk = strings.Join(pending, "") + chunk
+				pending = nil
+			}
+			pendingMu.Unlock()
+
+			code, _ := client.DoJSON("POST", "/api/agent/terminal/"+sessionID+"/stdout", map[string]any{
+				"chunk": chunk,
+				"busy":  busy,
+			}, 10*time.Second)
+			if code == 410 {
+				return
+			}
+			if code == 0 && chunk != "" {
+				pendingMu.Lock()
+				pending = append(pending, chunk)
+				const maxPendingBytes = 256 * 1024
+				joined := strings.Join(pending, "")
+				if len(joined) > maxPendingBytes {
+					joined = joined[len(joined)-maxPendingBytes:]
+				}
+				pending = []string{joined}
+				pendingMu.Unlock()
+				time.Sleep(500 * time.Millisecond)
+			}
+		},
+		func() {
+			client.DoJSON("POST", "/api/agent/terminal/"+sessionID+"/close", nil, 5*time.Second)
+		},
+	)
+	if err != nil {
+		client.DoJSON("POST", "/api/agent/terminal/"+sessionID+"/stdout", map[string]any{
+			"chunk": "\r\n[Failed to open terminal: " + err.Error() + "]\r\n",
+		}, 5*time.Second)
+		client.DoJSON("POST", "/api/agent/terminal/"+sessionID+"/close", nil, 5*time.Second)
+		return
+	}
+
 	// Stdin poller goroutine: /stdin -> PTY
 	go func() {
-		defer signalStop()
+		defer sess.Close()
 		for {
 			select {
-			case <-stopCh:
+			case <-sess.Done():
 				return
 			default:
 			}
@@ -171,36 +282,17 @@ func runTerminalSession(client *httpclient.Client, sessionID string) {
 			switch mtype {
 			case "input":
 				if text, _ := data["data"].(string); text != "" {
-					cleaned := daRespRe.ReplaceAllString(text, "")
-					if cleaned != "" {
-						_, _ = ptmx.Write([]byte(cleaned))
-					}
+					sess.WriteInput(text)
 				}
 			case "resize":
 				cols := asInt(data["cols"], 80)
 				rows := asInt(data["rows"], 24)
-				_ = pty.Setsize(ptmx, &pty.Winsize{
-					Rows: uint16(rows),
-					Cols: uint16(cols),
-				})
+				sess.Resize(cols, rows)
 			}
 		}
 	}()
 
-	<-stopCh
-
-	if cmd.Process != nil {
-		if pgid, err := unix.Getpgid(cmd.Process.Pid); err == nil {
-			_ = unix.Kill(-pgid, unix.SIGTERM)
-			time.Sleep(300 * time.Millisecond)
-			_ = unix.Kill(-pgid, unix.SIGKILL)
-		} else {
-			_ = cmd.Process.Kill()
-		}
-		_, _ = cmd.Process.Wait()
-	}
-
-	client.DoJSON("POST", "/api/agent/terminal/"+sessionID+"/close", nil, 5*time.Second)
+	<-sess.Done()
 }
 
 func asInt(v any, def int) int {

@@ -127,11 +127,14 @@ class TerminalBridgeDispatcher:
             bridge.browser_ws = ws
             self._sessions[sess_id] = bridge
             self._server_to_session[owner_key] = sess_id
-            self._pending_opens.setdefault(server_id, []).append(sess_id)
 
-            if server_id not in self._events:
-                self._events[server_id] = asyncio.Event()
-            self._events[server_id].set()
+            from services.agent_control_hub import agent_control_hub
+
+            if not agent_control_hub.send_frame(server_id, {"type": "term_open", "session_id": sess_id}):
+                self._pending_opens.setdefault(server_id, []).append(sess_id)
+                if server_id not in self._events:
+                    self._events[server_id] = asyncio.Event()
+                self._events[server_id].set()
             return bridge, False
 
     async def pop_pending_open(self, server_id: int) -> str | None:
@@ -152,6 +155,7 @@ class TerminalBridgeDispatcher:
         return self._sessions.get(sess_id)
 
     async def close_session(self, sess_id: str):
+        bridge: TerminalSessionBridge | None = None
         async with self._get_lock():
             bridge = self._sessions.pop(sess_id, None)
             if bridge:
@@ -159,6 +163,83 @@ class TerminalBridgeDispatcher:
                 owner_key = (bridge.owner_user_id, bridge.server_id)
                 if self._server_to_session.get(owner_key) == sess_id:
                     self._server_to_session.pop(owner_key, None)
+        if bridge:
+            from services.agent_control_hub import agent_control_hub
+
+            agent_control_hub.send_frame(bridge.server_id, {"type": "term_close", "session_id": sess_id})
+
+    async def forward_browser_message(self, bridge: TerminalSessionBridge, msg: dict) -> None:
+        """Forward browser terminal input/resize/close to agent WS or legacy stdin queue."""
+        mtype = msg.get("type")
+        if mtype == "close":
+            await self.close_session(bridge.session_id)
+            return
+        if mtype == "input" and isinstance(msg.get("data", ""), str):
+            cleaned = DA_RESP_PATTERN.sub("", msg["data"])
+            if not cleaned:
+                return
+            msg["data"] = cleaned
+
+        from services.agent_control_hub import agent_control_hub
+
+        if agent_control_hub.send_frame(
+            bridge.server_id,
+            {"type": "term_stdin", "session_id": bridge.session_id, "msg": msg},
+        ):
+            return
+        await bridge.stdin_queue.put(msg)
+
+    async def handle_agent_stdout(self, server_id: int, session_id: str, chunk: str = "", busy: bool | None = None) -> bool:
+        """Deliver PTY stdout/busy state from agent to attached browser WebSocket."""
+        bridge = self.get_session(session_id)
+        if not bridge or bridge.closed or bridge.server_id != server_id:
+            return False
+        if chunk or busy is not None:
+            clean_chunk = DA_QUERY_PATTERN.sub("", chunk) if chunk else ""
+            if clean_chunk:
+                bridge.append_output(clean_chunk)
+                bridge.last_active = time.time()
+            if bridge.browser_ws:
+                payload: dict = {"type": "stdout", "data": clean_chunk}
+                if busy is not None:
+                    payload["busy"] = bool(busy)
+                try:
+                    await bridge.browser_ws.send_text(json.dumps(payload))
+                except Exception:
+                    bridge.browser_ws = None
+                    bridge.detached = True
+                    bridge.detached_at = time.time()
+        return True
+
+    async def handle_agent_close(self, server_id: int, session_id: str, notice: str | None = None) -> bool:
+        """Close terminal session when agent PTY exits or agent disconnects."""
+        bridge = self.get_session(session_id)
+        if not bridge or bridge.server_id != server_id:
+            return False
+        banner = notice or "\r\n\x1b[90m[Shell session terminated]\x1b[0m\r\n"
+        if bridge.browser_ws:
+            try:
+                await bridge.browser_ws.send_text(json.dumps({"type": "stdout", "data": banner}))
+                await bridge.browser_ws.close()
+            except Exception:
+                logger.debug("Failed to close terminated terminal websocket", exc_info=True)
+        await self.close_session(session_id)
+        return True
+
+    async def handle_agent_disconnect(self, server_id: int) -> int:
+        """Notify and close active terminal sessions when agent control WS drops."""
+        target_ids = [
+            sid_key for sid_key, br in list(self._sessions.items()) if br.server_id == server_id and not br.closed
+        ]
+        closed_count = 0
+        for sess_id in target_ids:
+            if await self.handle_agent_close(
+                server_id,
+                sess_id,
+                notice="\r\n\x1b[33;1m[AGENT DISCONNECTED] Control WebSocket connection lost.\x1b[0m\r\n",
+            ):
+                closed_count += 1
+        return closed_count
 
     async def close_session_by_server(self, server_id: int, user_id: int | None = None):
         async with self._get_lock():
@@ -173,6 +254,9 @@ class TerminalBridgeDispatcher:
                 bridge = self._sessions.pop(sess_id, None)
                 if bridge:
                     bridge.closed = True
+                    from services.agent_control_hub import agent_control_hub
+
+                    agent_control_hub.send_frame(server_id, {"type": "term_close", "session_id": sess_id})
                     if bridge.browser_ws:
                         try:
                             await bridge.browser_ws.send_text(

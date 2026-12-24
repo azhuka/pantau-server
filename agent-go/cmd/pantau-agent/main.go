@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -13,7 +14,7 @@ import (
 
 	"pantau-agent/internal/commands"
 	"pantau-agent/internal/config"
-	"pantau-agent/internal/filemgr"
+	"pantau-agent/internal/controlws"
 	"pantau-agent/internal/httpclient"
 	"pantau-agent/internal/interactive"
 	"pantau-agent/internal/logs"
@@ -122,8 +123,9 @@ func main() {
 		}
 	}()
 
-	go filemgr.RunLoop(client)
-	go interactive.RunTerminalWorkerLoop(client)
+	controlCtx, controlCancel := context.WithCancel(context.Background())
+	defer controlCancel()
+	go controlws.RunLoop(controlCtx, client)
 
 	go func() {
 		time.Sleep(15 * time.Second)
@@ -150,6 +152,7 @@ func main() {
 			runOnce(client, false)
 		case sig := <-sigCh:
 			fmt.Printf("\n[INFO] Received %s, shutting down pantau-agent...\n", sig)
+			controlCancel()
 			return
 		}
 	}

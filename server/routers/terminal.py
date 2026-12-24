@@ -112,16 +112,10 @@ async def websocket_terminal(websocket: WebSocket, sid: int, token: str = Query(
                 msg = {"type": "input", "data": raw}
 
             if msg.get("type") == "close":
-                await term_dispatcher.close_session(bridge.session_id)
+                await term_dispatcher.forward_browser_message(bridge, msg)
                 break
 
-            if msg.get("type") == "input" and isinstance(msg.get("data", ""), str):
-                cleaned = DA_RESP_PATTERN.sub("", msg["data"])
-                if not cleaned:
-                    continue
-                msg["data"] = cleaned
-
-            await bridge.stdin_queue.put(msg)
+            await term_dispatcher.forward_browser_message(bridge, msg)
     except WebSocketDisconnect:
         pass
     except Exception as exc:
@@ -190,23 +184,12 @@ async def api_agent_terminal_stdin(session_id: str, x_api_key: str = Header(alia
 @router.post("/api/agent/terminal/{session_id}/stdout")
 async def api_agent_terminal_stdout(session_id: str, body: dict = Body(...), x_api_key: str = Header(alias="X-Api-Key")):
     bridge = await _require_agent_bridge(session_id, x_api_key)
-    chunk = body.get("chunk", "")
-    busy = body.get("busy", None)
-    if chunk or busy is not None:
-        clean_chunk = DA_QUERY_PATTERN.sub("", chunk) if chunk else ""
-        if clean_chunk:
-            bridge.append_output(clean_chunk)
-            bridge.last_active = time.time()
-        if bridge.browser_ws:
-            payload = {"type": "stdout", "data": clean_chunk}
-            if busy is not None:
-                payload["busy"] = bool(busy)
-            try:
-                await bridge.browser_ws.send_text(json.dumps(payload))
-            except Exception:
-                bridge.browser_ws = None
-                bridge.detached = True
-                bridge.detached_at = time.time()
+    await term_dispatcher.handle_agent_stdout(
+        bridge.server_id,
+        session_id,
+        chunk=body.get("chunk", ""),
+        busy=body.get("busy", None),
+    )
     return {"ok": True}
 
 
@@ -219,11 +202,5 @@ async def api_agent_terminal_close(session_id: str, x_api_key: str = Header(alia
     if bridge:
         if bridge.server_id != server_id:
             raise HTTPException(status_code=403, detail="Access denied: Terminal session belongs to another host")
-        if bridge.browser_ws:
-            try:
-                await bridge.browser_ws.send_text(json.dumps({"type": "stdout", "data": "\r\n\x1b[90m[Shell session terminated]\x1b[0m\r\n"}))
-                await bridge.browser_ws.close()
-            except Exception:
-                logger.debug("Failed to close terminated terminal websocket", exc_info=True)
-        await term_dispatcher.close_session(session_id)
+        await term_dispatcher.handle_agent_close(server_id, session_id)
     return {"ok": True}

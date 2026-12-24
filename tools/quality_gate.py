@@ -127,9 +127,9 @@ def check_behavioral_regressions() -> list[str]:
     if "let pollGen = 0" not in slm_src or "setTimeout(r, 20)" in slm_src:
         errors.append("[TEST] useServiceLogModal.js must use monotonic pollGen instead of 20ms sleep race")
 
-    fmo_src = (ROOT_DIR / "frontend" / "src" / "utils" / "useFileManagerOps.js").read_text(encoding="utf-8")
+    fmo_src = (ROOT_DIR / "frontend" / "src" / "utils" / "useFileManagerOps.ts").read_text(encoding="utf-8")
     if "const targets = [...selectedPaths.value]" not in fmo_src or "uploading.value)" not in fmo_src:
-        errors.append("[TEST] useFileManagerOps.js must snapshot bulk delete targets and guard duplicate upload")
+        errors.append("[TEST] useFileManagerOps.ts must snapshot bulk delete targets and guard duplicate upload")
 
     rit_src = (ROOT_DIR / "frontend" / "src" / "components" / "incidents" / "ResolvedIncidentsTable.vue").read_text(encoding="utf-8")
     if "displayStats" not in rit_src:

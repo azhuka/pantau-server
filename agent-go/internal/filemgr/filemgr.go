@@ -30,16 +30,7 @@ func RunLoop(client *httpclient.Client) {
 						continue
 					}
 					params, _ := req["params"].(map[string]any)
-					if params == nil {
-						params = map[string]any{}
-					}
-
-					var res map[string]any
-					if hasBlockedPath(params) {
-						res = map[string]any{"ok": false, "error": "Action denied: protected Pantau agent path."}
-					} else {
-						res = runFileOp(action, params)
-					}
+					res := ExecuteRequest(action, params)
 					client.DoJSON("POST", "/api/agent/file-requests/"+reqID+"/result", res, 20*time.Second)
 				}
 			}
@@ -55,6 +46,17 @@ func RunLoop(client *httpclient.Client) {
 		}
 		time.Sleep(500 * time.Millisecond)
 	}
+}
+
+// ExecuteRequest validates protected paths and executes a single File Manager RPC action.
+func ExecuteRequest(action string, params map[string]any) map[string]any {
+	if params == nil {
+		params = map[string]any{}
+	}
+	if hasBlockedPath(params) {
+		return map[string]any{"ok": false, "error": "Action denied: protected Pantau agent path."}
+	}
+	return runFileOp(action, params)
 }
 
 func runFileOp(action string, params map[string]any) map[string]any {
