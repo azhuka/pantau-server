@@ -399,6 +399,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.69
+
+Replace bordered button-like read-only count and status badges in WorkspaceFimTab, WorkspaceCronTab, and WorkspaceSslTab with plain text and dot status indicators.
+
+
 ### Versi v0.5.68
 
 Replace button-like cyan bordered badge on WorkspaceHardwareCard with plain read-only Platform label.

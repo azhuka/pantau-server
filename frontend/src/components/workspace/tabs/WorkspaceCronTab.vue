@@ -117,7 +117,7 @@
           <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Systemd Timers</h3>
           <p class="text-[11px] text-gray-400">Systemd-managed periodic timer units</p>
         </div>
-        <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-cyan-950/60 text-cyan-300 border border-cyan-800/60">
+        <span class="text-[11px] font-mono text-noc-sub">
           {{ allTimers.length }} timers
         </span>
       </div>

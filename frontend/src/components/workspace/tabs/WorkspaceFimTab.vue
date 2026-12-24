@@ -6,9 +6,13 @@
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h3 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">File Integrity Monitoring (FIM)</h3>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-950/60 text-cyan-300 border border-cyan-800/60">{{ (fimPaths || []).length }} monitored</span>
-            <span v-if="anomalyCount > 0" class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-800">{{ anomalyCount }} changed</span>
-            <span v-else class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">Clean</span>
+            <span class="text-[11px] font-mono text-noc-sub">· {{ (fimPaths || []).length }} monitored</span>
+            <span v-if="anomalyCount > 0" class="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>{{ anomalyCount }} changed
+            </span>
+            <span v-else class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Clean
+            </span>
           </div>
           <p class="text-[11px] text-gray-400 mt-0.5">Tracks SHA-256 checksums, permissions, and ownership against saved baselines</p>
         </div>

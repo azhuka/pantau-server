@@ -4,8 +4,8 @@
       <div>
         <div class="flex items-center gap-2">
           <h3 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">SSL/TLS Certificates</h3>
-          <span class="px-2 py-0.5 rounded text-[10px] font-bold" :class="certificates.length > 0 ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-gray-800 text-gray-400'">
-            {{ certificates.length }} discovered
+          <span class="text-[11px] font-mono" :class="certificates.length > 0 ? 'text-emerald-400' : 'text-noc-sub'">
+            · {{ certificates.length }} discovered
           </span>
         </div>
         <p class="text-[11px] text-gray-400 mt-0.5">HTTPS certificate expiry monitoring (Let's Encrypt &amp; custom paths)</p>
