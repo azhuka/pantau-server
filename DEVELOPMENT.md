@@ -399,6 +399,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.64
+
+Add visible text labels to the 7 workspace command deck buttons, remove duplicate LIVE badge from Navbar, and align Login 2FA step with semantic theme tokens.
+
+
 ### Versi v0.5.63
 
 Replace File Manager & Terminal PTY long-polling with persistent multiplexed WebSocket (/api/agent/control/ws), migrate control composables to strict TypeScript, and add automated integration tests.

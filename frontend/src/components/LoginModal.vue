@@ -92,7 +92,7 @@
         <!-- 2FA / TOTP Challenge -->
         <form v-else-if="step === '2fa'" @submit.prevent="handle2faVerify" class="space-y-4">
           <div>
-            <label class="block text-xs font-medium text-gray-300 mb-1.5">{{ t('login_2fa_label') }}</label>
+            <label class="block text-xs font-medium text-noc-sub mb-1.5">{{ t('login_2fa_label') }}</label>
             <input
               v-model="totpCode"
               type="text"
@@ -101,17 +101,17 @@
               autofocus
               autocomplete="one-time-code"
               :placeholder="t('login_2fa_placeholder')"
-              class="w-full bg-noc-void border border-slate-700 text-gray-100 text-center text-lg font-mono tracking-widest rounded-md px-3 py-2 focus:outline-none focus:border-cyan-500 transition-colors"
+              class="w-full bg-noc-void border border-noc-border text-noc-text text-center text-lg font-mono tracking-widest rounded-md px-3 py-2 focus:outline-none focus:border-noc-accent transition-colors"
             />
           </div>
 
-          <div v-if="errorMsg" class="p-2.5 rounded-md bg-rose-950/70 border border-rose-800/80 text-rose-300 text-xs leading-relaxed">
+          <div v-if="errorMsg" class="p-2.5 rounded-md border text-xs leading-relaxed" style="background-color: var(--status-danger-bg); border-color: var(--status-danger-border); color: var(--status-danger-text);">
             {{ errorMsg }}
           </div>
           <button
             type="submit"
             :disabled="loading || !totpCode.trim()"
-            :title="!totpCode.trim() ? 'Enter 6-digit authentication code' : undefined"
+            :title="!totpCode.trim() ? 'Enter 6-digit 2FA or recovery code' : undefined"
             class="w-full py-2 rounded-md bg-cyan-700 hover:bg-cyan-600 text-white font-semibold text-sm transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             <svg v-if="loading" class="w-4 h-4 animate-spin text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor">

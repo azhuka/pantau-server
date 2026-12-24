@@ -110,12 +110,6 @@
 
     <!-- Live status, fullscreen, and operator profile -->
     <div class="flex items-center gap-2 shrink-0">
-      <!-- Live Heartbeat Beacon -->
-      <div class="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded bg-noc-void border border-noc-border text-xs font-mono font-semibold whitespace-nowrap shrink-0" style="color: var(--status-ok-text)">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-        <span class="tracking-wider text-[11px]">LIVE</span>
-      </div>
-
       <!-- Message Box Button -->
       <button
         type="button"
