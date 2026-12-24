@@ -399,6 +399,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.68
+
+Replace button-like cyan bordered badge on WorkspaceHardwareCard with plain read-only Platform label.
+
+
 ### Versi v0.5.67
 
 Shorten WorkspaceCommandDeck tooltips to crisp one-line descriptions.

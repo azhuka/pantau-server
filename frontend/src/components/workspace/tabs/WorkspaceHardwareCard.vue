@@ -6,8 +6,8 @@
         <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Hardware &amp; OS Platform</h3>
         <p class="text-[11px] text-gray-400">CPU, memory, virtualization platform, OS, and physical/virtual storage devices</p>
       </div>
-      <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-cyan-950/80 text-cyan-300 border border-cyan-700/60">
-        {{ hw?.platform?.platform_label || hw?.platform?.virt || server?.platform_label || 'Linux' }}
+      <span class="text-[11px] font-mono text-noc-sub select-text">
+        Platform: <span class="text-noc-text font-semibold">{{ hw?.platform?.platform_label || hw?.platform?.virt || server?.platform_label || 'Linux' }}</span>
       </span>
     </div>
 
