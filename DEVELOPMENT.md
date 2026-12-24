@@ -399,6 +399,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.66
+
+Restore compact 28x28 icon + informative tooltip buttons on WorkspaceCommandDeck.vue while keeping clear disabled tooltips.
+
+
 ### Versi v0.5.65
 
 Align WorkspaceCommandDeck labels/tooltips with the 4-Tier Button Standard and make AgentControlConn.enqueue cross-loop thread-safe.
