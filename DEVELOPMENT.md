@@ -399,6 +399,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.67
+
+Shorten WorkspaceCommandDeck tooltips to crisp one-line descriptions.
+
+
 ### Versi v0.5.66
 
 Restore compact 28x28 icon + informative tooltip buttons on WorkspaceCommandDeck.vue while keeping clear disabled tooltips.
