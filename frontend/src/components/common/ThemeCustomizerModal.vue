@@ -19,7 +19,28 @@
         </button>
       </div>
 
-      <div class="p-5 space-y-5">
+      <div class="p-5 space-y-5 max-h-[75vh] overflow-y-auto">
+        <div>
+          <div class="text-[11px] font-bold uppercase text-noc-muted mb-2">UI Design Style</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button
+              v-for="st in UI_STYLES"
+              :key="st.id"
+              type="button"
+              @click="selectedUiStyle = st.id; applyPreferences()"
+              :class="[
+                'p-2.5 rounded-lg border text-left transition cursor-pointer',
+                selectedUiStyle === st.id
+                  ? 'noc-accent-active'
+                  : 'border-noc-border bg-noc-void text-noc-sub hover:border-noc-border-strong'
+              ]"
+            >
+              <div class="font-semibold">{{ st.label }}</div>
+              <div class="text-[11px] opacity-75 mt-0.5">{{ st.desc }}</div>
+            </button>
+          </div>
+        </div>
+
         <div>
           <div class="text-[11px] font-bold uppercase text-noc-muted mb-2">Color Theme</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -121,6 +142,14 @@ import { useModalEsc } from '../../utils/useModalEsc'
 const props = defineProps({ isOpen: Boolean })
 const emit = defineEmits(['close'])
 
+const UI_STYLES = [
+  { id: 'default', label: 'Default NOC', desc: 'Balanced rounded panels' },
+  { id: 'linear', label: 'Linear Minimal', desc: 'Hairline borders, calm elevation' },
+  { id: 'patternfly', label: 'PatternFly Enterprise', desc: 'Crisp infrastructure console' },
+  { id: 'carbon', label: 'Carbon Dense', desc: 'Sharp precision corners, flat' },
+  { id: 'grafana', label: 'Grafana Calm', desc: 'Flat observability panels' },
+]
+
 const THEMES = [
   { id: 'dark', label: 'Slate', desc: 'Classic neutral dark', swatches: ['#0b0e14', '#161c28', '#94a3b8'] },
   { id: 'obsidian', label: 'Obsidian OLED', desc: 'Pure high-contrast black', swatches: ['#000000', '#0b0b10', '#e2e8f0'] },
@@ -145,20 +174,24 @@ const DENSITIES = [
   { id: 'comfortable', label: 'Comfortable', desc: 'Spacious padding' },
 ]
 
+const selectedUiStyle = ref(localStorage.getItem('pantau_ui_style') || 'default')
 const selectedTheme = ref(localStorage.getItem('pantau_theme') || 'dark')
 const selectedAccent = ref(localStorage.getItem('pantau_accent') || 'cyan')
 const selectedDensity = ref(localStorage.getItem('pantau_density') || 'compact')
 
 function applyPreferences() {
+  localStorage.setItem('pantau_ui_style', selectedUiStyle.value)
   localStorage.setItem('pantau_theme', selectedTheme.value)
   localStorage.setItem('pantau_accent', selectedAccent.value)
   localStorage.setItem('pantau_density', selectedDensity.value)
+  document.documentElement.setAttribute('data-ui-style', selectedUiStyle.value)
   document.documentElement.setAttribute('data-theme', selectedTheme.value)
   document.documentElement.setAttribute('data-accent', selectedAccent.value)
   document.documentElement.setAttribute('data-density', selectedDensity.value)
 }
 
 function resetDefaults() {
+  selectedUiStyle.value = 'default'
   selectedTheme.value = 'dark'
   selectedAccent.value = 'cyan'
   selectedDensity.value = 'compact'

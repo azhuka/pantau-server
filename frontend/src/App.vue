@@ -318,6 +318,7 @@ function handleGlobalKeydown(e: KeyboardEvent) {
 }
 
 onMounted(async () => {
+  document.documentElement.setAttribute('data-ui-style', localStorage.getItem('pantau_ui_style') || 'default')
   document.documentElement.setAttribute('data-theme', localStorage.getItem('pantau_theme') || 'dark')
   document.documentElement.setAttribute('data-accent', localStorage.getItem('pantau_accent') || 'cyan')
   document.documentElement.setAttribute('data-density', localStorage.getItem('pantau_density') || 'compact')
