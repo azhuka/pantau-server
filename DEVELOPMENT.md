@@ -523,6 +523,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.95
+
+- **Dashboard Popover (`SevDetailPanel.vue` & `useFloatingDropdown.ts`):** Menurunkan z-index popover ke `z-[55]` dan dropdown aksi ke `60` (menambahkan parameter opsional `zIndex` pada `useFloatingDropdown`) sehingga tidak menumpuk di atas `MessageBoxModal` (`z-[65]`) atau modal lainnya.
+
+
 ### Versi v0.5.94
 
 - **Dashboard Popover (`SevDetailPanel.vue`):** Memperbaiki destructuring `dropdownStyle` dan argumen `useFloatingDropdown(132, 148)` serta memindahkan node dropdown ke luar kontainer `overflow-hidden` agar menu aksi mengambang sesuai posisi tombol.
