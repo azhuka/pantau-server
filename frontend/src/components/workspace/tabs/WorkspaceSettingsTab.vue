@@ -34,16 +34,16 @@
         <div>
           <label class="block text-noc-muted font-bold mb-1">Environment</label>
           <NocSelect
-            v-model="generalForm.tier"
+            v-model="generalForm.environment"
             :disabled="!canManage"
             disabled-reason="Read-only permission"
             full-width
             size="md"
             aria-label="Environment"
             :options="[
-              { value: 1, label: 'Production Core' },
-              { value: 3, label: 'Production (Standard / Supporting)' },
-              { value: 2, label: 'Non-Production (Staging / Test)' },
+              { value: 'production_core', label: 'Production Core' },
+              { value: 'production_standard', label: 'Production Standard' },
+              { value: 'non_production', label: 'Non-Production' },
             ]"
           />
         </div>
@@ -193,7 +193,7 @@ const newApiKey = ref('')
 const globalDefaults = ref({})
 
 const generalForm = ref({
-  hostname: '', ip_address: '', group_name: '', public_label: '', tier: 1, platform_override: 'auto', auto_fix_enabled: false,
+  hostname: '', ip_address: '', group_name: '', public_label: '', environment: 'production_core', platform_override: 'auto', auto_fix_enabled: false,
 })
 
 const thresholdForm = ref({
@@ -218,7 +218,7 @@ function syncFromServer(s) {
     ip_address: s.ip_address || '',
     group_name: s.group_name || '',
     public_label: s.public_label || '',
-    tier: s.tier || 1,
+    environment: s.environment || 'production_core',
     platform_override: s.platform_override || 'auto',
     auto_fix_enabled: Boolean(s.auto_fix_enabled),
   }

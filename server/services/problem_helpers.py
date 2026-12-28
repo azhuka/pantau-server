@@ -46,13 +46,25 @@ SENSITIVE_FIM_PATHS = (
 )
 
 
-def cap_severity_for_env(base_sev: str, tier: int) -> str:
-    """Apply uniform Environment cap (tier 1=Production Core, 3=Production Standard, 2=Non-Production)."""
+VALID_ENVIRONMENTS = ("production_core", "production_standard", "non_production")
+
+
+def normalize_environment(value: object, default: str = "production_core") -> str:
+    """Normalize asset environment to production_core, production_standard, or non_production."""
+    raw = str(value or "").strip().lower()
+    if raw in VALID_ENVIRONMENTS:
+        return raw
+    return default
+
+
+def cap_severity_for_env(base_sev: str, environment: str) -> str:
+    """Apply uniform Environment cap (production_core, production_standard, non_production)."""
     if base_sev == "info":
         return "info"
-    if tier == 1:
+    env = normalize_environment(environment)
+    if env == "production_core":
         return base_sev
-    if tier == 3:
+    if env == "production_standard":
         return "average" if base_sev == "high" else base_sev
     return "warning"
 

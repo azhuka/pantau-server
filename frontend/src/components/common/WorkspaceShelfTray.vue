@@ -12,8 +12,8 @@ const emit = defineEmits(['restore', 'close'])
 
 <template>
   <div class="pointer-events-auto bg-noc-card border border-cyan-500/50 rounded-xl shadow-lg p-2 px-4 flex items-center gap-3 transition-all hover:border-cyan-400 group select-none">
-    <div class="flex items-center gap-2.5 cursor-pointer" @click="emit('restore')" :title="t('tooltip_shelf_open')">
-      <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <button type="button" class="flex items-center gap-2.5 cursor-pointer text-left bg-transparent border-0 p-0" @click="emit('restore')" :title="t('tooltip_shelf_open')" :aria-label="t('tooltip_shelf_open')">
+      <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect width="20" height="14" x="2" y="3" rx="2"/>
         <line x1="8" y1="21" x2="16" y2="21"/>
         <line x1="12" y1="17" x2="12" y2="21"/>
@@ -26,7 +26,7 @@ const emit = defineEmits(['restore', 'close'])
         </div>
         <div class="text-xs text-gray-400 font-medium">{{ t('shelf_title') }}</div>
       </div>
-    </div>
+    </button>
 
     <div class="flex items-center gap-1.5 border-l border-gray-700/80 pl-2.5 font-mono">
       <button

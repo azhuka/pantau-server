@@ -178,7 +178,8 @@ def list_servers_payload(db: Session, user: User) -> dict:
                     except (ValueError, TypeError):
                         disk_pct = 0.0
 
-        s_tier = getattr(s, "tier", 2) or 2
+        from services.problem_helpers import normalize_environment
+        s_env = normalize_environment(getattr(s, "environment", None))
         s_probs = problems_by_server.get(s.id, [])
         high_p, average_p, warning_p, info_p, ignored_p = [], [], [], [], []
 
@@ -195,7 +196,7 @@ def list_servers_payload(db: Session, user: User) -> dict:
                 ignored_p.append(p)
                 continue
 
-            eff_sev = "warning" if (s_tier == 2 and raw_sev in ("high", "average")) else raw_sev
+            eff_sev = "warning" if (s_env == "non_production" and raw_sev in ("high", "average")) else raw_sev
 
             if eff_sev == "high":
                 high_p.append(p)
@@ -271,7 +272,7 @@ def list_servers_payload(db: Session, user: User) -> dict:
             "ip_address": s.ip_address,
             "group_name": s.group_name or "",
             "tags": s.tags or "",
-            "tier": s.tier,
+            "environment": getattr(s, "environment", None) or "production_core",
             "auto_fix_enabled": bool(getattr(s, "auto_fix_enabled", 0)),
             "linked_endpoints": probes_by_server.get(s.id, []),
             "is_online": is_online,
@@ -367,7 +368,7 @@ def get_server_detail_payload(db: Session, sid: int) -> dict | None:
             "hostname": server.hostname,
             "ip_address": server.ip_address,
             "group_name": server.group_name or "",
-            "tier": server.tier,
+            "environment": getattr(server, "environment", None) or "production_core",
             "is_online": is_online,
             "last_seen": server.last_seen.isoformat() if server.last_seen else None,
             "is_maintenance": bool(server.is_maintenance),
@@ -466,8 +467,8 @@ def create_server_entry(db: Session, body: dict, username: str) -> dict:
     notes = str(body.get("notes") or "").strip() or None
     po_raw = str(body.get("platform_override") or "").strip().lower()
     platform_override = po_raw if po_raw in ("baremetal", "vm", "lxc") else None
-    raw_tier = str(body.get("tier") or "1")
-    tier = int(raw_tier) if raw_tier in ("1", "2", "3") else 1
+    from services.problem_helpers import normalize_environment
+    environment = normalize_environment(body.get("environment"))
     is_proxmox_ha = 0 if platform_override == "baremetal" else (1 if body.get("is_proxmox_ha") else 0)
     is_isolated_net = 1 if body.get("is_isolated_net") else 0
     allow_web_terminal = 1 if body.get("allow_web_terminal", True) else 0
@@ -483,7 +484,7 @@ def create_server_entry(db: Session, body: dict, username: str) -> dict:
         tags=tags,
         notes=notes,
         platform_override=platform_override,
-        tier=tier,
+        environment=environment,
         is_proxmox_ha=is_proxmox_ha,
         is_isolated_net=is_isolated_net,
         allow_web_terminal=allow_web_terminal,
@@ -522,11 +523,10 @@ def update_server_entry(db: Session, sid: int, body: dict, username: str) -> dic
         server.ip_address = str(body["ip_address"]).strip() if body["ip_address"] else None
     if "group_name" in body:
         server.group_name = str(body["group_name"]).strip() if body["group_name"] else "Default"
-    if "tier" in body:
-        try:
-            server.tier = int(body["tier"])
-        except (ValueError, TypeError):
-            pass
+    if "environment" in body:
+        from services.problem_helpers import VALID_ENVIRONMENTS, normalize_environment
+        if str(body["environment"] or "").strip().lower() in VALID_ENVIRONMENTS:
+            server.environment = normalize_environment(body["environment"])
     if "platform_override" in body:
         po = str(body["platform_override"]).strip().lower()
         server.platform_override = po if po in ("baremetal", "vm", "lxc") else None

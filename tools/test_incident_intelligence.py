@@ -52,7 +52,7 @@ class IncidentIntelligenceTestCase(unittest.TestCase):
             ip_address="192.0.2.55",
             api_key=f"intel-key-{uuid.uuid4().hex[:8]}",
             is_active=1,
-            tier=1,
+            environment="production_core",
             last_seen=now - timedelta(minutes=4),
         )
         db.add(srv)
@@ -141,7 +141,7 @@ class IncidentIntelligenceTestCase(unittest.TestCase):
             ip_address="192.0.2.56",
             api_key=f"risk-key-{uuid.uuid4().hex[:8]}",
             is_active=1,
-            tier=1,
+            environment="production_core",
             last_seen=now - timedelta(seconds=5),
         )
         db.add(srv)
@@ -199,7 +199,7 @@ class IncidentIntelligenceTestCase(unittest.TestCase):
             ip_address="192.0.2.57",
             api_key=f"term-key-{uuid.uuid4().hex[:8]}",
             is_active=1,
-            tier=1,
+            environment="production_core",
             last_seen=now - timedelta(minutes=5),
         )
         db.add(srv)

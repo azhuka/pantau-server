@@ -15,7 +15,7 @@ class Server(Base):
     last_seen = Column(TIMESTAMP, nullable=True)
     created_at = Column(TIMESTAMP, server_default=func.now())
     group_name = Column(String(64), nullable=True)
-    tier = Column(SmallInteger, default=1)
+    environment = Column(String(32), default="production_core", nullable=False)
     tags = Column(String(255), nullable=True)
     custom_thresholds = Column(Text, nullable=True)
     is_proxmox_ha = Column(SmallInteger, default=0)

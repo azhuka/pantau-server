@@ -40,7 +40,7 @@ class V0531FixesTestCase(unittest.TestCase):
             ip_address="192.0.2.91",
             api_key=f"k-{uuid.uuid4().hex[:10]}",
             is_active=1,
-            tier=1,
+            environment="production_core",
             last_seen=now,
         )
         db.add(srv)
@@ -120,7 +120,7 @@ class V0531FixesTestCase(unittest.TestCase):
             ip_address="192.0.2.92",
             api_key=f"k-{uuid.uuid4().hex[:10]}",
             is_active=1,
-            tier=1,
+            environment="production_core",
             last_seen=now,
         )
         db.add(srv)
@@ -179,7 +179,7 @@ class V0531FixesTestCase(unittest.TestCase):
             ip_address="192.0.2.93",
             api_key=f"k-{uuid.uuid4().hex[:10]}",
             is_active=1,
-            tier=1,
+            environment="production_core",
             last_seen=now,
         )
         db.add(srv)
@@ -226,7 +226,7 @@ class V0531FixesTestCase(unittest.TestCase):
         now = utcnow()
         srv = SimpleNamespace(
             id=1, hostname="node1", ip_address="10.0.0.1", group_name="Default",
-            tier=1, is_maintenance=0, last_seen=now,
+            environment="production_core", is_maintenance=0, last_seen=now,
         )
         p_ignored = SimpleNamespace(
             id=99, server_id=1, key="agent_stale", severity="warning",

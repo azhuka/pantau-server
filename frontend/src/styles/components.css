@@ -273,6 +273,12 @@
   border-color: var(--hud-accent, #38bdf8);
   outline: none;
 }
+.noc-filter-select:focus-visible,
+.noc-filter-search-box:has(input:focus-visible),
+.noc-date-range:has(input:focus-visible) {
+  outline: 2px solid var(--hud-accent, #38bdf8);
+  outline-offset: 1px;
+}
 .noc-filter-search-box {
   display: flex;
   align-items: center;

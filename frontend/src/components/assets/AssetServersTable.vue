@@ -60,10 +60,10 @@
               <span class="font-bold text-gray-100 group-hover:text-cyan-300 transition text-sm">{{ s.hostname }}</span>
               <span
                 class="inline-flex items-center justify-center p-0.5 rounded border"
-                :class="s.tier !== 2 ? 'bg-emerald-950/40 text-emerald-400 border-emerald-700/50' : 'bg-slate-900/60 text-slate-400 border-slate-700/50'"
-                :title="s.tier !== 2 ? t('env_prod') : t('env_non_prod')"
+                :class="s.environment !== 'non_production' ? 'bg-emerald-950/40 text-emerald-400 border-emerald-700/50' : 'bg-slate-900/60 text-slate-400 border-slate-700/50'"
+                :title="s.environment === 'production_standard' ? 'Production Standard' : (s.environment === 'non_production' ? 'Non-Production' : 'Production Core')"
               >
-                <svg v-if="s.tier !== 2" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                <svg v-if="s.environment !== 'non_production'" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
                 <svg v-else class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg>
               </span>
             </div>

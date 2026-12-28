@@ -90,7 +90,7 @@ def _run_tests_inner():
 
     # 4. Uji Taksonomi Insiden: Critical (Service Down pada Server Production)
     print("[4] Menguji taksonomi insiden CRITICAL (service_down:nginx pada Production)...")
-    srv.tier = 1
+    srv.environment = "production_core"
     db.commit()
     report_svc_down = {
         "hostname": srv.hostname,
@@ -113,7 +113,7 @@ def _run_tests_inner():
 
     # 5. Uji Perbedaan Lingkungan: Service Down pada Server Non-Production -> Capped at Warning
     print("[5] Menguji proteksi keparahan Non-Production...")
-    srv.tier = 2
+    srv.environment = "non_production"
     db.commit()
     evaluate_server_problems(db, srv, report_svc_down, extras)
     db.commit()
@@ -147,7 +147,7 @@ def _run_tests_inner():
 
     # 7. Uji Server Offline (agent_stale) & Danger Escalation
     print("[7] Menguji deteksi server offline (agent_stale) & Danger escalation...")
-    srv.tier = 1
+    srv.environment = "production_core"
     srv.last_seen = datetime.utcnow() - timedelta(minutes=4)
     db.commit()
     from unittest.mock import patch

@@ -60,7 +60,7 @@ class ProbeHysteresisTestCase(unittest.TestCase):
         probe.id = 99
         probe.name = "Portal Test"
         probe.target = "https://example.test"
-        probe.tier = 1
+        probe.environment = "production_core"
         probe.server_id = None
         probe.status = "up"
         probe.consecutive_threshold = 2

@@ -4,7 +4,7 @@
       <svg class="w-10 h-10 mb-3 text-emerald-400/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
       </svg>
-      <p class="font-semibold text-noc-sub">{{ totalCount === 0 ? 'All Systems Healthy' : 'No Incident Selected' }}</p>
+      <p class="font-semibold text-noc-sub">{{ totalCount === 0 ? 'No Active Incidents' : 'No Incident Selected' }}</p>
       <p class="mt-1 max-w-xs">{{ totalCount === 0 ? (t('inc_empty_active') || 'No active incidents detected.') : 'Select an incident from the left list to inspect root cause, recommended mitigation, and run actions.' }}</p>
     </div>
 

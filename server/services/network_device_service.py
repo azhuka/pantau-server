@@ -77,7 +77,7 @@ def _serialize_device(
         "has_credentials": bool(dev.snmp_community_enc or dev.snmp_v3_auth_pass_enc),
         "gateway_ip": dev.gateway_ip,
         "group_name": dev.group_name,
-        "tier": dev.tier or 1,
+        "environment": getattr(dev, "environment", None) or "production_core",
         "poll_interval_seconds": dev.poll_interval_seconds or 30,
         "is_active": bool(dev.is_active),
         "sys_name": dev.sys_name,
@@ -229,8 +229,9 @@ def _apply_device_fields(dev: NetworkDevice, body: dict[str, Any], is_create: bo
         dev.gateway_ip = str(body["gateway_ip"] or "").strip()[:45] or None
     if "group_name" in body:
         dev.group_name = str(body["group_name"] or "").strip()[:64] or None
-    if "tier" in body:
-        dev.tier = int(body["tier"] or 1)
+    if "environment" in body:
+        from services.problem_helpers import normalize_environment
+        dev.environment = normalize_environment(body["environment"])
     if "poll_interval_seconds" in body:
         dev.poll_interval_seconds = max(15, min(3600, int(body["poll_interval_seconds"] or 30)))
     if "notes" in body:

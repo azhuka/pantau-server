@@ -118,8 +118,9 @@ const statusSelectOptions = computed(() => [
 
 const envSelectOptions = computed(() => [
   { value: '', label: t('flt_all_envs') },
-  { value: '1', label: t('flt_env_prod') },
-  { value: '2', label: t('flt_env_nonprod') },
+  { value: 'production_core', label: 'Production Core' },
+  { value: 'production_standard', label: 'Production Standard' },
+  { value: 'non_production', label: 'Non-Production' },
 ])
 
 const hasActiveFilters = computed(() => Boolean(

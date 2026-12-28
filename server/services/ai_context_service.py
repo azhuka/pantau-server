@@ -154,14 +154,14 @@ def _iso(dt: Any) -> str | None:
     return dt.isoformat() if dt else None
 
 
-def _format_environment(tier_val: Any) -> str:
-    if tier_val == 1:
-        return "Production"
-    if tier_val == 3:
+def _format_environment(env_val: Any) -> str:
+    if env_val == "production_core":
+        return "Production Core"
+    if env_val == "production_standard":
         return "Production Standard"
-    if tier_val == 2:
+    if env_val == "non_production":
         return "Non-Production"
-    return "Production"
+    return "Production Core"
 
 
 def _select_extras_for_incident(key: str, extras: ServerExtras) -> dict[str, Any]:
@@ -262,7 +262,7 @@ def build_incident_context(db: Session, problem_id: int, user: User | None = Non
                 "hostname": srv.hostname,
                 "ip_address": srv.ip_address,
                 "group_name": srv.group_name,
-                "environment": _format_environment(srv.tier),
+                "environment": _format_environment(srv.environment),
                 "is_proxmox_ha": bool(srv.is_proxmox_ha),
                 "is_isolated_net": bool(srv.is_isolated_net),
                 "is_maintenance": bool(srv.is_maintenance),
@@ -383,7 +383,7 @@ def build_host_health_context(db: Session, server_id: int, user: User | None = N
             "hostname": srv.hostname,
             "ip_address": srv.ip_address,
             "group_name": srv.group_name,
-            "environment": _format_environment(srv.tier),
+            "environment": _format_environment(srv.environment),
             "is_online": is_agent_online(srv.last_seen, now),
             "is_proxmox_ha": bool(srv.is_proxmox_ha),
             "is_isolated_net": bool(srv.is_isolated_net),
@@ -458,7 +458,7 @@ def build_assets_briefing_context(db: Session, user: User | None = None) -> dict
             "id": s.id,
             "hostname": s.hostname,
             "ip_address": s.ip_address,
-            "environment": _format_environment(s.tier),
+            "environment": _format_environment(s.environment),
             "is_maintenance": bool(s.is_maintenance),
             "last_seen": _iso(s.last_seen),
         }
@@ -484,7 +484,7 @@ def build_assets_briefing_context(db: Session, user: User | None = None) -> dict
                 "id": p.id,
                 "server_id": p.server_id,
                 "hostname": srv_map[p.server_id].hostname if p.server_id in srv_map else None,
-                "environment": _format_environment(srv_map[p.server_id].tier) if p.server_id in srv_map else None,
+                "environment": _format_environment(srv_map[p.server_id].environment) if p.server_id in srv_map else None,
                 "key": p.key,
                 "severity": p.severity,
                 "message": p.message,

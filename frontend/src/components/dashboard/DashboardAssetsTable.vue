@@ -86,9 +86,9 @@
 
           <td class="px-3 text-center whitespace-nowrap" :class="padClass">
             <span
-              v-if="s.tier !== 2"
+              v-if="s.environment !== 'non_production'"
               class="inline-flex items-center justify-center p-1 rounded bg-emerald-950/40 text-emerald-400 border border-emerald-700/50"
-              :title="t('env_prod')"
+              :title="s.environment === 'production_standard' ? 'Production Standard' : 'Production Core'"
             >
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
             </span>

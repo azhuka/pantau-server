@@ -53,14 +53,14 @@
           <div>
             <label class="block text-noc-muted font-bold mb-1">Environment &amp; Criticality</label>
             <NocSelect
-              v-model="form.tier"
+              v-model="form.environment"
               full-width
               size="md"
               aria-label="Environment & Criticality"
               :options="[
-                { value: 1, label: 'Production Core' },
-                { value: 3, label: 'Production (Standard / Supporting)' },
-                { value: 2, label: 'Non-Production (Staging / Test)' },
+                { value: 'production_core', label: 'Production Core' },
+                { value: 'production_standard', label: 'Production Standard' },
+                { value: 'non_production', label: 'Non-Production' },
               ]"
             />
           </div>
@@ -159,7 +159,7 @@ const defaultForm = () => ({
   group_name: '',
   tags: '',
   notes: '',
-  tier: 1,
+  environment: 'production_core',
   platform_override: 'auto',
   is_proxmox_ha: false,
   is_isolated_net: false,

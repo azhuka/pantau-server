@@ -15,7 +15,7 @@ export function useEndpointForm({ props, emit }) {
   ]
 
   const defaultForm = () => ({
-    name: '', probe_type: 'https', target: '', port: null, server_id: '', tier: 1,
+    name: '', probe_type: 'https', target: '', port: null, server_id: '', environment: 'production_core',
     interval_seconds: 60, timeout_seconds: 5, http_method: 'GET',
     expected_status: '200-299', keyword_match: '', ssl_verify: true,
     latency_threshold_ms: 1000, consecutive_threshold: 3,
@@ -36,7 +36,7 @@ export function useEndpointForm({ props, emit }) {
       activeCategory.value = (pt === 'http' || pt === 'https') ? 'web' : pt
       form.value = {
         name: props.probe.name || '', probe_type: pt, target: props.probe.target || '',
-        port: props.probe.port ?? null, server_id: props.probe.server_id ?? '', tier: props.probe.tier ?? 1,
+        port: props.probe.port ?? null, server_id: props.probe.server_id ?? '', environment: props.probe.environment ?? 'production_core',
         interval_seconds: props.probe.interval_seconds || 60, timeout_seconds: props.probe.timeout_seconds || 5,
         http_method: props.probe.http_method || 'GET', expected_status: props.probe.expected_status || '200-299',
         keyword_match: props.probe.keyword_match || '', ssl_verify: props.probe.ssl_verify !== false,

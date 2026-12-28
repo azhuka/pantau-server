@@ -39,6 +39,22 @@ def ensure_schema_columns() -> None:
         db.execute(text("UPDATE server_problems SET severity = 'average' WHERE severity = 'critical'"))
         db.commit()
 
+        # Idempotent migration: rename asset tier column -> environment (production_core / production_standard / non_production)
+        for tbl in ("servers", "probe_targets", "network_devices"):
+            has_env = db.execute(text(f"SHOW COLUMNS FROM {tbl} LIKE 'environment'")).first()
+            if not has_env:
+                db.execute(text(f"ALTER TABLE {tbl} ADD COLUMN environment VARCHAR(32) NOT NULL DEFAULT 'production_core'"))
+                has_legacy_tier = db.execute(text(f"SHOW COLUMNS FROM {tbl} LIKE 'tier'")).first()
+                if has_legacy_tier:
+                    db.execute(text(
+                        f"UPDATE {tbl} SET environment = CASE tier "
+                        "WHEN 3 THEN 'production_standard' "
+                        "WHEN 2 THEN 'non_production' "
+                        "ELSE 'production_core' END"
+                    ))
+                    db.execute(text(f"ALTER TABLE {tbl} DROP COLUMN tier"))
+                db.commit()
+
         has_nd_id = db.execute(text("SHOW COLUMNS FROM server_problems LIKE 'network_device_id'")).first()
         if not has_nd_id:
             db.execute(text("ALTER TABLE server_problems ADD COLUMN network_device_id INT NULL, ADD KEY ix_server_problems_nd_id (network_device_id)"))
@@ -124,7 +140,7 @@ def ensure_schema_columns() -> None:
             " snmp_v3_priv_pass_enc TEXT NULL,"
             " gateway_ip VARCHAR(45) NULL,"
             " group_name VARCHAR(64) NULL,"
-            " tier SMALLINT DEFAULT 1,"
+            " environment VARCHAR(32) NOT NULL DEFAULT 'production_core',"
             " poll_interval_seconds INT DEFAULT 30,"
             " is_active SMALLINT DEFAULT 1,"
             " sys_name VARCHAR(255) NULL,"

@@ -31,7 +31,7 @@ export function useAssetTableFilters(props) {
     let list = props.servers || []
     if (groupFilter.value) list = list.filter(s => matchesGroupFilter(s.group_name, groupFilter.value))
     if (statusFilter.value && statusFilter.value !== 'all') list = list.filter(s => matchesAssetStatus(s, statusFilter.value))
-    if (envFilter.value) list = list.filter(s => String(s.tier || 2) === envFilter.value)
+    if (envFilter.value) list = list.filter(s => (s.environment || 'production_core') === envFilter.value)
     if (!searchQuery.value.trim()) return list
     const q = searchQuery.value.toLowerCase().trim()
     return list.filter(s => buildAssetSearchHaystack(s).includes(q))

@@ -295,23 +295,25 @@ def record_probe_execution(db: Session, probe_id: int, res: ProbeResult, checked
 
     from models.problem import ServerProblem
     from models.server import Server
+    from services.problem_helpers import VALID_ENVIRONMENTS, normalize_environment
     from services.problem_service import _get_recent_host_power_cmd, sync_maintenance_state
 
-    eff_tier = int(getattr(probe, "tier", 0) or 0)
+    raw_env = str(getattr(probe, "environment", "") or "").strip().lower()
+    eff_env = raw_env if raw_env in VALID_ENVIRONMENTS else ""
     linked_srv = None
     linked_suppressed = False
     if probe.server_id:
         srv = db.query(Server).filter(Server.id == probe.server_id).first()
         if srv:
             linked_srv = srv
-            if eff_tier not in (1, 2, 3):
-                eff_tier = int(srv.tier or 1)
+            if not eff_env:
+                eff_env = normalize_environment(getattr(srv, "environment", None))
             linked_suppressed = bool(
                 sync_maintenance_state(srv, checked_at)
                 or _get_recent_host_power_cmd(db, srv, checked_at)
             )
-    if eff_tier not in (1, 2, 3):
-        eff_tier = 1
+    if not eff_env:
+        eff_env = "production_core"
 
     def _upsert_probe_prob(key: str, sev: str, msg: str, tip: str) -> None:
         existing = db.query(ServerProblem).filter(
@@ -356,7 +358,7 @@ def record_probe_execution(db: Session, probe_id: int, res: ProbeResult, checked
         if probe.consecutive_failures >= thresh:
             probe.status = "down"
             if not linked_suppressed:
-                sev = "high" if eff_tier == 1 else ("average" if eff_tier == 3 else "warning")
+                sev = "high" if eff_env == "production_core" else ("average" if eff_env == "production_standard" else "warning")
                 _resolve_probe_keys((f"probe_degraded:{probe_id}",))
                 tip_msg = res.error_message or "Verify endpoint service availability and network reachability."
                 if linked_srv:

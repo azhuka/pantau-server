@@ -22,6 +22,9 @@ def assert_probe_access(user: User, probe: ProbeTarget) -> None:
         )
 
 
+from services.problem_helpers import VALID_ENVIRONMENTS, normalize_environment
+
+
 def probe_to_dict(p: ProbeTarget, servers_map: dict[int, str], recent_checks: list[dict] | None = None) -> dict:
     data = {
         "id": p.id,
@@ -31,7 +34,7 @@ def probe_to_dict(p: ProbeTarget, servers_map: dict[int, str], recent_checks: li
         "port": p.port,
         "server_id": p.server_id,
         "server_hostname": servers_map.get(p.server_id) if p.server_id else None,
-        "tier": getattr(p, "tier", 1) or 1,
+        "environment": normalize_environment(getattr(p, "environment", None)),
         "interval_seconds": p.interval_seconds or 60,
         "timeout_seconds": p.timeout_seconds or 5,
         "http_method": p.http_method or "GET",
@@ -176,14 +179,14 @@ async def create_probe_entry(db: Session, user: User, body: dict) -> dict:
         sid = None
 
     port = int(body["port"]) if body.get("port") not in (None, "") else None
-    raw_tier = body.get("tier")
-    if raw_tier in (1, 2, 3, "1", "2", "3"):
-        tier_val = int(raw_tier)
+    raw_env = str(body.get("environment") or "").strip().lower()
+    if raw_env in VALID_ENVIRONMENTS:
+        env_val = raw_env
     elif sid is not None:
-        srv_row = db.query(Server.tier).filter(Server.id == sid).first()
-        tier_val = int(srv_row[0] or 1) if srv_row else 1
+        srv_row = db.query(Server.environment).filter(Server.id == sid).first()
+        env_val = normalize_environment(srv_row[0]) if srv_row else "production_core"
     else:
-        tier_val = 1
+        env_val = "production_core"
 
     probe = ProbeTarget(
         name=name,
@@ -191,7 +194,7 @@ async def create_probe_entry(db: Session, user: User, body: dict) -> dict:
         target=target,
         port=port,
         server_id=sid,
-        tier=tier_val,
+        environment=env_val,
         interval_seconds=max(10, min(3600, int(body.get("interval_seconds") or 60))),
         timeout_seconds=max(1, min(30, int(body.get("timeout_seconds") or 5))),
         http_method=str(body.get("http_method") or "GET").upper()[:10],
@@ -263,8 +266,8 @@ async def update_probe_entry(db: Session, user: User, pid: int, body: dict) -> d
         probe.latency_threshold_ms = max(50, int(body["latency_threshold_ms"] or 1000))
     if "consecutive_threshold" in body:
         probe.consecutive_threshold = max(1, min(10, int(body["consecutive_threshold"] or 3)))
-    if "tier" in body and body["tier"] in (1, 2, 3, "1", "2", "3"):
-        probe.tier = int(body["tier"])
+    if "environment" in body and str(body["environment"] or "").strip().lower() in VALID_ENVIRONMENTS:
+        probe.environment = normalize_environment(body["environment"])
 
     db.add(AuditLog(
         server_id=probe.server_id,

@@ -12,7 +12,7 @@ class ProbeTarget(Base):
     target = Column(String(255), nullable=False)
     port = Column(Integer, nullable=True)
     server_id = Column(Integer, index=True, nullable=True)
-    tier = Column(SmallInteger, default=1)
+    environment = Column(String(32), default="production_core", nullable=False)
     interval_seconds = Column(Integer, default=60)
     timeout_seconds = Column(Integer, default=5)
     http_method = Column(String(10), default="GET")

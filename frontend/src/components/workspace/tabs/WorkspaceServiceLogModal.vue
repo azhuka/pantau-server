@@ -171,7 +171,7 @@
 
   <AiAdvisoryModal
     :is-open="aiOpen"
-    :title="`AI Service Log Analysis — ${displayTitle}`"
+    :title="`AI Service Log Analysis: ${displayTitle}`"
     :loading="aiLoading"
     :error-msg="aiError"
     :analysis="aiAnalysis"

@@ -43,16 +43,16 @@
           />
         </div>
         <div>
-          <label class="block text-noc-muted font-bold mb-1.5">{{ t('host_field_tier') }}</label>
+          <label class="block text-noc-muted font-bold mb-1.5">{{ t('host_field_environment') }}</label>
           <NocSelect
-            v-model="form.tier"
+            v-model="form.environment"
             full-width
             size="md"
-            :aria-label="t('host_field_tier')"
+            :aria-label="t('host_field_environment')"
             :options="[
-              { value: 1, label: 'Production Core' },
-              { value: 3, label: 'Production (Standard / Supporting)' },
-              { value: 2, label: 'Non-Production (Staging / Test)' },
+              { value: 'production_core', label: 'Production Core' },
+              { value: 'production_standard', label: 'Production Standard' },
+              { value: 'non_production', label: 'Non-Production' },
             ]"
           />
         </div>
@@ -161,7 +161,7 @@ const regenerating = ref(false)
 const newApiKey = ref('')
 const installCmd = computed(() => `curl -fsSL ${window.location.origin}/install | sudo bash -s -- --key ${newApiKey.value}`)
 const form = ref({
-  hostname: '', ip_address: '', group_name: '', public_label: '', tier: 1, platform_override: 'auto', auto_fix_enabled: false
+  hostname: '', ip_address: '', group_name: '', public_label: '', environment: 'production_core', platform_override: 'auto', auto_fix_enabled: false
 })
 
 function syncFormFromServer(s) {
@@ -169,7 +169,7 @@ function syncFormFromServer(s) {
   if (!s) return
   form.value = {
     hostname: s.hostname || '', ip_address: s.ip_address || '', group_name: s.group_name || '',
-    public_label: s.public_label || '', tier: s.tier || 1, platform_override: s.platform_override || 'auto',
+    public_label: s.public_label || '', environment: s.environment || 'production_core', platform_override: s.platform_override || 'auto',
     auto_fix_enabled: Boolean(s.auto_fix_enabled ?? s.auto_heal_enabled)
   }
 }

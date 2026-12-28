@@ -25,6 +25,7 @@ from services.problem_helpers import (
     get_server_thresholds,
     cap_severity_for_env,
     is_sensitive_fim_path,
+    normalize_environment,
     sync_maintenance_state,
     _has_recent_pantau_action,
     _was_pantau_self_action_window,
@@ -102,9 +103,9 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
     """
     Evaluate whether a monitored client node is silent/offline (agent_stale).
     - Operator-initiated reboot/poweroff -> warning.
-    - Production Core (tier=1): average at 60s, high at 180s.
-    - Production Standard (tier=3): average at 60s, never high.
-    - Non-Production (tier=2): warning, never escalates.
+    - Production Core (`production_core`): average at 60s, high at 180s.
+    - Production Standard (`production_standard`): average at 60s, never high.
+    - Non-Production (`non_production`): warning, never escalates.
     """
     if now is None:
         now = utcnow()
@@ -117,7 +118,7 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
     if ls is None:
         return
     sec_silent = (now - ls).total_seconds()
-    tier_val = int(getattr(srv, "tier", 1) or 1)
+    env_val = normalize_environment(getattr(srv, "environment", None))
 
     active_stale_rows = (
         db.query(ServerProblem)
@@ -194,7 +195,7 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
             pre_signals = prev_ctx.get("pre_offline_signals") if (prev_ctx and not should_probe) else _collect_pre_offline_signals(db, srv)
 
             if tcp_ok:
-                sev = cap_severity_for_env("average", tier_val)
+                sev = cap_severity_for_env("average", env_val)
                 msg = f"Agent Down (> {dur_txt})"
                 tip = (
                     "Host and SSH are reachable, but pantau-agent stopped reporting. "
@@ -204,7 +205,7 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
                 cause = "Host OS and SSH are up, but pantau-agent stopped reporting or outbound traffic to port 8400 is blocked."
                 impact = "Live telemetry, incident detection, and remote actions are paused even though the host OS is still running."
             elif ping_ok:
-                sev = cap_severity_for_env("average", tier_val)
+                sev = cap_severity_for_env("average", env_val)
                 msg = f"SSH Unreachable (> {dur_txt})"
                 tip = (
                     "Host replies to ping, but SSH is unreachable. "
@@ -213,14 +214,14 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
                 reason = "ssh_unreachable"
                 cause = "Network interface responds to Ping, but SSH/TCP port is closed, filtered by firewall, or OS user-space is unresponsive."
                 impact = "Remote SSH management and agent telemetry are blocked while the host network stack still replies to ICMP."
-            elif tier_val == 1:
+            elif env_val == "production_core":
                 sev = "high" if sec_silent >= 180.0 else "average"
                 msg = f"Server Offline (> {dur_txt})"
                 tip = "Host is unreachable via ping and SSH. Check the hypervisor console (Proxmox), power, firewall, or network."
                 reason = "network_or_host_down"
                 cause = "Host failed ping and SSH checks; likely network loss, power-off, or firewall block."
                 impact = "Production Core host is completely unreachable; all hosted services are likely down."
-            elif tier_val == 3:
+            elif env_val == "production_standard":
                 sev = "average"
                 msg = f"Server Offline (> {dur_txt})"
                 tip = "Production Standard host is unreachable via ping and SSH. Check the hypervisor console or network."
@@ -325,7 +326,7 @@ def _resolve_resource_severity(
     avg_th: float,
     high_th: float,
     is_open: bool,
-    tier: int,
+    environment: str,
 ) -> Optional[str]:
     """
     Evaluate resource utilization with 3-snapshot anti-flapping hysteresis when opening new incidents.
@@ -338,9 +339,9 @@ def _resolve_resource_severity(
 
     if is_open:
         if cur >= high_th or avg >= high_th:
-            return cap_severity_for_env("high", tier)
+            return cap_severity_for_env("high", environment)
         if cur >= avg_th or avg >= avg_th:
-            return cap_severity_for_env("average", tier)
+            return cap_severity_for_env("average", environment)
         if cur >= warn_th or avg >= warn_th:
             return "warning"
         return None
@@ -348,9 +349,9 @@ def _resolve_resource_severity(
     # Require 3 consecutive snapshots above warning threshold before opening a new incident
     if len(values_desc) >= 3 and all(v >= warn_th for v in values_desc[:3]):
         if cur >= high_th and avg >= high_th:
-            return cap_severity_for_env("high", tier)
+            return cap_severity_for_env("high", environment)
         if cur >= avg_th and avg >= avg_th:
-            return cap_severity_for_env("average", tier)
+            return cap_severity_for_env("average", environment)
         return "warning"
     return None
 
@@ -458,7 +459,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
 
     active_keys: set[str] = set()
     active_instances: list[dict] = []
-    tier_val = int(getattr(srv, "tier", 1) or 1)
+    env_val = normalize_environment(getattr(srv, "environment", None))
     th = get_server_thresholds(srv, db)
 
     def _add(key: str, severity: str, message: str, tip: str, context=None):
@@ -682,7 +683,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                     oom_event_map[clean_unit] = oom_info
                 _add(
                     f"oom_kill:{clean_proc}",
-                    cap_severity_for_env("high", tier_val),
+                    cap_severity_for_env("high", env_val),
                     f"Process '{p_name}' terminated by Kernel OOM Killer",
                     "Host ran out of RAM and swap. Check for memory leaks or add RAM.",
                     oom_info,
@@ -691,7 +692,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 dev_name = str(ev.get("dev") or "storage").strip()
                 _add(
                     f"disk_io_error:{dev_name}",
-                    cap_severity_for_env("high", tier_val),
+                    cap_severity_for_env("high", env_val),
                     f"Storage I/O error detected on {dev_name}",
                     f"Kernel logged I/O errors on {dev_name}. Back up data and check drive health.",
                     {"device": dev_name, "time": ev.get("time"), "raw": ev.get("message")},
@@ -699,7 +700,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             elif ev_type == "kernel_panic":
                 _add(
                     "kernel_panic",
-                    "high" if tier_val in (1, 3) else "warning",
+                    "high" if env_val in ("production_core", "production_standard") else "warning",
                     "Kernel Panic or fatal hardware error (MCE) detected",
                     "Inspect dmesg/journalctl crash logs and verify hardware stability.",
                     {"detail": ev.get("detail"), "raw": ev.get("message")},
@@ -708,7 +709,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 p_name = str(ev.get("proc") or "process").strip()
                 _add(
                     f"segfault:{p_name.lower()}",
-                    "average" if tier_val == 1 else "warning",
+                    "average" if env_val == "production_core" else "warning",
                     f"Process '{p_name}' crashed with segmentation fault (SIGSEGV)",
                     f"Process '{p_name}' crashed with SIGSEGV. Check app logs and binary integrity.",
                     {"process": p_name, "time": ev.get("time"), "raw": ev.get("message")},
@@ -819,7 +820,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 if recent_restarts >= 3:
                     _add(
                         f"service_flapping:{svc_name}",
-                        cap_severity_for_env("average", tier_val),
+                        cap_severity_for_env("average", env_val),
                         f"Service {svc_name}: Frequent restarts ({recent_restarts}x in 10m)",
                         f"Unit '{svc_name}' is crash-looping. Inspect 'journalctl -u {svc_name} -n 50' for root cause.",
                         {"service": svc_name, "restarts": recent_restarts, "window_min": 10},
@@ -838,7 +839,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             msg = f"Service {svc_name} stopped by operator ({op_by})"
             tip = f"Unit '{svc_name}' was intentionally stopped by operator ({op_by})."
         elif svc_name in oom_event_map:
-            sev = cap_severity_for_env("high", tier_val)
+            sev = cap_severity_for_env("high", env_val)
             msg = f"Service {svc_name} down: killed by Kernel OOM Killer"
             tip = f"Primary process for '{svc_name}' was terminated by OOM Killer. Verify RAM availability and restart unit."
         else:
@@ -850,9 +851,9 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             is_core_svc = svc_name in CRITICAL_SERVICES
             if is_core_svc:
                 base_sev = "high" if down_secs >= 60.0 else "average"
-                sev = cap_severity_for_env(base_sev, tier_val)
+                sev = cap_severity_for_env(base_sev, env_val)
             else:
-                sev = "average" if tier_val == 1 else "warning"
+                sev = "average" if env_val == "production_core" else "warning"
             msg = f"Service {svc_name} is down ({active_state}/{sub_state})"
             excerpt_raw = str(failed_excerpts.get(svc_name) or "")
             root_line = _extract_journal_root_cause(excerpt_raw)
@@ -899,7 +900,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         cpu_avg_th,
         cpu_dng_th,
         is_open=("cpu_usage" in existing_map or "cpu_critical" in existing_map or "cpu_high" in existing_map),
-        tier=tier_val,
+        environment=env_val,
     )
     if cpu_sev:
         cpu_th_used = cpu_dng_th if cpu_sev == "high" else (cpu_avg_th if cpu_sev == "average" else cpu_warn_th)
@@ -930,7 +931,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             ram_avg_th,
             ram_dng_th,
             is_open=("ram_usage" in existing_map or "ram_danger" in existing_map or "ram_warning" in existing_map),
-            tier=tier_val,
+            environment=env_val,
         )
         if ram_sev:
             ram_th_used = ram_dng_th if ram_sev == "high" else (ram_avg_th if ram_sev == "average" else ram_warn_th)
@@ -962,7 +963,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             swap_avg_th,
             swap_dng_th,
             is_open=("swap_usage" in existing_map),
-            tier=tier_val,
+            environment=env_val,
         )
         if swap_sev:
             swap_th_used = swap_dng_th if swap_sev == "high" else (swap_avg_th if swap_sev == "average" else swap_warn_th)
@@ -1014,7 +1015,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             if is_ro:
                 _add(
                     f"disk_ro:{mount}",
-                    "high" if mount == "/" else cap_severity_for_env("high", tier_val),
+                    "high" if mount == "/" else cap_severity_for_env("high", env_val),
                     f"Filesystem {mount} mounted Read-Only",
                     f"Kernel remounted {mount} read-only due to I/O or filesystem errors. Check dmesg and storage health.",
                     {"mount": mount},
@@ -1027,7 +1028,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 disk_crit,
                 disk_danger,
                 is_open=(disk_key in existing_map),
-                tier=tier_val,
+                environment=env_val,
             )
             if disk_sev:
                 d_th_used = disk_danger if disk_sev == "high" else (disk_crit if disk_sev == "average" else disk_warn)
@@ -1045,7 +1046,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             if cur_await >= 50.0 and (is_io_open or (len(snap_disk_maps) >= 3 and all(m.get(mount, 0.0) >= 50.0 for m in snap_disk_maps))):
                 _add(
                     io_key,
-                    cap_severity_for_env("average", tier_val) if cur_await >= 100.0 else "warning",
+                    cap_severity_for_env("average", env_val) if cur_await >= 100.0 else "warning",
                     f"Disk {mount}: High I/O latency ({cur_await:.1f} ms >= 50 ms)",
                     f"Storage {mount} response time is elevated ({cur_await:.1f} ms). Check heavy I/O processes via iotop or iostat.",
                     {"mount": mount, "await_ms": round(cur_await, 1), "io_util": d.get("io_util"), "threshold": 50.0},
@@ -1091,7 +1092,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             elif temp_c and temp_c >= 65:
                 _add(
                     f"disk_smart_temp:{dname}",
-                    cap_severity_for_env("high", tier_val) if temp_c >= 75 else "warning",
+                    cap_severity_for_env("high", env_val) if temp_c >= 75 else "warning",
                     f"Drive {dname} temperature high: {temp_c}°C",
                     f"Check chassis airflow and cooling fans for drive {dname}.",
                     smart,
@@ -1100,7 +1101,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 rem_val = wear_rem if wear_rem is not None else (100 - wear_pct)
                 _add(
                     f"disk_smart_wear:{dname}",
-                    cap_severity_for_env("high", tier_val) if rem_val <= 3 else "warning",
+                    cap_severity_for_env("high", env_val) if rem_val <= 3 else "warning",
                     f"SSD/NVMe {dname} endurance low: {rem_val}% remaining",
                     f"SSD/NVMe {dname} is nearing its write endurance limit. Schedule replacement.",
                     smart,

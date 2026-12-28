@@ -22,7 +22,7 @@ class NetworkDevice(Base):
 
     gateway_ip = Column(String(45), nullable=True)
     group_name = Column(String(64), nullable=True)
-    tier = Column(SmallInteger, default=1)
+    environment = Column(String(32), default="production_core", nullable=False)
     poll_interval_seconds = Column(Integer, default=30)
     is_active = Column(SmallInteger, default=1)
 
