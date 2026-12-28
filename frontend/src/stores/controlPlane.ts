@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { apiFetch } from '../utils/api'
+import { isSoundAlertEnabled, playNotificationSound } from '../utils/notificationSound'
 import { formatIncidentMessage } from '../utils/formatters'
 import type { MessagePopupItem, OperatorMessageItem, ProblemItem, ServerItem, TabName, User, WorkspaceOpenPayload } from '../types/api'
 
@@ -253,8 +254,13 @@ export const useControlPlaneStore = defineStore('controlPlane', () => {
         }
         const newUnread = list.filter(m => m.id > lastSeenMessageId && !m.is_read)
         if (maxId > lastSeenMessageId) lastSeenMessageId = maxId
-        if (newUnread.some(m => m.priority === 'important')) pushMessagePopup('important')
-        if (newUnread.some(m => m.priority !== 'important')) pushMessagePopup('normal')
+        if (newUnread.some(m => m.priority === 'important')) {
+          pushMessagePopup('important')
+          if (isSoundAlertEnabled()) playNotificationSound('important')
+        } else if (newUnread.length > 0) {
+          pushMessagePopup('normal')
+          if (isSoundAlertEnabled()) playNotificationSound('normal')
+        }
       }
     } catch (err: any) {
       if (err?.name !== 'AbortError') console.error('Fetch messages error:', err)

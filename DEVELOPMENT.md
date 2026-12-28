@@ -523,6 +523,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.96
+
+- **Sistem Notifikasi (`NotificationPopover.vue`, `NotificationHistoryModal.vue`, `notificationSound.ts`):** Menggantikan `MessageBoxModal` dengan popover lonceng di `Navbar.vue`, menambahkan suara alert web lokal via Web Audio API dengan tombol Test dan toggle Active/Muted, serta modal riwayat notifikasi dengan filter `All`, `Important`, dan `Info`.
+
+
 ### Versi v0.5.95
 
 - **Dashboard Popover (`SevDetailPanel.vue` & `useFloatingDropdown.ts`):** Menurunkan z-index popover ke `z-[55]` dan dropdown aksi ke `60` (menambahkan parameter opsional `zIndex` pada `useFloatingDropdown`) sehingga tidak menumpuk di atas `MessageBoxModal` (`z-[65]`) atau modal lainnya.

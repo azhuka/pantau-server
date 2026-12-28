@@ -29,7 +29,7 @@
       @nav="handleNav"
       @logout="handleLogout"
       @open-theme="store.themeModalOpen = true"
-      @open-messages="store.messageBoxOpen = true"
+      @open-messages="toggleNotificationPopover"
     />
 
     <!-- GLOBAL DANGER ALERT BANNER -->
@@ -139,7 +139,14 @@
       @approved="store.fetchServers(); store.fetchProblems()"
     />
     <EndpointHistoryModal :probe="incidentHistoryProbe ?? undefined" @close="incidentHistoryProbe = null" />
-    <MessageBoxModal
+    <NotificationPopover
+      :is-open="notifPopoverOpen"
+      :anchor-rect="notifBellRect"
+      @close="notifPopoverOpen = false"
+      @open-history="notifPopoverOpen = false; store.messageBoxOpen = true"
+      @open-asset="handleOpenMessageAsset"
+    />
+    <NotificationHistoryModal
       :is-open="store.messageBoxOpen"
       @close="store.messageBoxOpen = false"
       @open-asset="handleOpenMessageAsset"
@@ -163,7 +170,8 @@ import type { OperatorMessageItem, ProblemItem, TabName, User } from './types/ap
 import Navbar from './components/Navbar.vue'
 import ThemeCustomizerModal from './components/common/ThemeCustomizerModal.vue'
 import MinimizedModalsTray from './components/common/MinimizedModalsTray.vue'
-import MessageBoxModal from './components/common/MessageBoxModal.vue'
+import NotificationPopover from './components/common/NotificationPopover.vue'
+import NotificationHistoryModal from './components/common/NotificationHistoryModal.vue'
 import MessageNotificationPopup from './components/common/MessageNotificationPopup.vue'
 import NocToastContainer from './components/common/NocToastContainer.vue'
 import NocConfirmModal from './components/common/NocConfirmModal.vue'
@@ -183,6 +191,14 @@ const router = useRouter()
 const route = useRoute()
 
 const incidentToIgnore = ref<ProblemItem | null>(null)
+const notifPopoverOpen = ref(false)
+const notifBellRect = ref<DOMRect | null>(null)
+
+function toggleNotificationPopover(event?: MouseEvent) {
+  const el = event?.currentTarget as HTMLElement | null
+  if (el) notifBellRect.value = el.getBoundingClientRect()
+  notifPopoverOpen.value = !notifPopoverOpen.value
+}
 const incidentToApproveSsh = ref<ProblemItem | null>(null)
 const incidentHistoryProbe = ref<{ id: number; name: string } | null>(null)
 

@@ -15,9 +15,9 @@
         </svg>
       </button>
       <!-- Brand -->
-      <div class="flex items-center gap-2.5 cursor-pointer group shrink-0" @click="$emit('nav', 'dashboard')">
+      <button type="button" class="flex items-center gap-2.5 cursor-pointer group shrink-0 text-left bg-transparent border-0 p-0" @click="$emit('nav', 'dashboard')" aria-label="Go to dashboard">
         <div class="w-8 h-8 rounded-md bg-noc-card border border-noc-border flex items-center justify-center group-hover:border-noc-border-strong transition-colors shrink-0 text-noc-accent">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/>
             <rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
             <line x1="6" y1="6" x2="6.01" y2="6"/>
@@ -35,7 +35,7 @@
             Server Monitoring &amp; Control
           </div>
         </div>
-      </div>
+      </button>
 
       <!-- Navigation -->
       <nav class="hidden md:flex items-center gap-1 border-l border-noc-border pl-3 text-[13px] overflow-x-auto no-scrollbar">
@@ -58,15 +58,16 @@
 
     <!-- Live status, fullscreen, and operator profile -->
     <div class="flex items-center gap-2 shrink-0">
-      <!-- Message Box Button -->
+      <!-- Notifications Bell Button -->
       <button
         type="button"
-        @click="$emit('open-messages')"
+        data-notif-bell
+        @click="$emit('open-messages', $event)"
         class="relative w-[28px] h-[28px] rounded border border-noc-border bg-noc-void text-noc-sub hover:text-noc-text hover:border-noc-border-strong transition cursor-pointer inline-flex items-center justify-center shrink-0"
-        title="Message Box"
-        aria-label="Message Box"
+        title="Notifications"
+        aria-label="Notifications"
       >
-        <Mail :size="14" :stroke-width="2" />
+        <Bell :size="14" :stroke-width="2" />
         <span
           v-if="unreadMessageCount > 0"
           class="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center leading-none"
@@ -139,7 +140,7 @@
 
 <script setup>
 import { computed, ref, onMounted, onUnmounted } from 'vue'
-import { Mail } from 'lucide-vue-next'
+import { Bell } from 'lucide-vue-next'
 import { useI18n } from '../i18n'
 import { useControlPlaneStore } from '../stores/controlPlane'
 import { getVisibleNavItems } from '../config/navigation'
