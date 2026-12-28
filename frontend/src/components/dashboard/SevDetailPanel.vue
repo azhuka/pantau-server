@@ -7,64 +7,64 @@
       aria-modal="false"
       :aria-label="panelTitle"
       :style="popoverStyle"
-      class="fixed z-[9500] bg-noc-surface border rounded-lg shadow-2xl overflow-hidden flex flex-col"
+      class="fixed z-[9500] bg-noc-surface border rounded-md shadow-2xl overflow-hidden flex flex-col"
       :class="meta.panelBorderClass"
     >
-      <div class="flex items-center justify-between gap-3 px-3.5 py-2 border-b border-noc-border bg-noc-elevated/95 shrink-0">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="w-2.5 h-2.5 rounded-full shrink-0" :class="meta.dotClass" aria-hidden="true"></span>
-          <h2 class="text-xs font-bold uppercase tracking-wider text-noc-text truncate">{{ panelTitle }}</h2>
+      <div class="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-noc-border bg-noc-elevated/95 shrink-0">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="w-2 h-2 rounded-full shrink-0" :class="meta.dotClass" aria-hidden="true"></span>
+          <h2 class="text-[11px] font-bold uppercase tracking-wider text-noc-text truncate">{{ panelTitle }}</h2>
           <NocBadge :variant="meta.badgeVariant">{{ filteredList.length }}</NocBadge>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 shrink-0">
           <input
             v-model="search"
             type="text"
             :placeholder="t('sdm_filter_placeholder')"
-            class="bg-noc-void border border-noc-border focus:border-noc-accent text-noc-text text-xs rounded px-2 py-1 w-40 focus:outline-none"
+            class="bg-noc-void border border-noc-border focus:border-noc-accent text-noc-text text-[11px] rounded px-2 py-0.5 w-36 focus:outline-none"
           />
-          <NocButton
-            size="icon"
-            variant="secondary"
+          <button
+            type="button"
+            class="w-6 h-6 inline-flex items-center justify-center rounded border border-noc-border bg-noc-void text-noc-muted hover:text-noc-text hover:border-noc-border-strong transition cursor-pointer"
             :title="t('btn_close')"
             :aria-label="t('btn_close')"
             @click="$emit('close')"
           >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
-          </NocButton>
+          </button>
         </div>
       </div>
 
-      <div class="text-xs overflow-auto max-h-[60vh]">
-        <div v-if="filteredList.length === 0" class="py-8 text-center text-noc-muted font-mono">
+      <div class="text-[11px] overflow-auto max-h-[48vh]">
+        <div v-if="filteredList.length === 0" class="py-6 text-center text-noc-muted font-mono">
           {{ t('sdm_empty') }}
         </div>
 
         <table v-else class="w-full text-left border-collapse font-mono">
-          <thead class="sticky top-0 bg-noc-surface z-10 border-b border-noc-border text-noc-muted font-bold text-[11px]">
+          <thead class="sticky top-0 bg-noc-surface z-10 border-b border-noc-border text-noc-muted font-bold text-[10px] uppercase tracking-wider">
             <tr>
-              <th class="py-2 px-3 whitespace-nowrap">{{ t('sdm_col_time') }}</th>
-              <th class="py-2 px-3 whitespace-nowrap">{{ t('sdm_col_target') }}</th>
-              <th class="py-2 px-3">{{ t('sdm_col_incident') }}</th>
-              <th class="py-2 px-3 text-center whitespace-nowrap w-20">{{ t('sdm_col_duration') }}</th>
-              <th class="py-2 px-3 text-right whitespace-nowrap w-16">{{ t('sdm_col_actions') }}</th>
+              <th class="py-1.5 px-2 whitespace-nowrap">{{ t('sdm_col_time') }}</th>
+              <th class="py-1.5 px-2 whitespace-nowrap">{{ t('sdm_col_target') }}</th>
+              <th class="py-1.5 px-2">{{ t('sdm_col_incident') }}</th>
+              <th class="py-1.5 px-2 text-right whitespace-nowrap">{{ t('sdm_col_duration') }}</th>
+              <th class="py-1.5 px-2 text-right whitespace-nowrap">{{ t('sdm_col_actions') }}</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-noc-border/60">
+          <tbody class="divide-y divide-noc-border/50">
             <tr v-for="p in paginatedList" :key="p.id" class="hover:bg-noc-card-hover/40 transition">
-              <td class="py-2 px-3 text-noc-muted whitespace-nowrap cursor-help hover:text-noc-accent transition" :title="formatFullTime(p.started_at)">
+              <td class="py-1 px-2 text-noc-muted whitespace-nowrap cursor-help hover:text-noc-accent transition" :title="formatFullTime(p.started_at)">
                 {{ formatTime(p.started_at) }}
               </td>
-              <td class="py-2 px-3 whitespace-nowrap">
+              <td class="py-1 px-2 whitespace-nowrap">
                 <button
                   v-if="p.probe_id && !p.server_id"
                   type="button"
                   @click="$emit('open-endpoint-history', p)"
-                  class="text-noc-accent hover:underline font-bold cursor-pointer"
+                  class="text-noc-accent hover:underline font-semibold cursor-pointer"
                   title="Open Endpoint History"
                 >
                   {{ p.hostname || p.probe_name || 'Endpoint' }}
@@ -73,49 +73,45 @@
                   v-else-if="p.server_id"
                   type="button"
                   @click="$emit('open-server', p.server_id)"
-                  class="text-noc-accent hover:underline font-bold cursor-pointer"
+                  class="text-noc-accent hover:underline font-semibold cursor-pointer"
                   :title="t('pdm_btn_open_workspace')"
                 >
                   {{ p.hostname || `Server #${p.server_id}` }}
                 </button>
-                <span v-else class="text-noc-sub font-bold">
+                <span v-else class="text-noc-sub font-semibold">
                   {{ p.hostname || p.probe_name || (p.network_device_id ? `Network Device #${p.network_device_id}` : 'Asset') }}
                 </span>
               </td>
-              <td class="py-2 px-3">
-                <div class="text-noc-text font-medium leading-relaxed">
-                  {{ formatIncidentMessage(p, locale) }}
-                </div>
-                <div v-if="p.is_ignored" class="text-[11px] text-[var(--status-warn-text)] mt-0.5">
+              <td class="py-1 px-2 leading-snug">
+                <div class="text-noc-text">{{ formatIncidentMessage(p, locale) }}</div>
+                <div v-if="p.is_ignored" class="text-[10px] text-[var(--status-warn-text)]">
                   ({{ t('sdm_ignored_by', { user: p.ignored_by || 'operator' }) }}{{ p.ignored_reason ? ': ' + p.ignored_reason : '' }})
                 </div>
               </td>
-              <td class="py-2 px-3 text-center whitespace-nowrap">
-                <span class="font-mono font-bold text-[11px] text-noc-sub">
-                  {{ calcDuration(p.started_at) }}
-                </span>
+              <td class="py-1 px-2 text-right whitespace-nowrap text-noc-sub font-semibold">
+                {{ formatIncidentDuration(p.started_at, locale) }}
               </td>
-              <td class="py-2 px-3 text-right whitespace-nowrap">
-                <NocButton
+              <td class="py-1 px-2 text-right whitespace-nowrap">
+                <button
                   v-if="isViewer"
-                  size="icon"
-                  variant="secondary"
+                  type="button"
+                  class="w-[22px] h-[22px] inline-flex items-center justify-center rounded border border-noc-border bg-noc-void text-noc-muted hover:text-noc-text hover:border-noc-border-strong transition cursor-pointer"
                   :title="t('sdm_act_diagnose_tooltip')"
                   :aria-label="t('sdm_act_diagnose')"
                   @click="$emit('open-problem-detail', p)"
                 >
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                </NocButton>
-                <NocButton
+                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </button>
+                <button
                   v-else
-                  size="icon"
-                  variant="secondary"
+                  type="button"
+                  class="w-[22px] h-[22px] inline-flex items-center justify-center rounded border border-noc-border bg-noc-void text-noc-muted hover:text-noc-text hover:border-noc-border-strong transition cursor-pointer"
                   :title="t('sdm_col_actions')"
                   aria-label="Actions"
                   @click.stop="toggleActDropdown(p, $event)"
                 >
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
-                </NocButton>
+                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                </button>
               </td>
             </tr>
           </tbody>
@@ -147,7 +143,6 @@ import { useI18n } from '../../i18n'
 import { formatIncidentMessage, formatIncidentDuration, isViewerUser, parseUtcDate } from '../../utils/formatters'
 import { SEVERITY_META, normalizeSeverity } from '../../utils/severity'
 import NocTablePagination from '../common/NocTablePagination.vue'
-import NocButton from '../common/NocButton.vue'
 import NocBadge from '../common/NocBadge.vue'
 import { useFloatingDropdown } from '../../utils/useFloatingDropdown'
 
@@ -182,13 +177,12 @@ watch(() => props.isOpen, (open) => {
 const popoverStyle = computed(() => {
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800
-  const width = Math.min(760, Math.max(320, vw - 24))
+  const width = Math.min(640, Math.max(320, vw - 24))
   const rect = props.anchorRect
   let top = 160
   let left = Math.max(12, (vw - width) / 2)
   if (rect) {
-    top = Math.min(vh - 220, Math.max(12, rect.bottom + 8))
-    // Align popover right edge with clicked tile/card, clamped inside viewport
+    top = Math.min(vh - 200, Math.max(12, rect.bottom + 6))
     left = Math.min(vw - width - 12, Math.max(12, rect.right - width))
   }
   return {
@@ -239,13 +233,6 @@ function formatFullTime(isoStr) {
   if (!isoStr) return '-'
   const d = parseUtcDate(isoStr)
   return Number.isNaN(d.getTime()) ? isoStr : d.toLocaleString()
-}
-
-function calcDuration(isoStr) {
-  if (!isoStr) return '-'
-  const start = parseUtcDate(isoStr).getTime()
-  if (Number.isNaN(start)) return '-'
-  return formatIncidentDuration(Math.max(0, Math.floor((Date.now() - start) / 1000)), locale)
 }
 
 const {

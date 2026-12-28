@@ -523,6 +523,12 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.89
+
+### Versi v0.5.89
+- **Perbaikan Durasi & Pemadatan UI (`SevDetailPanel.vue`):** Memperbaiki bug perhitungan durasi (`170565d` / `-` karena angka detik dilewatkan ke `formatIncidentDuration(startedAt)`) dengan memanggil `formatIncidentDuration(p.started_at, locale)` secara langsung. Memadatkan popover (`max-width: 640px`, baris rapat `py-1 px-2`, `max-h-[48vh]`, tombol aksi `22x22px`).
+
+
 ### Versi v0.5.88
 
 ### Versi v0.5.88
