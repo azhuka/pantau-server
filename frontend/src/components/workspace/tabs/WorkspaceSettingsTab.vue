@@ -140,7 +140,7 @@
       </div>
     </div>
 
-    <!-- 3. Reports & Danger Zone -->
+    <!-- 3. Reports & Host Actions -->
     <div class="noc-panel rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h3 class="text-sm font-bold text-noc-text uppercase tracking-wider">Host Report</h3>
@@ -205,9 +205,9 @@ const thresholdForm = ref({
 })
 
 const thresholdGroups = [
-  { label: 'CPU Usage (%)', fields: [{ key: 'cpu_warn', label: 'Warning' }, { key: 'cpu_average', label: 'Critical' }, { key: 'cpu_danger', label: 'Danger' }] },
-  { label: 'Memory Usage (%)', fields: [{ key: 'ram_warn', label: 'Warning' }, { key: 'ram_average', label: 'Critical' }, { key: 'ram_danger', label: 'Danger' }] },
-  { label: 'Disk Usage (%)', fields: [{ key: 'disk_warn', label: 'Warning' }, { key: 'disk_average', label: 'Critical' }, { key: 'disk_danger', label: 'Danger' }] },
+  { label: 'CPU Usage (%)', fields: [{ key: 'cpu_warn', label: 'Warning' }, { key: 'cpu_average', label: 'Average' }, { key: 'cpu_danger', label: 'High' }] },
+  { label: 'Memory Usage (%)', fields: [{ key: 'ram_warn', label: 'Warning' }, { key: 'ram_average', label: 'Average' }, { key: 'ram_danger', label: 'High' }] },
+  { label: 'Disk Usage (%)', fields: [{ key: 'disk_warn', label: 'Warning' }, { key: 'disk_average', label: 'Average' }, { key: 'disk_danger', label: 'High' }] },
   { label: 'Swap & SSH Brute-Force', fields: [{ key: 'swap_warn', label: 'Swap Warn %' }, { key: 'ssh_fail_warn', label: 'SSH Warn' }, { key: 'ssh_fail_danger', label: 'SSH Average' }] },
 ]
 

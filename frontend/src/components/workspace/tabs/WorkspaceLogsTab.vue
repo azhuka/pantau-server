@@ -148,7 +148,7 @@ const groupedSources = computed(() => {
   const groups = {}
   const list = props.availableLogs?.length
     ? props.availableLogs
-    : [{ id: 'SYSTEM_ERRORS', group: 'System & Security', name: 'System Critical Errors', desc: 'journalctl -p 0..3' }, { id: 'AUTH', group: 'System & Security', name: 'Auth Log', desc: '/var/log/auth.log' }, { id: 'SYSLOG', group: 'System & Security', name: 'Syslog', desc: '/var/log/syslog' }]
+    : [{ id: 'SYSTEM_ERRORS', group: 'System & Security', name: 'System Errors', desc: 'journalctl -p 0..3' }, { id: 'AUTH', group: 'System & Security', name: 'Auth Log', desc: '/var/log/auth.log' }, { id: 'SYSLOG', group: 'System & Security', name: 'Syslog', desc: '/var/log/syslog' }]
   for (const s of list) {
     const g = s.group || 'System'
     if (!groups[g]) groups[g] = []

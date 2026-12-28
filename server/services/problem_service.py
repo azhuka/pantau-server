@@ -581,7 +581,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                     elif is_restricted_user:
                         sev = "high"
                         diag = "Unauthorized System/Restricted User SSH Session"
-                        tip = f"Restricted/system account '{u_name}' connected via SSH from {raw_from}{tty_disp}. Terminate immediately and audit system."
+                        tip = f"Restricted/system account '{u_name}' connected via SSH from {raw_from}{tty_disp}. Terminate session and audit system."
                     elif raw_from in sec_src_ips:
                         sev = "high"
                         diag = "SSH Login Succeeded After Failed Attempts"
@@ -640,16 +640,16 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 _add(
                     f"ssh_breach:root:{re.sub(r'[^a-zA-Z0-9_.:-]', '_', acc_ip)}"[:150],
                     "high",
-                    f"SSH security breach: 'root' logged in from {acc_ip} despite PermitRootLogin=no",
-                    "Root SSH login succeeded even though PermitRootLogin is disabled. Investigate immediately.",
+                    f"Unauthorized root SSH login from {acc_ip} with PermitRootLogin=no",
+                    "Root SSH login succeeded while PermitRootLogin is disabled. Audit sshd configuration and logs.",
                     {"user": acc_user, "source_ip": acc_ip, "method": acc_method, "permit_root_login": permit_root_login},
                 )
             elif acc_ip in sec_src_ips or (sec_failed >= ssh_warn_th and acc_method == "password"):
                 _add(
                     f"ssh_breach:{acc_user}:{re.sub(r'[^a-zA-Z0-9_.:-]', '_', acc_ip)}"[:150],
                     "high",
-                    f"SSH brute-force breach: user '{acc_user}' logged in from {acc_ip} ({acc_method}) after failed attempts",
-                    "Brute-force attacker succeeded in authenticating. Terminate sessions, rotate credentials, and block the IP.",
+                    f"SSH login succeeded for '{acc_user}' from {acc_ip} ({acc_method}) after failed attempts",
+                    "Source IP had failed SSH attempts before authenticating. Terminate sessions, rotate credentials, and block the IP.",
                     {"user": acc_user, "source_ip": acc_ip, "method": acc_method, "failed_attempts": sec_failed},
                 )
 

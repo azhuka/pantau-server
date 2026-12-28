@@ -14,7 +14,7 @@
 
     <template #header-extra>
       <NocBadge variant="danger" dot>
-        {{ action === 'reboot' ? 'Service Interruption' : 'Critical Action' }}
+        {{ action === 'reboot' ? 'Service Interruption' : 'Power Action' }}
       </NocBadge>
     </template>
 

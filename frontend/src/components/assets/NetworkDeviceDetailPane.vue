@@ -41,7 +41,7 @@
             @click="pollNow"
             :disabled="polling"
             class="px-2.5 py-1.5 rounded-md bg-cyan-950/60 hover:bg-cyan-900/70 text-cyan-300 border border-cyan-700/60 font-semibold transition cursor-pointer flex items-center gap-1.5 disabled:opacity-38 disabled:cursor-not-allowed"
-            :title="polling ? 'SNMP poll in progress' : 'Fetch fresh SNMP metrics immediately'"
+            :title="polling ? 'SNMP poll in progress' : 'Poll SNMP metrics now'"
           >
             <svg class="w-3.5 h-3.5" :class="polling ? 'animate-spin' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
             <span>{{ polling ? 'Polling...' : 'Poll Now' }}</span>

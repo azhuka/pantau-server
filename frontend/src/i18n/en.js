@@ -128,7 +128,7 @@ export default {
   tooltip_view: 'Open Host Workspace to inspect metrics, services, logs, and controls',
   tooltip_metrics: 'Open Performance tab with CPU, RAM, disk, load, and network charts',
   tooltip_terminal: 'Open interactive Web Terminal session (requires password/2FA unlock)',
-  tooltip_sync: 'Request an immediate telemetry refresh from the host agent',
+  tooltip_sync: 'Refresh host telemetry now',
 
   // Workspace Modal
   ws_header_title: 'Host Workspace',
@@ -182,7 +182,7 @@ export default {
   ws_procs_title: 'Running Processes',
   ws_procs_search: 'Search PID or command...',
   ws_col_command: 'Command',
-  ws_act_kill: 'Kill',
+  ws_act_kill: 'Terminate',
 
   ws_ports_title: 'Listening Ports',
   ws_open_ports_count: 'open ports',
@@ -256,7 +256,7 @@ export default {
   act_restart: 'Restart',
   act_start: 'Start',
   act_stop: 'Stop',
-  act_kill: 'Kill',
+  act_kill: 'Terminate',
   act_sever_ssh: 'Terminate SSH Session',
 
   // Shelf Bar & Footer
@@ -447,13 +447,13 @@ export default {
   perm_can_services: 'Systemd Services Control',
   perm_can_services_desc: 'Start, stop, restart, and reload system services.',
   perm_can_processes: 'Process Manager',
-  perm_can_processes_desc: 'Kill, suspend (SIGSTOP), or resume (SIGCONT) running processes.',
+  perm_can_processes_desc: 'Terminate, suspend (SIGSTOP), or resume (SIGCONT) running processes.',
   perm_can_firewall: 'Firewall Control (UFW)',
   perm_can_firewall_desc: 'Enable or disable UFW and manage IP blocking rules.',
   perm_can_users_sys: 'Host System User Management',
   perm_can_users_sys_desc: 'Create, lock, unlock, or delete local Linux user accounts.',
   perm_can_cron: 'Scheduled Tasks (Cron)',
-  perm_can_cron_desc: 'Add, enable/disable, run immediately, or delete cron jobs.',
+  perm_can_cron_desc: 'Add, enable/disable, run now, or delete cron jobs.',
   perm_can_ssl: 'SSL Certificate Management',
   perm_can_ssl_desc: 'Add or remove local SSL certificate file monitoring.',
   perm_can_server_control: 'Host Power Control (Reboot/Shutdown)',
@@ -474,11 +474,11 @@ export default {
   perm_can_probing_desc: 'Add, modify, pause, and test HTTP/ICMP/TCP endpoint probes.',
   rbac_title: 'Role Permissions Policy',
   rbac_master_admin: 'Master Admin: Full access to configuration, users, and hosts.',
-  rbac_full_operator: 'Operator: Can manage assigned hosts (restart services, kill processes, terminate SSH sessions).',
+  rbac_full_operator: 'Operator: Can manage assigned hosts (restart services, terminate processes, terminate SSH sessions).',
   rbac_protect_accounts: 'Account Protection: Operators cannot delete their own account or delete the master-admin account.',
   threshold_title: 'Alert Thresholds',
-  threshold_cpu: 'Critical CPU Load Threshold:',
-  threshold_ram: 'Critical RAM Threshold:',
+  threshold_cpu: 'High CPU Load Threshold:',
+  threshold_ram: 'High RAM Threshold:',
   threshold_ssh: 'Human SSH Session Detection:',
   threshold_active: 'ACTIVE (Instant)',
 

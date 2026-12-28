@@ -12,7 +12,7 @@
         v-if="canManage"
         variant="secondary"
         :loading="polling"
-        title="Fetch fresh SNMP metrics immediately without waiting for the next auto-poll cycle"
+        title="Poll SNMP metrics now without waiting for the next auto-poll cycle"
         @click="pollNow"
       >
         {{ polling ? 'Polling...' : 'Poll Now' }}

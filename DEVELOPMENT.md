@@ -523,6 +523,12 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.91
+
+### Versi v0.5.91
+- **Penyeragaman Label & Teks Teknis:** Mengganti sisa label `Critical`/`Danger` di `WorkspaceSettingsTab.vue`, `en.js`, `WorkspaceGuardrailModal.vue`, dan `WorkspaceLogsTab.vue`, serta mengganti kalimat berlebihan pada `problem_service.py`, `WorkspaceAccountsTab.vue`, `NetworkDeviceDetailPane.vue`, `NetworkDeviceDetailModal.vue`, dan `AiSummaryBanner.vue` menjadi bahasa teknis standar.
+
+
 ### Versi v0.5.90
 
 ### Versi v0.5.90

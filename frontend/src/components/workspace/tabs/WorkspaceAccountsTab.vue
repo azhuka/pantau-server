@@ -40,7 +40,7 @@
               :disabled="!isOnline"
               @click="$emit('terminate-ssh', s.user, s.tty)"
               class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1 rounded bg-rose-950 text-rose-300 border border-rose-700 hover:bg-rose-700 hover:text-white font-bold text-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              :title="isOnline ? `Immediately kill active SSH session for ${s.user} on ${s.tty}` : 'Server offline: action disabled'"
+              :title="isOnline ? `Terminate active SSH session for ${s.user} on ${s.tty}` : 'Server offline: action disabled'"
             >
               <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
               <span>{{ t('ws_sever_ssh_btn') }}</span>
