@@ -14,11 +14,11 @@ export function useMasterControl() {
   const optimizingDb = ref(false)
 
   const thForm = reactive({
-    cpu_warn: 85.0, cpu_average: 90.0, cpu_danger: 95.0,
-    ram_warn: 85.0, ram_average: 90.0, ram_danger: 95.0,
-    disk_warn: 90.0, disk_average: 92.5, disk_danger: 95.0,
-    swap_warn: 80.0, swap_average: 86.0, swap_danger: 92.0,
-    ssh_fail_warn: 5, ssh_fail_danger: 12,
+    cpu_warn: 85.0, cpu_average: 90.0, cpu_high: 95.0,
+    ram_warn: 85.0, ram_average: 90.0, ram_high: 95.0,
+    disk_warn: 90.0, disk_average: 92.5, disk_high: 95.0,
+    swap_warn: 80.0, swap_average: 86.0, swap_high: 92.0,
+    ssh_fail_warn: 5, ssh_fail_average: 12,
   })
 
   async function loadMasterControlStatus() {

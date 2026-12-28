@@ -59,7 +59,7 @@ const emit = defineEmits(['reset', 'save'])
           </div>
           <div>
             <label class="text-[10px] text-rose-400 block font-semibold">High (%)</label>
-            <input v-model.number="thForm.cpu_danger" type="number" step="0.5" class="th-input" />
+            <input v-model.number="thForm.cpu_high" type="number" step="0.5" class="th-input" />
           </div>
         </div>
       </div>
@@ -81,7 +81,7 @@ const emit = defineEmits(['reset', 'save'])
           </div>
           <div>
             <label class="text-[10px] text-rose-400 block font-semibold">High (%)</label>
-            <input v-model.number="thForm.ram_danger" type="number" step="0.5" class="th-input" />
+            <input v-model.number="thForm.ram_high" type="number" step="0.5" class="th-input" />
           </div>
         </div>
       </div>
@@ -103,7 +103,7 @@ const emit = defineEmits(['reset', 'save'])
           </div>
           <div>
             <label class="text-[10px] text-rose-400 block font-semibold">High (%)</label>
-            <input v-model.number="thForm.disk_danger" type="number" step="0.5" class="th-input" />
+            <input v-model.number="thForm.disk_high" type="number" step="0.5" class="th-input" />
           </div>
         </div>
       </div>
@@ -125,7 +125,7 @@ const emit = defineEmits(['reset', 'save'])
           </div>
           <div>
             <label class="text-[10px] text-rose-400 block font-semibold">Swap High (%)</label>
-            <input v-model.number="thForm.swap_danger" type="number" step="0.5" class="th-input" />
+            <input v-model.number="thForm.swap_high" type="number" step="0.5" class="th-input" />
           </div>
           <div>
             <label class="text-[10px] text-yellow-400 block font-semibold">SSH Warn (Attempts)</label>
@@ -133,7 +133,7 @@ const emit = defineEmits(['reset', 'save'])
           </div>
           <div>
             <label class="text-[10px] text-orange-400 block font-semibold">SSH Average (&gt; Att)</label>
-            <input v-model.number="thForm.ssh_fail_danger" type="number" step="1" class="th-input" />
+            <input v-model.number="thForm.ssh_fail_average" type="number" step="1" class="th-input" />
           </div>
         </div>
       </div>

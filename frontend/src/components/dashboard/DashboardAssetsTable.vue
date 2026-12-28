@@ -238,9 +238,9 @@ function formatRamTooltip(s) {
 function meterCols(s) {
   const th = thresholds.value
   return [
-    { label: 'CPU', val: s.cpu, warn: th.cpu_warn, crit: th.cpu_average, danger: th.cpu_danger, tooltip: `CPU: ${(s.cpu || 0).toFixed(1)}%` },
-    { label: 'RAM', val: s.mem_pct, warn: th.ram_warn, crit: th.ram_average, danger: th.ram_danger, tooltip: formatRamTooltip(s) },
-    { label: 'Storage', val: s.disk_pct, warn: th.disk_warn, crit: th.disk_average, danger: th.disk_danger, tooltip: `Storage: ${(s.disk_pct || 0).toFixed(1)}%` }
+    { label: 'CPU', val: s.cpu, warn: th.cpu_warn, crit: th.cpu_average, danger: th.cpu_high ?? th.cpu_danger, tooltip: `CPU: ${(s.cpu || 0).toFixed(1)}%` },
+    { label: 'RAM', val: s.mem_pct, warn: th.ram_warn, crit: th.ram_average, danger: th.ram_high ?? th.ram_danger, tooltip: formatRamTooltip(s) },
+    { label: 'Storage', val: s.disk_pct, warn: th.disk_warn, crit: th.disk_average, danger: th.disk_high ?? th.disk_danger, tooltip: `Storage: ${(s.disk_pct || 0).toFixed(1)}%` }
   ]
 }
 

@@ -23,19 +23,37 @@ logger = logging.getLogger("pantau.problem_helpers")
 DEFAULT_THRESHOLDS = {
     "cpu_warn": 85.0,
     "cpu_average": 90.0,
-    "cpu_danger": 95.0,
+    "cpu_high": 95.0,
     "ram_warn": 85.0,
     "ram_average": 90.0,
-    "ram_danger": 95.0,
+    "ram_high": 95.0,
     "disk_warn": 90.0,
     "disk_average": 92.5,
-    "disk_danger": 95.0,
+    "disk_high": 95.0,
     "swap_warn": 80.0,
     "swap_average": 86.0,
-    "swap_danger": 92.0,
+    "swap_high": 92.0,
     "ssh_fail_warn": 5,
-    "ssh_fail_danger": 12,
+    "ssh_fail_average": 12,
 }
+
+_LEGACY_THRESHOLD_ALIASES = {
+    "cpu_warning": "cpu_warn", "cpu_critical": "cpu_average", "cpu_danger": "cpu_high",
+    "ram_warning": "ram_warn", "ram_critical": "ram_average", "ram_danger": "ram_high",
+    "disk_warning": "disk_warn", "disk_critical": "disk_average", "disk_danger": "disk_high",
+    "swap_warning": "swap_warn", "swap_critical": "swap_average", "swap_danger": "swap_high",
+    "ssh_warning": "ssh_fail_warn", "ssh_average": "ssh_fail_average",
+    "ssh_danger": "ssh_fail_average", "ssh_fail_danger": "ssh_fail_average",
+}
+
+
+def _normalize_threshold_dict(raw: dict) -> dict:
+    """Map legacy *_danger/*_critical/*_warning threshold keys to canonical *_high/*_average/*_warn."""
+    normalized = dict(raw)
+    for src_k, dst_k in _LEGACY_THRESHOLD_ALIASES.items():
+        if src_k in normalized and dst_k not in normalized:
+            normalized[dst_k] = normalized[src_k]
+    return normalized
 
 SENSITIVE_FIM_PATHS = (
     "/etc/sudoers",
@@ -129,7 +147,7 @@ def get_global_thresholds(db: Session) -> dict:
     try:
         row = db.query(SystemSetting).filter(SystemSetting.key == "thresholds").first()
         if row and row.value:
-            data = json.loads(row.value)
+            data = _normalize_threshold_dict(json.loads(row.value))
             res = dict(DEFAULT_THRESHOLDS)
             for k in res:
                 if k in data and data[k] is not None and str(data[k]).strip() != "":
@@ -151,6 +169,7 @@ def get_server_thresholds(srv: Server, db: Session) -> dict:
         try:
             custom = json.loads(raw) if isinstance(raw, str) else raw
             if isinstance(custom, dict):
+                custom = _normalize_threshold_dict(custom)
                 for k in th:
                     if k in custom and custom[k] is not None and str(custom[k]).strip() != "":
                         try:
@@ -363,26 +382,16 @@ def _extract_journal_root_cause(excerpt: str) -> str:
 
 def validate_and_save_thresholds(db: Session, body: dict, actor_username: str) -> dict:
     """Validate threshold ordering/bounds and persist atomically to SystemSetting."""
-    alias_map = {
-        "cpu_warning": "cpu_warn", "cpu_critical": "cpu_average", "cpu_high": "cpu_danger",
-        "ram_warning": "ram_warn", "ram_critical": "ram_average", "ram_high": "ram_danger",
-        "disk_warning": "disk_warn", "disk_critical": "disk_average", "disk_high": "disk_danger",
-        "swap_warning": "swap_warn", "swap_critical": "swap_average", "swap_high": "swap_danger",
-        "ssh_warning": "ssh_fail_warn", "ssh_average": "ssh_fail_danger", "ssh_danger": "ssh_fail_danger",
-    }
-    normalized_body = dict(body)
-    for src_k, dst_k in alias_map.items():
-        if src_k in normalized_body and dst_k not in normalized_body:
-            normalized_body[dst_k] = normalized_body[src_k]
+    normalized_body = _normalize_threshold_dict(body)
 
     new_th = {}
     float_keys = [
-        "cpu_warn", "cpu_average", "cpu_danger",
-        "ram_warn", "ram_average", "ram_danger",
-        "disk_warn", "disk_average", "disk_danger",
-        "swap_warn", "swap_average", "swap_danger",
+        "cpu_warn", "cpu_average", "cpu_high",
+        "ram_warn", "ram_average", "ram_high",
+        "disk_warn", "disk_average", "disk_high",
+        "swap_warn", "swap_average", "swap_high",
     ]
-    int_keys = ["ssh_fail_warn", "ssh_fail_danger"]
+    int_keys = ["ssh_fail_warn", "ssh_fail_average"]
 
     for k in float_keys:
         if k in normalized_body and normalized_body[k] is not None:
@@ -409,10 +418,10 @@ def validate_and_save_thresholds(db: Session, body: dict, actor_username: str) -
     merged.update(new_th)
 
     trios = [
-        ("cpu_warn", "cpu_average", "cpu_danger", "CPU Load"),
-        ("ram_warn", "ram_average", "ram_danger", "Memory / RAM Usage"),
-        ("disk_warn", "disk_average", "disk_danger", "Disk Usage"),
-        ("swap_warn", "swap_average", "swap_danger", "Swap Usage"),
+        ("cpu_warn", "cpu_average", "cpu_high", "CPU Load"),
+        ("ram_warn", "ram_average", "ram_high", "Memory / RAM Usage"),
+        ("disk_warn", "disk_average", "disk_high", "Disk Usage"),
+        ("swap_warn", "swap_average", "swap_high", "Swap Usage"),
     ]
     for w_k, a_k, d_k, lbl in trios:
         w_val, a_val, d_val = merged[w_k], merged[a_k], merged[d_k]
@@ -421,10 +430,10 @@ def validate_and_save_thresholds(db: Session, body: dict, actor_username: str) -
                 status_code=400,
                 detail=f"Invalid threshold ordering for {lbl}: Warning ({w_val:.0f}%) <= Average ({a_val:.0f}%) <= High ({d_val:.0f}%).",
             )
-    if merged["ssh_fail_warn"] > merged["ssh_fail_danger"]:
+    if merged["ssh_fail_warn"] > merged["ssh_fail_average"]:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid SSH failure threshold ordering: Warning ({merged['ssh_fail_warn']}) <= Average ({merged['ssh_fail_danger']}).",
+            detail=f"Invalid SSH failure threshold ordering: Warning ({merged['ssh_fail_warn']}) <= Average ({merged['ssh_fail_average']}).",
         )
 
     row = db.query(SystemSetting).filter(SystemSetting.key == "thresholds").first()

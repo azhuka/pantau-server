@@ -43,14 +43,79 @@ from services.auto_fix_service import (
 logger = logging.getLogger("pantau.problem")
 _stale_eval_lock = threading.Lock()
 _service_restart_tracker: dict[tuple[int, str], dict] = {}
+_restart_tracker_loaded = False
 
 
-def _track_service_flapping(server_id: int, svc_name: str, n_restarts: int, now: datetime, suppressed: bool) -> int:
+def _load_restart_tracker(db: Session) -> None:
+    """Load persisted service restart counts once into memory so flapping survives restarts."""
+    global _restart_tracker_loaded
+    if _restart_tracker_loaded:
+        return
+    _restart_tracker_loaded = True
+    try:
+        row = db.query(SystemSetting).filter(SystemSetting.key == "service_restart_tracker").first()
+        if not row or not row.value:
+            return
+        raw = json.loads(row.value)
+        if not isinstance(raw, dict):
+            return
+        for k_str, val in raw.items():
+            if not isinstance(val, dict) or ":" not in k_str:
+                continue
+            sid_s, svc = k_str.split(":", 1)
+            events = []
+            for ts_s in (val.get("events") or []):
+                try:
+                    events.append(datetime.fromisoformat(ts_s))
+                except (ValueError, TypeError):
+                    pass
+            _service_restart_tracker[(int(sid_s), svc)] = {
+                "last_n": int(val.get("last_n") or 0),
+                "events": events,
+            }
+    except Exception:
+        logger.debug("Failed loading service_restart_tracker", exc_info=True)
+
+
+def _save_restart_tracker(db: Session, now: datetime) -> None:
+    """Persist sliding-window restart tracker to SystemSetting when state changes."""
+    try:
+        cutoff = now - timedelta(minutes=10)
+        payload = {
+            f"{sid}:{svc}": {
+                "last_n": rec["last_n"],
+                "events": [ts.isoformat() for ts in rec["events"] if ts >= cutoff],
+            }
+            for (sid, svc), rec in _service_restart_tracker.items()
+        }
+        row = db.query(SystemSetting).filter(SystemSetting.key == "service_restart_tracker").first()
+        encoded = json.dumps(payload)
+        if not row:
+            db.add(SystemSetting(key="service_restart_tracker", value=encoded, updated_at=now))
+        else:
+            row.value = encoded
+            row.updated_at = now
+    except Exception:
+        logger.debug("Failed saving service_restart_tracker", exc_info=True)
+
+
+def _track_service_flapping(
+    server_id: int,
+    svc_name: str,
+    n_restarts: int,
+    now: datetime,
+    suppressed: bool,
+    db: Optional[Session] = None,
+) -> int:
     """Return recent restart count within a 10m sliding window; 0 if stable or suppressed."""
+    if db is not None:
+        _load_restart_tracker(db)
     key = (server_id, svc_name)
     rec = _service_restart_tracker.get(key)
     if rec is None or n_restarts < rec["last_n"]:
         _service_restart_tracker[key] = {"last_n": n_restarts, "events": []}
+        if db is not None:
+            _save_restart_tracker(db, now)
         return 0
     delta = n_restarts - rec["last_n"]
     rec["last_n"] = n_restarts
@@ -59,6 +124,8 @@ def _track_service_flapping(server_id: int, svc_name: str, n_restarts: int, now:
     if delta > 0 and not suppressed:
         events.extend([now] * min(delta, 20))
     rec["events"] = events
+    if delta != 0 and db is not None:
+        _save_restart_tracker(db, now)
     return len(events)
 
 def _collect_pre_offline_signals(db: Session, srv: Server) -> list[str]:
@@ -518,7 +585,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         sec_src_ips = {}
     sec_failed = int(sec_raw.get("failed") or 0)
     ssh_warn_th = int(th.get("ssh_fail_warn", 5))
-    ssh_crit_th = int(th.get("ssh_fail_danger", 12))
+    ssh_crit_th = int(th.get("ssh_fail_average", 12))
 
     # 3. Active Remote SSH Sessions (suppressed if matched by TrustedSshSource)
     from services.trusted_ssh_service import (
@@ -817,7 +884,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         if _is_service_running(svc_name) and svc_name not in failed_excerpts:
             raw_nr = u_meta.get("n_restarts")
             if isinstance(raw_nr, int) and raw_nr >= 0:
-                recent_restarts = _track_service_flapping(srv.id, svc_name, raw_nr, now, restart_grace or (svc_name in op_action_map))
+                recent_restarts = _track_service_flapping(srv.id, svc_name, raw_nr, now, restart_grace or (svc_name in op_action_map), db=db)
                 if recent_restarts >= 3:
                     _add(
                         f"service_flapping:{svc_name}",
@@ -894,7 +961,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
     cpu_series = [cur_cpu] + [float(s.cpu) for s in recent_snaps if s.cpu is not None][:2]
     cpu_warn_th = float(th.get("cpu_warn", 85.0))
     cpu_avg_th = float(th.get("cpu_average", 90.0))
-    cpu_dng_th = float(th.get("cpu_danger", 95.0))
+    cpu_dng_th = float(th.get("cpu_high", 95.0))
     cpu_sev = _resolve_resource_severity(
         cpu_series,
         cpu_warn_th,
@@ -925,7 +992,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         ][:2]
         ram_warn_th = float(th.get("ram_warn", 85.0))
         ram_avg_th = float(th.get("ram_average", 90.0))
-        ram_dng_th = float(th.get("ram_danger", 95.0))
+        ram_dng_th = float(th.get("ram_high", 95.0))
         ram_sev = _resolve_resource_severity(
             ram_series,
             ram_warn_th,
@@ -957,7 +1024,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         ][:2]
         swap_warn_th = float(th.get("swap_warn", 80.0))
         swap_avg_th = float(th.get("swap_average", 86.0))
-        swap_dng_th = float(th.get("swap_danger", 92.0))
+        swap_dng_th = float(th.get("swap_high", 92.0))
         swap_sev = _resolve_resource_severity(
             swap_series,
             swap_warn_th,
@@ -980,7 +1047,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
     disks_raw = sysd.get("disks") if sysd.get("disks") is not None else report_dict.get("disk")
     disk_warn = float(th.get("disk_warn", 90.0))
     disk_crit = float(th.get("disk_average", 92.5))
-    disk_danger = float(th.get("disk_danger", 95.0))
+    disk_danger = float(th.get("disk_high", 95.0))
     if isinstance(disks_raw, list):
         snap_disk_maps: list[dict[str, float]] = []
         snap_disk_pct_maps: list[dict[str, float]] = []

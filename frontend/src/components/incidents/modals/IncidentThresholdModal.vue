@@ -32,7 +32,7 @@
             </div>
             <div class="flex items-center justify-between">
               <span class="text-[var(--status-danger-text)] text-[11px]">High:</span>
-              <input v-model.number="form.cpu_danger" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
+              <input v-model.number="form.cpu_high" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
           </div>
         </div>
@@ -53,7 +53,7 @@
             </div>
             <div class="flex items-center justify-between">
               <span class="text-[var(--status-danger-text)] text-[11px]">High:</span>
-              <input v-model.number="form.ram_danger" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
+              <input v-model.number="form.ram_high" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
           </div>
         </div>
@@ -74,7 +74,7 @@
             </div>
             <div class="flex items-center justify-between">
               <span class="text-[var(--status-danger-text)] text-[11px]">High:</span>
-              <input v-model.number="form.disk_danger" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
+              <input v-model.number="form.disk_high" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
           </div>
         </div>
@@ -95,7 +95,7 @@
             </div>
             <div class="flex items-center justify-between">
               <span class="text-[var(--status-danger-text)] text-[11px]">Swap High:</span>
-              <input v-model.number="form.swap_danger" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
+              <input v-model.number="form.swap_high" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
             <div class="flex items-center justify-between">
               <span class="text-[var(--status-warn-text)] text-[11px]">SSH Warn:</span>
@@ -103,7 +103,7 @@
             </div>
             <div class="flex items-center justify-between">
               <span class="text-[var(--status-crit-text)] text-[11px]">SSH Average (&gt; N):</span>
-              <input v-model.number="form.ssh_fail_danger" type="number" min="1" max="500" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
+              <input v-model.number="form.ssh_fail_average" type="number" min="1" max="500" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
           </div>
         </div>
@@ -142,18 +142,18 @@ const emit = defineEmits(['close', 'saved'])
 const form = ref({
   cpu_warn: 85,
   cpu_average: 90,
-  cpu_danger: 95,
+  cpu_high: 95,
   ram_warn: 85,
   ram_average: 90,
-  ram_danger: 95,
+  ram_high: 95,
   disk_warn: 90,
   disk_average: 92.5,
-  disk_danger: 95,
+  disk_high: 95,
   swap_warn: 80,
   swap_average: 86,
-  swap_danger: 92,
+  swap_high: 92,
   ssh_fail_warn: 5,
-  ssh_fail_danger: 12
+  ssh_fail_average: 12
 })
 
 const saving = ref(false)
@@ -172,13 +172,13 @@ async function saveThresholds() {
   for (const prefix of ['cpu', 'ram', 'disk', 'swap']) {
     const w = Number(form.value[`${prefix}_warn`])
     const a = Number(form.value[`${prefix}_average`])
-    const d = Number(form.value[`${prefix}_danger`])
+    const d = Number(form.value[`${prefix}_high`])
     if (!(w <= a && a <= d)) {
       toast.error(`${prefix.toUpperCase()} thresholds must satisfy Warn <= Average <= High`)
       return
     }
   }
-  if (Number(form.value.ssh_fail_warn) > Number(form.value.ssh_fail_danger)) {
+  if (Number(form.value.ssh_fail_warn) > Number(form.value.ssh_fail_average)) {
     toast.error('SSH thresholds must satisfy Warn <= Average')
     return
   }

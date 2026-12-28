@@ -197,18 +197,18 @@ const generalForm = ref({
 })
 
 const thresholdForm = ref({
-  cpu_warn: '', cpu_average: '', cpu_danger: '',
-  ram_warn: '', ram_average: '', ram_danger: '',
-  disk_warn: '', disk_average: '', disk_danger: '',
-  swap_warn: '', swap_average: '', swap_danger: '',
-  ssh_fail_warn: '', ssh_fail_danger: '',
+  cpu_warn: '', cpu_average: '', cpu_high: '',
+  ram_warn: '', ram_average: '', ram_high: '',
+  disk_warn: '', disk_average: '', disk_high: '',
+  swap_warn: '', swap_average: '', swap_high: '',
+  ssh_fail_warn: '', ssh_fail_average: '',
 })
 
 const thresholdGroups = [
-  { label: 'CPU Usage (%)', fields: [{ key: 'cpu_warn', label: 'Warning' }, { key: 'cpu_average', label: 'Average' }, { key: 'cpu_danger', label: 'High' }] },
-  { label: 'Memory Usage (%)', fields: [{ key: 'ram_warn', label: 'Warning' }, { key: 'ram_average', label: 'Average' }, { key: 'ram_danger', label: 'High' }] },
-  { label: 'Disk Usage (%)', fields: [{ key: 'disk_warn', label: 'Warning' }, { key: 'disk_average', label: 'Average' }, { key: 'disk_danger', label: 'High' }] },
-  { label: 'Swap & SSH Brute-Force', fields: [{ key: 'swap_warn', label: 'Swap Warn %' }, { key: 'ssh_fail_warn', label: 'SSH Warn' }, { key: 'ssh_fail_danger', label: 'SSH Average' }] },
+  { label: 'CPU Usage (%)', fields: [{ key: 'cpu_warn', label: 'Warning' }, { key: 'cpu_average', label: 'Average' }, { key: 'cpu_high', label: 'High' }] },
+  { label: 'Memory Usage (%)', fields: [{ key: 'ram_warn', label: 'Warning' }, { key: 'ram_average', label: 'Average' }, { key: 'ram_high', label: 'High' }] },
+  { label: 'Disk Usage (%)', fields: [{ key: 'disk_warn', label: 'Warning' }, { key: 'disk_average', label: 'Average' }, { key: 'disk_high', label: 'High' }] },
+  { label: 'Swap & SSH Brute-Force', fields: [{ key: 'swap_warn', label: 'Swap Warn %' }, { key: 'ssh_fail_warn', label: 'SSH Warn' }, { key: 'ssh_fail_average', label: 'SSH Average' }] },
 ]
 
 function syncFromServer(s) {

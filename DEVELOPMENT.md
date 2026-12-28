@@ -495,13 +495,16 @@ Berlaku untuk seluruh jenis aset (`Server / Host`, `Endpoint Probe`, dan `Networ
   - **`Info`** (ikon informasi biru): *Early Warnings*, aktivitas login SSH/terminal legal (`ssh_active_session` normal), serta aktivitas login Dashboard Web.
 - **Kanal Pengiriman:** `NotificationPopover.vue` (ikon lonceng di navbar, kontrol *Local Web Alert Sound* Web Audio API), `NotificationHistoryModal.vue` (`All` / `Important` / `Info`, `Mark All Read`, `Clear History`), dan `MessageNotificationPopup.vue` (toast 60 detik). Integrasi Telegram Bot menampilkan status riil per item (`Telegram not configured` bila belum diatur di `Settings`).
 
-#### G. Daftar Celah Implementasi Kode (Roadmap Eksekusi Berikutnya)
-1. **Pemisahan Layanan OS vs Aplikasi (`problem_helpers.py` & `problem_service.py`):** Memisahkan `CRITICAL_SERVICES` menjadi layanan utama server (OS) dan layanan aplikasi, serta memindahkan aksi terotorisasi operator (`reboot_host`, `poweroff_host`, manual `stop_service`) ke `info`.
-2. **Eskalasi `probe_degraded` (`probe_service.py`):** Menambahkan tingkat `average` saat latensi endpoint $\ge 2\times$ ambang batas (saat ini baru mendukung `warning`).
-3. **Dukungan Environment pada `NetworkDevice` (`snmp_service.py` & UI Form):** Membaca `dev.environment` saat mengevaluasi `nd_*` dan menambahkan pilihan `Environment` di form tambah/edit perangkat jaringan.
-4. **Hysteresis `disk_usage` & Persistensi Restart Tracker (`problem_service.py`):** Menambahkan hysteresis/deadband turun pada `disk_usage` dan menyimpan `_service_restart_tracker` secara persisten.
-5. **Perapian Penamaan Threshold (`problem_helpers.py` / `SettingsView`):** Mengganti sisa kunci internal `*_danger` / `ssh_fail_danger` menjadi `*_high` / `ssh_fail_average` agar seragam penuh.
-6. **Sinkronisasi Event `info` & Telegram (`operator_message_service.py` & `SettingsView`):** Menyinkronkan login SSH legal dan login Dashboard Web ke sistem notifikasi, serta menambahkan konfigurasi Telegram Bot (Token/Chat ID + uji kirim).
+#### G. Status Implementasi Kode Internal & Ekspansi Eksternal
+- **Seluruh Celah Internal Selesai Diterapkan (`v0.5.86`–`v0.5.100`):**
+  1. **Pemisahan Layanan OS vs Aplikasi & Aksi Operator (`problem_helpers.py` & `problem_service.py`):** `CRITICAL_SERVICES` dipisah menjadi `OS_CORE_SERVICES` dan `APP_CORE_SERVICES`; aksi terotorisasi operator (`reboot_host`, `poweroff_host`, manual `stop_service`) dicatat sebagai `info` (Notice).
+  2. **Eskalasi `probe_degraded` (`probe_service.py`):** Mendukung eskalasi ke `average` saat latensi endpoint $\ge 2\times$ ambang batas.
+  3. **Dukungan Environment pada `NetworkDevice` (`snmp_service.py` & `NetworkDeviceFormModal.vue`):** Evaluasi `nd_*` membaca `dev.environment` melalui `cap_severity_for_env()`, dan form UI menyediakan pilihan `Environment`.
+  4. **Hysteresis `disk_usage` & Persistensi Restart Tracker (`problem_service.py`):** `disk_usage` memakai deadband pemulihan `2.0%`, dan `_service_restart_tracker` disimpan persisten ke `SystemSetting` (`service_restart_tracker`).
+  5. **Penyeragaman Penamaan Threshold (`problem_helpers.py`, UI Thresholds):** Seluruh key internal diseragamkan ke `*_high` dan `ssh_fail_average` dengan normalisasi otomatis untuk data lama `*_danger`.
+  6. **Sinkronisasi Event `info` ke Notifikasi (`operator_message_service.py` & `auth.py`):** Sesi SSH legal (`ssh_active_session`) dan login Dashboard Web (non-`master_admin`) tersinkron ke sistem notifikasi lonceng (`Info`).
+- **Ekspansi Eksternal (Ditunda hingga Fungsionalitas Internal Final):**
+  - Konfigurasi Telegram Bot (Bot Token / Chat ID, uji kirim, status pengiriman riil) dan Web Push/PWA.
 
 ---
 
@@ -531,6 +534,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi v0.5.100
+
+- **Threshold & Restart Tracker Hardening:** Standardized threshold keys to `*_high` and `ssh_fail_average` across backend and frontend with automatic legacy normalization, and persisted `_service_restart_tracker` to `SystemSetting` (`service_restart_tracker`).
+
 
 ### Versi v0.5.99
 
