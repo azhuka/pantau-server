@@ -573,7 +573,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                         if permit_root_login == "no":
                             sev = "high"
                             diag = "Unauthorized Root SSH Session (PermitRootLogin=no Bypassed)"
-                            tip = f"HIGH SECURITY BREACH: root logged in from {raw_from}{tty_disp} even though PermitRootLogin is disabled. Terminate immediately and audit sshd."
+                            tip = f"Root SSH session active from {raw_from}{tty_disp} with PermitRootLogin=no. Terminate session and audit sshd."
                         else:
                             sev = "average"
                             diag = "Active Root SSH Session (PermitRootLogin Not Disabled)"
@@ -1085,7 +1085,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                     f"disk_smart_failing:{dname}",
                     cap_severity_for_env("high", tier_val),
                     f"Drive {dname} S.M.A.R.T. health CRITICAL",
-                    f"S.M.A.R.T. predicts drive failure on {dname}. Back up data and replace the drive ASAP.",
+                    f"S.M.A.R.T. predicts drive failure on {dname}. Back up data and schedule drive replacement.",
                     smart,
                 )
             elif temp_c and temp_c >= 65:

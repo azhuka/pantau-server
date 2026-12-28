@@ -523,6 +523,12 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.90
+
+### Versi v0.5.90
+- **Teks Teknis Lugas (`problem_service.py`, `en.js`, `DashboardKpiBanner.vue`):** Mengganti kalimat dramatis/hiperbola pada pesan insiden SSH/SMART dan label UI menjadi teks teknis standar.
+
+
 ### Versi v0.5.89
 
 ### Versi v0.5.89

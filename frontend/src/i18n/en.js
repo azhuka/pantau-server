@@ -8,7 +8,7 @@ export default {
   nav_settings: 'Settings',
   nav_status_live: 'LIVE',
   nav_status_no_nodes: 'NO ASSETS CONNECTED',
-  nav_status_all_secure: 'ALL CLEAR',
+  nav_status_all_secure: '0 ACTIVE',
   nav_status_alert: 'ALERTS ACTIVE',
   nav_operator: 'Operator',
   nav_logout: 'Sign Out',
@@ -500,7 +500,7 @@ export default {
 
   // Tooltips & Messages
   tooltip_copy: 'Copy',
-  tooltip_copied: 'Copied!',
+  tooltip_copied: 'Copied',
   tooltip_info: 'Information',
   tooltip_cmd: 'Command Line',
   tooltip_kernel: 'Kernel Version',
@@ -598,7 +598,7 @@ export default {
   maint_btn_update: 'Update Duration',
   btn_close: 'Close',
   tooltip_view_maint: 'Open Maintenance Mode settings to inspect active window, reason, or end time',
-  tooltip_node_maint: 'Host is under Maintenance Mode — new alerts are muted until window ends',
+  tooltip_node_maint: 'Host is under Maintenance Mode; new alerts are muted until window ends',
   status_maint: 'MAINTENANCE',
 
   // Workspace Tabs
@@ -660,7 +660,7 @@ export default {
   pdm_btn_close: 'Close',
   pdm_btn_close_tooltip: 'Close (ESC)',
   pdm_copy_cmd: 'Copy',
-  pdm_cmd_copied: 'Copied!',
+  pdm_cmd_copied: 'Copied',
   pdm_cli_label: 'Command',
 
   // Ignore Modal

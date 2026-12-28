@@ -74,7 +74,7 @@
       </div>
     </div>
 
-    <!-- KARTU 2: THREAT & ANOMALY MATRIX (1fr - Memanjang & Fleksibel) -->
+    <!-- CARD 2: INCIDENT SUMMARY -->
     <div id="kpi-card-prob" class="noc-panel p-3.5 px-4 rounded-lg flex flex-col justify-between">
 
       <div class="flex items-center justify-between mb-2">
@@ -106,7 +106,7 @@
       </div>
     </div>
 
-    <!-- KARTU 3: SATELLITE CHRONO & PRECISION CLOCK -->
+    <!-- CARD 3: SYSTEM CLOCK -->
     <div
       id="dashClockWidget"
       class="noc-panel p-3.5 px-4 rounded-lg flex flex-col justify-between cursor-help"
