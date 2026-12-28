@@ -2,6 +2,7 @@
   <Teleport to="body">
     <div
       v-if="open"
+      v-show="!minimized"
       class="fixed inset-0 flex items-center justify-center p-4 bg-black/75"
       :class="zIndexClass"
       role="dialog"
@@ -12,7 +13,7 @@
         class="w-full flex flex-col max-h-[90vh] bg-noc-card border rounded-xl shadow-2xl overflow-hidden text-xs"
         :class="[sizeClass, borderClass]"
       >
-        <div class="flex items-center justify-between gap-3 px-4 py-3 bg-noc-surface border-b border-noc-border shrink-0">
+        <div class="flex items-center justify-between gap-3 px-4 py-3 bg-noc-surface border-b border-noc-border shrink-0 flex-wrap">
           <div class="flex items-center gap-2 min-w-0">
             <slot name="icon" />
             <div class="min-w-0">
@@ -20,8 +21,27 @@
               <p v-if="subtitle" class="text-[11px] text-noc-muted truncate mt-0.5">{{ subtitle }}</p>
             </div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
+          <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
             <slot name="header-extra" />
+            <button
+              v-if="minimizable"
+              type="button"
+              class="w-7 h-7 inline-flex items-center justify-center rounded text-noc-muted hover:text-noc-accent hover:bg-noc-card-hover transition-colors cursor-pointer"
+              title="Minimize"
+              aria-label="Minimize"
+              @click="emit('minimize')"
+            >
+              <svg
+                class="w-4 h-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                aria-hidden="true"
+              >
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+            </button>
             <button
               type="button"
               class="w-7 h-7 inline-flex items-center justify-center rounded text-noc-muted hover:text-noc-text hover:bg-noc-card-hover transition-colors cursor-pointer"
@@ -43,6 +63,8 @@
             </button>
           </div>
         </div>
+
+        <slot name="subheader" />
 
         <div class="flex-1 overflow-y-auto p-4 text-noc-text">
           <slot />
@@ -75,6 +97,9 @@ const props = withDefaults(
     variant?: NocModalVariant
     closeLabel?: string
     zIndexClass?: string
+    minimizable?: boolean
+    minimized?: boolean
+    escEnabled?: boolean
   }>(),
   {
     subtitle: '',
@@ -82,11 +107,15 @@ const props = withDefaults(
     variant: 'default',
     closeLabel: 'Close',
     zIndexClass: 'z-[100040]',
+    minimizable: false,
+    minimized: false,
+    escEnabled: true,
   },
 )
 
 const emit = defineEmits<{
   (e: 'close'): void
+  (e: 'minimize'): void
 }>()
 
 const sizeClass = computed(() => {
@@ -111,7 +140,7 @@ const borderClass = computed(() => {
 })
 
 useModalEsc(
-  () => props.open,
+  () => props.open && !props.minimized && props.escEnabled,
   () => emit('close'),
 )
 </script>
