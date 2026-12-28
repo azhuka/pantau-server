@@ -126,13 +126,13 @@
         unitLabel="items"
         :pageSizeOptions="[10, 25, 50, 'all']"
       />
+    </div>
 
-      <div v-if="activeProb" @click.stop :style="dropdownStyle" class="rounded-lg bg-noc-elevated border border-noc-border-strong shadow-lg py-1 text-xs divide-y divide-noc-border select-none z-[9999]">
-        <button type="button" @click="$emit('open-problem-detail', activeProb); closeActDropdown()" class="w-full px-3 py-1.5 text-left text-noc-accent hover:bg-noc-card-hover cursor-pointer">{{ t('sdm_act_diagnose') }}</button>
-        <button v-if="!activeProb.acknowledged_by" type="button" @click="$emit('ack-problem', activeProb.id); closeActDropdown()" class="w-full px-3 py-1.5 text-left text-[var(--status-ok-text)] hover:bg-noc-card-hover cursor-pointer">{{ t('inc_btn_ack') }}</button>
-        <button v-if="activeProb.is_ignored" type="button" @click="$emit('unignore-problem', activeProb.id); closeActDropdown()" class="w-full px-3 py-1.5 text-left text-[var(--status-warn-text)] hover:bg-noc-card-hover cursor-pointer">{{ t('sdm_act_unignore') }}</button>
-        <button v-else type="button" @click="$emit('ignore-problem', activeProb); closeActDropdown()" class="w-full px-3 py-1.5 text-left text-noc-sub hover:bg-noc-card-hover cursor-pointer">{{ t('sdm_act_ignore') }}</button>
-      </div>
+    <div v-if="isOpen && activeProb" @click.stop :style="dropdownStyle" class="rounded-lg bg-noc-elevated border border-noc-border-strong shadow-lg py-1 text-xs divide-y divide-noc-border select-none z-[9999]">
+      <button type="button" @click="$emit('open-problem-detail', activeProb); closeActDropdown()" class="w-full px-3 py-1.5 text-left text-noc-accent hover:bg-noc-card-hover cursor-pointer">{{ t('sdm_act_diagnose') }}</button>
+      <button v-if="!activeProb.acknowledged_by" type="button" @click="$emit('ack-problem', activeProb.id); closeActDropdown()" class="w-full px-3 py-1.5 text-left text-[var(--status-ok-text)] hover:bg-noc-card-hover cursor-pointer">{{ t('inc_btn_ack') }}</button>
+      <button v-if="activeProb.is_ignored" type="button" @click="$emit('unignore-problem', activeProb.id); closeActDropdown()" class="w-full px-3 py-1.5 text-left text-[var(--status-warn-text)] hover:bg-noc-card-hover cursor-pointer">{{ t('sdm_act_unignore') }}</button>
+      <button v-else type="button" @click="$emit('ignore-problem', activeProb); closeActDropdown()" class="w-full px-3 py-1.5 text-left text-noc-sub hover:bg-noc-card-hover cursor-pointer">{{ t('sdm_act_ignore') }}</button>
     </div>
   </Teleport>
 </template>
@@ -237,8 +237,12 @@ function formatFullTime(isoStr) {
 
 const {
   activeItem: activeProb,
-  style: dropdownStyle,
+  dropdownStyle,
   toggle: toggleActDropdown,
   close: closeActDropdown,
-} = useFloatingDropdown({ width: 148, estimatedHeight: 132 })
+} = useFloatingDropdown(132, 148)
+
+watch(() => props.isOpen, (open) => {
+  if (!open) closeActDropdown()
+})
 </script>

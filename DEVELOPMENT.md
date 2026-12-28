@@ -523,6 +523,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.94
+
+- **Dashboard Popover (`SevDetailPanel.vue`):** Memperbaiki destructuring `dropdownStyle` dan argumen `useFloatingDropdown(132, 148)` serta memindahkan node dropdown ke luar kontainer `overflow-hidden` agar menu aksi mengambang sesuai posisi tombol.
+
+
 ### Versi v0.5.93
 
 ### Versi v0.5.93
