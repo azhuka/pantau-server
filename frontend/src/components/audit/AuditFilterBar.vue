@@ -55,22 +55,29 @@
 
       <!-- Custom date range -->
       <div class="noc-filter-col">
-        <span class="noc-filter-label">{{ t('flt_date_range') }}</span>
+        <label class="noc-filter-label" for="audit-date-start">{{ t('flt_date_range') }}</label>
         <div class="noc-date-range">
+          <svg class="w-3.5 h-3.5 text-noc-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
           <input
             id="audit-date-start"
             type="date"
             :value="startDate"
             @change="onDateChange($event.target.value, endDate)"
+            placeholder="YYYY-MM-DD"
             title="Start Date"
+            aria-label="Start Date"
           />
-          <span class="text-gray-500">-</span>
+          <span class="text-noc-muted">–</span>
           <input
             id="audit-date-end"
             type="date"
             :value="endDate"
             @change="onDateChange(startDate, $event.target.value)"
+            placeholder="YYYY-MM-DD"
             title="End Date"
+            aria-label="End Date"
           />
         </div>
       </div>

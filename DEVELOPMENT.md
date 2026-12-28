@@ -411,6 +411,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.84
+
+- Menambahkan ikon kalender, asosiasi `for`/`id`, `aria-label`, `placeholder="YYYY-MM-DD"`, dan `min-width: 96px` pada filter rentang tanggal di `AuditFilterBar.vue` serta memindahkan warna `.noc-date-range` di `components.css` ke token semantik.
+
+
 ### Versi v0.5.83
 
 - Menambahkan asosiasi `for`/`id` pada input Username, Password, dan 2FA di `LoginModal.vue` (terverifikasi via Moli semantic tree).

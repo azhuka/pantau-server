@@ -299,11 +299,15 @@
 .noc-date-range input[type="date"] {
   background: transparent;
   border: none;
-  color: #e2e8f0;
+  color: var(--text-primary);
   font-size: 11.5px;
+  min-width: 96px;
   outline: none;
   color-scheme: dark;
   cursor: pointer;
+}
+.noc-date-range input[type="date"]::placeholder {
+  color: var(--text-muted);
 }
 .noc-btn-toolbar {
   height: 32px;
