@@ -102,7 +102,7 @@ Dokumen ini adalah **rujukan arsitektur utama, spesifikasi fungsional, dan peta 
 | **Network Device** | Perangkat jaringan (router, switch, gateway) yang dipantau secara pasif melalui protokol **SNMP** (`v2c` / `v3`), termasuk metrik CPU, memori, antarmuka WAN, dan ping gateway ISP. |
 | **Alat (`Tools`)** | Fitur spesifik yang digunakan operator untuk tugas pemantauan mendalam dan investigasi: (1) **Investigasi & Diagnostik Host** di *Host Workspace* (`Performance`, `Host Incidents`, `Services`, `Listening Ports`, `Process Manager`, `Firewall Rules`, `Users & SSH Sessions`, `Cron Jobs`, `FIM`, `OS Packages/APT`, `SSL/TLS Monitor`, `System Logs`, `Storage Analysis`, `Server Full Report`), (2) **Akses Langsung & Intervensi** (`Web Terminal`, `Remote File Manager`, `Maintenance Mode`, `Host Power Control`), (3) **Pemantauan Jaringan & Sintetik** (`Endpoint & Network Probing`, `Network Device SNMP Monitor`), dan (4) **Analisis & Mitigasi Cerdas** (`AI Advisor`, `Smart Auto-Fix`, `Early Warnings`). Tidak mencakup tampilan makro pasif (*Dashboard*), daftar inventaris (*Assets Inventory*), catatan kepatuhan (*Audit Trail*), maupun administrasi akun (*Settings & RBAC*). Istilah `Alat` digunakan dalam diskusi Bahasa Indonesia, sedangkan padanan UI/API Bahasa Inggris adalah `Tools` / `Tool`. |
 | **3-Card KPI Summary** | Tiga kartu ringkasan situasi utama di bagian atas Dasbor (`DashboardKpiBanner.vue`): (1) **Total Assets** (jumlah host terdaftar + hitungan `UP` / `DOWN`), (2) **Incident Summary** (`Active: N`, tidak termasuk `Info` dan `Ignored`, + 5 kotak rincian `High`, `Average`, `Warning`, `Info`, `Ignored`), dan (3) **System Clock** (hari, tanggal, dan jam presisi WITA beserta tooltip UTC). |
-| **Environment** | Klasifikasi kekritisan aset yang menentukan batas eskalasi keparahan insiden. Sistem memiliki **3 Environment** resmi: **`Production Core`** (`tier=1`, eskalasi penuh hingga `High`), **`Production Standard`** (`tier=3`, eskalasi operasional hingga `Average`), dan **`Non-Production`** (`tier=2`, seluruh gangguan dibatasi maksimal `Warning`, kecuali bahaya keamanan absolut). |
+| **Environment** | Klasifikasi kekritisan aset (`environment`) yang menentukan batas eskalasi keparahan insiden. Sistem memiliki **3 Environment** resmi: **`Production Core`** (`production_core`, eskalasi penuh hingga `High`), **`Production Standard`** (`production_standard`, eskalasi operasional hingga `Average`), dan **`Non-Production`** (`non_production`, seluruh gangguan dibatasi maksimal `Warning`, kecuali bahaya keamanan absolut). |
 | **Severity (3 Tingkat Aktif + Info Non-Insiden)** | Klasifikasi tingkat keparahan terstandar: **`Info`** (biru, non-insiden / notice — tidak masuk `Active: N` maupun MTTR), serta 3 tingkat insiden aktif: **`Warning`** (kuning amber, peringatan awal / degradasi ringan), **`Average`** (oranye, gangguan menengah operasional), dan **`High`** (merah crimson, gangguan berat berdampak tinggi). |
 | **Incident / Active Incidents** | Tiket gangguan atau anomali fisik terukur (`server_problems`) yang sedang berlangsung (`is_active = 1`) pada severity `warning`, `average`, atau `high`. |
 | **Resolved Incidents** | Arsip riwayat insiden yang telah selesai/pulih baik secara otomatis (*auto-resolved* oleh pemulihan fisik) maupun melalui tindakan operator. |
@@ -366,7 +366,7 @@ Memiliki 3 sub-tab (status tab tersimpan di `sessionStorage`) dan tombol **`Down
    - Agen dianggap online bila `last_seen ≤ 90 detik` (`AGENT_ONLINE_SECONDS = 90`).
    - Probe konektivitas (`TCP/22` + `ICMP Ping`, maks tiap `30s`) berjalan saat agen diam `≥ 60s`.
    - Default CPU: `85%` / `90%` / `95%`; RAM: `85%` / `90%` / `95%`; Disk: `90%` / `92.5%` / `95%`; Swap: `80%` / `86%` / `92%`; Gagal Login SSH: `5` (Warning) / `12` (Danger).
-   - Eskalasi Environment: `tier=1` (*Production Crucial*) → hingga `Danger`; `tier=3` (*Production Standard*) → offline maks `Critical`; `tier=2` (*Non-Production*) → seluruh gangguan maks `Warning`.
+   - Eskalasi Environment: `production_core` (*Production Core*) → hingga `High`; `production_standard` (*Production Standard*) → batas atas `Average`; `non_production` (*Non-Production*) → seluruh gangguan maks `Warning`.
 
 2. **Smart Auto-Fix (`auto_fix_service.py`):**
    - `service_down` (`auto`): maks `2` restart (`1–5`) per `15` menit (`5–60`), jeda `120s` (`30–600`).
@@ -397,7 +397,7 @@ Memiliki 3 sub-tab (status tab tersimpan di `sessionStorage`) dan tombol **`Down
   - `info` **tidak lagi termasuk kategori insiden** (tidak dihitung ke `active_total`, `Active`, tidak masuk MTTR, dan tidak muncul di panel `Active Incidents`). Label tampilannya tetap **`Info`** (bukan *Notice*).
   - **Insiden Aktif** disederhanakan menjadi **3 tingkat severity** (mengikuti konvensi Zabbix): **`warning`**, **`average`**, **`high`**.
   - **Dasbor Makro:** Kartu KPI ringkasan atas memakai label **`Incident Summary`** (angka kanan atas: **`Active: N`**), dan tabel **`Active Incidents`** tetap tampil di bawahnya untuk daftar insiden aktif nyata (tanpa badge `0 ACTIVE` maupun teks berulang saat kosong). Mengklik kotak severity di kartu membuka **Anchored Floating Popover** (`SevDetailPanel.vue`) tepat di bawah kotak yang diklik tanpa menggeser tabel dan tanpa backdrop gelap, memiliki tombol `[ x ]` dan `Esc`, serta tidak tertutup saat klik sembarang tempat.
-  - Istilah klasifikasi kekritisan aset adalah **Environment** (bukan *tier*): **`Production Core`** (`tier=1` internal), **`Production Standard`** (`tier=3` internal), dan **`Non-Production`** (`tier=2` internal).
+  - Istilah klasifikasi kekritisan aset adalah **Environment** (dengan nilai kolom DB `environment`: **`production_core`**, **`production_standard`**, **`non_production`**).
   - **Prinsip Penentuan Severity:** Severity ditentukan oleh kombinasi **Dampak Teknis × Environment** — tidak semua insiden aktif pada aset *Production Core* maupun *Production Standard* otomatis naik ke `high`.
 - **Dalam Pembahasan (Draf Usulan — Belum Diimplementasikan ke Kode):**
   - Rincian tabel pemetaan per jenis aset di bawah ini, pemisahan bobot layanan inti vs sekunder, hysteresis `disk_usage`, klasifikasi path sensitif FIM, dan perapian penamaan `ssh_fail_danger` di kode.
@@ -420,9 +420,9 @@ Memiliki 3 sub-tab (status tab tersimpan di `sessionStorage`) dan tombol **`Down
 
 #### D. Aturan Seragam Environment Aset (Draf Usulan)
 Berlaku untuk seluruh jenis aset (`Server / Host`, `Endpoint Probe`, dan `Network Device`). Environment menjadi batas atas / pengali dampak, bukan pemicu otomatis ke `high`:
-- **`Production Core`** *(internal DB `tier=1`)*: batas atas `high`.
-- **`Production Standard`** *(internal DB `tier=3`)*: batas atas `average` *(kecuali bahaya sistem/keamanan absolut)*.
-- **`Non-Production`** *(internal DB `tier=2`)*: batas atas `warning` *(kecuali bahaya keamanan aktif)*.
+- **`Production Core`** (`production_core`): batas atas `high`.
+- **`Production Standard`** (`production_standard`): batas atas `average` *(kecuali bahaya sistem/keamanan absolut)*.
+- **`Non-Production`** (`non_production`): batas atas `warning` *(kecuali bahaya keamanan aktif)*.
 
 #### E. Draf Pemetaan Insiden Berdasarkan Jenis Aset
 
@@ -479,10 +479,10 @@ Berlaku untuk seluruh jenis aset (`Server / Host`, `Endpoint Probe`, dan `Networ
 | **WAN Saturated / Router CPU High** (`>= 85%` / `>= 95%`) | `warning` / `average` | `warning` / `average` | `warning` |
 | **Interface Errors** (port fisik / tunnel `>= 500` error) | `warning` | `warning` | `warning` |
 
-*(Catatan teknis: `NetworkDevice` saat ini belum memiliki kolom `tier` di database; bila belum ditambahkan, default operasional sementara adalah `Production Core`.)*
+*(Catatan teknis: `NetworkDevice` sudah memiliki kolom `environment` di database dengan default `production_core`, namun belum ada pilihan input Environment pada form UI perangkat jaringan.)*
 
 #### F. Daftar Masalah Aktual di Kode yang Menjadi Target Perbaikan
-1. `evaluate_server_problems()` (`server/services/problem_service.py`) memakai boolean `is_prod = (tier == 1)` sehingga `Production Standard` (`tier=3`) jatuh ke `warning` sama seperti `Non-Production` (`tier=2`) pada resource, service, OOM, disk, dan S.M.A.R.T.
+1. Evaluasi `disk_usage` belum memakai hysteresis 3 snapshot atau *deadband* turun.
 2. `pkg_updates` dan `ssh_active_session` normal masih dicatat sebagai `server_problems` dan ikut dihitung ke `active_total` serta MTTR.
 3. `disk_usage` belum memakai hysteresis 3 snapshot atau *deadband* turun.
 4. Penamaan severity & threshold di kode masih bercampur (`danger`/`critical`/`average`, `ssh_fail_danger`, dan komentar model `server/models/problem.py`).
@@ -492,7 +492,7 @@ Berlaku untuk seluruh jenis aset (`Server / Host`, `Endpoint Probe`, dan `Networ
 8. `operator_message_service.py` saat ini baru menyinkronkan insiden `high`/`average` dan *Early Warnings*; belum menyinkronkan event `info` (seperti sesi SSH/terminal legal) maupun login Dashboard Web.
 
 #### G. Poin Terbuka untuk Diskusi Lanjutan
-- **Environment `NetworkDevice`:** Apakah `NetworkDevice` perlu ditambah kolom `tier` / Environment di database (saat ini default operasional adalah `Production Core`).
+- **Environment `NetworkDevice` di UI:** Apakah form UI perangkat jaringan perlu ditambah pilihan input **Environment** (di database sudah tersedia kolom `environment` dengan default `production_core`).
 - **Klasifikasi Aksi Operator Terotorisasi:** Apakah aksi sengaja operator (`reboot_host`, `poweroff_host`, dan manual `stop_service`) tetap menjadi insiden `warning`, atau dipindah ke `info` / status pemeliharaan.
 - **Pemisahan Tampilan `info` (Notice):** Rancangan UI/API khusus untuk menampilkan daftar `info` di luar popover `INFO` dan `Notification History` (jika diperlukan).
 - **Sinkronisasi Event ke Sistem Notifikasi (`operator_message_service.py`):** Penambahan sinkronisasi event `info` (login SSH/sesi terminal legal) serta aktivitas login Dashboard Web agar muncul di `NotificationPopover` & `NotificationHistoryModal` sesuai alur 2-tier (`Important` vs `Info`).
@@ -527,6 +527,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi v0.5.97
+
+- **Asset Environment Standardization:** Replaced legacy `tier` column and API/UI fields with canonical `environment` (`production_core`, `production_standard`, `non_production`) across `servers`, `probe_targets`, `network_devices`, backend services, Vue forms/filters, and test suites.
+
 
 ### Versi v0.5.96
 
