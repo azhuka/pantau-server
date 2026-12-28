@@ -1,6 +1,6 @@
 # Panduan Arsitektur, Spesifikasi Sistem & Referensi A–Z: Pantau Server
 
-Dokumen ini adalah **rujukan arsitektur utama, spesifikasi fungsional, dan peta alur kerja menyeluruh** untuk **Pantau Server** (`/home/bos/pantau-server`) pada baseline **`v0.5.79`**. Dokumen ini disusun sebagai sumber kebenaran tunggal (*single source of truth*) bagi pengembang maupun penyusun **Buku Panduan Pengguna (*User Manual*)** resmi.
+Dokumen ini adalah **rujukan arsitektur utama, spesifikasi fungsional, dan peta alur kerja menyeluruh** untuk **Pantau Server** (`/home/bos/pantau-server`) pada baseline **`v0.5.80`**. Dokumen ini disusun sebagai sumber kebenaran tunggal (*single source of truth*) bagi pengembang maupun penyusun **Buku Panduan Pengguna (*User Manual*)** resmi.
 
 > [!NOTE]
 > Berkas ini berbeda fungsi dengan `README.md` (panduan instalasi & penggunaan cepat), `WORKFLOW_RULES.md` (ringkasan cepat aturan, parameter, dan batasan operasional), dan `GEMINI.md` / `AGENTS.md` (tata kelola aturan asisten AI). Dokumen ini berfokus pada **definisi sistem, arsitektur, relasi antar-modul, alur kerja makro dan mikro, standar UI/tombol, matriks parameter, serta fungsi setiap halaman, tab, modal, dan tombol** sesuai implementasi aktual di kode.
@@ -387,25 +387,24 @@ Memiliki 3 sub-tab (status tab tersimpan di `sessionStorage`) dan tombol **`Down
 ## 8. Standar Versi SemVer & Peta Jalan Fase Pengembangan
 
 Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` yang disinkronkan oleh `tools/sop_release.py`:
-- **Baseline Terkini:** **`v0.5.79`**
+- **Baseline Terkini:** **`v0.5.80`**
   - **Jalur `v0.1.x` (`v0.1.0`–`v0.1.314`):** Fondasi arsitektur, RBAC 3-peran + 16 izin, Dasbor pasif, Inventaris Aset (Servers, Endpoints, SNMP), Pusat Insiden & Smart Auto-Fix, Workspace 12 sub-tab, Web Terminal PTY, Remote File Manager, FIM, dan quality gate.
   - **Jalur `v0.2.x` (`v0.2.0`–`v0.2.16`):** AI Advisor (*Read-Only*: Gemini, OpenAI-Compatible, Ollama), Global `ProblemDetailModal`, HTTP/HTTPS clipboard fallback, dan peredaman log sudo agen.
   - **Jalur `v0.3.x` (`v0.3.0`–`v0.3.5`):** Operator Message Box & Notification Popups, Post-Upgrade Reboot Indicator (`AptTaskRunnerModal` + `Reboot Host`), jendela geser SSH 15 menit, dan `copyToClipboard()` universal.
   - **Jalur `v0.4.x` (`v0.4.0`–`v0.4.10`):** Trusted SSH Sources & Approve SSH Access (`This Session` / `Temporary` / `Permanent`, IP/CIDR), aturan severity insiden SSH (`Failed`, `Breach`, `PermitRootLogin`, `Restricted User`), analisis AI otomatis tersimpan sebagai detail insiden default, pembaruan otomatis AI Health Summary & Assets Briefing dengan jeda 60 detik, serta penyeragaman label `AI Analysis`.
-  - **Jalur `v0.5.x` (`v0.5.0`–`v0.5.79` — Aktif):** Migrasi penuh agen klien ke static binary Go (`agent-go/`, OTA SHA-256 + ELF verification), standardisasi dropdown `NocSelect.vue` (nol `<select>` bawaan browser), penyelarasan UTC InnoDB, agregasi `sys_snapshots_hourly` + `disk_max_pct`, dokumentasi rujukan `WORKFLOW_RULES.md` & `docs/FRONTEND_MODEL.md`, lapisan gaya UI modular (`data-ui-style`: Default NOC, Linear Minimal, PatternFly Enterprise, Carbon Dense, Grafana Calm), serta remediasi audit menyeluruh **`v0.5.79`** (keamanan RBAC/CSRF, hardening `/install`, keandalan `controlws`/FIM/OTA agen Go, race/error handling frontend, `chmod 600 server/.env`, dan pengaman `run_ci.py`/`backup_db.sh`).
+  - **Jalur `v0.5.x` (`v0.5.0`–`v0.5.80` — Aktif):** Migrasi penuh agen klien ke static binary Go (`agent-go/`, OTA SHA-256 + ELF verification), standardisasi dropdown `NocSelect.vue` (nol `<select>` bawaan browser), penyelarasan UTC InnoDB, agregasi `sys_snapshots_hourly` + `disk_max_pct`, dokumentasi rujukan `WORKFLOW_RULES.md` & `docs/FRONTEND_MODEL.md`, lapisan gaya UI modular (`data-ui-style`: Default NOC, Linear Minimal, PatternFly Enterprise, Carbon Dense, Grafana Calm), remediasi audit menyeluruh **`v0.5.79`**, serta penguatan keandalan **`v0.5.80`** (smoke-check biner OTA, build `arm64`, template CI `tools/ci.yml.template`, `require_unlock=True` pada `storage-reclaim`, dedup insiden aktif konkuren, `GET /api/problems` non-blocking, dan unit test `interactive` + `storage_triage`).
 - **Target `v1.0.0`:** Kesiapan operasional produksi penuh dengan dokumentasi panduan pengguna A–Z yang sinkron.
 
-### 8.1 Catatan Teknis, Batasan Aktif & Item Ditunda (`v0.5.79`)
+### 8.1 Catatan Teknis, Batasan Aktif & Item Ditunda (`v0.5.80`)
 - **Sinkronisasi Skema Database:** `server/alembic/versions/4ae2ebf21701_baseline_schema.py` masih kosong; sinkronisasi skema berjalan melalui DDL runtime idempoten di `server/core/schema_sync.py` (`ensure_schema_columns()` saat startup).
 - **Batasan 1 Worker (State In-Memory):** Lease terminal/file manager, cache API key agen, tracker restart service, streak degradasi probe/SNMP, cache & rate-limit AI Advisor, serta ring buffer SSE masih disimpan di memori proses Python, sehingga backend saat ini berjalan dengan **1 worker uvicorn**.
 - **Pengecualian RFC1918 pada Probe:** `_validate_probe_host` (`server/services/probe_service.py`) sengaja tetap mengizinkan IP privat RFC1918 (`10/8`, `172.16/12`, `192.168/16`) karena `snmp_service.py` memakainya untuk probe gateway LAN internal (loopback, link-local, multicast, dan metadata tetap diblokir).
-- **Catatan Lapangan Versi Agen:** Saat verifikasi SQL `v0.5.79` (`2026-12-28`), 10 aset aktif melapor real-time pada versi agen **`0.6.4`** (dan 1 aset `e-kinerja-clone` offline sejak `2026-12-07` di `0.1.260`), sementara biner lokal `agent-go/pantau-agent` berada di **`0.5.79`**. Karena `0.6.4 > 0.5.79`, OTA otomatis tidak dipaksa sebelum diputuskan penyelarasan skema versi agen.
-- **Item yang Sengaja Ditunda (Backlog Analisa):**
-  - Optimasi query N+1 (`Metric`, `SystemSnapshot`, `ProbeLog`) & pemindahan auto-expiry dari handler `GET` ke `_stale_monitor_loop`.
-  - Unique constraint / row lock DB untuk mencegah duplikat insiden aktif saat `/api/report` konkuren.
-  - Step-up unlock (`require_unlock=True`) pada endpoint `storage-reclaim` (`server/routers/files.py`).
-  - Smoke-test biner baru sebelum `os.Rename` / auto-rollback setelah `SIGTERM` di OTA agen Go.
-  - Build `arm64` di `tools/sop_release.py`, workflow CI otomatis (`.github/`), jadwal cron/timer otomatis untuk `tools/backup_db.sh`, serta unit test tambahan untuk `agent-go/cmd/pantau-agent/`, `agent-go/internal/interactive/`, `smart.go`, dan `storage_triage.go`.
+- **Catatan Lapangan Versi Agen (Terselesaikan di `v0.5.80`):** Sebelumnya 10 aset aktif melapor versi **`0.6.4`** sehingga auto-OTA (perbandingan `<`) tidak menurunkan versi secara otomatis. Pada `2026-12-28`, seluruh **10/10 aset online** berhasil di-rollback lewat OTA kanari + rollout ke **`0.5.80`** (SHA-256 `bf6f857f6f37...`). Satu aset offline (`e-kinerja-clone`, `0.1.260`, terakhir terlihat `2026-12-07`) akan otomatis ter-update saat kembali online karena `0.1.260 < 0.5.80`.
+- **Template GitHub CI (`tools/ci.yml.template`):** Disimpan di `tools/` karena token OAuth GitHub saat ini belum memiliki scope `workflow`. Pindahkan ke `.github/workflows/ci.yml` saat mendorong menggunakan SSH atau token dengan scope `workflow`.
+- **Item yang Masih Ditunda:**
+  - Optimasi query N+1 (`Metric`, `SystemSnapshot`, `ProbeLog`).
+  - Unique constraint DB untuk mencegah duplikat insiden aktif (saat ini sudah ditangani dengan auto-dedup di aplikasi pada `problem_service.py`).
+  - Jadwal cron/systemd timer otomatis untuk `tools/backup_db.sh` dan unit test tambahan untuk `agent-go/cmd/pantau-agent/` & `smart.go`.
   - Pengeditan `is_proxmox_ha` pasca-pembuatan host (`EditHostModal`/`WorkspaceSettingsTab`) dan terminal multi-tab / auto-reconnect.
 
 ---

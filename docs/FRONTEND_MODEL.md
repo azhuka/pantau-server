@@ -1,6 +1,6 @@
 # Pantau Server — Spesifikasi Model Frontend (Perancangan hingga Operasional)
 
-Dokumen ini menjelaskan secara menyeluruh bagaimana frontend **Pantau Server** (`frontend/`, `v0.5.79`) dirancang, dibangun, diverifikasi, dirilis, dan digunakan dalam operasional sehari-hari. Setiap konsep didefinisikan di **satu tempat** tanpa pengulangan, memisahkan **fakta aktual sistem (*as-is*)** dari **target perombakan (*to-be*)**.
+Dokumen ini menjelaskan secara menyeluruh bagaimana frontend **Pantau Server** (`frontend/`, `v0.5.80`) dirancang, dibangun, diverifikasi, dirilis, dan digunakan dalam operasional sehari-hari. Setiap konsep didefinisikan di **satu tempat** tanpa pengulangan, memisahkan **fakta aktual sistem (*as-is*)** dari **target perombakan (*to-be*)**.
 
 ---
 
