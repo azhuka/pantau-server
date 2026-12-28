@@ -82,12 +82,16 @@ _RETENTION_LIMITS = {
     "resolved_problems_days": 30,
 }
 
-CRITICAL_SERVICES = {
-    "nginx", "mariadb", "mysql", "sshd", "ssh", "cloudflared", "docker",
-    "redis", "redis-server", "postgresql", "apache2", "caddy",
-    "php-fpm", "php8.1-fpm", "php8.2-fpm", "php8.3-fpm", "php8.4-fpm",
-    "systemd-resolved", "haproxy", "ufw", "zabbix-agent2",
+OS_CORE_SERVICES = {
+    "sshd", "ssh", "systemd-resolved", "systemd-resolve", "ufw", "docker", "zabbix-agent2",
 }
+
+APP_CORE_SERVICES = {
+    "nginx", "mariadb", "mysql", "postgresql", "apache2", "caddy", "haproxy",
+    "redis", "redis-server", "php-fpm", "php8.1-fpm", "php8.2-fpm", "php8.3-fpm", "php8.4-fpm",
+}
+
+CRITICAL_SERVICES = OS_CORE_SERVICES | APP_CORE_SERVICES
 
 _SERVICE_ALIASES = {
     "ssh": ("ssh", "sshd"),

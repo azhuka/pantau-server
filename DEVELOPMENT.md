@@ -532,6 +532,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.99
+
+- **Incident Triage & Environment Alignment:** Separated `OS_CORE_SERVICES` vs `APP_CORE_SERVICES`, moved authorized operator power/service-stop actions to `info` notices, added `2.0%` deadband on `disk_usage` recovery, added `average` escalation on `probe_degraded` (`>= 2x` latency threshold), wired `dev.environment` into `snmp_service.py` and `NetworkDeviceFormModal.vue`, and synced legal SSH sessions + non-master Dashboard Web logins into `operator_messages` (`Info`).
+
+
 ### Versi v0.5.98
 
 - **Perbaikan Perhitungan Layanan Dasbor (`server_inventory_service.py`):** Mengecualikan baris layanan alias/legacy tanpa metrik terbaru (saat port-nya aktif dilayani layanan lain) serta layanan `is_ignored` dari `services_total`/`services_up` agar selaras dengan evaluasi insiden di `problem_service.py`.

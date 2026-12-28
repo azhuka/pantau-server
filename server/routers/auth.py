@@ -218,6 +218,9 @@ def login(req: LoginRequest, request: Request, response: Response, db: Session =
         created_at=utcnow()
     )
     db.add(audit)
+    if user.role != "master_admin":
+        from services.operator_message_service import record_web_login_notice
+        record_web_login_notice(db, user.username, ip)
     token = _issue_session_token(db, user, request, ip)
     db.commit()
     _set_auth_cookies(response, request, token)
@@ -292,6 +295,9 @@ def login_2fa(req: Login2faRequest, request: Request, response: Response, db: Se
         created_at=utcnow()
     )
     db.add(audit)
+    if user.role != "master_admin":
+        from services.operator_message_service import record_web_login_notice
+        record_web_login_notice(db, user.username, ip)
     token = _issue_session_token(db, user, request, ip)
     db.commit()
     _set_auth_cookies(response, request, token)

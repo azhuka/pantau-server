@@ -3,6 +3,7 @@
 from datetime import timedelta
 import logging
 from fastapi import HTTPException
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from core.time_utils import utcnow
@@ -33,6 +34,26 @@ def _infer_workspace_tab(problem_key: str | None) -> str:
     if k.startswith("ssl_"):
         return "ssl"
     return "overview"
+
+
+def record_web_login_notice(db: Session, username: str, ip: str) -> None:
+    """Record a non-master-admin Dashboard Web login as an Info notification."""
+    now = utcnow()
+    db.add(OperatorMessage(
+        source_type="auth",
+        priority="normal",
+        asset_type="server",
+        asset_id=None,
+        asset_name="Pantau Server",
+        dedup_key=f"web_login:{username}:{ip}:{int(now.timestamp())}"[:200],
+        title=f"Dashboard Web Login: {username} from {ip}"[:255],
+        summary=f"Operator '{username}' signed in to the Pantau Server web console from {ip}."[:500],
+        recommendation=None,
+        workspace_tab=None,
+        status="active",
+        is_read=0,
+        is_deleted=0,
+    ))
 
 
 def _sync_early_warning_messages(db: Session, now) -> None:
@@ -109,7 +130,13 @@ def _sync_incident_messages(db: Session) -> None:
         .filter(
             ServerProblem.resolved_at.is_(None),
             ServerProblem.is_ignored == 0,
-            ServerProblem.severity.in_(("high", "average")),
+            or_(
+                ServerProblem.severity.in_(("high", "average")),
+                and_(
+                    ServerProblem.severity == "info",
+                    ServerProblem.key.like("ssh_active_session:%"),
+                ),
+            ),
         )
         .all()
     )
@@ -175,7 +202,7 @@ def _sync_incident_messages(db: Session) -> None:
 
         db.add(OperatorMessage(
             source_type="incident",
-            priority="important",
+            priority="normal" if (p.severity or "").lower() == "info" else "important",
             asset_type=asset_type,
             asset_id=asset_id,
             asset_name=str(asset_name)[:160],

@@ -79,9 +79,25 @@
         </div>
       </div>
 
-      <div>
-        <label class="block text-noc-sub mb-1 font-semibold cursor-help" title="IP of your ISP gateway or a reliable internet IP (e.g. 8.8.8.8) to tell if an outage is from the ISP rather than your router">Upstream ISP Gateway IP (Optional)</label>
-        <input v-model="form.gateway_ip" placeholder="e.g. 103.x.x.1 or 8.8.8.8 for upstream outage check" class="w-full bg-noc-void border border-noc-border rounded px-3 py-2 text-noc-text font-mono outline-none focus:border-noc-accent" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-noc-sub mb-1 font-semibold cursor-help" title="IP of your ISP gateway or a reliable internet IP (e.g. 8.8.8.8) to tell if an outage is from the ISP rather than your router">Upstream ISP Gateway IP (Optional)</label>
+          <input v-model="form.gateway_ip" placeholder="e.g. 103.x.x.1 or 8.8.8.8 for upstream outage check" class="w-full bg-noc-void border border-noc-border rounded px-3 py-2 text-noc-text font-mono outline-none focus:border-noc-accent" />
+        </div>
+        <div>
+          <label class="block text-noc-sub mb-1 font-semibold">Environment</label>
+          <NocSelect
+            v-model="form.environment"
+            full-width
+            size="md"
+            aria-label="Environment"
+            :options="[
+              { value: 'production_core', label: 'Production Core' },
+              { value: 'production_standard', label: 'Production Standard' },
+              { value: 'non_production', label: 'Non-Production' },
+            ]"
+          />
+        </div>
       </div>
 
       <div v-if="testResult" class="p-2.5 rounded border text-[11px] font-mono" :class="testResult.ok ? 'bg-[var(--status-ok-bg)] border-[var(--status-ok-border)] text-[var(--status-ok-text)]' : 'bg-[var(--status-danger-bg)] border-[var(--status-danger-border)] text-[var(--status-danger-text)]'">
@@ -152,6 +168,7 @@ watch(() => props.isOpen, (open) => {
     snmp_v3_priv_proto: d?.snmp_v3_priv_proto || 'AES',
     snmp_v3_priv_pass: '',
     gateway_ip: d?.gateway_ip || '',
+    environment: d?.environment || 'production_core',
     poll_interval_seconds: d?.poll_interval_seconds || 30,
   }
 }, { immediate: true })

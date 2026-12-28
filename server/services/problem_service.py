@@ -147,7 +147,7 @@ def check_server_stale(db: Session, srv: Server, now: datetime = None):
 
         if power_cmd:
             op_by = (power_cmd.issued_by or "operator").upper()
-            sev = "warning"
+            sev = "info"
             if power_cmd.action == "reboot_host":
                 msg = f"Host rebooting by operator ({op_by})"
                 tip = f"Host is rebooting (initiated by {op_by})."
@@ -327,6 +327,7 @@ def _resolve_resource_severity(
     high_th: float,
     is_open: bool,
     environment: str,
+    deadband: float = 0.0,
 ) -> Optional[str]:
     """
     Evaluate resource utilization with 3-snapshot anti-flapping hysteresis when opening new incidents.
@@ -342,7 +343,7 @@ def _resolve_resource_severity(
             return cap_severity_for_env("high", environment)
         if cur >= avg_th or avg >= avg_th:
             return cap_severity_for_env("average", environment)
-        if cur >= warn_th or avg >= warn_th:
+        if cur >= (warn_th - deadband) or avg >= (warn_th - deadband):
             return "warning"
         return None
 
@@ -835,7 +836,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
         sub_state = str(u_meta.get("sub") or ("failed" if svc_name in failed_excerpts else "dead")).strip().lower()
         if svc_name in op_action_map:
             op_by = op_action_map[svc_name]
-            sev = "warning"
+            sev = "info"
             msg = f"Service {svc_name} stopped by operator ({op_by})"
             tip = f"Unit '{svc_name}' was intentionally stopped by operator ({op_by})."
         elif svc_name in oom_event_map:
@@ -1029,6 +1030,7 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                 disk_danger,
                 is_open=(disk_key in existing_map),
                 environment=env_val,
+                deadband=2.0,
             )
             if disk_sev:
                 d_th_used = disk_danger if disk_sev == "high" else (disk_crit if disk_sev == "average" else disk_warn)

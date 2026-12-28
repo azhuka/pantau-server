@@ -475,6 +475,8 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
         dev.last_polled_at = now
         dev.gateway_status = gw_status
         dev.gateway_latency_ms = gw_latency
+        from services.problem_helpers import cap_severity_for_env, normalize_environment
+        dev_env = normalize_environment(getattr(dev, "environment", None))
 
         if snmp_error or snapshot is None:
             dev.last_error = snmp_error or "SNMP poll failed"
@@ -485,7 +487,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
                     dev.id,
                     "nd_offline",
                     True,
-                    "high",
+                    cap_severity_for_env("high", dev_env),
                     f"Network device {dev.name} ({dev.ip_address}) is unreachable via SNMP",
                     f"Check device power, SNMP service, or network reachability. Error: {dev.last_error}",
                 )
@@ -637,7 +639,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
             dev.id,
             "nd_wan_down",
             wan_down,
-            "high",
+            cap_severity_for_env("high", dev_env),
             f"WAN interface link DOWN on {dev.name} ({dev.ip_address})",
             "Check physical ISP cable/SFP transceiver or modem connection on the WAN port.",
         )
@@ -646,7 +648,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
             dev.id,
             "nd_gateway_down",
             gw_down_confirmed,
-            "average",
+            cap_severity_for_env("average", dev_env),
             f"Gateway {dev.gateway_ip} unreachable from monitoring server (device: {dev.name})",
             "WAN link is UP, but the configured gateway IP failed 3 consecutive multi-packet ICMP checks from the monitoring server.",
         )
@@ -655,7 +657,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
             dev.id,
             "nd_wan_saturated",
             wan_sat_confirmed,
-            wan_saturated_sev or "warning",
+            cap_severity_for_env(wan_saturated_sev or "warning", dev_env),
             wan_sat_msg or f"WAN bandwidth saturation on {dev.name}",
             "Inspect top bandwidth consumers or upgrade ISP capacity.",
         )
@@ -664,7 +666,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
             dev.id,
             "nd_cpu_high",
             cpu_high_confirmed,
-            cpu_high_sev or "warning",
+            cap_severity_for_env(cpu_high_sev or "warning", dev_env),
             f"High CPU load ({dev.cpu_pct}%) on {dev.name}",
             "Check routing, queues, or heavy firewall rules causing router CPU saturation.",
         )
@@ -673,7 +675,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
             dev.id,
             "nd_iface_errors",
             bool(iface_error_msg),
-            iface_error_sev,
+            cap_severity_for_env(iface_error_sev, dev_env),
             iface_error_msg or f"Interface packet errors on {dev.name}",
             iface_error_tip,
         )

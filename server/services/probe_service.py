@@ -295,7 +295,7 @@ def record_probe_execution(db: Session, probe_id: int, res: ProbeResult, checked
 
     from models.problem import ServerProblem
     from models.server import Server
-    from services.problem_helpers import VALID_ENVIRONMENTS, normalize_environment
+    from services.problem_helpers import VALID_ENVIRONMENTS, cap_severity_for_env, normalize_environment
     from services.problem_service import _get_recent_host_power_cmd, sync_maintenance_state
 
     raw_env = str(getattr(probe, "environment", "") or "").strip().lower()
@@ -390,12 +390,14 @@ def record_probe_execution(db: Session, probe_id: int, res: ProbeResult, checked
             _resolve_probe_keys((f"probe_failed:{probe_id}",))
             probe.status = "degraded"
             if not linked_suppressed:
-                sev = "warning"
+                lat_ms = float(res.latency_ms or 0)
+                lat_thresh = float(probe.latency_threshold_ms or 1000)
+                sev = cap_severity_for_env("average", eff_env) if lat_ms >= (lat_thresh * 2.0) else "warning"
                 _upsert_probe_prob(
                     f"probe_degraded:{probe_id}",
                     sev,
-                    f"Endpoint Degraded: {probe.name} ({int(res.latency_ms or 0)} ms)",
-                    f"Response latency exceeded threshold ({probe.latency_threshold_ms or 1000} ms) for {deg_streak} consecutive checks.",
+                    f"Endpoint Degraded: {probe.name} ({int(lat_ms)} ms)",
+                    f"Response latency exceeded threshold ({int(lat_thresh)} ms) for {deg_streak} consecutive checks.",
                 )
         elif probe.status == "unknown":
             probe.status = "degraded"
