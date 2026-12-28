@@ -75,16 +75,16 @@ defineExpose({ closeSession })
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  border: 1px solid #30363d;
-  background: #0d1117;
-  transition: all 0.2s ease;
+  border: 1px solid var(--border-default);
+  background: var(--bg-void);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .real-terminal-screen {
-  padding: 10px 14px !important;
-  background: #0d1117 !important;
+  padding: 10px 14px;
+  background: var(--bg-void);
   box-sizing: border-box;
-  overflow: hidden !important;
+  overflow: hidden;
   position: relative;
 }
 
@@ -92,97 +92,93 @@ defineExpose({ closeSession })
   height: 100%;
 }
 
-.real-terminal-screen :deep(.xterm-viewport) {
-  overflow-y: auto !important;
+.real-terminal-screen :deep(.xterm .xterm-viewport) {
+  overflow-y: auto;
 }
 
-.real-terminal-screen :deep(.xterm-viewport::-webkit-scrollbar) {
+.real-terminal-screen :deep(.xterm .xterm-viewport::-webkit-scrollbar) {
   width: 8px;
 }
 
-.real-terminal-screen :deep(.xterm-viewport::-webkit-scrollbar-track) {
-  background: #0d1117;
+.real-terminal-screen :deep(.xterm .xterm-viewport::-webkit-scrollbar-track) {
+  background: var(--bg-void);
 }
 
-.real-terminal-screen :deep(.xterm-viewport::-webkit-scrollbar-thumb) {
-  background: #30363d;
+.real-terminal-screen :deep(.xterm .xterm-viewport::-webkit-scrollbar-thumb) {
+  background: var(--border-strong);
   border-radius: 4px;
 }
 
-.real-terminal-screen :deep(.xterm-viewport::-webkit-scrollbar-thumb:hover) {
-  background: #484f58;
+.real-terminal-screen :deep(.xterm .xterm-viewport::-webkit-scrollbar-thumb:hover) {
+  background: var(--text-muted);
 }
 
 .terminal-resize-handle {
   height: 10px;
-  background: #161b22;
-  border-top: 1px solid #30363d;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-default);
   border-radius: 0 0 8px 8px;
   cursor: ns-resize;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .terminal-resize-handle:hover,
 .terminal-resize-handle.is-resizing {
-  background: #21262d;
-  border-color: #58a6ff;
+  background: var(--bg-card-hover);
+  border-color: var(--hud-accent);
 }
 
 .resize-grip {
   width: 36px;
   height: 3px;
   border-radius: 2px;
-  background: #484f58;
+  background: var(--border-strong);
 }
 
 .terminal-resize-handle:hover .resize-grip,
 .terminal-resize-handle.is-resizing .resize-grip {
-  background: #58a6ff;
+  background: var(--hud-accent);
 }
 
 .terminal-window.is-fullscreen {
-  position: fixed !important;
-  inset: 0 !important;
-  top: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  max-width: 100vw !important;
-  max-height: 100vh !important;
-  margin: 0 !important;
-  border-radius: 0 !important;
-  border: none !important;
-  z-index: 99999 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  box-shadow: none !important;
-  background: #0d1117 !important;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  max-width: 100vw;
+  max-height: 100vh;
+  margin: 0;
+  border-radius: 0;
+  border: none;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  box-shadow: none;
+  background: var(--bg-void);
 }
 
 .terminal-window.is-fullscreen :deep(.terminal-titlebar) {
-  flex: 0 0 42px !important;
-  height: 42px !important;
-  padding: 0 14px !important;
-  background: #161b22 !important;
-  border-bottom: 1px solid #30363d !important;
-  border-radius: 0 !important;
-  box-sizing: border-box !important;
+  flex: 0 0 42px;
+  height: 42px;
+  padding: 0 14px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-default);
+  border-radius: 0;
+  box-sizing: border-box;
 }
 
 .terminal-window.is-fullscreen .real-terminal-screen {
-  flex: 1 1 auto !important;
-  width: 100% !important;
-  height: calc(100vh - 42px) !important;
-  max-height: calc(100vh - 42px) !important;
-  border-radius: 0 !important;
-  padding: 10px 14px !important;
-  box-sizing: border-box !important;
-  background: #0d1117 !important;
-  overflow: hidden !important;
+  flex: 1 1 auto;
+  width: 100%;
+  height: calc(100vh - 42px);
+  max-height: calc(100vh - 42px);
+  border-radius: 0;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  background: var(--bg-void);
+  overflow: hidden;
 }
 </style>

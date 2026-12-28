@@ -1,37 +1,30 @@
 <template>
-  <div
-    v-if="isOpen && problem"
-    class="fixed inset-0 z-[30050] bg-black/85 flex items-center justify-center p-4 select-none"
+  <NocModal
+    :open="Boolean(isOpen && problem)"
+    :title="t('ipm_title')"
+    variant="warning"
+    size="md"
+    z-index-class="z-[30050]"
+    :close-label="t('btn_close')"
+    @close="$emit('close')"
   >
-    <div class="noc-panel rounded-lg max-w-md w-full p-5 space-y-4 shadow-lg border border-amber-500/50">
+    <template #icon>
+      <svg class="w-4 h-4 text-[var(--status-warn-text)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><line x1="2" y1="2" x2="22" y2="22"/>
+      </svg>
+    </template>
 
-      <!-- Header -->
-      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
-        <div class="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase">
-          <svg class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><line x1="2" y1="2" x2="22" y2="22"/>
-          </svg>
-          <span>{{ t('ipm_title') }}</span>
-        </div>
-        <button @click="$emit('close')" class="text-gray-400 hover:text-white cursor-pointer" :title="t('btn_close')" :aria-label="t('btn_close')">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-      </div>
-
-      <!-- Problem Target -->
+    <div v-if="problem" class="space-y-4">
       <div class="space-y-1.5 text-xs">
-        <div class="text-gray-400">{{ t('ipm_target_incident') }}</div>
-        <div class="bg-noc-void p-2.5 rounded border border-gray-800 text-gray-200">
-          <div class="font-bold text-cyan-300">{{ problem.hostname || problem.probe_name || (problem.server_id ? `Server #${problem.server_id}` : 'Endpoint') }}</div>
-          <div class="text-xs text-gray-300 mt-0.5 line-clamp-2">{{ formatIncidentMessage(problem, locale) }}</div>
+        <div class="text-noc-muted">{{ t('ipm_target_incident') }}</div>
+        <div class="bg-noc-void p-2.5 rounded border border-noc-border text-noc-text">
+          <div class="font-bold text-noc-accent">{{ problem.hostname || problem.probe_name || (problem.server_id ? `Server #${problem.server_id}` : 'Endpoint') }}</div>
+          <div class="text-xs text-noc-sub mt-0.5 line-clamp-2">{{ formatIncidentMessage(problem, locale) }}</div>
         </div>
       </div>
 
-      <!-- Duration Selection -->
       <div class="space-y-1.5 text-xs">
-        <label class="text-gray-300 font-bold block">{{ t('ipm_duration_label') }}</label>
+        <label class="text-noc-sub font-bold block">{{ t('ipm_duration_label') }}</label>
         <NocSelect
           v-model="duration"
           full-width
@@ -48,47 +41,42 @@
         />
       </div>
 
-      <!-- Reason Input -->
       <div class="space-y-1.5 text-xs">
-        <label class="text-gray-300 font-bold block">{{ t('ipm_reason_label') }}</label>
+        <label class="text-noc-sub font-bold block">{{ t('ipm_reason_label') }}</label>
         <textarea
           v-model="reason"
           rows="2"
           :placeholder="t('ipm_reason_placeholder')"
-          class="w-full bg-noc-void border border-gray-700 text-gray-200 rounded p-2 text-xs focus:border-amber-400 focus:outline-none"
+          class="w-full bg-noc-void border border-noc-border text-noc-text rounded p-2 text-xs focus:border-noc-accent focus:outline-none"
         ></textarea>
       </div>
-
-      <!-- Footer Buttons -->
-      <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-800 text-xs">
-        <button
-          @click="$emit('close')"
-          class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 hover:text-white font-bold transition cursor-pointer"
-          :title="t('ipm_btn_cancel_tooltip')"
-        >
-          {{ t('ipm_btn_cancel') }}
-        </button>
-        <button
-          :disabled="submitting"
-          @click="submitIgnore"
-          class="px-4 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold transition cursor-pointer disabled:opacity-50"
-          :title="t('ipm_btn_submit_tooltip')"
-        >
-          {{ submitting ? t('ipm_btn_saving') : t('ipm_btn_submit') }}
-        </button>
-      </div>
     </div>
-  </div>
+
+    <template #footer>
+      <NocButton variant="secondary" :title="t('ipm_btn_cancel_tooltip')" @click="$emit('close')">
+        {{ t('ipm_btn_cancel') }}
+      </NocButton>
+      <NocButton
+        variant="warning"
+        :loading="submitting"
+        :title="t('ipm_btn_submit_tooltip')"
+        @click="submitIgnore"
+      >
+        {{ submitting ? t('ipm_btn_saving') : t('ipm_btn_submit') }}
+      </NocButton>
+    </template>
+  </NocModal>
 </template>
 
 <script setup>
 import { apiFetch } from '../../utils/api'
-import { useModalEsc } from '../../utils/useModalEsc'
 import { ref, watch } from 'vue'
 import { useI18n } from '../../i18n'
 import { formatIncidentMessage, isViewerUser } from '../../utils/formatters'
 import { useToast } from '../../utils/useToast'
 import NocSelect from '../common/NocSelect.vue'
+import NocModal from '../common/NocModal.vue'
+import NocButton from '../common/NocButton.vue'
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -146,5 +134,4 @@ async function submitIgnore() {
     submitting.value = false
   }
 }
-useModalEsc(() => props.isOpen && Boolean(props.problem), () => emit('close'))
 </script>

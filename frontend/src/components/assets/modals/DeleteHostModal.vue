@@ -1,80 +1,58 @@
 <template>
-  <div
-    v-if="isOpen"
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 select-none"
+  <NocModal
+    :open="isOpen"
+    :title="t('modal_delete_host_title')"
+    variant="danger"
+    size="md"
+    @close="$emit('close')"
   >
-    <div class="relative w-full max-w-md bg-noc-card border border-rose-500/50 rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.9)] overflow-hidden font-mono text-xs">
-      <!-- Modal Header -->
-      <div class="flex items-center justify-between px-5 py-3.5 bg-rose-950/40 border-b border-rose-900/60">
-        <div class="flex items-center gap-2.5">
-          <svg class="w-4 h-4 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 6h18"/>
-            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
-            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
-            <line x1="10" x2="10" y1="11" y2="17"/>
-            <line x1="14" x2="14" y1="11" y2="17"/>
-          </svg>
-          <span class="font-bold text-rose-300 uppercase tracking-wider text-sm">{{ t('modal_delete_host_title') }}</span>
-        </div>
-        <button
-          @click="$emit('close')"
-          aria-label="Close"
-          title="Close"
-          class="text-gray-400 hover:text-white p-1 rounded hover:bg-white/10 transition cursor-pointer"
-        >
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"/>
-            <line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-      </div>
+    <template #icon>
+      <svg class="w-4 h-4 text-[var(--status-danger-text)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 6h18"/>
+        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+        <line x1="10" x2="10" y1="11" y2="17"/>
+        <line x1="14" x2="14" y1="11" y2="17"/>
+      </svg>
+    </template>
 
-      <!-- Warning Body -->
-      <div class="p-5 space-y-4 text-left">
-        <div v-if="server" class="p-3.5 rounded bg-rose-950/30 border border-rose-800/40 text-rose-200 leading-relaxed">
-          <div class="font-bold text-white mb-1.5 flex items-center gap-2">
-            <svg class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-            </svg>
-            <span>{{ t('modal_delete_host_confirm') }} <strong class="text-rose-400">{{ server.hostname }}</strong> ({{ server.ip_address }})?</span>
-          </div>
-          <div class="text-[11px] text-gray-300">{{ t('modal_delete_host_warning') }}</div>
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-cyan-900/60">
-          <button
-            type="button"
-            @click="$emit('close')"
-            class="px-4 py-2 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold transition cursor-pointer"
-          >
-            {{ t('btn_cancel') || 'Cancel' }}
-          </button>
-          <button
-            type="button"
-            :disabled="submitting"
-            :title="submitting ? 'Deleting host...' : t('act_delete_host')"
-            @click="confirmDelete"
-            class="px-5 py-2 rounded bg-rose-600 hover:bg-rose-500 text-white font-bold transition cursor-pointer flex items-center gap-2"
-          >
-            <svg v-if="submitting" class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-            </svg>
-            <span>{{ t('act_delete_host') }}</span>
-          </button>
-        </div>
+    <div v-if="server" class="p-3.5 rounded bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-[var(--status-danger-text)] leading-relaxed">
+      <div class="font-bold text-noc-text mb-1.5 flex items-center gap-2">
+        <svg class="w-4 h-4 text-[var(--status-warn-text)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <span>{{ t('modal_delete_host_confirm') }} <strong class="text-[var(--status-danger-text)]">{{ server.hostname }}</strong> ({{ server.ip_address }})?</span>
       </div>
+      <div class="text-[11px] text-noc-sub">{{ t('modal_delete_host_warning') }}</div>
     </div>
-  </div>
+
+    <template #footer>
+      <NocButton variant="secondary" @click="$emit('close')">
+        {{ t('btn_cancel') || 'Cancel' }}
+      </NocButton>
+      <NocButton
+        variant="danger"
+        :loading="submitting"
+        :title="submitting ? 'Deleting host...' : t('act_delete_host')"
+        @click="confirmDelete"
+      >
+        <svg v-if="submitting" class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+        </svg>
+        <span>{{ t('act_delete_host') }}</span>
+      </NocButton>
+    </template>
+  </NocModal>
 </template>
 
 <script setup>
 import { apiFetch } from '../../../utils/api'
-import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref } from 'vue'
 import { useI18n } from '../../../i18n'
 import { useToast } from '../../../utils/useToast'
+import NocModal from '../../common/NocModal.vue'
+import NocButton from '../../common/NocButton.vue'
 
 const toast = useToast()
 
@@ -110,5 +88,4 @@ async function confirmDelete() {
     submitting.value = false
   }
 }
-useModalEsc(() => props.isOpen, () => emit('close'))
 </script>

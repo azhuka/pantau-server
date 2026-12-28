@@ -37,11 +37,10 @@ function formatLeaseTime(secs) {
       <span
         v-if="isConnected"
         id="term-active-banner"
-        class="terminal-status-badge font-semibold shrink-0"
-        style="color:#86efac; background:rgba(34,197,94,0.15); border:1px solid rgba(34,197,94,0.35); font-size:11px; padding:2px 8px; border-radius:4px"
+        class="terminal-status-badge terminal-active-banner font-semibold shrink-0"
         :title="t('term_session_active_badge')"
       >
-        <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#22c55e; margin-right:5px"></span>
+        <span class="t-status-dot active"></span>
         <span class="hidden sm:inline">{{ t('term_session_active_badge') }}</span>
       </span>
 
@@ -49,23 +48,21 @@ function formatLeaseTime(secs) {
       <span
         v-if="leaseSeconds > 0"
         id="term-lease-badge"
-        class="terminal-status-badge shrink-0"
-        style="color:#facc15; border:1px solid rgba(234,179,8,0.3); background:rgba(234,179,8,0.08); padding:1px 6px; border-radius:4px; font-family:monospace; font-size:11px"
+        class="terminal-status-badge terminal-lease-badge shrink-0"
         :title="t('term_lease_tooltip')"
       >
-        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle; margin-right:3px">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0">
           <circle cx="12" cy="12" r="10" />
           <polyline points="12 6 12 12 16 14" />
         </svg>
         <span>{{ formatLeaseTime(leaseSeconds) }}</span>
       </span>
 
-      <!-- Lock Button (Red) -->
+      <!-- Lock Button -->
       <button
         type="button"
         @click="emit('request-lock')"
-        class="terminal-btn-icon shrink-0"
-        style="color:#ff7b72"
+        class="terminal-btn-icon terminal-btn-lock shrink-0"
         :title="t('term_lock_tooltip')"
         aria-label="Lock"
       >
@@ -76,7 +73,7 @@ function formatLeaseTime(secs) {
       </button>
 
       <!-- Status Dot & Text -->
-      <span class="terminal-status-badge shrink-0" :style="{ color: isConnected ? '#3fb950' : '#8b949e' }">
+      <span class="terminal-status-badge shrink-0" :class="isConnected ? 'text-[var(--status-ok-text)]' : 'text-noc-muted'">
         <span class="t-status-dot" :class="isConnected ? 'active' : 'closed'"></span>
         <span class="hidden md:inline">{{ isConnected ? t('term_status_active') : t('term_status_closed') }}</span>
       </span>
@@ -136,8 +133,8 @@ function formatLeaseTime(secs) {
   justify-content: space-between;
   gap: 8px;
   padding: 6px 12px;
-  background: #161b22;
-  border-bottom: 1px solid #30363d;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-default);
   user-select: none;
   min-width: 0;
 }
@@ -145,7 +142,7 @@ function formatLeaseTime(secs) {
 .terminal-title {
   font-size: 12px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  color: #c9d1d9;
+  color: var(--text-secondary);
   display: flex;
   align-items: center;
   overflow: hidden;
@@ -163,9 +160,9 @@ function formatLeaseTime(secs) {
 }
 
 .terminal-btn-icon {
-  background: #21262d;
-  border: 1px solid #30363d;
-  color: #c9d1d9;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
   font-size: 11px;
   padding: 4px 9px;
   border-radius: 5px;
@@ -173,21 +170,43 @@ function formatLeaseTime(secs) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  transition: all 0.15s;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   white-space: nowrap;
   font-family: inherit;
 }
 
 .terminal-btn-icon:hover {
-  background: #30363d;
-  color: #fff;
-  border-color: #484f58;
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
 }
 
 .terminal-btn-icon.is-active {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: rgba(56, 189, 248, 0.45);
-  color: #38bdf8;
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--hud-accent);
+}
+
+.terminal-btn-lock {
+  color: var(--status-danger-text);
+}
+
+.terminal-active-banner {
+  color: var(--status-ok-text);
+  background: var(--status-ok-bg);
+  border: 1px solid var(--status-ok-border);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.terminal-lease-badge {
+  color: var(--status-warn-text);
+  background: var(--status-warn-bg);
+  border: 1px solid var(--status-warn-border);
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 4px;
 }
 
 .terminal-status-badge {
@@ -203,13 +222,14 @@ function formatLeaseTime(secs) {
   height: 7px;
   border-radius: 50%;
   display: inline-block;
+  flex-shrink: 0;
 }
 
 .t-status-dot.active {
-  background: #27c93f;
+  background: var(--status-ok-text);
 }
 
 .t-status-dot.closed {
-  background: #ff5f56;
+  background: var(--status-danger-text);
 }
 </style>

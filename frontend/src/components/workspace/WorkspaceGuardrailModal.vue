@@ -1,93 +1,92 @@
 <template>
-  <div
-    v-if="isOpen"
-    class="fixed inset-0 z-60 bg-black/80 flex items-center justify-center p-4 select-none"
+  <NocModal
+    :open="isOpen"
+    :title="action === 'reboot' ? 'Confirm Reboot' : 'Confirm Power Off'"
+    variant="danger"
+    size="md"
+    @close="$emit('close')"
   >
-    <div class="noc-panel rounded-lg max-w-md w-full p-5 space-y-4 shadow-lg border border-rose-500/50">
+    <template #icon>
+      <svg class="w-4 h-4 text-[var(--status-danger-text)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+    </template>
 
-      <div class="flex items-center justify-between border-b border-rose-500/30 pb-2.5">
-        <div class="flex items-center gap-2 text-rose-400 font-semibold text-sm">
-          <svg class="w-4 h-4 text-rose-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-          </svg>
-          <span>{{ action === 'reboot' ? 'Confirm Reboot' : 'Confirm Power Off' }}</span>
+    <template #header-extra>
+      <NocBadge variant="danger" dot>
+        {{ action === 'reboot' ? 'Service Interruption' : 'Critical Action' }}
+      </NocBadge>
+    </template>
+
+    <form id="guardrail-form" @submit.prevent="submit" class="space-y-3">
+      <div class="text-xs text-noc-text space-y-2">
+        <div class="text-noc-muted">Target Host:</div>
+        <div class="text-noc-text font-mono font-semibold text-sm bg-noc-void p-2.5 rounded-md border border-noc-border">
+          {{ server?.hostname }} ({{ server?.ip_address }})
         </div>
-        <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-950 text-rose-300 border border-rose-700">
-          {{ action === 'reboot' ? 'Service Interruption' : 'Critical Action' }}
-        </span>
+        <div class="text-noc-sub leading-relaxed pt-1">
+          {{ action === 'reboot'
+            ? 'Reboot the server. Active services and connections will drop until it comes back online.'
+            : 'Shut down the server. It cannot be powered back on from here (requires IPMI or hypervisor console).'
+          }}
+        </div>
       </div>
 
-      <form @submit.prevent="submit" class="space-y-3">
-        <div class="text-xs text-gray-200 space-y-2">
-          <div class="text-gray-400">Target Host:</div>
-          <div class="text-gray-100 font-mono font-semibold text-sm bg-noc-void p-2.5 rounded-md border border-slate-800">
-            {{ server?.hostname }} ({{ server?.ip_address }})
-          </div>
-          <div class="text-gray-300 leading-relaxed pt-1">
-            {{ action === 'reboot'
-              ? 'Reboot the server. Active services and connections will drop until it comes back online.'
-              : 'Shut down the server. It cannot be powered back on from here (requires IPMI or hypervisor console).'
-            }}
-          </div>
-        </div>
+      <div v-if="errorMsg" class="p-2 rounded bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-[var(--status-danger-text)] text-[11px]">
+        {{ errorMsg }}
+      </div>
 
-        <div v-if="errorMsg" class="p-2 rounded bg-rose-950/60 border border-rose-500/50 text-rose-300 text-[11px]">
-          {{ errorMsg }}
-        </div>
+      <div>
+        <label class="block text-[11px] text-noc-sub font-bold mb-1">Operator Password</label>
+        <input
+          v-model="password"
+          type="password"
+          required
+          autocomplete="current-password"
+          placeholder="Enter your password"
+          class="w-full px-3 py-2 bg-noc-void border border-noc-border rounded-md text-xs text-noc-text focus:outline-none focus:border-noc-accent"
+        />
+      </div>
 
-        <div>
-          <label class="block text-[11px] text-gray-300 font-bold mb-1">Operator Password</label>
-          <input
-            v-model="password"
-            type="password"
-            required
-            autocomplete="current-password"
-            placeholder="Enter your password"
-            class="w-full px-3 py-2 bg-noc-void border border-slate-700 rounded-md text-xs text-gray-100 focus:outline-none focus:border-cyan-500"
-          />
-        </div>
+      <div v-if="requireTotp">
+        <label class="block text-[11px] text-noc-sub font-semibold mb-1">2FA / TOTP Code</label>
+        <input
+          v-model="totp"
+          type="text"
+          maxlength="6"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          placeholder="6-digit code"
+          class="w-full px-3 py-2 bg-noc-void border border-noc-border rounded-md text-xs text-noc-text font-mono tracking-widest focus:outline-none focus:border-noc-accent"
+        />
+      </div>
+    </form>
 
-        <div v-if="requireTotp">
-          <label class="block text-[11px] text-gray-300 font-semibold mb-1">2FA / TOTP Code</label>
-          <input
-            v-model="totp"
-            type="text"
-            maxlength="6"
-            inputmode="numeric"
-            pattern="[0-9]*"
-            placeholder="6-digit code"
-            class="w-full px-3 py-2 bg-noc-void border border-slate-700 rounded-md text-xs text-gray-100 font-mono tracking-widest focus:outline-none focus:border-cyan-500"
-          />
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
-          <button
-            type="button"
-            @click="$emit('close')"
-            class="px-3 py-1.5 rounded-md bg-slate-800 text-gray-300 hover:text-white text-xs font-medium transition cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            :disabled="submitting || !password"
-            class="px-4 py-1.5 rounded-md text-white text-xs font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            :class="action === 'reboot' ? 'bg-amber-600 hover:bg-amber-500' : 'bg-rose-600 hover:bg-rose-500'"
-            :title="!password ? 'Operator password is required' : ''"
-          >
-            {{ submitting ? 'Executing...' : (action === 'reboot' ? 'Reboot Host' : 'Power Off Host') }}
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
+    <template #footer>
+      <NocButton variant="secondary" @click="$emit('close')">
+        Cancel
+      </NocButton>
+      <NocButton
+        type="submit"
+        form="guardrail-form"
+        :variant="action === 'reboot' ? 'warning' : 'danger'"
+        :disabled="!password"
+        disabled-reason="Operator password is required"
+        :loading="submitting"
+      >
+        {{ submitting ? 'Executing...' : (action === 'reboot' ? 'Reboot Host' : 'Power Off Host') }}
+      </NocButton>
+    </template>
+  </NocModal>
 </template>
 
 <script setup>
 import { apiFetch } from '../../utils/api'
 import { ref, watch } from 'vue'
-import { useModalEsc } from '../../utils/useModalEsc'
 import { useToast } from '../../utils/useToast'
+import NocModal from '../common/NocModal.vue'
+import NocButton from '../common/NocButton.vue'
+import NocBadge from '../common/NocBadge.vue'
 
 const props = defineProps({
   isOpen: Boolean,
@@ -143,6 +142,4 @@ async function submit() {
     submitting.value = false
   }
 }
-
-useModalEsc(() => props.isOpen, () => emit('close'))
 </script>

@@ -1,131 +1,98 @@
 <template>
-  <div
-    v-if="isOpen"
-    class="fixed inset-0 z-[15000] flex items-center justify-center bg-black/75 p-4 select-none"
+  <NocModal
+    :open="isOpen"
+    :title="t('maint_modal_title')"
+    variant="warning"
+    size="md"
+    z-index-class="z-[15000]"
+    close-label="Close (Esc)"
+    @close="$emit('close')"
   >
-    <div class="bg-noc-surface border border-cyan-500/50 shadow-[0_20px_50px_rgba(0,0,0,0.9)] rounded-xl w-full max-w-[500px] overflow-hidden">
-      <!-- Titlebar -->
-      <div class="bg-noc-void border-b border-cyan-500/30 px-4 py-3 flex items-center justify-between">
-        <div class="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase">
-          <svg class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-          </svg>
-          <span>{{ t('maint_modal_title') }}</span>
-        </div>
-        <button
-          type="button"
-          @click="$emit('close')"
-          class="text-gray-400 hover:text-white transition cursor-pointer p-1"
-          title="Close (Esc)"
-          aria-label="Close"
-        >
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
+    <template #icon>
+      <svg class="w-4 h-4 text-[var(--status-warn-text)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+      </svg>
+    </template>
 
-      <!-- Body -->
-      <div class="p-4 space-y-4 text-xs">
-        <p class="text-gray-400 leading-relaxed">
-          {{ t('maint_modal_desc') }}
-        </p>
+    <div class="space-y-4">
+      <p class="text-noc-muted leading-relaxed">
+        {{ t('maint_modal_desc') }}
+      </p>
 
-        <!-- Current Status Card -->
-        <div class="p-3 rounded-lg bg-noc-void border border-cyan-900/60 space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="text-gray-400">{{ t('maint_status_label') }}</span>
-            <span
-              v-if="server?.is_maintenance"
-              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold bg-amber-950/80 text-amber-300 border border-amber-600/60"
-            >
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-              {{ t('maint_active') }}
-            </span>
-            <span
-              v-else
-              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60"
-            >
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              {{ t('maint_inactive') }}
-            </span>
-          </div>
-
-          <div v-if="server?.maintenance_reason" class="text-[11px] text-gray-300 flex items-center justify-between">
-            <span class="text-gray-500">{{ t('maint_reason_label') }}</span>
-            <span class="text-cyan-200 font-medium truncate max-w-[280px]" :title="server.maintenance_reason">{{ server.maintenance_reason }}</span>
-          </div>
-
-          <div v-if="server?.maintenance_until" class="text-[11px] text-gray-300 flex items-center justify-between">
-            <span class="text-gray-500">{{ t('maint_until_label') }}</span>
-            <span class="text-amber-200 font-bold">{{ formatMaintenanceDate(server.maintenance_until) }}</span>
-          </div>
+      <div class="p-3 rounded-lg bg-noc-void border border-noc-border space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-noc-muted">{{ t('maint_status_label') }}</span>
+          <NocBadge :variant="server?.is_maintenance ? 'warning' : 'ok'" dot>
+            {{ server?.is_maintenance ? t('maint_active') : t('maint_inactive') }}
+          </NocBadge>
         </div>
 
-        <!-- Duration Picker -->
-        <div>
-          <label class="block text-gray-300 font-bold mb-1.5">{{ t('maint_duration_label') }}</label>
-          <NocSelect
-            v-model="durationMinutes"
-            full-width
-            size="md"
-            :aria-label="t('maint_duration_label')"
-            :options="[
-              { value: 30, label: t('maint_dur_30m') },
-              { value: 60, label: t('maint_dur_1h') },
-              { value: 240, label: t('maint_dur_4h') },
-              { value: 1440, label: t('maint_dur_24h') },
-              { value: 0, label: t('maint_dur_manual') },
-            ]"
-          />
+        <div v-if="server?.maintenance_reason" class="text-[11px] text-noc-sub flex items-center justify-between gap-2">
+          <span class="text-noc-muted">{{ t('maint_reason_label') }}</span>
+          <span class="text-noc-accent font-medium truncate max-w-[280px]" :title="server.maintenance_reason">{{ server.maintenance_reason }}</span>
         </div>
 
-        <!-- Reason Input -->
-        <div>
-          <label class="block text-gray-300 font-bold mb-1.5">{{ t('maint_reason_input_label') }}</label>
-          <input
-            v-model="reasonInput"
-            type="text"
-            :placeholder="t('maint_reason_placeholder')"
-            class="w-full bg-noc-void border border-cyan-900 focus:border-cyan-400 rounded px-3 py-2 text-gray-100 text-xs focus:outline-none transition"
-          />
+        <div v-if="server?.maintenance_until" class="text-[11px] text-noc-sub flex items-center justify-between gap-2">
+          <span class="text-noc-muted">{{ t('maint_until_label') }}</span>
+          <span class="text-[var(--status-warn-text)] font-bold">{{ formatMaintenanceDate(server.maintenance_until) }}</span>
         </div>
       </div>
 
-      <!-- Footer Buttons -->
-      <div class="bg-noc-void border-t border-cyan-500/20 px-4 py-3 flex items-center justify-between gap-2">
-        <div>
-          <button
-            v-if="server?.is_maintenance"
-            type="button"
-            @click="submit('disable')"
-            :disabled="submitting"
-            class="px-3 py-1.5 rounded bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed font-bold flex items-center gap-1.5 shadow"
-          >
-            <svg v-if="submitting" class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
-            <span>{{ t('maint_btn_disable') }}</span>
-          </button>
-        </div>
+      <div>
+        <label class="block text-noc-sub font-bold mb-1.5">{{ t('maint_duration_label') }}</label>
+        <NocSelect
+          v-model="durationMinutes"
+          full-width
+          size="md"
+          :aria-label="t('maint_duration_label')"
+          :options="[
+            { value: 30, label: t('maint_dur_30m') },
+            { value: 60, label: t('maint_dur_1h') },
+            { value: 240, label: t('maint_dur_4h') },
+            { value: 1440, label: t('maint_dur_24h') },
+            { value: 0, label: t('maint_dur_manual') },
+          ]"
+        />
+      </div>
 
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            @click="$emit('close')"
-            class="px-3 py-1.5 rounded bg-gray-900 text-gray-300 hover:text-white border border-gray-800 transition cursor-pointer font-bold"
-          >
-            {{ t('btn_close') || 'Close' }}
-          </button>
-          <button
-            type="button"
-            @click="submit('enable')"
-            :disabled="submitting"
-            class="px-3.5 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed font-bold flex items-center gap-1.5 shadow-lg"
-          >
-            <svg v-if="submitting" class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
-            <span>{{ server?.is_maintenance ? t('maint_btn_update') : t('maint_btn_enable') }}</span>
-          </button>
-        </div>
+      <div>
+        <label class="block text-noc-sub font-bold mb-1.5">{{ t('maint_reason_input_label') }}</label>
+        <input
+          v-model="reasonInput"
+          type="text"
+          :placeholder="t('maint_reason_placeholder')"
+          class="w-full bg-noc-void border border-noc-border focus:border-noc-accent rounded px-3 py-2 text-noc-text text-xs focus:outline-none transition"
+        />
       </div>
     </div>
-  </div>
+
+    <template #footer>
+      <div class="w-full flex items-center justify-between gap-2">
+        <div>
+          <NocButton
+            v-if="server?.is_maintenance"
+            variant="danger"
+            :loading="submitting"
+            @click="submit('disable')"
+          >
+            {{ t('maint_btn_disable') }}
+          </NocButton>
+        </div>
+        <div class="flex items-center gap-2">
+          <NocButton variant="secondary" @click="$emit('close')">
+            {{ t('btn_close') || 'Close' }}
+          </NocButton>
+          <NocButton
+            variant="warning"
+            :loading="submitting"
+            @click="submit('enable')"
+          >
+            {{ server?.is_maintenance ? t('maint_btn_update') : t('maint_btn_enable') }}
+          </NocButton>
+        </div>
+      </div>
+    </template>
+  </NocModal>
 </template>
 
 <script setup>
@@ -133,9 +100,11 @@ import { parseUtcDate } from '../../utils/formatters'
 import { apiFetch } from '../../utils/api'
 import { ref, watch } from 'vue'
 import { useI18n } from '../../i18n'
-import { useModalEsc } from '../../utils/useModalEsc'
 import { useToast } from '../../utils/useToast'
 import NocSelect from '../common/NocSelect.vue'
+import NocModal from '../common/NocModal.vue'
+import NocButton from '../common/NocButton.vue'
+import NocBadge from '../common/NocBadge.vue'
 
 const { t } = useI18n()
 const toast = useToast()
@@ -192,6 +161,4 @@ async function submit(action) {
     submitting.value = false
   }
 }
-
-useModalEsc(() => props.isOpen, () => emit('close'))
 </script>

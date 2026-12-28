@@ -1,161 +1,132 @@
 <template>
-  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 animate-fade-in">
-    <div class="w-full max-w-lg bg-noc-surface border border-cyan-500/50 rounded-xl shadow-lg overflow-hidden flex flex-col max-h-[90vh]">
-      <!-- Header -->
-      <div class="p-4 bg-noc-surface border-b border-cyan-900/50 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div>
-            <h3 class="text-sm font-bold text-gray-100 uppercase tracking-wider">
-              Two-Factor Authentication Setup (2FA)
-            </h3>
-            <p class="text-[11px] text-gray-400 font-mono mt-0.5">
-              Authenticator app (TOTP)
-            </p>
-          </div>
+  <NocModal
+    :open="true"
+    title="Two-Factor Authentication Setup (2FA)"
+    subtitle="Authenticator app (TOTP)"
+    size="lg"
+    @close="$emit('close')"
+  >
+    <div class="space-y-4">
+      <div v-if="!confirmedCodes" class="space-y-4">
+        <div v-if="loadingInit" class="text-center py-8 text-noc-muted flex flex-col items-center gap-2">
+          <span class="w-4 h-4 border-2 border-noc-accent border-t-transparent rounded-full animate-spin"></span>
+          <span>Generating 2FA secret...</span>
         </div>
-        <button
-          @click="$emit('close')"
-          class="text-gray-400 hover:text-white text-lg p-1 transition cursor-pointer"
-        >
-          &times;
-        </button>
-      </div>
+        <div v-else-if="initData" class="space-y-4">
+          <p class="text-noc-sub text-[11px] leading-relaxed">
+            Scan this QR code with your authenticator app:
+          </p>
 
-      <!-- Body -->
-      <div class="p-4 space-y-4 overflow-y-auto text-xs">
-        <!-- Scan QR / Secret (Before Confirmation) -->
-        <div v-if="!confirmedCodes" class="space-y-4">
-          <div v-if="loadingInit" class="text-center py-8 text-gray-400 flex flex-col items-center gap-2">
-            <span class="w-4 h-4 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></span>
-            <span>Generating 2FA secret...</span>
-          </div>
-          <div v-else-if="initData" class="space-y-4">
-            <p class="text-gray-300 text-[11px] leading-relaxed">
-              Scan this QR code with your authenticator app:
-            </p>
-
-            <div class="flex flex-col sm:flex-row items-center gap-4 p-3 rounded-lg bg-noc-card border border-gray-800">
-              <div v-if="initData?.qr_data_url" class="p-3 bg-white rounded-lg flex-shrink-0 shadow-md">
-                <img :src="initData.qr_data_url" alt="2FA QR Code" class="w-32 h-32 block" />
-              </div>
-              <div class="space-y-2 flex-1 w-full">
-                <span class="text-[10px] text-gray-300 block uppercase font-bold tracking-wider">Manual Secret Key:</span>
-                <div class="p-2.5 rounded-lg bg-noc-void border border-cyan-500/80 font-mono text-xs sm:text-sm text-cyan-300 font-extrabold select-all tracking-widest break-all shadow-inner text-center">
-                  {{ initData?.formatted_secret || initData?.raw_secret || 'Generating key...' }}
-                </div>
-                <button
-                  type="button"
-                  @click="copySecret"
-                  class="text-xs text-cyan-400 hover:text-cyan-300 flex items-center justify-center gap-1.5 cursor-pointer font-bold px-3 py-1.5 rounded bg-cyan-950/80 border border-cyan-800 hover:border-cyan-600 transition w-full"
-                >
-                  <span>{{ copied ? 'Copied to Clipboard' : 'Copy Secret Key' }}</span>
-                </button>
-              </div>
+          <div class="flex flex-col sm:flex-row items-center gap-4 p-3 rounded-lg bg-noc-surface border border-noc-border">
+            <div v-if="initData?.qr_data_url" class="p-3 bg-white rounded-lg flex-shrink-0 shadow-md">
+              <img :src="initData.qr_data_url" alt="2FA QR Code" class="w-32 h-32 block" />
             </div>
-
-            <!-- Form Verifikasi 6 Digit -->
-            <form @submit.prevent="handleConfirm" class="space-y-3 pt-2 border-t border-gray-800">
-              <div>
-                <label class="block text-[11px] font-semibold text-gray-200 uppercase mb-1">
-                  Current Account Password:
-                </label>
-                <input
-                  v-model="currentPassword"
-                  type="password"
-                  required
-                  placeholder="Enter your current password"
-                  autocomplete="current-password"
-                  class="w-full bg-noc-card border border-gray-700 focus:border-cyan-500 rounded px-3 py-2 text-xs text-gray-100 focus:outline-none"
-                />
+            <div class="space-y-2 flex-1 w-full">
+              <span class="text-[10px] text-noc-sub block uppercase font-bold tracking-wider">Manual Secret Key:</span>
+              <div class="p-2.5 rounded-lg bg-noc-void border border-noc-accent/70 font-mono text-xs sm:text-sm text-noc-accent font-extrabold select-all tracking-widest break-all text-center">
+                {{ initData?.formatted_secret || initData?.raw_secret || 'Generating key...' }}
               </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-gray-200 uppercase mb-1">
-                  Verification code (6 digits):
-                </label>
-                <input
-                  v-model="verificationCode"
-                  type="text"
-                  required
-                  maxlength="6"
-                  pattern="[0-9]{6}"
-                  placeholder="000000"
-                  autocomplete="one-time-code"
-                  class="w-full bg-noc-card border border-gray-700 focus:border-cyan-500 rounded px-3 py-2 text-center text-xl font-mono tracking-widest text-cyan-200 focus:outline-none"
-                />
-              </div>
-
-              <div v-if="errorMsg" class="p-2.5 rounded bg-rose-950/80 border border-rose-800 text-rose-300 text-[11px] leading-relaxed">
-                {{ errorMsg }}
-              </div>
-
-              <button
-                type="submit"
-                :disabled="confirming || !currentPassword || verificationCode.length !== 6"
-                class="w-full py-2 rounded bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white font-bold transition cursor-pointer text-xs uppercase tracking-wider"
-              >
-                {{ confirming ? 'Verifying...' : 'Verify & Enable 2FA' }}
-              </button>
-            </form>
-          </div>
-        </div>
-
-        <!-- Show Recovery Codes (After Confirmation) -->
-        <div v-else class="space-y-3">
-          <div class="p-3 rounded-lg bg-amber-950/40 border border-amber-800/60 text-amber-200">
-            <h4 class="font-bold text-sm flex items-center gap-1.5 mb-1 text-amber-300">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>2FA Enabled. Save Recovery Codes:</span>
-            </h4>
-            <p class="text-[11px] leading-relaxed">
-              Save these recovery codes in a secure location. Each code can only be used once if you lose access to your device.
-            </p>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2 p-3 rounded-lg bg-noc-card border border-gray-800">
-            <div
-              v-for="(code, idx) in confirmedCodes"
-              :key="idx"
-              class="p-2 rounded bg-black/60 border border-gray-800 text-center font-mono font-bold text-cyan-300 text-sm tracking-wider select-all"
-            >
-              {{ code }}
+              <NocButton variant="secondary" size="md" class="w-full" @click="copySecret">
+                {{ copied ? 'Copied to Clipboard' : 'Copy Secret Key' }}
+              </NocButton>
             </div>
           </div>
 
-          <div class="flex items-center gap-2 pt-2">
-            <button
-              @click="copyAllCodes"
-              class="flex-1 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 font-bold transition cursor-pointer text-center text-xs"
+          <form @submit.prevent="handleConfirm" class="space-y-3 pt-2 border-t border-noc-border">
+            <div>
+              <label class="block text-[11px] font-semibold text-noc-sub uppercase mb-1">
+                Current Account Password:
+              </label>
+              <input
+                v-model="currentPassword"
+                type="password"
+                required
+                placeholder="Enter your current password"
+                autocomplete="current-password"
+                class="w-full bg-noc-void border border-noc-border focus:border-noc-accent rounded px-3 py-2 text-xs text-noc-text focus:outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-noc-sub uppercase mb-1">
+                Verification code (6 digits):
+              </label>
+              <input
+                v-model="verificationCode"
+                type="text"
+                required
+                maxlength="6"
+                pattern="[0-9]{6}"
+                placeholder="000000"
+                autocomplete="one-time-code"
+                class="w-full bg-noc-void border border-noc-border focus:border-noc-accent rounded px-3 py-2 text-center text-xl font-mono tracking-widest text-noc-accent focus:outline-none"
+              />
+            </div>
+
+            <div v-if="errorMsg" class="p-2.5 rounded bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-[var(--status-danger-text)] text-[11px] leading-relaxed">
+              {{ errorMsg }}
+            </div>
+
+            <NocButton
+              type="submit"
+              variant="primary"
+              size="md"
+              class="w-full"
+              :disabled="!currentPassword || verificationCode.length !== 6"
+              disabled-reason="Enter your current password and 6-digit verification code"
+              :loading="confirming"
             >
-              {{ copiedCodes ? 'All Codes Copied' : 'Copy All Codes' }}
-            </button>
-            <button
-              @click="downloadCodes"
-              class="flex-1 py-1.5 rounded bg-cyan-700 hover:bg-cyan-600 text-white font-bold transition cursor-pointer text-center text-xs"
-            >
-              Download (.txt)
-            </button>
-          </div>
+              {{ confirming ? 'Verifying...' : 'Verify & Enable 2FA' }}
+            </NocButton>
+          </form>
         </div>
       </div>
 
-      <!-- Footer -->
-      <div class="p-3 bg-noc-surface border-t border-cyan-900/40 flex items-center justify-end">
-        <button
-          @click="finishSetup"
-          class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold transition cursor-pointer text-xs"
-        >
-          {{ confirmedCodes ? 'Done' : 'Cancel' }}
-        </button>
+      <div v-else class="space-y-3">
+        <div class="p-3 rounded-lg bg-[var(--status-warn-bg)] border border-[var(--status-warn-border)] text-[var(--status-warn-text)]">
+          <h4 class="font-bold text-sm flex items-center gap-1.5 mb-1">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>2FA Enabled. Save Recovery Codes:</span>
+          </h4>
+          <p class="text-[11px] leading-relaxed">
+            Save these recovery codes in a secure location. Each code can only be used once if you lose access to your device.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 p-3 rounded-lg bg-noc-surface border border-noc-border">
+          <div
+            v-for="(code, idx) in confirmedCodes"
+            :key="idx"
+            class="p-2 rounded bg-noc-void border border-noc-border text-center font-mono font-bold text-noc-accent text-sm tracking-wider select-all"
+          >
+            {{ code }}
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-2">
+          <NocButton variant="secondary" size="md" class="flex-1" @click="copyAllCodes">
+            {{ copiedCodes ? 'All Codes Copied' : 'Copy All Codes' }}
+          </NocButton>
+          <NocButton variant="primary" size="md" class="flex-1" @click="downloadCodes">
+            Download (.txt)
+          </NocButton>
+        </div>
       </div>
     </div>
-  </div>
+
+    <template #footer>
+      <NocButton variant="primary" @click="finishSetup">
+        {{ confirmedCodes ? 'Done' : 'Cancel' }}
+      </NocButton>
+    </template>
+  </NocModal>
 </template>
 
 <script setup>
 import { apiFetch } from '../../../utils/api'
-import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref, onMounted } from 'vue'
 import { copyToClipboard } from '../../../utils/clipboard'
+import NocModal from '../../common/NocModal.vue'
+import NocButton from '../../common/NocButton.vue'
 
 const emit = defineEmits(['close', 'enabled'])
 
@@ -246,5 +217,4 @@ function downloadCodes() {
 function finishSetup() {
   emit('close')
 }
-useModalEsc(() => true, () => emit('close'))
 </script>

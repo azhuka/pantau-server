@@ -1,21 +1,18 @@
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-70 bg-black/85 flex items-center justify-center p-4 select-none">
-    <div class="noc-panel rounded-xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-noc-border-strong bg-noc-surface text-noc-text overflow-hidden">
-      <div class="flex items-center justify-between border-b border-noc-border px-5 py-3.5 shrink-0 bg-noc-surface">
-        <div class="flex items-center gap-2 text-noc-accent font-bold text-xs uppercase tracking-wider">
-          <svg class="w-4 h-4 text-noc-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-          </svg>
-          <span>{{ t('inc_autofix_modal_title') }}</span>
-        </div>
-        <button type="button" @click="$emit('close')" class="p-1.5 text-noc-muted hover:text-noc-text rounded-md hover:bg-noc-card transition-colors cursor-pointer" :title="t('btn_close')" :aria-label="t('btn_close')">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-      </div>
+  <NocModal
+    :open="isOpen"
+    :title="t('inc_autofix_modal_title')"
+    size="xl"
+    :close-label="t('btn_close')"
+    @close="$emit('close')"
+  >
+    <template #icon>
+      <svg class="w-4 h-4 text-noc-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+      </svg>
+    </template>
 
-      <div class="p-5 space-y-4 overflow-y-auto flex-1">
+    <div class="space-y-4">
       <p class="text-xs text-noc-muted leading-relaxed">{{ t('inc_autofix_desc') }}</p>
 
       <label class="flex items-center justify-between bg-noc-void px-3.5 py-2.5 rounded-lg border border-noc-border cursor-pointer">
@@ -28,8 +25,8 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div v-for="cat in categoryList" :key="cat.key" class="bg-noc-void p-3 rounded-lg border border-noc-border flex items-center justify-between gap-2">
             <div>
-              <div class="font-bold text-gray-200">{{ cat.label }}</div>
-              <div class="text-[10px] text-gray-500">{{ cat.hint }}</div>
+              <div class="font-bold text-noc-text">{{ cat.label }}</div>
+              <div class="text-[10px] text-noc-muted">{{ cat.hint }}</div>
             </div>
             <NocSelect
               v-model="form.modes[cat.key]"
@@ -47,39 +44,40 @@
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-        <div class="bg-noc-void p-2.5 rounded border border-gray-800 space-y-1">
-          <div class="text-[10px] text-gray-400">Max Restarts</div>
-          <input v-model.number="form.service_max_attempts" type="number" min="1" max="5" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1 text-right text-xs" />
+        <div class="bg-noc-void p-2.5 rounded border border-noc-border space-y-1">
+          <div class="text-[10px] text-noc-muted">Max Restarts</div>
+          <input v-model.number="form.service_max_attempts" type="number" min="1" max="5" class="w-full bg-noc-surface border border-noc-border rounded px-2 py-1 text-right text-xs text-noc-text" />
         </div>
-        <div class="bg-noc-void p-2.5 rounded border border-gray-800 space-y-1">
-          <div class="text-[10px] text-gray-400">Cooldown (s)</div>
-          <input v-model.number="form.service_cooldown_seconds" type="number" min="30" max="600" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1 text-right text-xs" />
+        <div class="bg-noc-void p-2.5 rounded border border-noc-border space-y-1">
+          <div class="text-[10px] text-noc-muted">Cooldown (s)</div>
+          <input v-model.number="form.service_cooldown_seconds" type="number" min="30" max="600" class="w-full bg-noc-surface border border-noc-border rounded px-2 py-1 text-right text-xs text-noc-text" />
         </div>
-        <div class="bg-noc-void p-2.5 rounded border border-gray-800 space-y-1">
-          <div class="text-[10px] text-gray-400">SSH Block Min</div>
-          <input v-model.number="form.ssh_block_threshold" type="number" min="3" max="100" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1 text-right text-xs" />
+        <div class="bg-noc-void p-2.5 rounded border border-noc-border space-y-1">
+          <div class="text-[10px] text-noc-muted">SSH Block Min</div>
+          <input v-model.number="form.ssh_block_threshold" type="number" min="3" max="100" class="w-full bg-noc-surface border border-noc-border rounded px-2 py-1 text-right text-xs text-noc-text" />
         </div>
-        <div class="bg-noc-void p-2.5 rounded border border-gray-800 space-y-1">
-          <div class="text-[10px] text-gray-400">Disk Wait (h)</div>
-          <input v-model.number="form.disk_cooldown_hours" type="number" min="1" max="48" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1 text-right text-xs" />
+        <div class="bg-noc-void p-2.5 rounded border border-noc-border space-y-1">
+          <div class="text-[10px] text-noc-muted">Disk Wait (h)</div>
+          <input v-model.number="form.disk_cooldown_hours" type="number" min="1" max="48" class="w-full bg-noc-surface border border-noc-border rounded px-2 py-1 text-right text-xs text-noc-text" />
         </div>
       </div>
 
       <div class="space-y-1 text-xs">
-        <label class="text-[11px] font-bold text-gray-300 uppercase">{{ t('inc_autofix_whitelist') }}</label>
-        <input v-model="whitelistText" type="text" placeholder="e.g. 10.0.0.0/8, 192.168.1.50" class="w-full bg-noc-void border border-gray-700 rounded px-2.5 py-1.5 text-xs text-gray-200 focus:border-cyan-500 outline-none" />
-        <p class="text-[10px] text-gray-500">{{ t('inc_autofix_whitelist_hint') }}</p>
-      </div>
-      </div>
-
-      <div class="px-5 py-3 border-t border-noc-border flex items-center justify-end gap-2 text-xs shrink-0 bg-noc-surface">
-        <button type="button" @click="$emit('close')" class="px-3 py-1.5 rounded-md bg-noc-void border border-noc-border hover:border-noc-border-strong text-noc-sub hover:text-noc-text cursor-pointer">{{ t('btn_cancel') }}</button>
-        <button type="button" @click="savePolicy" :disabled="saving" class="px-4 py-1.5 rounded-md bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
-          {{ saving ? t('btn_saving') : t('inc_autofix_save') }}
-        </button>
+        <label class="text-[11px] font-bold text-noc-sub uppercase">{{ t('inc_autofix_whitelist') }}</label>
+        <input v-model="whitelistText" type="text" placeholder="e.g. 10.0.0.0/8, 192.168.1.50" class="w-full bg-noc-void border border-noc-border rounded px-2.5 py-1.5 text-xs text-noc-text focus:border-noc-accent outline-none" />
+        <p class="text-[10px] text-noc-muted">{{ t('inc_autofix_whitelist_hint') }}</p>
       </div>
     </div>
-  </div>
+
+    <template #footer>
+      <NocButton variant="secondary" @click="$emit('close')">
+        {{ t('btn_cancel') }}
+      </NocButton>
+      <NocButton variant="primary" :loading="saving" @click="savePolicy">
+        {{ saving ? t('btn_saving') : t('inc_autofix_save') }}
+      </NocButton>
+    </template>
+  </NocModal>
 </template>
 
 <script setup>
@@ -87,8 +85,9 @@ import { apiFetch } from '../../../utils/api'
 import { ref, watch } from 'vue'
 import { useI18n } from '../../../i18n'
 import { useToast } from '../../../utils/useToast'
-import { useModalEsc } from '../../../utils/useModalEsc'
 import NocSelect from '../../common/NocSelect.vue'
+import NocModal from '../../common/NocModal.vue'
+import NocButton from '../../common/NocButton.vue'
 
 const { t } = useI18n()
 const toast = useToast()
@@ -98,7 +97,6 @@ const props = defineProps({
   policy: { type: Object, default: () => ({}) },
 })
 const emit = defineEmits(['close', 'saved'])
-useModalEsc(() => props.isOpen, () => emit('close'))
 
 const saving = ref(false)
 const whitelistText = ref('')

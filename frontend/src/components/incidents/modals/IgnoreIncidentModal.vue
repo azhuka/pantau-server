@@ -1,41 +1,34 @@
 <template>
-  <div
-    v-if="isOpen && problem"
-    class="fixed inset-0 z-70 bg-black/85 flex items-center justify-center p-4 select-none"
+  <NocModal
+    :open="Boolean(isOpen && problem)"
+    :title="t('inc_ignore_modal_title')"
+    variant="warning"
+    size="md"
+    z-index-class="z-[30050]"
+    :close-label="t('btn_close')"
+    @close="$emit('close')"
   >
-    <div class="noc-panel rounded-xl max-w-md w-full p-5 space-y-4 shadow-lg border border-amber-500/50 bg-noc-surface text-gray-200">
+    <template #icon>
+      <svg class="w-4 h-4 text-[var(--status-warn-text)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><line x1="2" y1="2" x2="22" y2="22"/>
+      </svg>
+    </template>
 
-      <!-- Header -->
-      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
-        <div class="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-wider">
-          <svg class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><line x1="2" y1="2" x2="22" y2="22"/>
-          </svg>
-          <span>{{ t('inc_ignore_modal_title') }}</span>
-        </div>
-        <button @click="$emit('close')" class="text-gray-400 hover:text-white cursor-pointer" :title="t('btn_close')" :aria-label="t('btn_close')">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-      </div>
+    <div v-if="problem" class="space-y-4">
+      <p class="text-xs text-noc-muted leading-relaxed">{{ t('inc_ignore_modal_desc') }}</p>
 
-      <p class="text-xs text-gray-400 leading-relaxed">{{ t('inc_ignore_modal_desc') }}</p>
-
-      <!-- Target Info -->
-      <div class="bg-noc-void p-2.5 rounded border border-gray-800 space-y-1 text-xs">
-        <div class="font-bold text-cyan-300 flex items-center justify-between">
-          <span>{{ problem.hostname || problem.probe_name || (problem.server_id ? `Server #${problem.server_id}` : 'Endpoint') }}</span>
-          <span class="text-[10px] px-1.5 py-0.2 rounded font-bold uppercase" :class="severityClass(problem.severity)">
+      <div class="bg-noc-void p-2.5 rounded border border-noc-border space-y-1 text-xs">
+        <div class="font-bold text-noc-accent flex items-center justify-between gap-2">
+          <span class="truncate">{{ problem.hostname || problem.probe_name || (problem.server_id ? `Server #${problem.server_id}` : 'Endpoint') }}</span>
+          <NocBadge :variant="severityVariant" dot class="uppercase">
             {{ problem.severity === 'average' ? 'critical' : problem.severity }}
-          </span>
+          </NocBadge>
         </div>
-        <div class="text-gray-300 line-clamp-2 text-[11px]">{{ formatIncidentMessage(problem, locale) }}</div>
+        <div class="text-noc-sub line-clamp-2 text-[11px]">{{ formatIncidentMessage(problem, locale) }}</div>
       </div>
 
-      <!-- Duration Selection -->
       <div class="space-y-1.5 text-xs">
-        <label class="text-gray-300 font-bold block">{{ t('inc_ignore_dur_label') }}</label>
+        <label class="text-noc-sub font-bold block">{{ t('inc_ignore_dur_label') }}</label>
         <NocSelect
           v-model="duration"
           full-width
@@ -51,45 +44,44 @@
         />
       </div>
 
-      <!-- Reason Input -->
       <div class="space-y-1.5 text-xs">
-        <label class="text-gray-300 font-bold block">{{ t('inc_ignore_reason_label') }}</label>
+        <label class="text-noc-sub font-bold block">{{ t('inc_ignore_reason_label') }}</label>
         <textarea
           v-model="reason"
           rows="2"
           :placeholder="t('inc_ignore_reason_placeholder')"
-          class="w-full bg-noc-void border border-gray-700 text-gray-200 rounded p-2 text-xs focus:border-amber-400 focus:outline-none"
+          class="w-full bg-noc-void border border-noc-border text-noc-text rounded p-2 text-xs focus:border-noc-accent focus:outline-none"
         ></textarea>
       </div>
-
-      <!-- Footer Buttons -->
-      <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-800 text-xs">
-        <button
-          @click="$emit('close')"
-          class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 hover:text-white font-bold transition cursor-pointer"
-        >
-          {{ t('btn_cancel') || 'Cancel' }}
-        </button>
-        <button
-          :disabled="submitting || !reason.trim()"
-          @click="submitIgnore"
-          class="px-4 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold transition cursor-pointer disabled:opacity-50"
-        >
-          {{ submitting ? (t('saving') || 'Saving...') : t('inc_ignore_confirm_btn') }}
-        </button>
-      </div>
     </div>
-  </div>
+
+    <template #footer>
+      <NocButton variant="secondary" @click="$emit('close')">
+        {{ t('btn_cancel') || 'Cancel' }}
+      </NocButton>
+      <NocButton
+        variant="warning"
+        :disabled="!reason.trim()"
+        disabled-reason="Enter a reason"
+        :loading="submitting"
+        @click="submitIgnore"
+      >
+        {{ submitting ? (t('saving') || 'Saving...') : t('inc_ignore_confirm_btn') }}
+      </NocButton>
+    </template>
+  </NocModal>
 </template>
 
 <script setup>
 import { apiFetch } from '../../../utils/api'
-import { useModalEsc } from '../../../utils/useModalEsc'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from '../../../i18n'
-import { formatIncidentMessage, severityBadgeClass, isViewerUser } from '../../../utils/formatters'
+import { formatIncidentMessage, isViewerUser } from '../../../utils/formatters'
 import { useToast } from '../../../utils/useToast'
 import NocSelect from '../../common/NocSelect.vue'
+import NocModal from '../../common/NocModal.vue'
+import NocButton from '../../common/NocButton.vue'
+import NocBadge from '../../common/NocBadge.vue'
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -113,7 +105,14 @@ watch(() => props.isOpen, (open) => {
   }
 })
 
-const severityClass = severityBadgeClass
+const severityVariant = computed(() => {
+  const s = (props.problem?.severity || '').toLowerCase()
+  if (s === 'danger' || s === 'disaster') return 'danger'
+  if (s === 'critical' || s === 'average' || s === 'high') return 'critical'
+  if (s === 'warning') return 'warning'
+  if (s === 'info') return 'info'
+  return 'neutral'
+})
 
 async function submitIgnore() {
   if (!props.problem) return
@@ -153,5 +152,4 @@ async function submitIgnore() {
     submitting.value = false
   }
 }
-useModalEsc(() => props.isOpen && Boolean(props.problem), () => emit('close'))
 </script>

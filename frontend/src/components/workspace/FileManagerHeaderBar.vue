@@ -44,8 +44,7 @@ function formatLeaseTime(secs) {
       <!-- Lease Countdown Timer Badge -->
       <span
         v-if="leaseSeconds > 0"
-        class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-mono text-[11px] shrink-0"
-        style="color:#facc15; border:1px solid rgba(234,179,8,0.3); background:rgba(234,179,8,0.08)"
+        class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-mono text-[11px] shrink-0 text-[var(--status-warn-text)] border border-[var(--status-warn-border)] bg-[var(--status-warn-bg)]"
         title="Remaining File Manager authorization lease time"
       >
         <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

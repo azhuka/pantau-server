@@ -1,133 +1,117 @@
 <template>
-  <div
-    v-if="isOpen"
-    class="fixed inset-0 z-[35000] flex items-center justify-center p-4 bg-black/80 select-none"
+  <NocModal
+    :open="isOpen"
+    :title="mode === 'file_manager' ? 'Authorize File Manager' : t('modal_terminal_unlock_title')"
+    size="md"
+    z-index-class="z-[35000]"
+    @close="handleClose"
   >
-    <div class="relative w-full max-w-md bg-noc-card border border-cyan-500/50 rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.9)] overflow-hidden font-mono text-xs">
-      <!-- Modal Header -->
-      <div class="flex items-center justify-between px-5 py-3.5 bg-noc-card border-b border-cyan-900/60">
-        <div class="flex items-center gap-2.5">
-          <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-          </svg>
-          <span class="font-bold text-gray-200 uppercase tracking-wider text-sm">{{ mode === 'file_manager' ? 'Authorize File Manager' : t('modal_terminal_unlock_title') }}</span>
-        </div>
-        <button
-          @click="handleClose"
-          aria-label="Close"
-          title="Close"
-          class="text-gray-400 hover:text-white p-1 rounded hover:bg-white/10 transition cursor-pointer"
-        >
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"/>
-            <line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
+    <template #icon>
+      <svg class="w-4 h-4 text-noc-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+    </template>
+
+    <form id="terminal-unlock-form" @submit.prevent="submitUnlock" class="space-y-4 text-left">
+      <div v-if="server" class="p-3 rounded bg-noc-surface border border-noc-border leading-relaxed">
+        <div class="font-bold text-noc-text mb-1">{{ server.hostname }} ({{ server.ip_address || '-' }})</div>
+        <div class="text-[11px] text-noc-muted">{{ mode === 'file_manager' ? 'Confirm your password to authorize Remote File Manager.' : t('terminal_unlock_desc') }}</div>
       </div>
 
-      <!-- Form Body -->
-      <form @submit.prevent="submitUnlock" class="p-5 space-y-4 text-left">
-        <div v-if="server" class="p-3 rounded bg-cyan-950/40 border border-cyan-800/50 text-cyan-300 leading-relaxed">
-          <div class="font-bold text-gray-200 mb-1">{{ server.hostname }} ({{ server.ip_address || '-' }})</div>
-          <div class="text-[11px] text-gray-400">{{ mode === 'file_manager' ? 'Confirm your password to authorize Remote File Manager.' : t('terminal_unlock_desc') }}</div>
-        </div>
+      <div v-if="errorMsg" class="p-2.5 rounded bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-[var(--status-danger-text)] text-[11px] leading-relaxed flex items-center gap-2">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span>{{ errorMsg }}</span>
+      </div>
 
-        <div v-if="errorMsg" class="p-2.5 rounded bg-rose-950/60 border border-rose-500/50 text-rose-300 text-[11px] leading-relaxed flex items-center gap-2">
-          <svg class="w-4 h-4 text-rose-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="12" y1="8" x2="12" y2="12"/>
-            <line x1="12" y1="16" x2="12.01" y2="16"/>
-          </svg>
-          <span>{{ errorMsg }}</span>
-        </div>
+      <div>
+        <label class="block text-noc-sub font-bold mb-1.5">{{ t('terminal_unlock_pwd_label') }}</label>
+        <input
+          v-model="password"
+          type="password"
+          required
+          autocomplete="current-password"
+          class="w-full px-3 py-2 bg-noc-void border border-noc-border rounded text-noc-text focus:outline-none focus:border-noc-accent transition"
+          :placeholder="t('terminal_unlock_pwd_placeholder')"
+          ref="pwdInputRef"
+        />
+      </div>
 
-        <div>
-          <label class="block text-gray-300 font-bold mb-1.5">{{ t('terminal_unlock_pwd_label') }}</label>
-          <input
-            v-model="password"
-            type="password"
-            required
-            autocomplete="current-password"
-            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition"
-            :placeholder="t('terminal_unlock_pwd_placeholder')"
-            ref="pwdInputRef"
-          />
-        </div>
+      <div v-if="userHasTotp">
+        <label class="block text-noc-sub font-bold mb-1.5">{{ t('terminal_unlock_totp_label') }}</label>
+        <input
+          v-model="totp"
+          type="text"
+          maxlength="6"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          class="w-full px-3 py-2 bg-noc-void border border-noc-border rounded text-noc-text font-mono tracking-widest focus:outline-none focus:border-noc-accent transition"
+          :placeholder="t('terminal_unlock_totp_placeholder')"
+        />
+      </div>
 
-        <div v-if="userHasTotp">
-          <label class="block text-gray-300 font-bold mb-1.5">{{ t('terminal_unlock_totp_label') }}</label>
-          <input
-            v-model="totp"
-            type="text"
-            maxlength="6"
-            inputmode="numeric"
-            pattern="[0-9]*"
-            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 font-mono tracking-widest focus:outline-none focus:border-cyan-400 transition"
-            :placeholder="t('terminal_unlock_totp_placeholder')"
-          />
-        </div>
+      <div>
+        <label class="block text-noc-sub font-bold mb-1.5">{{ t('terminal_unlock_duration_label') }}</label>
+        <NocSelect
+          v-model="duration"
+          full-width
+          size="md"
+          :aria-label="t('terminal_unlock_duration_label')"
+          :options="[
+            { value: '15', label: t('terminal_15_min') },
+            { value: '30', label: t('terminal_30_min') },
+            { value: '60', label: t('terminal_60_min') },
+          ]"
+        />
+      </div>
 
-        <div>
-          <label class="block text-gray-300 font-bold mb-1.5">{{ t('terminal_unlock_duration_label') }}</label>
-          <NocSelect
-            v-model="duration"
-            full-width
-            size="md"
-            :aria-label="t('terminal_unlock_duration_label')"
-            :options="[
-              { value: '15', label: t('terminal_15_min') },
-              { value: '30', label: t('terminal_30_min') },
-              { value: '60', label: t('terminal_60_min') },
-            ]"
-          />
-        </div>
+      <div>
+        <label class="block text-noc-sub font-bold mb-1.5">{{ t('terminal_unlock_reason_label') }}</label>
+        <input
+          v-model="reason"
+          type="text"
+          class="w-full px-3 py-2 bg-noc-void border border-noc-border rounded text-noc-text focus:outline-none focus:border-noc-accent transition"
+          :placeholder="t('terminal_unlock_reason_placeholder')"
+        />
+      </div>
+    </form>
 
-        <div>
-          <label class="block text-gray-300 font-bold mb-1.5">{{ t('terminal_unlock_reason_label') }}</label>
-          <input
-            v-model="reason"
-            type="text"
-            class="w-full px-3 py-2 bg-noc-void border border-cyan-900/70 rounded text-gray-100 focus:outline-none focus:border-cyan-400 transition"
-            :placeholder="t('terminal_unlock_reason_placeholder')"
-          />
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-cyan-900/60">
-          <button
-            type="button"
-            @click="handleClose"
-            class="px-4 py-2 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold transition cursor-pointer"
-          >
-            {{ t('btn_cancel') || 'Cancel' }}
-          </button>
-          <button
-            type="submit"
-            :disabled="submitting || !password"
-            class="px-5 py-2 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold transition cursor-pointer disabled:opacity-50 flex items-center gap-2"
-          >
-            <svg v-if="submitting" class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-            </svg>
-            <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-              <path d="M7 11V7a5 5 0 0 1 9.9-1"/>
-            </svg>
-            <span>{{ mode === 'file_manager' ? 'Authorize File Manager' : t('btn_unlock_terminal') }}</span>
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
+    <template #footer>
+      <NocButton variant="secondary" @click="handleClose">
+        {{ t('btn_cancel') || 'Cancel' }}
+      </NocButton>
+      <NocButton
+        type="submit"
+        form="terminal-unlock-form"
+        variant="primary"
+        :disabled="!password"
+        disabled-reason="Enter your password"
+        :loading="submitting"
+      >
+        <svg v-if="submitting" class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+        </svg>
+        <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 9.9-1"/>
+        </svg>
+        <span>{{ mode === 'file_manager' ? 'Authorize File Manager' : t('btn_unlock_terminal') }}</span>
+      </NocButton>
+    </template>
+  </NocModal>
 </template>
 
 <script setup>
 import { apiFetch } from '../../utils/api'
-import { useModalEsc } from '../../utils/useModalEsc'
 import { ref, watch, nextTick } from 'vue'
 import { useI18n } from '../../i18n'
 import NocSelect from '../common/NocSelect.vue'
+import NocModal from '../common/NocModal.vue'
+import NocButton from '../common/NocButton.vue'
 
 const props = defineProps({
   isOpen: Boolean,
@@ -234,5 +218,4 @@ function translateError(msg) {
   }
   return str
 }
-useModalEsc(() => props.isOpen, () => emit('close'))
 </script>

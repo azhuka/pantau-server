@@ -1,8 +1,9 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { apiFetch } from '../../../utils/api'
-import { useModalEsc } from '../../../utils/useModalEsc'
 import NocSelect from '../../common/NocSelect.vue'
+import NocModal from '../../common/NocModal.vue'
+import NocButton from '../../common/NocButton.vue'
 
 const props = defineProps({
   serverId: { type: [Number, String], required: true },
@@ -23,8 +24,6 @@ watch(() => props.service, (svc) => {
     errorMsg.value = ''
   }
 })
-
-useModalEsc(() => Boolean(props.service), () => emit('close'))
 
 async function submit() {
   if (!props.service) return
@@ -58,35 +57,34 @@ async function submit() {
 </script>
 
 <template>
-  <div v-if="service" class="fixed inset-0 z-[30050] bg-black/85 flex items-center justify-center p-4 font-mono select-none">
-    <div class="noc-panel rounded-lg max-w-md w-full p-5 space-y-4 shadow-lg border border-amber-500/50">
-      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
-        <div class="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-wider">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-            <line x1="2" y1="2" x2="22" y2="22"/>
-          </svg>
-          <span>Ignore Service Alert</span>
-        </div>
-        <button type="button" @click="emit('close')" class="text-gray-400 hover:text-white cursor-pointer" title="Close" aria-label="Close">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-      </div>
+  <NocModal
+    :open="Boolean(service)"
+    title="Ignore Service Alert"
+    variant="warning"
+    size="md"
+    z-index-class="z-[30050]"
+    @close="emit('close')"
+  >
+    <template #icon>
+      <svg class="w-4 h-4 text-[var(--status-warn-text)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        <line x1="2" y1="2" x2="22" y2="22"/>
+      </svg>
+    </template>
 
-      <div class="bg-noc-void p-2.5 rounded border border-gray-800 text-xs">
-        <div class="text-gray-400 text-[10px] uppercase">Target Service</div>
-        <div class="font-bold text-cyan-300 mt-0.5">{{ service.service_name }}</div>
-        <div class="text-gray-400 text-[11px] mt-0.5">
-          Status: <span class="uppercase font-bold text-rose-300">{{ service.status || 'unknown' }}</span>
+    <div v-if="service" class="space-y-4">
+      <div class="bg-noc-void p-2.5 rounded border border-noc-border text-xs">
+        <div class="text-noc-muted text-[10px] uppercase">Target Service</div>
+        <div class="font-bold text-noc-accent mt-0.5">{{ service.service_name }}</div>
+        <div class="text-noc-muted text-[11px] mt-0.5">
+          Status: <span class="uppercase font-bold text-[var(--status-danger-text)]">{{ service.status || 'unknown' }}</span>
           <span v-if="service.port"> · Port {{ service.port }}</span>
         </div>
       </div>
 
       <div class="space-y-1.5 text-xs">
-        <label class="text-gray-300 font-bold block">Duration</label>
+        <label class="text-noc-sub font-bold block">Duration</label>
         <NocSelect
           v-model="duration"
           full-width
@@ -103,31 +101,30 @@ async function submit() {
       </div>
 
       <div class="space-y-1.5 text-xs">
-        <label class="text-gray-300 font-bold block">Reason</label>
+        <label class="text-noc-sub font-bold block">Reason</label>
         <textarea
           v-model="reason"
           rows="2"
           placeholder="Explain why alerts for this service are ignored..."
-          class="w-full bg-noc-void border border-gray-700 text-gray-200 rounded p-2 text-xs focus:border-amber-400 focus:outline-none"
+          class="w-full bg-noc-void border border-noc-border text-noc-text rounded p-2 text-xs focus:border-noc-accent focus:outline-none"
         ></textarea>
       </div>
 
-      <div v-if="errorMsg" class="text-[11px] text-rose-300 bg-rose-950/50 border border-rose-800/60 rounded px-2.5 py-1.5">
+      <div v-if="errorMsg" class="text-[11px] text-[var(--status-danger-text)] bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded px-2.5 py-1.5">
         {{ errorMsg }}
       </div>
-
-      <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-800 text-xs">
-        <button type="button" @click="emit('close')" class="px-3 py-1.5 rounded bg-gray-800 text-gray-300 hover:text-white font-bold cursor-pointer">Cancel</button>
-        <button
-          type="button"
-          :disabled="submitting"
-          @click="submit"
-          class="px-4 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed"
-          :title="submitting ? 'Saving ignore policy...' : 'Ignore alerts for this service'"
-        >
-          {{ submitting ? 'Saving...' : 'Ignore' }}
-        </button>
-      </div>
     </div>
-  </div>
+
+    <template #footer>
+      <NocButton variant="secondary" @click="emit('close')">Cancel</NocButton>
+      <NocButton
+        variant="warning"
+        :loading="submitting"
+        :title="submitting ? 'Saving ignore policy...' : 'Ignore alerts for this service'"
+        @click="submit"
+      >
+        {{ submitting ? 'Saving...' : 'Ignore' }}
+      </NocButton>
+    </template>
+  </NocModal>
 </template>

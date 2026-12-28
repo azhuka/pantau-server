@@ -1,66 +1,60 @@
 <template>
-  <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-noc-card border border-gray-800 rounded-xl w-full max-w-xl p-5 shadow-lg my-8 text-xs">
-      <!-- Header -->
-      <div class="flex items-center justify-between pb-3 border-b border-gray-800 mb-4">
-        <div>
-          <h3 class="text-sm font-bold text-gray-100 flex items-center gap-2">
-            <span>{{ t('settings_modal_perms_title') || 'Configure Operator Permissions' }}: <strong class="text-cyan-300">{{ user.username }}</strong></span>
-          </h3>
-          <p class="text-[11px] text-gray-400 mt-0.5">
-            {{ t('settings_modal_perms_desc') || 'Manage granular capabilities and asset scoping.' }}
-          </p>
-        </div>
-        <button @click="$emit('close')" class="text-gray-400 hover:text-gray-200 text-sm cursor-pointer">&times;</button>
+  <NocModal
+    :open="true"
+    :title="`${t('settings_modal_perms_title') || 'Configure Operator Permissions'}: ${user.username}`"
+    :subtitle="t('settings_modal_perms_desc') || 'Manage granular capabilities and asset scoping.'"
+    size="lg"
+    @close="$emit('close')"
+  >
+    <form id="edit-perms-form" @submit.prevent="handleSubmit" class="space-y-4">
+      <div>
+        <label class="block text-xs font-medium text-noc-sub mb-1">{{ t('settings_col_role') || 'Role' }}</label>
+        <NocSelect
+          v-model="form.role"
+          full-width
+          size="md"
+          :aria-label="t('settings_col_role') || 'Role'"
+          :options="[
+            { value: 'operator', label: t('settings_role_operator') || 'Operator (Custom granular permissions)' },
+            { value: 'viewer', label: t('settings_role_viewer') || 'Viewer (Read-only monitoring)' },
+          ]"
+        />
       </div>
 
-      <form @submit.prevent="handleSubmit" class="space-y-4">
-        <div>
-          <label class="block text-xs font-medium text-gray-300 mb-1">{{ t('settings_col_role') || 'Role' }}</label>
-          <NocSelect
-            v-model="form.role"
-            full-width
-            size="md"
-            :aria-label="t('settings_col_role') || 'Role'"
-            :options="[
-              { value: 'operator', label: t('settings_role_operator') || 'Operator (Custom granular permissions)' },
-              { value: 'viewer', label: t('settings_role_viewer') || 'Viewer (Read-only monitoring)' },
-            ]"
-          />
-        </div>
+      <OperatorPermissionsScopeSection
+        v-if="form.role === 'operator'"
+        :permissions-meta="permissionsMeta"
+        :servers-list="serversList"
+        :permissions="form.permissions"
+        v-model:scope-type="scopeType"
+        v-model:allowed-server-ids="form.allowed_server_ids"
+        radio-name="edit_modal_scope"
+      />
 
-        <OperatorPermissionsScopeSection
-          v-if="form.role === 'operator'"
-          :permissions-meta="permissionsMeta"
-          :servers-list="serversList"
-          :permissions="form.permissions"
-          v-model:scope-type="scopeType"
-          v-model:allowed-server-ids="form.allowed_server_ids"
-          radio-name="edit_modal_scope"
-        />
+      <div v-if="errorMsg" class="p-2 rounded bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-[var(--status-danger-text)] text-[11px]">
+        {{ errorMsg }}
+      </div>
+    </form>
 
-        <div v-if="errorMsg" class="p-2 rounded bg-rose-950/80 border border-rose-800 text-rose-300 text-[11px]">
-          {{ errorMsg }}
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-800">
-          <button type="button" @click="$emit('close')" class="px-3 py-1.5 rounded text-gray-400 hover:text-white transition cursor-pointer">{{ t('settings_btn_cancel') || 'Cancel' }}</button>
-          <button type="submit" :disabled="loading" class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold transition cursor-pointer disabled:opacity-50">
-            {{ loading ? 'Saving...' : (t('settings_btn_save') || 'Save Permissions') }}
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
+    <template #footer>
+      <NocButton variant="secondary" @click="$emit('close')">
+        {{ t('settings_btn_cancel') || 'Cancel' }}
+      </NocButton>
+      <NocButton type="submit" form="edit-perms-form" variant="primary" :loading="loading">
+        {{ loading ? 'Saving...' : (t('settings_btn_save') || 'Save Permissions') }}
+      </NocButton>
+    </template>
+  </NocModal>
 </template>
 
 <script setup>
 import { apiFetch } from '../../../utils/api'
 import { ref, reactive, watch } from 'vue'
-import { useModalEsc } from '../../../utils/useModalEsc'
 import { useI18n } from '../../../i18n'
 import OperatorPermissionsScopeSection from './OperatorPermissionsScopeSection.vue'
 import NocSelect from '../../common/NocSelect.vue'
+import NocModal from '../../common/NocModal.vue'
+import NocButton from '../../common/NocButton.vue'
 
 const props = defineProps({
   user: { type: Object, required: true },
@@ -111,5 +105,4 @@ async function handleSubmit() {
     loading.value = false
   }
 }
-useModalEsc(() => true, () => emit('close'))
 </script>

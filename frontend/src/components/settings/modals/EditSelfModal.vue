@@ -1,123 +1,96 @@
 <template>
-  <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-noc-card border border-gray-800 rounded-xl w-full max-w-md p-5 shadow-lg my-8 text-xs">
-      <!-- Header -->
-      <div class="flex items-center justify-between pb-3 border-b border-gray-800 mb-4">
-        <div>
-          <h3 class="text-sm font-bold text-gray-100 flex items-center gap-2">
-            <span>{{ t('settings_modal_edit_self_title') || 'Edit Account Credentials' }}</span>
-          </h3>
-          <p class="text-[11px] text-gray-400 mt-0.5">
-            {{ user.username }} &bull; {{ user.is_master_admin ? 'Master Admin' : user.role }}
-          </p>
-        </div>
-        <button
-          @click="$emit('close')"
-          class="text-gray-400 hover:text-gray-200 text-sm cursor-pointer"
-        >
-          &times;
-        </button>
+  <NocModal
+    :open="true"
+    :title="t('settings_modal_edit_self_title') || 'Edit Account Credentials'"
+    :subtitle="`${user.username} · ${user.is_master_admin ? 'Master Admin' : user.role}`"
+    size="md"
+    @close="$emit('close')"
+  >
+    <form id="edit-self-form" @submit.prevent="handleSubmit" class="space-y-4">
+      <div>
+        <label class="block text-xs font-medium text-noc-sub mb-1">
+          {{ t('settings_col_username') || 'Username' }}
+        </label>
+        <input
+          v-model="form.username"
+          type="text"
+          required
+          minlength="3"
+          maxlength="50"
+          class="w-full bg-noc-void border border-noc-border text-noc-text text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-noc-accent"
+        />
       </div>
 
-      <form @submit.prevent="handleSubmit" class="space-y-4">
-        <!-- Username -->
-        <div>
-          <label class="block text-xs font-medium text-gray-300 mb-1">
-            {{ t('settings_col_username') || 'Username' }}
-          </label>
-          <input
-            v-model="form.username"
-            type="text"
-            required
-            minlength="3"
-            maxlength="50"
-            class="w-full bg-noc-card-hover border border-gray-800 text-gray-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500"
-          />
+      <div>
+        <label class="block text-xs font-medium text-noc-sub mb-1">
+          {{ t('settings_current_pwd') || 'Current Password' }} <span class="text-[var(--status-danger-text)]">*</span>
+        </label>
+        <input
+          v-model="form.current_password"
+          type="password"
+          required
+          placeholder="Current password"
+          class="w-full bg-noc-void border border-noc-border text-noc-text text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-noc-accent"
+        />
+        <p class="text-[11px] text-noc-muted mt-1">
+          {{ t('settings_current_pwd_hint') || 'Required to verify your identity before saving changes.' }}
+        </p>
+      </div>
+
+      <div class="p-3 rounded-lg bg-noc-surface border border-noc-border space-y-2">
+        <div class="flex items-center justify-between flex-wrap gap-1">
+          <span class="text-xs font-bold text-noc-sub">
+            {{ t('settings_new_pwd') || 'New Password' }} <span class="text-noc-muted font-normal text-[11px]">{{ t('settings_opt_optional') || '(Optional)' }}</span>
+          </span>
+          <span class="text-[10px] text-noc-muted">
+            {{ t('settings_pwd_optional_hint') || 'Leave blank to keep unchanged.' }}
+          </span>
         </div>
 
-        <!-- Current Password (Required to authorize self changes) -->
-        <div>
-          <label class="block text-xs font-medium text-gray-300 mb-1">
-            {{ t('settings_current_pwd') || 'Current Password' }} <span class="text-rose-400">*</span>
-          </label>
+        <div class="space-y-2">
           <input
-            v-model="form.current_password"
+            v-model="form.password"
             type="password"
-            required
-            placeholder="Current password"
-            class="w-full bg-noc-card-hover border border-gray-800 text-gray-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500"
+            minlength="8"
+            placeholder="New password (optional)"
+            class="w-full bg-noc-void border border-noc-border text-noc-text text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-noc-accent"
           />
-          <p class="text-[10px] text-gray-400 mt-1">
-            {{ t('settings_current_pwd_hint') || 'Required to verify your identity before saving changes.' }}
-          </p>
+          <input
+            v-model="form.confirm_password"
+            type="password"
+            minlength="8"
+            placeholder="Confirm new password"
+            class="w-full bg-noc-void border border-noc-border text-noc-text text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-noc-accent"
+          />
         </div>
+      </div>
 
-        <!-- New Password & Confirm Password (Optional) -->
-        <div class="p-3 rounded-lg bg-noc-card border border-gray-800 space-y-2">
-          <div class="flex items-center justify-between flex-wrap gap-1">
-            <span class="text-xs font-bold text-gray-300">
-              {{ t('settings_new_pwd') || 'New Password' }} <span class="text-gray-500 font-normal text-[11px]">{{ t('settings_opt_optional') || '(Optional)' }}</span>
-            </span>
-            <span class="text-[10px] text-gray-400">
-              {{ t('settings_pwd_optional_hint') || 'Leave blank to keep unchanged.' }}
-            </span>
-          </div>
+      <div class="p-2.5 rounded bg-[var(--status-warn-bg)] border border-[var(--status-warn-border)] text-[var(--status-warn-text)] text-[11px] leading-relaxed">
+        Changing your password signs out all other active sessions.
+      </div>
 
-          <div class="space-y-2">
-            <input
-              v-model="form.password"
-              type="password"
-              minlength="8"
-              placeholder="New password (optional)"
-              class="w-full bg-noc-card-hover border border-gray-800 text-gray-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500"
-            />
-            <input
-              v-model="form.confirm_password"
-              type="password"
-              minlength="8"
-              placeholder="Confirm new password"
-              class="w-full bg-noc-card-hover border border-gray-800 text-gray-100 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-cyan-500"
-            />
-          </div>
-        </div>
+      <div v-if="errorMsg" class="p-2 rounded bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-[var(--status-danger-text)] text-[11px]">
+        {{ errorMsg }}
+      </div>
+    </form>
 
-        <!-- Session Security Notice -->
-        <div class="p-2.5 rounded bg-amber-950/30 border border-amber-900/50 text-amber-200 text-[10.5px] leading-relaxed">
-          Changing your password signs out all other active sessions.
-        </div>
-
-        <!-- Error Message -->
-        <div v-if="errorMsg" class="p-2 rounded bg-rose-950/80 border border-rose-800 text-rose-300 text-[11px]">
-          {{ errorMsg }}
-        </div>
-
-        <!-- Actions -->
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-800">
-          <button
-            type="button"
-            @click="$emit('close')"
-            class="px-3 py-1.5 rounded text-gray-400 hover:text-white transition cursor-pointer"
-          >
-            {{ t('settings_btn_cancel') || 'Cancel' }}
-          </button>
-          <button
-            type="submit"
-            :disabled="loading"
-            class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-bold transition cursor-pointer disabled:opacity-50"
-          >
-            {{ loading ? 'Saving...' : (t('settings_btn_save') || 'Save Changes') }}
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
+    <template #footer>
+      <NocButton variant="secondary" @click="$emit('close')">
+        {{ t('settings_btn_cancel') || 'Cancel' }}
+      </NocButton>
+      <NocButton type="submit" form="edit-self-form" variant="primary" :loading="loading">
+        {{ loading ? 'Saving...' : (t('settings_btn_save') || 'Save Changes') }}
+      </NocButton>
+    </template>
+  </NocModal>
 </template>
 
 <script setup>
 import { apiFetch } from '../../../utils/api'
-import { useModalEsc } from '../../../utils/useModalEsc'
 import { ref, reactive } from 'vue'
 import { useI18n } from '../../../i18n'
+import NocModal from '../../common/NocModal.vue'
+import NocButton from '../../common/NocButton.vue'
 
 const props = defineProps({
   user: { type: Object, required: true }
@@ -173,5 +146,4 @@ async function handleSubmit() {
     loading.value = false
   }
 }
-useModalEsc(() => true, () => emit('close'))
 </script>

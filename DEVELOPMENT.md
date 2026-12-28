@@ -411,6 +411,13 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.81
+
+- Standardisasi komponen dasar antarmuka: menambahkan `NocButton.vue`, `NocBadge.vue`, `NocModal.vue`, dan `NocPrimitives.spec.ts`.
+- Migrasi 33 modal aktif (common, terminal, settings, assets, dashboard, incidents, workspace) ke fondasi `NocModal` + `NocButton` + `NocBadge` (-493 baris bersih pada 36 file).
+- Pembersihan total `!important` (55 -> 17; `ServerWorkspaceTerminal.vue`: 38 -> 0) dan warna hex hardcode pada `ServerWorkspaceTerminal.vue`, `TerminalTitlebar.vue`, dan `FileManagerHeaderBar.vue`.
+
+
 ### Versi v0.5.80
 
 ### Batch 2 Reliability, Testing & CI Hardening
