@@ -98,7 +98,7 @@ def get_server_problems_payload(db: Session, sid: int, user: User, include_resol
     srv = db.query(Server).filter(Server.id == sid).first()
     hostname = srv.hostname if srv else f"Server #{sid}"
 
-    sev_rank = {"danger": 0, "critical": 1, "average": 1, "warning": 2, "info": 3}
+    sev_rank = {"high": 0, "average": 1, "warning": 2, "info": 3}
     open_probs = (
         db.query(ServerProblem)
         .filter(ServerProblem.server_id == sid, ServerProblem.resolved_at.is_(None))

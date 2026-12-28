@@ -240,19 +240,24 @@ def list_problems_payload(
 
 
 def get_incident_stats_payload(db: Session, user: User) -> dict:
-    """Compute active incident severity breakdown and 30-day MTTR statistics."""
+    """Compute active incident severity breakdown (high/average/warning), Notice count (info), and 30-day MTTR statistics."""
     active_probs = db.query(ServerProblem).filter(ServerProblem.resolved_at.is_(None)).all()
-    counts = {"danger": 0, "critical": 0, "warning": 0, "info": 0, "ignored": 0, "active_total": 0}
+    counts = {"high": 0, "average": 0, "warning": 0, "info": 0, "ignored": 0, "active_total": 0}
     for p in active_probs:
         if not user.can_access_server(p.server_id):
+            continue
+        sev = (p.severity or "").lower()
+        if sev == "danger":
+            sev = "high"
+        elif sev == "critical":
+            sev = "average"
+        if sev == "info":
+            counts["info"] += 1
             continue
         if p.is_ignored:
             counts["ignored"] += 1
         else:
             counts["active_total"] += 1
-            sev = (p.severity or "").lower()
-            if sev == "average":
-                sev = "critical"
             if sev in counts:
                 counts[sev] += 1
 
@@ -268,6 +273,8 @@ def get_incident_stats_payload(db: Session, user: User) -> dict:
     total_duration_sec = 0.0
     for p in resolved_probs:
         if not user.can_access_server(p.server_id):
+            continue
+        if (p.severity or "").lower() == "info":
             continue
         total_resolved += 1
         if p.started_at and p.resolved_at:

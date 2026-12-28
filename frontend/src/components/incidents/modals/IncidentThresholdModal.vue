@@ -27,11 +27,11 @@
               <input v-model.number="form.cpu_warn" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
             <div class="flex items-center justify-between">
-              <span class="text-[var(--status-crit-text)] text-[11px]">Critical:</span>
+              <span class="text-[var(--status-crit-text)] text-[11px]">Average:</span>
               <input v-model.number="form.cpu_average" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
             <div class="flex items-center justify-between">
-              <span class="text-[var(--status-danger-text)] text-[11px]">Danger:</span>
+              <span class="text-[var(--status-danger-text)] text-[11px]">High:</span>
               <input v-model.number="form.cpu_danger" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
           </div>
@@ -48,11 +48,11 @@
               <input v-model.number="form.ram_warn" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
             <div class="flex items-center justify-between">
-              <span class="text-[var(--status-crit-text)] text-[11px]">Critical:</span>
+              <span class="text-[var(--status-crit-text)] text-[11px]">Average:</span>
               <input v-model.number="form.ram_average" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
             <div class="flex items-center justify-between">
-              <span class="text-[var(--status-danger-text)] text-[11px]">Danger:</span>
+              <span class="text-[var(--status-danger-text)] text-[11px]">High:</span>
               <input v-model.number="form.ram_danger" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
           </div>
@@ -69,11 +69,11 @@
               <input v-model.number="form.disk_warn" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
             <div class="flex items-center justify-between">
-              <span class="text-[var(--status-crit-text)] text-[11px]">Critical:</span>
+              <span class="text-[var(--status-crit-text)] text-[11px]">Average:</span>
               <input v-model.number="form.disk_average" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
             <div class="flex items-center justify-between">
-              <span class="text-[var(--status-danger-text)] text-[11px]">Danger:</span>
+              <span class="text-[var(--status-danger-text)] text-[11px]">High:</span>
               <input v-model.number="form.disk_danger" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
           </div>
@@ -90,11 +90,11 @@
               <input v-model.number="form.swap_warn" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
             <div class="flex items-center justify-between">
-              <span class="text-[var(--status-crit-text)] text-[11px]">Swap Critical:</span>
+              <span class="text-[var(--status-crit-text)] text-[11px]">Swap Average:</span>
               <input v-model.number="form.swap_average" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
             <div class="flex items-center justify-between">
-              <span class="text-[var(--status-danger-text)] text-[11px]">Swap Danger:</span>
+              <span class="text-[var(--status-danger-text)] text-[11px]">Swap High:</span>
               <input v-model.number="form.swap_danger" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
             <div class="flex items-center justify-between">
@@ -102,7 +102,7 @@
               <input v-model.number="form.ssh_fail_warn" type="number" min="1" max="100" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
             <div class="flex items-center justify-between">
-              <span class="text-[var(--status-crit-text)] text-[11px]">SSH Critical (&gt; N):</span>
+              <span class="text-[var(--status-crit-text)] text-[11px]">SSH Average (&gt; N):</span>
               <input v-model.number="form.ssh_fail_danger" type="number" min="1" max="500" class="w-16 bg-noc-surface border border-noc-border rounded px-1.5 py-0.5 text-right text-xs text-noc-text" />
             </div>
           </div>
@@ -174,12 +174,12 @@ async function saveThresholds() {
     const a = Number(form.value[`${prefix}_average`])
     const d = Number(form.value[`${prefix}_danger`])
     if (!(w <= a && a <= d)) {
-      toast.error(`${prefix.toUpperCase()} thresholds must satisfy Warn <= Critical <= Danger`)
+      toast.error(`${prefix.toUpperCase()} thresholds must satisfy Warn <= Average <= High`)
       return
     }
   }
   if (Number(form.value.ssh_fail_warn) > Number(form.value.ssh_fail_danger)) {
-    toast.error('SSH thresholds must satisfy Warn <= Danger')
+    toast.error('SSH thresholds must satisfy Warn <= Average')
     return
   }
   saving.value = true

@@ -46,7 +46,7 @@ const emit = defineEmits(['reset', 'save'])
       <div class="p-3 rounded-lg bg-noc-card border border-gray-800 space-y-2">
         <div class="font-bold text-gray-200 flex items-center justify-between">
           <span>CPU Load</span>
-          <span class="text-[10px] text-cyan-400">Warning ≤ Critical ≤ Danger</span>
+          <span class="text-[10px] text-cyan-400">Warning ≤ Average ≤ High</span>
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div>
@@ -54,11 +54,11 @@ const emit = defineEmits(['reset', 'save'])
             <input v-model.number="thForm.cpu_warn" type="number" step="0.5" class="th-input" />
           </div>
           <div>
-            <label class="text-[10px] text-orange-400 block font-semibold">Critical (%)</label>
+            <label class="text-[10px] text-orange-400 block font-semibold">Average (%)</label>
             <input v-model.number="thForm.cpu_average" type="number" step="0.5" class="th-input" />
           </div>
           <div>
-            <label class="text-[10px] text-rose-400 block font-semibold">Danger (%)</label>
+            <label class="text-[10px] text-rose-400 block font-semibold">High (%)</label>
             <input v-model.number="thForm.cpu_danger" type="number" step="0.5" class="th-input" />
           </div>
         </div>
@@ -68,7 +68,7 @@ const emit = defineEmits(['reset', 'save'])
       <div class="p-3 rounded-lg bg-noc-card border border-gray-800 space-y-2">
         <div class="font-bold text-gray-200 flex items-center justify-between">
           <span>Memory Usage</span>
-          <span class="text-[10px] text-emerald-400">Warning ≤ Critical ≤ Danger</span>
+          <span class="text-[10px] text-emerald-400">Warning ≤ Average ≤ High</span>
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div>
@@ -76,11 +76,11 @@ const emit = defineEmits(['reset', 'save'])
             <input v-model.number="thForm.ram_warn" type="number" step="0.5" class="th-input" />
           </div>
           <div>
-            <label class="text-[10px] text-orange-400 block font-semibold">Critical (%)</label>
+            <label class="text-[10px] text-orange-400 block font-semibold">Average (%)</label>
             <input v-model.number="thForm.ram_average" type="number" step="0.5" class="th-input" />
           </div>
           <div>
-            <label class="text-[10px] text-rose-400 block font-semibold">Danger (%)</label>
+            <label class="text-[10px] text-rose-400 block font-semibold">High (%)</label>
             <input v-model.number="thForm.ram_danger" type="number" step="0.5" class="th-input" />
           </div>
         </div>
@@ -90,7 +90,7 @@ const emit = defineEmits(['reset', 'save'])
       <div class="p-3 rounded-lg bg-noc-card border border-gray-800 space-y-2">
         <div class="font-bold text-gray-200 flex items-center justify-between">
           <span>Disk Usage</span>
-          <span class="text-[10px] text-purple-400">Warning ≤ Critical ≤ Danger</span>
+          <span class="text-[10px] text-purple-400">Warning ≤ Average ≤ High</span>
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div>
@@ -98,11 +98,11 @@ const emit = defineEmits(['reset', 'save'])
             <input v-model.number="thForm.disk_warn" type="number" step="0.5" class="th-input" />
           </div>
           <div>
-            <label class="text-[10px] text-orange-400 block font-semibold">Critical (%)</label>
+            <label class="text-[10px] text-orange-400 block font-semibold">Average (%)</label>
             <input v-model.number="thForm.disk_average" type="number" step="0.5" class="th-input" />
           </div>
           <div>
-            <label class="text-[10px] text-rose-400 block font-semibold">Danger (%)</label>
+            <label class="text-[10px] text-rose-400 block font-semibold">High (%)</label>
             <input v-model.number="thForm.disk_danger" type="number" step="0.5" class="th-input" />
           </div>
         </div>
@@ -124,7 +124,7 @@ const emit = defineEmits(['reset', 'save'])
             <input v-model.number="thForm.swap_average" type="number" step="0.5" class="th-input" />
           </div>
           <div>
-            <label class="text-[10px] text-rose-400 block font-semibold">Swap Danger (%)</label>
+            <label class="text-[10px] text-rose-400 block font-semibold">Swap High (%)</label>
             <input v-model.number="thForm.swap_danger" type="number" step="0.5" class="th-input" />
           </div>
           <div>
@@ -132,7 +132,7 @@ const emit = defineEmits(['reset', 'save'])
             <input v-model.number="thForm.ssh_fail_warn" type="number" step="1" class="th-input" />
           </div>
           <div>
-            <label class="text-[10px] text-orange-400 block font-semibold">SSH Critical (&gt; Att)</label>
+            <label class="text-[10px] text-orange-400 block font-semibold">SSH Average (&gt; Att)</label>
             <input v-model.number="thForm.ssh_fail_danger" type="number" step="1" class="th-input" />
           </div>
         </div>

@@ -43,7 +43,7 @@
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
                   <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase border shrink-0" :class="severityBadgeClass(prob.severity)">
-                    {{ prob.severity === 'average' ? 'critical' : prob.severity }}
+                    {{ prob.severity === 'danger' ? 'high' : (prob.severity === 'critical' ? 'average' : prob.severity) }}
                   </span>
                   <span class="font-bold text-xs text-cyan-300 truncate">
                     {{ prob.hostname || prob.probe_name || (prob.server_id ? `Server #${prob.server_id}` : 'Endpoint') }}
@@ -150,25 +150,36 @@ const scopedProblems = computed(() => {
 
 const pillCounts = computed(() => {
   const base = scopedProblems.value
+  const norm = (s) => {
+    const v = (s || 'info').toLowerCase()
+    if (v === 'danger') return 'high'
+    if (v === 'critical') return 'average'
+    return v
+  }
   const nonIgn = base.filter(p => !p.is_ignored)
   return {
-    all: base.length,
-    danger: nonIgn.filter(p => (p.severity || '').toLowerCase() === 'danger').length,
-    critical: nonIgn.filter(p => ['critical', 'average'].includes((p.severity || '').toLowerCase())).length,
-    warning: nonIgn.filter(p => (p.severity || '').toLowerCase() === 'warning').length,
-    info: nonIgn.filter(p => !p.severity || p.severity.toLowerCase() === 'info').length,
-    ignored: base.filter(p => p.is_ignored).length,
+    all: nonIgn.filter(p => norm(p.severity) !== 'info').length,
+    high: nonIgn.filter(p => norm(p.severity) === 'high').length,
+    average: nonIgn.filter(p => norm(p.severity) === 'average').length,
+    warning: nonIgn.filter(p => norm(p.severity) === 'warning').length,
+    info: nonIgn.filter(p => norm(p.severity) === 'info').length,
+    ignored: base.filter(p => p.is_ignored && norm(p.severity) !== 'info').length,
   }
 })
 
 const filteredProblems = computed(() => {
+  const norm = (s) => {
+    const v = (s || 'info').toLowerCase()
+    if (v === 'danger') return 'high'
+    if (v === 'critical') return 'average'
+    return v
+  }
   return scopedProblems.value.filter(p => {
-    if (activeFilter.value === 'ignored') return Boolean(p.is_ignored)
-    if (activeFilter.value === 'all') return true
+    const sev = norm(p.severity)
+    if (activeFilter.value === 'ignored') return Boolean(p.is_ignored) && sev !== 'info'
+    if (activeFilter.value === 'all') return !p.is_ignored && sev !== 'info'
     if (p.is_ignored) return false
-    const sev = (p.severity || 'info').toLowerCase()
-    if (activeFilter.value === 'critical') return sev === 'critical' || sev === 'average'
-    return sev === activeFilter.value
+    return sev === norm(activeFilter.value)
   })
 })
 

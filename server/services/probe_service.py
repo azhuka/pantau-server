@@ -356,7 +356,7 @@ def record_probe_execution(db: Session, probe_id: int, res: ProbeResult, checked
         if probe.consecutive_failures >= thresh:
             probe.status = "down"
             if not linked_suppressed:
-                sev = "danger" if eff_tier == 1 else ("critical" if eff_tier == 3 else "warning")
+                sev = "high" if eff_tier == 1 else ("average" if eff_tier == 3 else "warning")
                 _resolve_probe_keys((f"probe_degraded:{probe_id}",))
                 tip_msg = res.error_message or "Verify endpoint service availability and network reachability."
                 if linked_srv:

@@ -1,5 +1,13 @@
 # Project Rules: Pantau Server Application
 
+> [!IMPORTANT]
+> **WAJIB BACA — PANDUAN UTAMA INSIDEN, SEVERITY & NOTICE (`DEVELOPMENT.md` Bagian 7.5)**
+> Setiap kali membahas, mengaudit, merancang, atau mengubah **Insiden, Severity, Notice/Announcement, maupun pemetaan Tier Aset**:
+> 1. **WAJIB** baca [`DEVELOPMENT.md` Bagian 7.5](file:///home/bos/pantau-server/DEVELOPMENT.md) terlebih dahulu sebagai satu-satunya sumber kebenaran (*living document*).
+> 2. **WAJIB** langsung memperbarui [`DEVELOPMENT.md` Bagian 7.5](file:///home/bos/pantau-server/DEVELOPMENT.md) setiap kali ada keputusan/perubahan baru yang disepakati pengguna — **jangan hanya disimpan di chat**.
+> 3. **DILARANG** mencampur *draf usulan* dengan *keputusan final* maupun mengubah kode sebelum pemetaan di Bagian 7.5 disepakati.
+> 4. **KEPUTUSAN FINAL:** `info` **BUKAN lagi insiden** — `info` hanya berstatus **Notice / Announcement**. Insiden aktif hanya memiliki 3 tingkat severity: `warning`, `average`, `high`. Klasifikasi kekritisan aset memakai istilah **Environment**: `Production Core`, `Production Standard`, `Non-Production` (bukan *tier*).
+
 Aturan teknis permanen (*always-on project rules*) untuk **Pantau Server** (`/home/bos/pantau-server`).
 - Panduan operasional, peta folder, perintah harian, dan integrasi skill ada di [`AGENTS.md`](file:///home/bos/pantau-server/AGENTS.md).
 - Ketentuan arsitektur dan spesifikasi sistem ada di [`DEVELOPMENT.md`](file:///home/bos/pantau-server/DEVELOPMENT.md).
@@ -46,7 +54,7 @@ Setiap sesi baru dan setiap tugas wajib menjalankan urutan ini tanpa terkecuali:
 ## 4. Aturan Bahasa, Leksikon Baku & Dokumentasi
 - **Bahasa Antarmuka Eksklusif Inggris:** Seluruh UI web dan pesan respons/error API maupun agen wajib Bahasa Inggris baku NOC/sysadmin; dilarang hardcode teks non-Inggris atau prefiks `// ` pada UI.
 - **Glosarium & Taksonomi Baku:** Gunakan istilah resmi: `pantau-server`, `pantau-agent`, `Assets` (seluruh entitas/perangkat terdaftar di sistem dalam konteks inventaris, grup, dan otorisasi; dilarang *fleet*/*armada* di UI, kode, maupun dokumen), `Host` (mesin/server fisik maupun virtual yang menjalankan OS/kernel Linux dalam konteks telemetri, layanan, SSH, aksi daya, dan insiden), `Alat` / `Tools` (fitur spesifik yang digunakan operator untuk tugas pemantauan mendalam, investigasi, akses jarak jauh, probing jaringan, serta analisis/mitigasi—berbeda dari dasbor pasif, inventaris aset, audit trail, dan pengaturan RBAC; gunakan `Alat` dalam diskusi Bahasa Indonesia dan `Tools`/`Tool` pada UI/API Bahasa Inggris), `Incidents` / `Active Incidents` (dilarang *insiden terbuka*), serta istilah baku NOC/Linux (`Server Details`, `Listening Ports`, `Firewall Rules`, `Load Average`, `Latency`, `Uptime`, `MTTR`). Padanan wajib lihat [`AGENTS.md`](file:///home/bos/pantau-server/AGENTS.md).
-- **Severity 4-Tingkat:** `info` (biru: non-ancaman), `warning` (kuning: potensi gangguan), `critical` (oranye: layanan utama terganggu/mati, SSH ilegal), `danger` (merah: host offline, disk read-only, kernel panic).
+- **Insiden 3-Tingkat vs Notice (`info`):** Sesuai keputusan di [`DEVELOPMENT.md` Bagian 7.5](file:///home/bos/pantau-server/DEVELOPMENT.md), **`info` bukan insiden** (hanya **Notice / Announcement**, tidak masuk `active_total`/MTTR). Insiden aktif hanya 3 tingkat: `warning` (kuning: peringatan awal / degradasi ringan / aksi operator / *Non-Production*), `average` (oranye: gangguan menengah harian, layanan terganggu, *Production Standard* bermasalah), `high` (merah: gangguan berat, *Production Core* offline, disk read-only, kernel panic, *security breach* terkonfirmasi). Severity ditentukan oleh **Dampak Teknis × Environment** (`Production Core`, `Production Standard`, `Non-Production`). *(Status implementasi kode mengikuti kesepakatan bertahap di Bagian 7.5.)*
 - **Dokumentasi Clean Slate (`README.md` & `DEVELOPMENT.md`):** Dilarang menyebut atau membandingkan dengan `/home/bos/rj45` atau aplikasi lama. Setiap perubahan arsitektur atau konvensi baru wajib langsung dicatat di [`DEVELOPMENT.md`](file:///home/bos/pantau-server/DEVELOPMENT.md).
 
 ---

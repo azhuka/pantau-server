@@ -119,7 +119,7 @@ def _collect_incident_stats(db: Session, srv_ids: list[int], server_id: Optional
             "active_incidents": 0,
             "resolved_incidents": 0,
             "mttr_minutes": None,
-            "severity": {"danger": 0, "critical": 0, "warning": 0, "info": 0},
+            "severity": {"high": 0, "average": 0, "warning": 0, "info": 0},
         }, {}
     is_active_expr = case((ServerProblem.resolved_at.is_(None), 1), else_=0)
     is_resolved_expr = case((ServerProblem.resolved_at.is_not(None), 1), else_=0)
@@ -147,7 +147,7 @@ def _collect_incident_stats(db: Session, srv_ids: list[int], server_id: Optional
         .all()
     )
 
-    sev_totals = {"danger": 0, "critical": 0, "warning": 0, "info": 0}
+    sev_totals = {"high": 0, "average": 0, "warning": 0, "info": 0}
     total_inc = 0
     active_count = 0
     resolved_count = 0
@@ -155,21 +155,25 @@ def _collect_incident_stats(db: Session, srv_ids: list[int], server_id: Optional
     for sev_raw, cnt, act, res_n, avg_sec in sev_rows:
         c = int(cnt or 0)
         r = int(res_n or 0)
+        sev = (sev_raw or "info").lower()
+        if sev == "danger":
+            sev = "high"
+        elif sev == "critical":
+            sev = "average"
+        if sev not in sev_totals:
+            sev = "info"
+        sev_totals[sev] += c
+        if sev == "info":
+            continue
         total_inc += c
         active_count += int(act or 0)
         resolved_count += r
         if avg_sec is not None and r > 0:
             weighted_mttr += max(0.0, float(avg_sec)) * r
-        sev = (sev_raw or "info").lower()
-        if sev == "average":
-            sev = "critical"
-        if sev not in sev_totals:
-            sev = "info"
-        sev_totals[sev] += c
 
     avg_mttr = round((weighted_mttr / resolved_count) / 60.0, 1) if resolved_count > 0 else None
 
-    is_severe_expr = case((ServerProblem.severity.in_(["danger", "critical", "average"]), 1), else_=0)
+    is_severe_expr = case((ServerProblem.severity.in_(["high", "average"]), 1), else_=0)
     srv_rows = (
         db.query(
             ServerProblem.server_id,
@@ -617,7 +621,7 @@ def build_server_full_report_payload(
                 "hostname": srv.hostname,
                 "key": p.key or "",
                 "status": "CLOSED" if p.resolved_at else "ACTIVE",
-                "severity": ("CRITICAL" if (p.severity or "").lower() == "average" else (p.severity or "info")).upper(),
+                "severity": ("HIGH" if (p.severity or "").lower() == "danger" else ("AVERAGE" if (p.severity or "").lower() == "critical" else (p.severity or "info"))).upper(),
                 "message": p.message,
                 "tip": p.tip or "",
                 "context": p.context,

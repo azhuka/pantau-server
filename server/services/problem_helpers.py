@@ -37,6 +37,31 @@ DEFAULT_THRESHOLDS = {
     "ssh_fail_danger": 12,
 }
 
+SENSITIVE_FIM_PATHS = (
+    "/etc/sudoers",
+    "/etc/passwd",
+    "/etc/shadow",
+    "/etc/ssh/sshd_config",
+    "authorized_keys",
+)
+
+
+def cap_severity_for_env(base_sev: str, tier: int) -> str:
+    """Apply uniform Environment cap (tier 1=Production Core, 3=Production Standard, 2=Non-Production)."""
+    if base_sev == "info":
+        return "info"
+    if tier == 1:
+        return base_sev
+    if tier == 3:
+        return "average" if base_sev == "high" else base_sev
+    return "warning"
+
+
+def is_sensitive_fim_path(path: str) -> bool:
+    """Return True if a FIM path affects OS privilege, authentication, or SSH access."""
+    low = str(path or "").strip().lower()
+    return any(tok in low for tok in SENSITIVE_FIM_PATHS)
+
 _RETENTION_LIMITS = {
     "login_attempts_days": 1,
     "audit_logs_days": 365,
@@ -323,11 +348,11 @@ def _extract_journal_root_cause(excerpt: str) -> str:
 def validate_and_save_thresholds(db: Session, body: dict, actor_username: str) -> dict:
     """Validate threshold ordering/bounds and persist atomically to SystemSetting."""
     alias_map = {
-        "cpu_warning": "cpu_warn", "cpu_critical": "cpu_average",
-        "ram_warning": "ram_warn", "ram_critical": "ram_average",
-        "disk_warning": "disk_warn", "disk_critical": "disk_average",
-        "swap_warning": "swap_warn", "swap_critical": "swap_average",
-        "ssh_warning": "ssh_fail_warn", "ssh_danger": "ssh_fail_danger",
+        "cpu_warning": "cpu_warn", "cpu_critical": "cpu_average", "cpu_high": "cpu_danger",
+        "ram_warning": "ram_warn", "ram_critical": "ram_average", "ram_high": "ram_danger",
+        "disk_warning": "disk_warn", "disk_critical": "disk_average", "disk_high": "disk_danger",
+        "swap_warning": "swap_warn", "swap_critical": "swap_average", "swap_high": "swap_danger",
+        "ssh_warning": "ssh_fail_warn", "ssh_average": "ssh_fail_danger", "ssh_danger": "ssh_fail_danger",
     }
     normalized_body = dict(body)
     for src_k, dst_k in alias_map.items():
@@ -378,12 +403,12 @@ def validate_and_save_thresholds(db: Session, body: dict, actor_username: str) -
         if not (w_val <= a_val <= d_val):
             raise HTTPException(
                 status_code=400,
-                detail=f"Invalid threshold ordering for {lbl}: Warning ({w_val:.0f}%) <= Critical ({a_val:.0f}%) <= Danger ({d_val:.0f}%).",
+                detail=f"Invalid threshold ordering for {lbl}: Warning ({w_val:.0f}%) <= Average ({a_val:.0f}%) <= High ({d_val:.0f}%).",
             )
     if merged["ssh_fail_warn"] > merged["ssh_fail_danger"]:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid SSH failure threshold ordering: Warning ({merged['ssh_fail_warn']}) <= Danger ({merged['ssh_fail_danger']}).",
+            detail=f"Invalid SSH failure threshold ordering: Warning ({merged['ssh_fail_warn']}) <= Average ({merged['ssh_fail_danger']}).",
         )
 
     row = db.query(SystemSetting).filter(SystemSetting.key == "thresholds").first()

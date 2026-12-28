@@ -25,10 +25,10 @@
             :aria-label="t('flt_severity')"
             :options="[
               { value: '', label: t('flt_all_severities') },
-              { value: 'danger', label: t('inc_filter_danger') },
-              { value: 'critical', label: t('inc_filter_critical') },
-              { value: 'warning', label: t('inc_filter_warning') },
-              { value: 'info', label: t('inc_filter_info') },
+              { value: 'high', label: t('sev_high') },
+              { value: 'average', label: t('sev_average') },
+              { value: 'warning', label: t('sev_warning') },
+              { value: 'info', label: t('sev_info') },
               { value: 'ignored', label: t('inc_filter_ignored') },
             ]"
           />
@@ -83,7 +83,7 @@
               </td>
               <td class="py-2.5 px-3 text-center whitespace-nowrap">
                 <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase border" :class="severityBadgeClass(prob.severity)">
-                  {{ (prob.severity === 'average' ? 'CRITICAL' : prob.severity || 'INFO').toUpperCase() }}
+                  {{ ((prob.severity === 'danger' ? 'high' : (prob.severity === 'critical' ? 'average' : prob.severity)) || 'info').toUpperCase() }}
                 </span>
               </td>
               <td class="py-2.5 px-3 max-w-md" :class="prob.resolved_at ? 'text-gray-400' : 'text-gray-200'">

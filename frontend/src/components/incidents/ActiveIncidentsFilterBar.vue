@@ -77,7 +77,7 @@ const { t } = useI18n()
 
 const props = defineProps({
   servers: { type: Array, default: () => [] },
-  pillCounts: { type: Object, default: () => ({ all: 0, danger: 0, critical: 0, warning: 0, info: 0, ignored: 0 }) },
+  pillCounts: { type: Object, default: () => ({ all: 0, high: 0, average: 0, warning: 0, info: 0, ignored: 0 }) },
   serverId: { type: String, default: '' },
   group: { type: String, default: '' },
   severity: { type: String, default: 'all' },
@@ -106,10 +106,10 @@ const hasActiveFilters = computed(() => Boolean(props.serverId || props.group ||
 
 const pillDefs = computed(() => [
   { key: 'all', label: t('inc_filter_all'), count: props.pillCounts.all || 0, activeCls: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50' },
-  { key: 'danger', label: t('inc_filter_danger'), count: props.pillCounts.danger || 0, activeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/50' },
-  { key: 'critical', label: t('inc_filter_critical'), count: props.pillCounts.critical || 0, activeCls: 'bg-orange-500/20 text-orange-300 border-orange-500/50' },
-  { key: 'warning', label: t('inc_filter_warning'), count: props.pillCounts.warning || 0, activeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/50' },
-  { key: 'info', label: t('inc_filter_info'), count: props.pillCounts.info || 0, activeCls: 'bg-blue-500/20 text-blue-300 border-blue-500/50' },
+  { key: 'high', label: t('sev_high'), count: props.pillCounts.high || 0, activeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/50' },
+  { key: 'average', label: t('sev_average'), count: props.pillCounts.average || 0, activeCls: 'bg-orange-500/20 text-orange-300 border-orange-500/50' },
+  { key: 'warning', label: t('sev_warning'), count: props.pillCounts.warning || 0, activeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/50' },
+  { key: 'info', label: t('sev_info'), count: props.pillCounts.info || 0, activeCls: 'bg-blue-500/20 text-blue-300 border-blue-500/50' },
   { key: 'ignored', label: t('inc_filter_ignored'), count: props.pillCounts.ignored || 0, activeCls: 'bg-slate-600/30 text-gray-200 border-slate-500/60' },
 ])
 </script>

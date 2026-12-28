@@ -485,7 +485,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
                     dev.id,
                     "nd_offline",
                     True,
-                    "danger",
+                    "high",
                     f"Network device {dev.name} ({dev.ip_address}) is unreachable via SNMP",
                     f"Check device power, SNMP service, or network reachability. Error: {dev.last_error}",
                 )
@@ -508,7 +508,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
         dev.mem_used_mb = snapshot["mem_used_mb"]
         dev.mem_pct = snapshot["mem_pct"]
         dev.last_error = None
-        _sync_nd_problem(db, dev.id, "nd_offline", False, "danger", "", "")
+        _sync_nd_problem(db, dev.id, "nd_offline", False, "high", "", "")
 
         existing_ifaces = {
             row.if_index: row
@@ -568,7 +568,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
                         cand_msg = f"Port {item['if_name']}: +{err_delta} packet errors (RX +{in_err_d}, TX +{out_err_d})"
                         cand_sev = "warning"
                         cand_tip = "Inspect Ethernet/SFP cable quality, duplex mismatch, or port hardware."
-                    sev_rank = {"info": 1, "warning": 2, "critical": 3, "danger": 4}
+                    sev_rank = {"info": 1, "warning": 2, "average": 3, "high": 4}
                     if not iface_error_msg or sev_rank.get(cand_sev, 0) > sev_rank.get(iface_error_sev, 0):
                         iface_error_msg, iface_error_sev, iface_error_tip = cand_msg, cand_sev, cand_tip
 
@@ -598,9 +598,9 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
                     peak_mbps = max(in_bps, out_bps) / 1_000_000.0
                     util_pct = (peak_mbps / cap_mbps) * 100.0
                     if util_pct >= 95.0:
-                        wan_saturated_sev = "critical"
+                        wan_saturated_sev = "average"
                         wan_sat_msg = f"WAN {iface.if_name} bandwidth saturated ({peak_mbps:.1f}/{cap_mbps:.0f} Mbps, {util_pct:.0f}%)"
-                    elif util_pct >= 85.0 and wan_saturated_sev != "critical":
+                    elif util_pct >= 85.0 and wan_saturated_sev != "average":
                         wan_saturated_sev = "warning"
                         wan_sat_msg = f"WAN {iface.if_name} bandwidth high ({peak_mbps:.1f}/{cap_mbps:.0f} Mbps, {util_pct:.0f}%)"
 
@@ -629,7 +629,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
         # Incident triaging (hysteresis prevents single-poll flapping)
         gw_down_confirmed = _streak_active(dev.id, "nd_gateway_down", (not wan_down and gw_status == "down"))
         wan_sat_confirmed = _streak_active(dev.id, "nd_wan_saturated", bool(wan_saturated_sev))
-        cpu_high_sev = "critical" if (dev.cpu_pct or 0) >= 95 else ("warning" if (dev.cpu_pct or 0) >= 85 else None)
+        cpu_high_sev = "average" if (dev.cpu_pct or 0) >= 95 else ("warning" if (dev.cpu_pct or 0) >= 85 else None)
         cpu_high_confirmed = _streak_active(dev.id, "nd_cpu_high", bool(cpu_high_sev))
 
         _sync_nd_problem(
@@ -637,7 +637,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
             dev.id,
             "nd_wan_down",
             wan_down,
-            "danger",
+            "high",
             f"WAN interface link DOWN on {dev.name} ({dev.ip_address})",
             "Check physical ISP cable/SFP transceiver or modem connection on the WAN port.",
         )
@@ -646,7 +646,7 @@ async def poll_single_network_device(db_factory, device_id: int) -> None:
             dev.id,
             "nd_gateway_down",
             gw_down_confirmed,
-            "critical",
+            "average",
             f"Gateway {dev.gateway_ip} unreachable from monitoring server (device: {dev.name})",
             "WAN link is UP, but the configured gateway IP failed 3 consecutive multi-packet ICMP checks from the monitoring server.",
         )

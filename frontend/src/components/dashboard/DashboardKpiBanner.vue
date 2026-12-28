@@ -167,8 +167,8 @@ function navToCategory(category) {
 }
 
 const severityTiles = computed(() => [
-  { key: 'danger', count: props.dangerCount, labelKey: 'sev_danger', activeClass: 'bg-rose-950/90 border-rose-500 text-rose-300 font-bold' },
-  { key: 'critical', count: props.criticalCount, labelKey: 'sev_critical', activeClass: 'bg-orange-950/90 border-orange-500 text-orange-300 font-bold' },
+  { key: 'high', count: props.dangerCount, labelKey: 'sev_high', activeClass: 'bg-rose-950/90 border-rose-500 text-rose-300 font-bold' },
+  { key: 'average', count: props.criticalCount, labelKey: 'sev_average', activeClass: 'bg-orange-950/90 border-orange-500 text-orange-300 font-bold' },
   { key: 'warning', count: props.warnCount, labelKey: 'sev_warning', activeClass: 'bg-amber-950/90 border-amber-500 text-amber-300 font-bold' },
   { key: 'info', count: props.infoCount, labelKey: 'sev_info', activeClass: 'bg-cyan-950/90 border-cyan-500 text-cyan-300 font-bold' },
   { key: 'ignored', count: props.ignoredCount, labelKey: 'sev_ignored', activeClass: 'bg-slate-900/90 border-slate-500 text-slate-300 font-bold' }

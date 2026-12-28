@@ -169,7 +169,7 @@ def build_public_status_summary(db: Session) -> dict:
         elif not online:
             st = "down"
             down_count += 1
-        elif any(p.severity in ("danger", "critical") for p in prob_by_srv.get(s.id, [])):
+        elif any(p.severity in ("high", "average") for p in prob_by_srv.get(s.id, [])):
             st = "degraded"
             degraded_count += 1
         else:

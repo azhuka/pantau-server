@@ -14,7 +14,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
             <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase border" :class="severityBadgeClass(problem.severity)">
-              {{ problem.severity === 'average' ? 'critical' : problem.severity }}
+              {{ problem.severity === 'danger' ? 'high' : (problem.severity === 'critical' ? 'average' : problem.severity) }}
             </span>
             <h4 class="text-sm font-bold text-noc-text truncate">
               {{ problem.hostname || problem.probe_name || (problem.server_id ? `Server #${problem.server_id}` : 'Endpoint') }}

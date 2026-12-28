@@ -30,6 +30,7 @@ Dokumen ini adalah **rujukan arsitektur utama, spesifikasi fungsional, dan peta 
    - [7.2 Paginasi (`NocTablePagination.vue`) & Filtering (`NocFilterPanel.vue`)](#72-paginasi-noctablepaginationvue--filtering-nocfilterpanelvue)
    - [7.3 Standar 4-Tier Tombol, Aksi Tabel, Status Nonaktif & Tooltip](#73-standar-4-tier-tombol-aksi-tabel-status-nonaktif--tooltip)
    - [7.4 Matriks Parameter, Ambang Batas, Guardrail, Auto-Fix, OTA & Retensi](#74-matriks-parameter-ambang-batas-guardrail-auto-fix-ota--retensi)
+   - [7.5 Spesifikasi Taksonomi Insiden, Severity & Notice (Living Document)](#75-spesifikasi-taksonomi-insiden-severity--notice-living-document)
 8. [Standar Versi SemVer & Peta Jalan Fase Pengembangan](#8-standar-versi-semver--peta-jalan-fase-pengembangan)
 9. [Catatan Perubahan (Changelog)](#catatan-perubahan-changelog)
 
@@ -382,6 +383,116 @@ Memiliki 3 sub-tab (status tab tersimpan di `sessionStorage`) dan tombol **`Down
    - **OTA & Timeout:** cooldown OTA hash sama `60s` (`success`) / `300s` (`failed`); timeout OTA `executing > 2 menit` dihitung dari `COALESCE(executed_at, created_at)`; timeout command umum `10 menit`; timeout sesi `SHELL` idle `> 2 jam` & umur `> 6 jam`.
    - **Retensi Otomatis:** `login_attempts` (`1h`), `metrics` (`7d`), `resolved_problems` auto/cepat (`7d`, melindungi ignore `permanent`/aktif), `sys_snapshots` (`14d`), `resolved_problems` lain / `log_requests` / `probe_logs` / `network_metrics` (`30d`), `fim_events` (`90d`), `commands` (`180d`), `audit_logs` (`365d`); kotak pesan operator (`30d`, maks `150` pesan aktif).
 
+### 7.5 Spesifikasi Taksonomi Insiden, Severity & Notice (Living Document)
+
+> [!IMPORTANT]
+> Bagian ini adalah **panduan utama dan sumber kebenaran tunggal (*living document*)** untuk pembahasan ulang serta penyempurnaan sistem **Insiden, Severity, dan Notice** pada Pantau Server. Setiap perubahan definisi yang disepakati **wajib langsung diperbarui di bagian ini** sebelum kode diubah.
+
+#### A. Status Keputusan
+- **Sudah Disepakati:**
+  - `info` **tidak lagi termasuk kategori insiden**. `info` dipisahkan murni sebagai **Notice / Announcement** (tidak dihitung ke `active_total`, tidak masuk MTTR, dan tidak muncul di panel/badge insiden aktif).
+  - **Insiden Aktif** disederhanakan menjadi **3 tingkat severity** (mengikuti konvensi Zabbix): **`warning`**, **`average`**, **`high`**.
+  - Istilah klasifikasi kekritisan aset adalah **Environment** (bukan *tier*): **`Production Core`** (`tier=1` internal), **`Production Standard`** (`tier=3` internal), dan **`Non-Production`** (`tier=2` internal).
+  - **Prinsip Penentuan Severity:** Severity ditentukan oleh kombinasi **Dampak Teknis × Environment** — tidak semua insiden aktif pada aset *Production Core* maupun *Production Standard* otomatis naik ke `high`.
+- **Dalam Pembahasan (Draf Usulan — Belum Diimplementasikan ke Kode):**
+  - Rincian tabel pemetaan per jenis aset di bawah ini, pemisahan bobot layanan inti vs sekunder, hysteresis `disk_usage`, klasifikasi path sensitif FIM, dan perapian penamaan `ssh_fail_danger` di kode.
+
+#### B. Definisi 3 Tingkat Severity Insiden vs Notice
+
+| Klasifikasi | Status | Arti Operasional | Masuk `active_total` & MTTR? |
+| :--- | :--- | :--- | :---: |
+| **`info` (Notice / Announcement)** | Bukan Insiden | Pemberitahuan pasif, informasi postur, atau perubahan rutin non-ancaman | **Tidak** |
+| **`warning`** | Insiden | Peringatan awal / anomali ringan; layanan masih normal (degradasi ringan, ambang awal, aksi sengaja operator, atau gangguan *Non-Production*) | Ya |
+| **`average`** | Insiden | Gangguan menengah / rata-rata yang butuh penanganan operasional harian (layanan terganggu, resource tinggi, percobaan brute-force, atau aset *Production Standard* bermasalah) | Ya |
+| **`high`** | Insiden | Gangguan berat / prioritas tinggi dengan dampak besar (aset *Production Core* offline, layanan inti lumpuh, kerusakan disk/kernel aktif, atau *security breach* terkonfirmasi) | Ya |
+
+#### C. Item yang Keluar dari Insiden → Notice / Announcement (`info`)
+1. `pkg_updates` — pembaruan paket OS tersedia.
+2. `ssh_active_session` normal — sesi SSH user biasa (bukan `root`, bukan akun sistem/restricted, dan bukan dari IP brute-force) yang belum di-whitelist.
+3. `agent_outdated` — versi agen tertinggal ringan selama masih melapor normal & kompatibel *(dalam pembahasan: apakah tetap `warning` bila tertinggal major)*.
+4. `nd_iface_errors` ringan pada interface virtual/tunnel (`< 500` paket error).
+5. `fim_anomaly` non-sistem — perubahan berkas aplikasi/konten rutin di luar file sensitif OS.
+
+#### D. Aturan Seragam Environment Aset (Draf Usulan)
+Berlaku untuk seluruh jenis aset (`Server / Host`, `Endpoint Probe`, dan `Network Device`). Environment menjadi batas atas / pengali dampak, bukan pemicu otomatis ke `high`:
+- **`Production Core`** *(internal DB `tier=1`)*: batas atas `high`.
+- **`Production Standard`** *(internal DB `tier=3`)*: batas atas `average` *(kecuali bahaya sistem/keamanan absolut)*.
+- **`Non-Production`** *(internal DB `tier=2`)*: batas atas `warning` *(kecuali bahaya keamanan aktif)*.
+
+#### E. Draf Pemetaan Insiden Berdasarkan Jenis Aset
+
+##### 1. Aset: Host / Server
+
+| Sub-Kelompok | Insiden | Production Core | Production Standard | Non-Production |
+| :--- | :--- | :--- | :--- | :--- |
+| **Konektivitas** | Reboot / Power OFF oleh operator | `warning` | `warning` | `warning` |
+| | Agent Down / SSH Unreachable | `average` | `average` | `warning` |
+| | Server Offline total (`60s–179s`) | `average` | `average` | `warning` |
+| | Server Offline total (`>= 180s`) | `high` | `average` | `warning` |
+| **Layanan** | Service dimatikan operator | `warning` | `warning` | `warning` |
+| | Service sekunder mati | `average` | `warning` | `warning` |
+| | Service inti mati (`nginx`, `mariadb`, `sshd`, `docker`, dll.) | `average` → `high` (`>= 60s`) | `average` | `warning` |
+| | Service mati akibat OOM Kill | `high` | `average` | `warning` |
+| | Service *flapping* (`>= 3` restart / 10m) | `average` | `average` | `warning` |
+| **Resource** | CPU / RAM / Swap / Disk ≥ ambang *Warn* | `warning` | `warning` | `warning` |
+| | CPU / RAM / Swap / Disk ≥ ambang *Average* | `average` | `average` | `warning` |
+| | CPU / RAM / Swap / Disk ≥ ambang *High* | `high` | `average` | `warning` |
+| | Disk I/O Latency tinggi (`>= 50 ms` / `>= 100 ms`) | `warning` / `average` | `warning` / `average` | `warning` |
+| **Kernel & Hardware** | Kernel Panic / MCE | `high` | `high` | `warning` |
+| | Filesystem Read-Only (`disk_ro`) pada `/` | `high` | `high` | `high` |
+| | Filesystem Read-Only (`disk_ro`) selain `/` | `high` | `average` | `warning` |
+| | OOM Kill / Disk I/O Error | `high` | `average` | `warning` |
+| | Process Segfault (`SIGSEGV`) | `average` | `warning` | `warning` |
+| | S.M.A.R.T. Failing | `high` | `average` | `warning` |
+| | Suhu disk tinggi / SSD endurance rendah | `warning` → `high` | `warning` → `average` | `warning` |
+| | Reallocated sectors (`> 50`) | `warning` | `warning` | `warning` |
+| **Keamanan** *(tidak turun karena Environment)* | SSH failed logins (≥ *Warn*) | `warning` | `warning` | `warning` |
+| | SSH brute-force suspected (> *Average*) | `average` | `average` | `average` |
+| | SSH `root` aktif saat `PermitRootLogin` aktif | `average` | `average` | `average` |
+| | SSH `root` aktif saat `PermitRootLogin=no` | `high` | `high` | `high` |
+| | SSH akun sistem/restricted atau dari IP brute-force | `high` | `high` | `high` |
+| | `ssh_breach` (login sukses pasca gagal / root bypass) | `high` | `high` | `high` |
+| | FIM anomaly path sensitif (`sudoers`, `passwd`, `sshd_config`, `authorized_keys`) | `average` | `average` | `average` |
+| | FIM anomaly path `system` lainnya | `warning` | `warning` | `warning` |
+
+##### 2. Aset: Endpoint Probe
+
+| Insiden | Production Core | Production Standard | Non-Production |
+| :--- | :--- | :--- | :--- |
+| **Endpoint DOWN** (`probe_failed`) | `high` | `average` | `warning` |
+| **Endpoint Degraded** (latensi tinggi) | `warning` | `warning` | `warning` |
+
+*(Jika endpoint tidak memiliki Environment tersendiri, mengikuti Environment server terkait.)*
+
+##### 3. Aset: Network Device (SNMP)
+
+| Insiden | Production Core (Router Inti) | Production Standard (Distribusi/Cabang) | Non-Production (Lab/Test) |
+| :--- | :--- | :--- | :--- |
+| **Device Offline** (`nd_offline`) | `high` | `average` | `warning` |
+| **WAN Link Down** (`nd_wan_down`) | `high` | `average` | `warning` |
+| **Gateway Unreachable** (`nd_gateway_down`) | `average` | `average` | `warning` |
+| **WAN Saturated / Router CPU High** (`>= 85%` / `>= 95%`) | `warning` / `average` | `warning` / `average` | `warning` |
+| **Interface Errors** (port fisik / tunnel `>= 500` error) | `warning` | `warning` | `warning` |
+
+*(Catatan teknis: `NetworkDevice` saat ini belum memiliki kolom `tier` di database; bila belum ditambahkan, default operasional sementara adalah `Production Core`.)*
+
+#### F. Daftar Masalah Aktual di Kode yang Menjadi Target Perbaikan
+1. `evaluate_server_problems()` (`server/services/problem_service.py`) memakai boolean `is_prod = (tier == 1)` sehingga `Production Standard` (`tier=3`) jatuh ke `warning` sama seperti `Non-Production` (`tier=2`) pada resource, service, OOM, disk, dan S.M.A.R.T.
+2. `pkg_updates` dan `ssh_active_session` normal masih dicatat sebagai `server_problems` dan ikut dihitung ke `active_total` serta MTTR.
+3. `disk_usage` belum memakai hysteresis 3 snapshot atau *deadband* turun.
+4. Penamaan severity & threshold di kode masih bercampur (`danger`/`critical`/`average`, `ssh_fail_danger`, dan komentar model `server/models/problem.py`).
+5. `service_down` di `Production Core` menaikkan semua service terpantau ke `danger`/`high` setelah 60 detik tanpa membedakan daemon inti vs sekunder.
+6. `fim_anomaly` belum memisahkan path keamanan sensitif dari path sistem biasa.
+7. `_service_restart_tracker` disimpan in-memory (reset saat backend restart).
+8. `operator_message_service.py` hanya mendorong `critical` dan `danger` ke Message Box.
+
+#### G. Poin Terbuka untuk Diskusi Lanjutan
+- Apakah **aksi sengaja operator** (`reboot_host`, `poweroff_host`, `stop_service` manual) tetap menjadi insiden `warning`, atau ikut keluar ke Notice / status pemeliharaan?
+- Apakah `disk_ro` pada partisi `/` di host `tier=2` (Non-Prod) tetap `danger`?
+- Apakah `NetworkDevice` perlu ditambah kolom `tier` di database?
+- Batas definisi `agent_outdated` (selalu Notice `info`, atau `warning` bila tertinggal versi major/incompatible)?
+- Rancangan UI/API untuk tempat menampilkan **Notice / Announcement (`info`)** setelah dipisahkan dari daftar Insiden Aktif.
+
 ---
 
 ## 8. Standar Versi SemVer & Peta Jalan Fase Pengembangan
@@ -410,6 +521,407 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi v0.5.86
+
+### Versi v0.5.86
+- **Taksonomi Insiden 3-Tingkat & Notice (File: dir,	Node: Top	This is the top of the INFO tree
+
+  This (the Directory node) gives a menu of major topics.
+  Typing "q" exits, "H" lists all Info commands, "d" returns here,
+  "h" gives a primer for first-timers,
+  "mEmacs<Return>" visits the Emacs manual, etc.
+
+  In Emacs, you can click mouse button 2 on a menu item or cross reference
+  to select it.
+
+* Menu:
+
+Basics
+* Common options: (coreutils)Common options.
+* Coreutils: (coreutils).       Core GNU (file, text, shell) utilities.
+* Date input formats: (coreutils)Date input formats.
+* File permissions: (coreutils)File permissions.
+                                Access modes.
+* Ed: (ed).                     The GNU line editor
+* Finding files: (find).        Operating on files matching certain criteria.
+* Time: (time).                 time
+
+Compression
+* Gzip: (gzip).                 General (de)compression of files (lzw).
+
+Editors
+* nano: (nano).                 Small and friendly text editor.
+
+General Commands
+* Screen: (screen).             Full-screen window manager.
+
+GNU organization
+* Maintaining Findutils: (find-maint).
+                                Maintaining GNU findutils
+
+GNU Utilities
+* dirmngr-client: (gnupg).      X.509 CRL and OCSP client.
+* dirmngr: (gnupg).             X.509 CRL and OCSP server.
+* gpg-agent: (gnupg).           The secret key daemon.
+* gpg2: (gnupg).                OpenPGP encryption and signing tool.
+* gpgsm: (gnupg).               S/MIME encryption and signing tool.
+
+Individual utilities
+* arch: (coreutils)arch invocation.             Print machine hardware name.
+* b2sum: (coreutils)b2sum invocation.           Print or check BLAKE2 digests.
+* base32: (coreutils)base32 invocation.         Base32 encode/decode data.
+* base64: (coreutils)base64 invocation.         Base64 encode/decode data.
+* basename: (coreutils)basename invocation.     Strip directory and suffix.
+* basenc: (coreutils)basenc invocation.         Encoding/decoding of data.
+* cat: (coreutils)cat invocation.               Concatenate and write files.
+* chcon: (coreutils)chcon invocation.           Change SELinux CTX of files.
+* chgrp: (coreutils)chgrp invocation.           Change file groups.
+* chmod: (coreutils)chmod invocation.           Change access permissions.
+* chown: (coreutils)chown invocation.           Change file owners and groups.
+* chroot: (coreutils)chroot invocation.         Specify the root directory.
+* cksum: (coreutils)cksum invocation.           Print POSIX CRC checksum.
+* cmp: (diffutils)Invoking cmp.                 Compare 2 files byte by byte.
+* comm: (coreutils)comm invocation.             Compare sorted files by line.
+* cp: (coreutils)cp invocation.                 Copy files.
+* csplit: (coreutils)csplit invocation.         Split by context.
+* cut: (coreutils)cut invocation.               Print selected parts of lines.
+* date: (coreutils)date invocation.             Print/set system date and time.
+* dd: (coreutils)dd invocation.                 Copy and convert a file.
+* df: (coreutils)df invocation.                 Report file system usage.
+* diff: (diffutils)Invoking diff.               Compare 2 files line by line.
+* diff3: (diffutils)Invoking diff3.             Compare 3 files line by line.
+* dir: (coreutils)dir invocation.               List directories briefly.
+* dircolors: (coreutils)dircolors invocation.   Color setup for ls.
+* dirname: (coreutils)dirname invocation.       Strip last file name component.
+* du: (coreutils)du invocation.                 Report file usage.
+* echo: (coreutils)echo invocation.             Print a line of text.
+* env: (coreutils)env invocation.               Modify the environment.
+* expand: (coreutils)expand invocation.         Convert tabs to spaces.
+* expr: (coreutils)expr invocation.             Evaluate expressions.
+* factor: (coreutils)factor invocation.         Print prime factors
+* false: (coreutils)false invocation.           Do nothing, unsuccessfully.
+* find: (find)Invoking find.                    Finding and acting on files.
+* fmt: (coreutils)fmt invocation.               Reformat paragraph text.
+* fold: (coreutils)fold invocation.             Wrap long input lines.
+* groups: (coreutils)groups invocation.         Print group names a user is in.
+* gunzip: (gzip)Overview.                       Decompression.
+* gzexe: (gzip)Overview.                        Compress executables.
+* head: (coreutils)head invocation.             Output the first part of files.
+* hostid: (coreutils)hostid invocation.         Print numeric host identifier.
+* hostname: (coreutils)hostname invocation.     Print or set system name.
+* id: (coreutils)id invocation.                 Print user identity.
+* install: (coreutils)install invocation.       Copy files and set attributes.
+* join: (coreutils)join invocation.             Join lines on a common field.
+* kill: (coreutils)kill invocation.             Send a signal to processes.
+* link: (coreutils)link invocation.             Make hard links between files.
+* ln: (coreutils)ln invocation.                 Make links between files.
+* locate: (find)Invoking locate.                Finding files in a database.
+* logname: (coreutils)logname invocation.       Print current login name.
+* ls: (coreutils)ls invocation.                 List directory contents.
+* md5sum: (coreutils)md5sum invocation.         Print or check MD5 digests.
+* mkdir: (coreutils)mkdir invocation.           Create directories.
+* mkfifo: (coreutils)mkfifo invocation.         Create FIFOs (named pipes).
+* mknod: (coreutils)mknod invocation.           Create special files.
+* mktemp: (coreutils)mktemp invocation.         Create temporary files.
+* mv: (coreutils)mv invocation.                 Rename files.
+* nice: (coreutils)nice invocation.             Modify niceness.
+* nl: (coreutils)nl invocation.                 Number lines and write files.
+* nohup: (coreutils)nohup invocation.           Immunize to hangups.
+* nproc: (coreutils)nproc invocation.           Print the number of processors.
+* numfmt: (coreutils)numfmt invocation.         Reformat numbers.
+* od: (coreutils)od invocation.                 Dump files in octal, etc.
+* paste: (coreutils)paste invocation.           Merge lines of files.
+* patch: (diffutils)Invoking patch.             Apply a patch to a file.
+* pathchk: (coreutils)pathchk invocation.       Check file name portability.
+* pr: (coreutils)pr invocation.                 Paginate or columnate files.
+* printenv: (coreutils)printenv invocation.     Print environment variables.
+* printf: (coreutils)printf invocation.         Format and print data.
+* ptx: (coreutils)ptx invocation.               Produce permuted indexes.
+* pwd: (coreutils)pwd invocation.               Print working directory.
+* readlink: (coreutils)readlink invocation.     Print referent of a symlink.
+* realpath: (coreutils)realpath invocation.     Print resolved file names.
+* rm: (coreutils)rm invocation.                 Remove files.
+* rmdir: (coreutils)rmdir invocation.           Remove empty directories.
+* runcon: (coreutils)runcon invocation.         Run in specified SELinux CTX.
+* sdiff: (diffutils)Invoking sdiff.             Merge 2 files side-by-side.
+* seq: (coreutils)seq invocation.               Print numeric sequences
+* sha1sum: (coreutils)sha1sum invocation.       Print or check SHA-1 digests.
+* sha2: (coreutils)sha2 utilities.              Print or check SHA-2 digests.
+* shred: (coreutils)shred invocation.           Remove files more securely.
+* shuf: (coreutils)shuf invocation.             Shuffling text files.
+* sleep: (coreutils)sleep invocation.           Delay for a specified time.
+* sort: (coreutils)sort invocation.             Sort text files.
+* split: (coreutils)split invocation.           Split into pieces.
+* stat: (coreutils)stat invocation.             Report file(system) status.
+* stdbuf: (coreutils)stdbuf invocation.         Modify stdio buffering.
+* stty: (coreutils)stty invocation.             Print/change terminal settings.
+* sum: (coreutils)sum invocation.               Print traditional checksum.
+* sync: (coreutils)sync invocation.             Sync files to stable storage.
+* tac: (coreutils)tac invocation.               Reverse files.
+* tail: (coreutils)tail invocation.             Output the last part of files.
+* tee: (coreutils)tee invocation.               Redirect to multiple files.
+* test: (coreutils)test invocation.             File/string tests.
+* timeout: (coreutils)timeout invocation.       Run with time limit.
+* touch: (coreutils)touch invocation.           Change file timestamps.
+* tr: (coreutils)tr invocation.                 Translate characters.
+* true: (coreutils)true invocation.             Do nothing, successfully.
+* truncate: (coreutils)truncate invocation.     Shrink/extend size of a file.
+* tsort: (coreutils)tsort invocation.           Topological sort.
+* tty: (coreutils)tty invocation.               Print terminal name.
+* uname: (coreutils)uname invocation.           Print system information.
+* unexpand: (coreutils)unexpand invocation.     Convert spaces to tabs.
+* uniq: (coreutils)uniq invocation.             Uniquify files.
+* unlink: (coreutils)unlink invocation.         Removal via unlink(2).
+* updatedb: (find)Invoking updatedb.            Building the locate database.
+* uptime: (coreutils)uptime invocation.         Print uptime and load.
+* users: (coreutils)users invocation.           Print current user names.
+* vdir: (coreutils)vdir invocation.             List directories verbosely.
+* wc: (coreutils)wc invocation.                 Line, word, and byte counts.
+* who: (coreutils)who invocation.               Print who is logged in.
+* whoami: (coreutils)whoami invocation.         Print effective user ID.
+* xargs: (find)Invoking xargs.                  Operating on many files.
+* yes: (coreutils)yes invocation.               Print a string indefinitely.
+* zcat: (gzip)Overview.                         Decompression to stdout.
+* zdiff: (gzip)Overview.                        Compare compressed files.
+* zforce: (gzip)Overview.                       Force .gz extension on files.
+* zgrep: (gzip)Overview.                        Search compressed files.
+* zmore: (gzip)Overview.                        Decompression output by pages.
+
+Kernel
+* GRUB: (grub).                 The GRand Unified Bootloader
+* grub-dev: (grub-dev).         The GRand Unified Bootloader Dev
+* grub-install: (grub)Invoking grub-install.
+                                Install GRUB on your drive
+* grub-mkconfig: (grub)Invoking grub-mkconfig.
+                                Generate GRUB configuration
+* grub-mkpasswd-pbkdf2: (grub)Invoking grub-mkpasswd-pbkdf2.
+* grub-mkrelpath: (grub)Invoking grub-mkrelpath.
+* grub-mkrescue: (grub)Invoking grub-mkrescue.
+                                Make a GRUB rescue image
+* grub-mount: (grub)Invoking grub-mount.
+                                Mount a file system using GRUB
+* grub-probe: (grub)Invoking grub-probe.
+                                Probe device information
+* grub-script-check: (grub)Invoking grub-script-check.
+
+Libraries
+* RLuserman: (rluserman).       The GNU readline library User's Manual.
+
+Math
+* bc: (bc).                     An arbitrary precision calculator language.
+
+Network applications
+* Wget: (wget).                 Non-interactive network downloader.
+
+Texinfo documentation system
+* info stand-alone: (info-stnd).
+                                Read Info documents without Emacs.
+
+Text creation and manipulation
+* Diffutils: (diffutils).       Comparing and merging files.
+* grep: (grep).                 Print lines that match patterns.
+* sed: (sed).                   Stream EDitor.  ):** Memisahkan File: dir,	Node: Top	This is the top of the INFO tree
+
+  This (the Directory node) gives a menu of major topics.
+  Typing "q" exits, "H" lists all Info commands, "d" returns here,
+  "h" gives a primer for first-timers,
+  "mEmacs<Return>" visits the Emacs manual, etc.
+
+  In Emacs, you can click mouse button 2 on a menu item or cross reference
+  to select it.
+
+* Menu:
+
+Basics
+* Common options: (coreutils)Common options.
+* Coreutils: (coreutils).       Core GNU (file, text, shell) utilities.
+* Date input formats: (coreutils)Date input formats.
+* File permissions: (coreutils)File permissions.
+                                Access modes.
+* Ed: (ed).                     The GNU line editor
+* Finding files: (find).        Operating on files matching certain criteria.
+* Time: (time).                 time
+
+Compression
+* Gzip: (gzip).                 General (de)compression of files (lzw).
+
+Editors
+* nano: (nano).                 Small and friendly text editor.
+
+General Commands
+* Screen: (screen).             Full-screen window manager.
+
+GNU organization
+* Maintaining Findutils: (find-maint).
+                                Maintaining GNU findutils
+
+GNU Utilities
+* dirmngr-client: (gnupg).      X.509 CRL and OCSP client.
+* dirmngr: (gnupg).             X.509 CRL and OCSP server.
+* gpg-agent: (gnupg).           The secret key daemon.
+* gpg2: (gnupg).                OpenPGP encryption and signing tool.
+* gpgsm: (gnupg).               S/MIME encryption and signing tool.
+
+Individual utilities
+* arch: (coreutils)arch invocation.             Print machine hardware name.
+* b2sum: (coreutils)b2sum invocation.           Print or check BLAKE2 digests.
+* base32: (coreutils)base32 invocation.         Base32 encode/decode data.
+* base64: (coreutils)base64 invocation.         Base64 encode/decode data.
+* basename: (coreutils)basename invocation.     Strip directory and suffix.
+* basenc: (coreutils)basenc invocation.         Encoding/decoding of data.
+* cat: (coreutils)cat invocation.               Concatenate and write files.
+* chcon: (coreutils)chcon invocation.           Change SELinux CTX of files.
+* chgrp: (coreutils)chgrp invocation.           Change file groups.
+* chmod: (coreutils)chmod invocation.           Change access permissions.
+* chown: (coreutils)chown invocation.           Change file owners and groups.
+* chroot: (coreutils)chroot invocation.         Specify the root directory.
+* cksum: (coreutils)cksum invocation.           Print POSIX CRC checksum.
+* cmp: (diffutils)Invoking cmp.                 Compare 2 files byte by byte.
+* comm: (coreutils)comm invocation.             Compare sorted files by line.
+* cp: (coreutils)cp invocation.                 Copy files.
+* csplit: (coreutils)csplit invocation.         Split by context.
+* cut: (coreutils)cut invocation.               Print selected parts of lines.
+* date: (coreutils)date invocation.             Print/set system date and time.
+* dd: (coreutils)dd invocation.                 Copy and convert a file.
+* df: (coreutils)df invocation.                 Report file system usage.
+* diff: (diffutils)Invoking diff.               Compare 2 files line by line.
+* diff3: (diffutils)Invoking diff3.             Compare 3 files line by line.
+* dir: (coreutils)dir invocation.               List directories briefly.
+* dircolors: (coreutils)dircolors invocation.   Color setup for ls.
+* dirname: (coreutils)dirname invocation.       Strip last file name component.
+* du: (coreutils)du invocation.                 Report file usage.
+* echo: (coreutils)echo invocation.             Print a line of text.
+* env: (coreutils)env invocation.               Modify the environment.
+* expand: (coreutils)expand invocation.         Convert tabs to spaces.
+* expr: (coreutils)expr invocation.             Evaluate expressions.
+* factor: (coreutils)factor invocation.         Print prime factors
+* false: (coreutils)false invocation.           Do nothing, unsuccessfully.
+* find: (find)Invoking find.                    Finding and acting on files.
+* fmt: (coreutils)fmt invocation.               Reformat paragraph text.
+* fold: (coreutils)fold invocation.             Wrap long input lines.
+* groups: (coreutils)groups invocation.         Print group names a user is in.
+* gunzip: (gzip)Overview.                       Decompression.
+* gzexe: (gzip)Overview.                        Compress executables.
+* head: (coreutils)head invocation.             Output the first part of files.
+* hostid: (coreutils)hostid invocation.         Print numeric host identifier.
+* hostname: (coreutils)hostname invocation.     Print or set system name.
+* id: (coreutils)id invocation.                 Print user identity.
+* install: (coreutils)install invocation.       Copy files and set attributes.
+* join: (coreutils)join invocation.             Join lines on a common field.
+* kill: (coreutils)kill invocation.             Send a signal to processes.
+* link: (coreutils)link invocation.             Make hard links between files.
+* ln: (coreutils)ln invocation.                 Make links between files.
+* locate: (find)Invoking locate.                Finding files in a database.
+* logname: (coreutils)logname invocation.       Print current login name.
+* ls: (coreutils)ls invocation.                 List directory contents.
+* md5sum: (coreutils)md5sum invocation.         Print or check MD5 digests.
+* mkdir: (coreutils)mkdir invocation.           Create directories.
+* mkfifo: (coreutils)mkfifo invocation.         Create FIFOs (named pipes).
+* mknod: (coreutils)mknod invocation.           Create special files.
+* mktemp: (coreutils)mktemp invocation.         Create temporary files.
+* mv: (coreutils)mv invocation.                 Rename files.
+* nice: (coreutils)nice invocation.             Modify niceness.
+* nl: (coreutils)nl invocation.                 Number lines and write files.
+* nohup: (coreutils)nohup invocation.           Immunize to hangups.
+* nproc: (coreutils)nproc invocation.           Print the number of processors.
+* numfmt: (coreutils)numfmt invocation.         Reformat numbers.
+* od: (coreutils)od invocation.                 Dump files in octal, etc.
+* paste: (coreutils)paste invocation.           Merge lines of files.
+* patch: (diffutils)Invoking patch.             Apply a patch to a file.
+* pathchk: (coreutils)pathchk invocation.       Check file name portability.
+* pr: (coreutils)pr invocation.                 Paginate or columnate files.
+* printenv: (coreutils)printenv invocation.     Print environment variables.
+* printf: (coreutils)printf invocation.         Format and print data.
+* ptx: (coreutils)ptx invocation.               Produce permuted indexes.
+* pwd: (coreutils)pwd invocation.               Print working directory.
+* readlink: (coreutils)readlink invocation.     Print referent of a symlink.
+* realpath: (coreutils)realpath invocation.     Print resolved file names.
+* rm: (coreutils)rm invocation.                 Remove files.
+* rmdir: (coreutils)rmdir invocation.           Remove empty directories.
+* runcon: (coreutils)runcon invocation.         Run in specified SELinux CTX.
+* sdiff: (diffutils)Invoking sdiff.             Merge 2 files side-by-side.
+* seq: (coreutils)seq invocation.               Print numeric sequences
+* sha1sum: (coreutils)sha1sum invocation.       Print or check SHA-1 digests.
+* sha2: (coreutils)sha2 utilities.              Print or check SHA-2 digests.
+* shred: (coreutils)shred invocation.           Remove files more securely.
+* shuf: (coreutils)shuf invocation.             Shuffling text files.
+* sleep: (coreutils)sleep invocation.           Delay for a specified time.
+* sort: (coreutils)sort invocation.             Sort text files.
+* split: (coreutils)split invocation.           Split into pieces.
+* stat: (coreutils)stat invocation.             Report file(system) status.
+* stdbuf: (coreutils)stdbuf invocation.         Modify stdio buffering.
+* stty: (coreutils)stty invocation.             Print/change terminal settings.
+* sum: (coreutils)sum invocation.               Print traditional checksum.
+* sync: (coreutils)sync invocation.             Sync files to stable storage.
+* tac: (coreutils)tac invocation.               Reverse files.
+* tail: (coreutils)tail invocation.             Output the last part of files.
+* tee: (coreutils)tee invocation.               Redirect to multiple files.
+* test: (coreutils)test invocation.             File/string tests.
+* timeout: (coreutils)timeout invocation.       Run with time limit.
+* touch: (coreutils)touch invocation.           Change file timestamps.
+* tr: (coreutils)tr invocation.                 Translate characters.
+* true: (coreutils)true invocation.             Do nothing, successfully.
+* truncate: (coreutils)truncate invocation.     Shrink/extend size of a file.
+* tsort: (coreutils)tsort invocation.           Topological sort.
+* tty: (coreutils)tty invocation.               Print terminal name.
+* uname: (coreutils)uname invocation.           Print system information.
+* unexpand: (coreutils)unexpand invocation.     Convert spaces to tabs.
+* uniq: (coreutils)uniq invocation.             Uniquify files.
+* unlink: (coreutils)unlink invocation.         Removal via unlink(2).
+* updatedb: (find)Invoking updatedb.            Building the locate database.
+* uptime: (coreutils)uptime invocation.         Print uptime and load.
+* users: (coreutils)users invocation.           Print current user names.
+* vdir: (coreutils)vdir invocation.             List directories verbosely.
+* wc: (coreutils)wc invocation.                 Line, word, and byte counts.
+* who: (coreutils)who invocation.               Print who is logged in.
+* whoami: (coreutils)whoami invocation.         Print effective user ID.
+* xargs: (find)Invoking xargs.                  Operating on many files.
+* yes: (coreutils)yes invocation.               Print a string indefinitely.
+* zcat: (gzip)Overview.                         Decompression to stdout.
+* zdiff: (gzip)Overview.                        Compare compressed files.
+* zforce: (gzip)Overview.                       Force .gz extension on files.
+* zgrep: (gzip)Overview.                        Search compressed files.
+* zmore: (gzip)Overview.                        Decompression output by pages.
+
+Kernel
+* GRUB: (grub).                 The GRand Unified Bootloader
+* grub-dev: (grub-dev).         The GRand Unified Bootloader Dev
+* grub-install: (grub)Invoking grub-install.
+                                Install GRUB on your drive
+* grub-mkconfig: (grub)Invoking grub-mkconfig.
+                                Generate GRUB configuration
+* grub-mkpasswd-pbkdf2: (grub)Invoking grub-mkpasswd-pbkdf2.
+* grub-mkrelpath: (grub)Invoking grub-mkrelpath.
+* grub-mkrescue: (grub)Invoking grub-mkrescue.
+                                Make a GRUB rescue image
+* grub-mount: (grub)Invoking grub-mount.
+                                Mount a file system using GRUB
+* grub-probe: (grub)Invoking grub-probe.
+                                Probe device information
+* grub-script-check: (grub)Invoking grub-script-check.
+
+Libraries
+* RLuserman: (rluserman).       The GNU readline library User's Manual.
+
+Math
+* bc: (bc).                     An arbitrary precision calculator language.
+
+Network applications
+* Wget: (wget).                 Non-interactive network downloader.
+
+Texinfo documentation system
+* info stand-alone: (info-stnd).
+                                Read Info documents without Emacs.
+
+Text creation and manipulation
+* Diffutils: (diffutils).       Comparing and merging files.
+* grep: (grep).                 Print lines that match patterns.
+* sed: (sed).                   Stream EDitor.   murni sebagai **Notice / Announcement** (tidak lagi dihitung di , , maupun ). Insiden aktif distandarkan ke , , dan  di seluruh backend, frontend, laporan, dan Message Box.
+- **Migrasi DB Idempoten ():** Menambahkan konversi otomatis  dan  pada tabel .
+- **Kebijakan Environment Seragam (, , , ):** Menambahkan  (, , ) sehingga  tidak lagi jatuh ke . Menambahkan pembedaan service inti vs sekunder, hysteresis 3 snapshot untuk , serta deteksi  untuk path FIM kritis.
+- **UI & Leksikon ():** Memperbarui badge, filter, modal, dashboard KPI (), label  / , dan label ambang batas ().
+
 
 ### Versi v0.5.85
 

@@ -4,9 +4,9 @@
       :total-servers="servers.length"
       :up-count="upCount"
       :down-count="downCount"
-      :active-total="activeProblems.length"
-      :danger-count="dangerCount"
-      :critical-count="criticalCount"
+      :active-total="activeIncidents.length"
+      :danger-count="highCount"
+      :critical-count="averageCount"
       :warn-count="warnCount"
       :info-count="infoCount"
       :ignored-count="ignoredCount"
@@ -18,7 +18,7 @@
     />
 
     <DashboardIncidentsPanel
-      :active-problems="activeProblems"
+      :active-problems="activeIncidents"
       :server-count="servers.length"
       :incident-dot-class="incidentDotClass"
       :incident-badge-class="incidentBadgeClass"
@@ -166,28 +166,33 @@ const groupMeta = computed(() => extractGroupOptions(props.servers))
 const upCount = computed(() => props.servers.filter(s => s.is_online).length)
 const downCount = computed(() => props.servers.filter(s => !s.is_online).length)
 const activeProblems = computed(() => props.problems.filter(p => p.is_active && !p.is_ignored))
-const dangerCount = computed(() => activeProblems.value.filter(p => p.severity === 'danger').length)
-const criticalCount = computed(() => activeProblems.value.filter(p => p.severity === 'critical' || p.severity === 'average').length)
-const warnCount = computed(() => activeProblems.value.filter(p => p.severity === 'warning').length)
-const infoCount = computed(() => activeProblems.value.filter(p => !p.severity || p.severity === 'info').length)
-const ignoredCount = computed(() => props.problems.filter(p => p.is_ignored).length)
+const normSev = (s) => {
+  const v = (s || 'info').toLowerCase()
+  if (v === 'danger') return 'high'
+  if (v === 'critical') return 'average'
+  return v
+}
+const activeIncidents = computed(() => activeProblems.value.filter(p => normSev(p.severity) !== 'info'))
+const highCount = computed(() => activeIncidents.value.filter(p => normSev(p.severity) === 'high').length)
+const averageCount = computed(() => activeIncidents.value.filter(p => normSev(p.severity) === 'average').length)
+const warnCount = computed(() => activeIncidents.value.filter(p => normSev(p.severity) === 'warning').length)
+const infoCount = computed(() => activeProblems.value.filter(p => normSev(p.severity) === 'info').length)
+const ignoredCount = computed(() => props.problems.filter(p => p.is_ignored && normSev(p.severity) !== 'info').length)
 
 const incidentDotClass = computed(() => {
-  if (dangerCount.value > 0) return 'bg-rose-400'
-  if (criticalCount.value > 0) return 'bg-orange-400'
+  if (highCount.value > 0) return 'bg-rose-400'
+  if (averageCount.value > 0) return 'bg-orange-400'
   if (warnCount.value > 0) return 'bg-amber-400'
-  if (infoCount.value > 0) return 'bg-cyan-400'
   return 'bg-emerald-400'
 })
 
 const incidentBadgeClass = computed(() => {
-  if (activeProblems.value.length === 0) {
+  if (activeIncidents.value.length === 0) {
     return props.servers.length === 0 ? 'bg-gray-800/80 text-gray-400 border border-gray-700' : 'bg-emerald-950/80 text-emerald-300 border border-emerald-800'
   }
-  if (dangerCount.value > 0) return 'bg-rose-950/80 text-rose-300 border border-rose-800'
-  if (criticalCount.value > 0) return 'bg-orange-950/80 text-orange-300 border border-orange-800'
+  if (highCount.value > 0) return 'bg-rose-950/80 text-rose-300 border border-rose-800'
+  if (averageCount.value > 0) return 'bg-orange-950/80 text-orange-300 border border-orange-800'
   if (warnCount.value > 0) return 'bg-amber-950/80 text-amber-300 border border-amber-800'
-  if (infoCount.value > 0) return 'bg-cyan-950/80 text-cyan-300 border border-cyan-800'
   return 'bg-slate-900/80 text-slate-400 border border-slate-700'
 })
 

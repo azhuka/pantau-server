@@ -454,7 +454,7 @@ _LOG_ANALYZE_SYSTEM_PROMPT = (
 
 _BRIEFING_SYSTEM_PROMPT = (
     _BASE_STRUCTURED_RULES
-    + "\n8. Summarize macro asset posture across `assets_summary`, `offline_hosts`, and `active_incidents`, prioritizing offline hosts and critical/danger incidents in triage order."
+    + "\n8. Summarize macro asset posture across `assets_summary`, `offline_hosts`, and `active_incidents`, prioritizing offline hosts and high/average incidents in triage order."
 )
 
 _ASK_SYSTEM_PROMPT = """You are a Senior Linux & Network Operations Center (NOC) Advisor for Pantau Server.

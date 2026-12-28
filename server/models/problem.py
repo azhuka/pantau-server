@@ -9,7 +9,7 @@ class ServerProblem(Base):
     probe_id = Column(Integer, index=True, nullable=True)
     network_device_id = Column(Integer, index=True, nullable=True)
     key = Column(String(160), nullable=False, index=True)
-    severity = Column(String(10), nullable=False)  # danger, warning, info
+    severity = Column(String(10), nullable=False)  # high, average, warning (incidents), info (notice)
     message = Column(String(255), nullable=False)
     tip = Column(String(500), nullable=True)
     started_at = Column(DateTime, nullable=False, default=func.now())

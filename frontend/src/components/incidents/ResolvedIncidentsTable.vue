@@ -82,7 +82,7 @@
               </td>
               <td class="py-2.5 px-3 whitespace-nowrap">
                 <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase border" :class="severityBadgeClass(prob.severity)">
-                  {{ prob.severity === 'average' ? 'critical' : prob.severity }}
+                  {{ prob.severity === 'danger' ? 'high' : (prob.severity === 'critical' ? 'average' : prob.severity) }}
                 </span>
               </td>
               <td class="py-2.5 px-3 text-gray-300">
@@ -215,10 +215,8 @@ const filteredProblems = computed(() => {
   return props.problems.filter(p => {
     if (selectedServerId.value && String(p.server_id) !== selectedServerId.value) return false
     if (severityFilter.value) {
-      const sev = (p.severity || '').toLowerCase()
-      if (severityFilter.value === 'critical') {
-        if (sev !== 'critical' && sev !== 'average') return false
-      } else if (sev !== severityFilter.value) {
+      const norm = (s) => (s === 'danger' ? 'high' : (s === 'critical' ? 'average' : s))
+      if (norm((p.severity || '').toLowerCase()) !== norm(severityFilter.value.toLowerCase())) {
         return false
       }
     }

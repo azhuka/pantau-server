@@ -72,16 +72,16 @@ export function formatRelativeTime(isoStr) {
 
 export function severityBadgeClass(sev) {
   const s = (sev || '').toLowerCase()
-  if (s === 'danger') return 'bg-rose-950/90 text-rose-300 border-rose-600/80'
-  if (s === 'critical' || s === 'average') return 'bg-orange-950/90 text-orange-300 border-orange-600/80'
+  if (s === 'high' || s === 'danger') return 'bg-rose-950/90 text-rose-300 border-rose-600/80'
+  if (s === 'average' || s === 'critical') return 'bg-orange-950/90 text-orange-300 border-orange-600/80'
   if (s === 'warning') return 'bg-amber-950/90 text-amber-300 border-amber-600/80'
   return 'bg-sky-950/90 text-sky-300 border-sky-600/80'
 }
 
 export function severityDotClass(sev) {
   const s = (sev || '').toLowerCase()
-  if (s === 'danger') return 'bg-rose-500'
-  if (s === 'critical' || s === 'average') return 'bg-orange-500'
+  if (s === 'high' || s === 'danger') return 'bg-rose-500'
+  if (s === 'average' || s === 'critical') return 'bg-orange-500'
   if (s === 'warning') return 'bg-amber-400'
   return 'bg-sky-400'
 }
@@ -234,7 +234,7 @@ export function formatIncidentMessage(prob) {
 
   if (key.includes('ram')) {
     const pct = ctx.ram_pct ?? (rawMsg.match(/([\d.]+)%/)?.[1] || '')
-    const isDanger = key === 'ram_danger' || prob.severity === 'danger' || rawMsg.toLowerCase().includes('kritis')
+    const isDanger = key === 'ram_danger' || prob.severity === 'high' || prob.severity === 'danger' || rawMsg.toLowerCase().includes('kritis')
     const usedS = _fmtSize(ctx.used)
     const totS = _fmtSize(ctx.total)
     const sizeStr = usedS && totS ? `${usedS} / ${totS}` : ''
@@ -265,7 +265,7 @@ export function formatIncidentMessage(prob) {
   if (key.startsWith('disk_usage:') || key.startsWith('disk_danger:') || key.startsWith('disk_warning:')) {
     const mount = ctx.mount || key.split(':')[1] || '/'
     const pct = ctx.pct ?? (rawMsg.match(/([\d.]+)%/)?.[1] || '')
-    const isCrit = key.startsWith('disk_danger:') || prob.severity === 'danger' || prob.severity === 'critical'
+    const isCrit = key.startsWith('disk_danger:') || prob.severity === 'high' || prob.severity === 'danger' || prob.severity === 'average' || prob.severity === 'critical'
     const totS = _fmtSize(ctx.total)
     const details = [
       pct !== '' ? `${pct}%${ctx.threshold ? ` > ${ctx.threshold}%` : ''}` : '',

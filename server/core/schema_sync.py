@@ -34,6 +34,11 @@ def ensure_schema_columns() -> None:
             db.execute(text("ALTER TABLE server_problems ADD COLUMN auto_fix_meta TEXT NULL"))
             db.commit()
 
+        # Idempotent migration: standardize severity values to high / average / warning (+ info as Notice)
+        db.execute(text("UPDATE server_problems SET severity = 'high' WHERE severity = 'danger'"))
+        db.execute(text("UPDATE server_problems SET severity = 'average' WHERE severity = 'critical'"))
+        db.commit()
+
         has_nd_id = db.execute(text("SHOW COLUMNS FROM server_problems LIKE 'network_device_id'")).first()
         if not has_nd_id:
             db.execute(text("ALTER TABLE server_problems ADD COLUMN network_device_id INT NULL, ADD KEY ix_server_problems_nd_id (network_device_id)"))

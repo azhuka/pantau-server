@@ -159,36 +159,39 @@ watch(() => props.isOpen, (open) => {
   }
 })
 
-const TITLES = { danger: 'sdm_title_danger', critical: 'sdm_title_critical', warning: 'sdm_title_warning', info: 'sdm_title_info', ignored: 'sdm_title_ignored' }
+const TITLES = { high: 'sdm_title_high', average: 'sdm_title_average', danger: 'sdm_title_high', critical: 'sdm_title_average', warning: 'sdm_title_warning', info: 'sdm_title_info', ignored: 'sdm_title_ignored' }
 const modalTitle = computed(() => t(TITLES[props.severity] || 'sdm_title_default'))
 
-const DOTS = { danger: 'bg-rose-500', critical: 'bg-orange-500', warning: 'bg-amber-400', info: 'bg-sky-400', ignored: 'bg-slate-400' }
+const DOTS = { high: 'bg-rose-500', average: 'bg-orange-500', danger: 'bg-rose-500', critical: 'bg-orange-500', warning: 'bg-amber-400', info: 'bg-sky-400', ignored: 'bg-slate-400' }
 const dotClass = computed(() => DOTS[props.severity] || 'bg-slate-400')
 
 const badgeVariant = computed(() => {
-  if (props.severity === 'danger') return 'danger'
-  if (props.severity === 'critical') return 'critical'
+  if (props.severity === 'high' || props.severity === 'danger') return 'danger'
+  if (props.severity === 'average' || props.severity === 'critical') return 'critical'
   if (props.severity === 'warning') return 'warning'
   if (props.severity === 'info') return 'info'
   return 'neutral'
 })
 
 const modalVariant = computed(() => {
-  if (props.severity === 'danger') return 'danger'
+  if (props.severity === 'high' || props.severity === 'danger') return 'danger'
   if (props.severity === 'warning') return 'warning'
   return 'default'
 })
 
 const filteredList = computed(() => {
   let list = props.problems || []
+  const norm = (s) => {
+    const v = (s || 'info').toLowerCase()
+    if (v === 'danger') return 'high'
+    if (v === 'critical') return 'average'
+    return v
+  }
+  const target = norm(props.severity)
   if (props.severity === 'ignored') {
     list = list.filter(p => p.is_ignored)
   } else {
-    list = list.filter(p => (p.is_active || !p.resolved_at) && !p.is_ignored && (
-      p.severity === props.severity ||
-      (props.severity === 'critical' && p.severity === 'average') ||
-      (props.severity === 'info' && (!p.severity || p.severity === 'info'))
-    ))
+    list = list.filter(p => (p.is_active || !p.resolved_at) && !p.is_ignored && norm(p.severity) === target)
   }
   if (!search.value) return list
   const q = search.value.toLowerCase()

@@ -212,9 +212,9 @@ async function copyIp(ip, id, e) {
 function nodeDotClass(s) {
   if (!s.is_online) return 'bg-rose-500'
   if (s.is_maintenance) return 'bg-amber-400'
-  if (s.danger_count > 0) return 'bg-rose-400'
-  if (s.critical_count > 0) return 'bg-orange-400'
-  if (s.warning_count > 0) return 'bg-amber-400'
+  if ((s.high_count || s.danger_count || 0) > 0) return 'bg-rose-400'
+  if ((s.average_count || s.critical_count || 0) > 0) return 'bg-orange-400'
+  if ((s.warning_count || 0) > 0) return 'bg-amber-400'
   return 'bg-emerald-400'
 }
 
@@ -246,11 +246,10 @@ function meterCols(s) {
 
 function incidentBadges(s) {
   return [
-    { key: 'danger', count: s.danger_count, cls: 'bg-rose-950 text-rose-300 border-rose-700', title: s.danger_msgs || t('sev_danger') },
-    { key: 'critical', count: s.critical_count, cls: 'bg-orange-950 text-orange-300 border-orange-700', title: s.critical_msgs || t('sev_critical') },
-    { key: 'warning', count: s.warning_count, cls: 'bg-amber-950 text-amber-300 border-amber-700', title: s.warning_msgs || t('sev_warning') },
-    { key: 'info', count: s.info_count, cls: 'bg-cyan-950 text-cyan-300 border-cyan-700', title: s.info_msgs || t('sev_info') },
-    { key: 'ignored', count: s.ignored_count, cls: 'bg-slate-900 text-slate-400 border-slate-700', title: s.ignored_msgs || t('sev_ignored') }
+    { key: 'high', count: s.high_count ?? s.danger_count ?? 0, cls: 'bg-rose-950 text-rose-300 border-rose-700', title: s.high_msgs || s.danger_msgs || t('sev_high') },
+    { key: 'average', count: s.average_count ?? s.critical_count ?? 0, cls: 'bg-orange-950 text-orange-300 border-orange-700', title: s.average_msgs || s.critical_msgs || t('sev_average') },
+    { key: 'warning', count: s.warning_count ?? 0, cls: 'bg-amber-950 text-amber-300 border-amber-700', title: s.warning_msgs || t('sev_warning') },
+    { key: 'ignored', count: s.ignored_count ?? 0, cls: 'bg-slate-900 text-slate-400 border-slate-700', title: s.ignored_msgs || t('sev_ignored') }
   ]
 }
 

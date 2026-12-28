@@ -109,7 +109,7 @@ def _sync_incident_messages(db: Session) -> None:
         .filter(
             ServerProblem.resolved_at.is_(None),
             ServerProblem.is_ignored == 0,
-            ServerProblem.severity.in_(("danger", "critical")),
+            ServerProblem.severity.in_(("high", "average")),
         )
         .all()
     )
@@ -143,7 +143,7 @@ def _sync_incident_messages(db: Session) -> None:
 
     for p in active_incidents:
         dedup_key = f"inc:{p.id}"
-        sev_label = (p.severity or "critical").upper()
+        sev_label = (p.severity or "average").upper()
         new_title = f"{sev_label}: {p.message}"[:255]
         new_summary = str(p.tip or p.message or "")[:500]
         new_rec = str(p.tip or "")[:500] or None
@@ -219,7 +219,7 @@ def _sync_incident_messages(db: Session) -> None:
 
 
 def sync_operator_messages(db: Session) -> None:
-    """Synchronize active early warnings and critical/danger incidents into operator_messages."""
+    """Synchronize active early warnings and average/high incidents into operator_messages."""
     now = utcnow()
     try:
         _sync_early_warning_messages(db, now)

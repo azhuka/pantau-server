@@ -180,27 +180,35 @@ def list_servers_payload(db: Session, user: User) -> dict:
 
         s_tier = getattr(s, "tier", 2) or 2
         s_probs = problems_by_server.get(s.id, [])
-        danger_p, critical_p, warning_p, info_p, ignored_p = [], [], [], [], []
+        high_p, average_p, warning_p, info_p, ignored_p = [], [], [], [], []
 
         for p in s_probs:
+            raw_sev = (p.severity or "warning").lower()
+            if raw_sev == "danger":
+                raw_sev = "high"
+            elif raw_sev == "critical":
+                raw_sev = "average"
+            if raw_sev == "info":
+                info_p.append(p)
+                continue
             if getattr(p, "is_ignored", 0) and (not p.ignored_until or p.ignored_until > now):
                 ignored_p.append(p)
                 continue
 
-            raw_sev = (p.severity or "warning").lower()
-            eff_sev = "warning" if (s_tier == 2 and raw_sev in ("danger", "critical", "average")) else raw_sev
+            eff_sev = "warning" if (s_tier == 2 and raw_sev in ("high", "average")) else raw_sev
 
-            if eff_sev == "danger":
-                danger_p.append(p)
-            elif eff_sev in ("critical", "average"):
-                critical_p.append(p)
-            elif eff_sev == "info":
-                info_p.append(p)
+            if eff_sev == "high":
+                high_p.append(p)
+            elif eff_sev == "average":
+                average_p.append(p)
             else:
                 warning_p.append(p)
 
-        active_problems_count = len(danger_p) + len(critical_p) + len(warning_p) + len(info_p)
-        acknowledged_count = sum(1 for p in s_probs if p.acknowledged_by and not getattr(p, "is_ignored", 0))
+        active_problems_count = len(high_p) + len(average_p) + len(warning_p)
+        acknowledged_count = sum(
+            1 for p in s_probs
+            if (p.severity or "").lower() != "info" and p.acknowledged_by and not getattr(p, "is_ignored", 0)
+        )
         all_acknowledged = bool(active_problems_count > 0 and acknowledged_count == active_problems_count)
 
         if s.is_maintenance and s.maintenance_until and s.maintenance_until < now:
@@ -294,13 +302,13 @@ def list_servers_payload(db: Session, user: User) -> dict:
             "active_problems_count": active_problems_count,
             "acknowledged_count": acknowledged_count,
             "all_acknowledged": all_acknowledged,
-            "danger_count": len(danger_p),
-            "critical_count": len(critical_p),
+            "high_count": len(high_p),
+            "average_count": len(average_p),
             "warning_count": len(warning_p),
             "info_count": len(info_p),
             "ignored_count": len(ignored_p),
-            "danger_msgs": " • ".join(p.message for p in danger_p if p.message),
-            "critical_msgs": " • ".join(p.message for p in critical_p if p.message),
+            "high_msgs": " • ".join(p.message for p in high_p if p.message),
+            "average_msgs": " • ".join(p.message for p in average_p if p.message),
             "warning_msgs": " • ".join(p.message for p in warning_p if p.message),
             "info_msgs": " • ".join(p.message for p in info_p if p.message),
             "ignored_msgs": " • ".join(p.message for p in ignored_p if p.message),

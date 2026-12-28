@@ -21,7 +21,7 @@
         <div class="font-bold text-noc-accent flex items-center justify-between gap-2">
           <span class="truncate">{{ problem.hostname || problem.probe_name || (problem.server_id ? `Server #${problem.server_id}` : 'Endpoint') }}</span>
           <NocBadge :variant="severityVariant" dot class="uppercase">
-            {{ problem.severity === 'average' ? 'critical' : problem.severity }}
+            {{ problem.severity === 'danger' ? 'high' : (problem.severity === 'critical' ? 'average' : problem.severity) }}
           </NocBadge>
         </div>
         <div class="text-noc-sub line-clamp-2 text-[11px]">{{ formatIncidentMessage(problem, locale) }}</div>
@@ -107,8 +107,8 @@ watch(() => props.isOpen, (open) => {
 
 const severityVariant = computed(() => {
   const s = (props.problem?.severity || '').toLowerCase()
-  if (s === 'danger' || s === 'disaster') return 'danger'
-  if (s === 'critical' || s === 'average' || s === 'high') return 'critical'
+  if (s === 'high' || s === 'danger' || s === 'disaster') return 'danger'
+  if (s === 'average' || s === 'critical') return 'critical'
   if (s === 'warning') return 'warning'
   if (s === 'info') return 'info'
   return 'neutral'

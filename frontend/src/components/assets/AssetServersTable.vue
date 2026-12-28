@@ -198,16 +198,16 @@ defineEmits(['sort', 'open-workspace', 'probe-node', 'toggle-dropdown'])
 const { t } = useI18n()
 
 function liveBadgeClass(s) {
-  if (s.danger_count > 0) return 'bg-rose-950/80 text-rose-300 border border-rose-700/60'
-  if (s.critical_count > 0) return 'bg-orange-950/80 text-orange-300 border border-orange-700/60'
-  if (s.warning_count > 0) return 'bg-amber-950/80 text-amber-300 border border-amber-700/60'
+  if ((s.high_count || s.danger_count || 0) > 0) return 'bg-rose-950/80 text-rose-300 border border-rose-700/60'
+  if ((s.average_count || s.critical_count || 0) > 0) return 'bg-orange-950/80 text-orange-300 border border-orange-700/60'
+  if ((s.warning_count || 0) > 0) return 'bg-amber-950/80 text-amber-300 border border-amber-700/60'
   return 'bg-emerald-950/80 text-emerald-300 border border-emerald-700/60'
 }
 
 function liveDotClass(s) {
-  if (s.danger_count > 0) return 'bg-rose-400'
-  if (s.critical_count > 0) return 'bg-orange-400'
-  if (s.warning_count > 0) return 'bg-amber-400'
+  if ((s.high_count || s.danger_count || 0) > 0) return 'bg-rose-400'
+  if ((s.average_count || s.critical_count || 0) > 0) return 'bg-orange-400'
+  if ((s.warning_count || 0) > 0) return 'bg-amber-400'
   return 'bg-emerald-400'
 }
 

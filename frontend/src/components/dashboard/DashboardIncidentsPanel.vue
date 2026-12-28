@@ -143,22 +143,22 @@ defineEmits(['nav', 'open-detail'])
 const { t, locale } = useI18n()
 
 function sevDotClass(sev) {
-  if (sev === 'danger') return 'bg-rose-400'
-  if (sev === 'critical' || sev === 'average') return 'bg-orange-400'
+  if (sev === 'high' || sev === 'danger') return 'bg-rose-400'
+  if (sev === 'average' || sev === 'critical') return 'bg-orange-400'
   if (sev === 'warning') return 'bg-amber-400'
   return 'bg-cyan-400'
 }
 
 function sevBadgeClass(sev) {
-  if (sev === 'danger') return 'bg-rose-950 text-rose-300 border-rose-700/80'
-  if (sev === 'critical' || sev === 'average') return 'bg-orange-950 text-orange-300 border-orange-700/80'
+  if (sev === 'high' || sev === 'danger') return 'bg-rose-950 text-rose-300 border-rose-700/80'
+  if (sev === 'average' || sev === 'critical') return 'bg-orange-950 text-orange-300 border-orange-700/80'
   if (sev === 'warning') return 'bg-amber-950 text-amber-300 border-amber-700/80'
   return 'bg-cyan-950 text-cyan-300 border-cyan-700/80'
 }
 
 function sevLabelKey(sev) {
-  if (sev === 'danger') return 'sev_danger'
-  if (sev === 'critical' || sev === 'average') return 'sev_critical'
+  if (sev === 'high' || sev === 'danger') return 'sev_high'
+  if (sev === 'average' || sev === 'critical') return 'sev_average'
   if (sev === 'warning') return 'sev_warning'
   return 'sev_info'
 }

@@ -5,7 +5,7 @@
       <div class="flex items-center justify-between border-b border-noc-border pb-2.5">
         <div>
           <h3 class="text-sm font-bold text-noc-text uppercase tracking-wider">General Host Settings</h3>
-          <p class="text-[11px] text-noc-muted mt-0.5">Edit host identity, inventory group, environment tier, and recovery behavior.</p>
+          <p class="text-[11px] text-noc-muted mt-0.5">Edit host identity, inventory group, environment, and recovery behavior.</p>
         </div>
         <button
           v-if="canManage"
@@ -32,16 +32,16 @@
           <input v-model="generalForm.group_name" :disabled="!canManage" type="text" class="w-full px-3 py-1.5 bg-noc-void border border-noc-border rounded text-noc-text outline-none focus:border-cyan-500 disabled:opacity-50" />
         </div>
         <div>
-          <label class="block text-noc-muted font-bold mb-1">Environment Tier</label>
+          <label class="block text-noc-muted font-bold mb-1">Environment</label>
           <NocSelect
             v-model="generalForm.tier"
             :disabled="!canManage"
             disabled-reason="Read-only permission"
             full-width
             size="md"
-            aria-label="Environment Tier"
+            aria-label="Environment"
             :options="[
-              { value: 1, label: 'Production (Crucial / Core)' },
+              { value: 1, label: 'Production Core' },
               { value: 3, label: 'Production (Standard / Supporting)' },
               { value: 2, label: 'Non-Production (Staging / Test)' },
             ]"
@@ -208,7 +208,7 @@ const thresholdGroups = [
   { label: 'CPU Usage (%)', fields: [{ key: 'cpu_warn', label: 'Warning' }, { key: 'cpu_average', label: 'Critical' }, { key: 'cpu_danger', label: 'Danger' }] },
   { label: 'Memory Usage (%)', fields: [{ key: 'ram_warn', label: 'Warning' }, { key: 'ram_average', label: 'Critical' }, { key: 'ram_danger', label: 'Danger' }] },
   { label: 'Disk Usage (%)', fields: [{ key: 'disk_warn', label: 'Warning' }, { key: 'disk_average', label: 'Critical' }, { key: 'disk_danger', label: 'Danger' }] },
-  { label: 'Swap & SSH Brute-Force', fields: [{ key: 'swap_warn', label: 'Swap Warn %' }, { key: 'ssh_fail_warn', label: 'SSH Warn' }, { key: 'ssh_fail_danger', label: 'SSH Danger' }] },
+  { label: 'Swap & SSH Brute-Force', fields: [{ key: 'swap_warn', label: 'Swap Warn %' }, { key: 'ssh_fail_warn', label: 'SSH Warn' }, { key: 'ssh_fail_danger', label: 'SSH Average' }] },
 ]
 
 function syncFromServer(s) {

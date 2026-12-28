@@ -380,7 +380,7 @@ const cliCommand = computed(() => formatIncidentCli(props.problem))
 
 const normalizedSeverityLabel = computed(() => {
   const raw = (props.problem?.severity || 'info').toLowerCase()
-  const norm = raw === 'average' ? 'critical' : raw
+  const norm = raw === 'danger' ? 'high' : (raw === 'critical' ? 'average' : raw)
   return t(`sev_${norm}`) || norm.toUpperCase()
 })
 

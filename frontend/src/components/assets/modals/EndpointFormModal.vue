@@ -37,7 +37,7 @@
             size="md"
             aria-label="Environment & Criticality"
             :options="[
-              { value: 1, label: 'Production (Crucial / Core)' },
+              { value: 1, label: 'Production Core' },
               { value: 3, label: 'Production (Standard / Supporting)' },
               { value: 2, label: 'Non-Production (Staging / Test)' },
             ]"
