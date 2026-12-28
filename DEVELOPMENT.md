@@ -22,7 +22,7 @@ Dokumen ini adalah **rujukan arsitektur utama, spesifikasi fungsional, dan peta 
    - [6.5 Server Details Workspace (`ServerWorkspaceModal` — 12 Sub-Tab)](#65-server-details-workspace-serverworkspacemodal--12-sub-tab)
    - [6.6 Web Terminal & Remote File Manager](#66-web-terminal--remote-file-manager)
    - [6.7 Trusted SSH Sources & Aturan Severity SSH](#67-trusted-ssh-sources--aturan-severity-ssh)
-   - [6.8 Operator Message Box & Notification Popups](#68-operator-message-box--notification-popups)
+   - [6.8 Sistem Notifikasi Lonceng, Suara Alert Web & Riwayat Notifikasi](#68-sistem-notifikasi-lonceng-suara-alert-web--riwayat-notifikasi)
    - [6.9 Audit Trail (`AuditView`)](#69-audit-trail-auditview)
    - [6.10 Settings, RBAC & Master Control (`SettingsView`)](#610-settings-rbac--master-control-settingsview)
 7. [Referensi Standar Kontrol Jendela, Modal, Paginasi, Tombol & Parameter Sistem](#7-referensi-standar-kontrol-jendela-modal-paginasi-tombol--parameter-sistem)
@@ -101,19 +101,19 @@ Dokumen ini adalah **rujukan arsitektur utama, spesifikasi fungsional, dan peta 
 | **Endpoint** | Target layanan atau jaringan eksternal/internal yang dipantau secara sintetik melalui protokol **HTTP/HTTPS**, **ICMP Ping**, atau **TCP Port** (dapat berdiri sendiri atau tertaut ke suatu Host induk). |
 | **Network Device** | Perangkat jaringan (router, switch, gateway) yang dipantau secara pasif melalui protokol **SNMP** (`v2c` / `v3`), termasuk metrik CPU, memori, antarmuka WAN, dan ping gateway ISP. |
 | **Alat (`Tools`)** | Fitur spesifik yang digunakan operator untuk tugas pemantauan mendalam dan investigasi: (1) **Investigasi & Diagnostik Host** di *Host Workspace* (`Performance`, `Host Incidents`, `Services`, `Listening Ports`, `Process Manager`, `Firewall Rules`, `Users & SSH Sessions`, `Cron Jobs`, `FIM`, `OS Packages/APT`, `SSL/TLS Monitor`, `System Logs`, `Storage Analysis`, `Server Full Report`), (2) **Akses Langsung & Intervensi** (`Web Terminal`, `Remote File Manager`, `Maintenance Mode`, `Host Power Control`), (3) **Pemantauan Jaringan & Sintetik** (`Endpoint & Network Probing`, `Network Device SNMP Monitor`), dan (4) **Analisis & Mitigasi Cerdas** (`AI Advisor`, `Smart Auto-Fix`, `Early Warnings`). Tidak mencakup tampilan makro pasif (*Dashboard*), daftar inventaris (*Assets Inventory*), catatan kepatuhan (*Audit Trail*), maupun administrasi akun (*Settings & RBAC*). Istilah `Alat` digunakan dalam diskusi Bahasa Indonesia, sedangkan padanan UI/API Bahasa Inggris adalah `Tools` / `Tool`. |
-| **3-Card KPI Summary** | Tiga kartu ringkasan situasi utama di bagian atas Dasbor (`DashboardKpiBanner.vue`): (1) **Total Assets** (jumlah host terdaftar + hitungan `UP` / `DOWN`), (2) **Active Incidents** (total insiden aktif + 5 kotak rincian status `Danger`, `Critical`, `Warning`, `Info`, `Ignored`), dan (3) **System Clock** (hari, tanggal, dan jam presisi WITA beserta tooltip UTC). |
-| **Environment** | Klasifikasi kekritisan aset yang menentukan batas eskalasi keparahan insiden. Sistem memiliki **3 Environment** resmi: **`Production (Crucial / Core)`** (`tier=1`, eskalasi penuh hingga `Danger`), **`Production (Standard / Supporting)`** (`tier=3`, offline maksimal `Critical`, tidak pernah ke `Danger`), dan **`Non-Production (Staging / Test)`** (`tier=2`, seluruh gangguan dibatasi maksimal `Warning`). |
-| **Severity (4 Tingkat)** | Tingkat keparahan insiden terstandar: **`Info`** (biru, informasi non-ancaman), **`Warning`** (kuning amber, potensi gangguan), **`Critical`** (oranye, layanan inti terganggu atau host Production Standard offline), dan **`Danger`** (merah crimson, host Production Crucial offline >180s, disk read-only, kernel panic, atau pelanggaran keamanan SSH berat). |
-| **Incident / Active Incidents** | Tiket gangguan atau anomali fisik terukur (`server_problems`) yang sedang berlangsung (`is_active = 1`). |
+| **3-Card KPI Summary** | Tiga kartu ringkasan situasi utama di bagian atas Dasbor (`DashboardKpiBanner.vue`): (1) **Total Assets** (jumlah host terdaftar + hitungan `UP` / `DOWN`), (2) **Incident Summary** (`Active: N`, tidak termasuk `Info` dan `Ignored`, + 5 kotak rincian `High`, `Average`, `Warning`, `Info`, `Ignored`), dan (3) **System Clock** (hari, tanggal, dan jam presisi WITA beserta tooltip UTC). |
+| **Environment** | Klasifikasi kekritisan aset yang menentukan batas eskalasi keparahan insiden. Sistem memiliki **3 Environment** resmi: **`Production Core`** (`tier=1`, eskalasi penuh hingga `High`), **`Production Standard`** (`tier=3`, eskalasi operasional hingga `Average`), dan **`Non-Production`** (`tier=2`, seluruh gangguan dibatasi maksimal `Warning`, kecuali bahaya keamanan absolut). |
+| **Severity (3 Tingkat Aktif + Info Non-Insiden)** | Klasifikasi tingkat keparahan terstandar: **`Info`** (biru, non-insiden / notice — tidak masuk `Active: N` maupun MTTR), serta 3 tingkat insiden aktif: **`Warning`** (kuning amber, peringatan awal / degradasi ringan), **`Average`** (oranye, gangguan menengah operasional), dan **`High`** (merah crimson, gangguan berat berdampak tinggi). |
+| **Incident / Active Incidents** | Tiket gangguan atau anomali fisik terukur (`server_problems`) yang sedang berlangsung (`is_active = 1`) pada severity `warning`, `average`, atau `high`. |
 | **Resolved Incidents** | Arsip riwayat insiden yang telah selesai/pulih baik secara otomatis (*auto-resolved* oleh pemulihan fisik) maupun melalui tindakan operator. |
-| **Early Warnings (Potential Risks)** | Peringatan dini atas gejala risiko (sebelum memicu insiden penuh) yang tampil di panel *Early Warnings* pada halaman Incidents serta disinkronkan ke *Operator Message Box* (dapat di-*dismiss* selama 24 jam). |
+| **Early Warnings (Potential Risks)** | Peringatan dini atas gejala risiko (sebelum memicu insiden penuh) yang tampil di panel *Early Warnings* pada halaman Incidents serta disinkronkan ke *Bell Notification System* (dapat di-*dismiss* selama 24 jam). |
 | **Acknowledge** | Penandaan oleh operator bahwa sebuah insiden aktif sedang dalam proses investigasi/penanganan (`acknowledged_by`, `acknowledged_at`). |
 | **Ignore Incident / Cancel Ignore** | Pembisuan sementara notifikasi insiden aktif berdasarkan durasi (`2 Jam`, `24 Jam`, `7 Hari`, `30 Hari`, `Permanen` / `Hingga Pulih`) disertai alasan yang tercatat di Audit Trail. Sistem otomatis mengaktifkan kembali insiden saat masa abaian berakhir. |
 | **Trusted SSH Sources & Approve SSH** | Daftar aturan sumber SSH yang diizinkan (berbasis IP tunggal, CIDR, atau hostname; per-host atau global; cakupan **`This Session`**, **`Temporary`**, atau **`Permanent`**) untuk mencegah sesi SSH resmi operator memicu alarm insiden. |
 | **Step-up Lease** | Mekanisme otorisasi ulang (sandi akun + TOTP 2FA bila aktif) berbatas waktu (`15` / `30` / `60` menit) sebelum operator diizinkan mengakses **Web Terminal** atau **Remote File Manager**. |
 | **Smart Auto-Fix** | Mesin mitigasi otomatis deterministik berbasis aturan dan *circuit breaker* (4 playbook: `service_down`, `failed_logins`, `disk_usage`, `agent_outdated`) yang berjalan tanpa campur tangan AI/LLM eksternal. |
 | **AI Advisor** | Asisten analisis **100% baca-saja (*Read-Only*)** berbasis LLM (Gemini, OpenAI-Compatible, atau Ollama) yang membantu menganalisis akar masalah, dampak, dan saran langkah perbaikan tanpa jalur eksekusi perintah ke host. |
-| **Operator Message Box** | Kotak pesan terpusat di navbar dan pop-up notifikasi kanan atas yang menyinkronkan *Early Warnings* dan insiden `Critical`/`Danger` secara otomatis. |
+| **Bell Notification System** | Sistem notifikasi lonceng terpusat di navbar (`NotificationPopover.vue`, `NotificationHistoryModal.vue`, `notificationSound.ts`, dan `MessageNotificationPopup.vue`) yang menyinkronkan *Early Warnings* serta insiden `High`/`Average` secara otomatis lengkap dengan suara alert web lokal (Web Audio API). |
 | **Maintenance Mode** | Jendela pemeliharaan terjadwal atau manual pada suatu Host yang meredam pembukaan alarm insiden baru pada Host tersebut maupun Endpoint yang tertaut padanya. |
 | **Proxmox HA** | Penanda (`is_proxmox_ha = 1`) untuk host yang dikelola klaster *High Availability* Proxmox; melindungi host dari perintah `Power OFF` melalui antarmuka maupun API agar tidak memicu migrasi/konflik klaster mendadak. |
 | **MTTR** | *Mean Time to Resolve* — rata-rata durasi waktu pemulihan insiden dari saat terpicu hingga tertutup. |
@@ -173,7 +173,7 @@ flowchart TD
 flowchart LR
     A["1. Agent Telemetry<br/>(tiap 5 detik)"] --> B["2. Evaluasi & Triase<br/>(problem_service.py)"]
     B --> C["3. Tiket Insiden &<br/>Early Warnings"]
-    C --> D["4a. Operator Message Box<br/>& Pop-up Notifikasi"]
+    C --> D["4a. Bell Notification System<br/>& Pop-up Notifikasi"]
     C --> E["4b. Smart Auto-Fix<br/>(Deterministik + Circuit Breaker)"]
     C --> F["4c. AI Advisor<br/>(Read-Only Analysis)"]
     D --> G["5. Investigasi & Mitigasi<br/>(IncidentView / WorkspaceModal)"]
@@ -183,13 +183,13 @@ flowchart LR
 ```
 1. **Pengumpulan Telemetri:** `pantau-agent` (`agent-go/`) mengirim snapshot kernel ke `POST /api/report` tiap 5 detik. Untuk endpoint eksternal dan perangkat jaringan, backend menjalankan penjadwal `probe_service.py` dan `snmp_service.py`.
 2. **Evaluasi & Triase Cerdas:** `problem_service.py` menerapkan *anti-flapping hysteresis* (3 snapshot beruntun untuk CPU/RAM/Swap dan Disk I/O latency), aturan 3 *Environment*, pengecualian *Trusted SSH Sources*, peredaman *Maintenance Mode*, dan *Self-Action Suppression*. Jika host diam $\ge 60$ detik, sistem melakukan probe cepat TCP/22 + ICMP (maksimal tiap 30 detik) untuk membedakan **`Agent Down`** (TCP/22 merespon), **`SSH Unreachable`** (hanya ICMP merespon), dan **`Server Offline`** (keduanya gagal).
-3. **Sinkronisasi Notifikasi & Respon Otomatis:** Insiden berstatus `Critical`/`Danger` dan *Early Warnings* otomatis disinkronkan oleh `operator_message_service.py` ke kotak pesan dan pop-up operator. Secara paralel, jika `auto_fix_enabled` aktif pada host dan mode kebijakan disetel `auto`, `auto_fix_service.py` mengeksekusi playbook yang aman.
+3. **Sinkronisasi Notifikasi & Respon Otomatis:** Insiden berstatus `High`/`Average` dan *Early Warnings* otomatis disinkronkan oleh `operator_message_service.py` ke sistem notifikasi lonceng dan pop-up operator. Secara paralel, jika `auto_fix_enabled` aktif pada host dan mode kebijakan disetel `auto`, `auto_fix_service.py` mengeksekusi playbook yang aman.
 4. **Investigasi, Mitigasi & Penutupan Atomik:** Operator meninjau insiden melalui `DashboardView` atau `IncidentView`, menggunakan `AI Advisor` (jika perlu), lalu membuka `ServerWorkspaceModal` (atau Terminal / File Manager) untuk mitigasi. Begitu agen melaporkan kondisi fisik kembali normal, tiket tertutup otomatis dengan `resolved_note` terukur, memperbarui statistik MTTR, dan mencatat riwayat ke `AuditLog`.
 
 ### 5.2 Peta Relasi Antar-Halaman & Modal
 - **Dari `DashboardView`:**
   - Klik Kartu 1 (`Total Assets`) → berpindah ke halaman `Assets`.
-  - Klik salah satu dari 5 kotak di Kartu 2 (`Active Incidents`) → membuka **`SevDetailModal`**.
+  - Klik salah satu dari 5 kotak di Kartu 2 (`Incident Summary`) → membuka **Anchored Floating Popover** (`SevDetailPanel.vue`) tepat di bawah kotak yang diklik.
   - Klik baris/kartu server → membuka **`ServerWorkspaceModal`** pada tab `Performance` (`overview`).
   - Klik baris insiden atau `Full History` → membuka **`ProblemDetailModal`** atau berpindah ke halaman `Incidents`.
 - **Dari `AssetTableView`:**
@@ -200,8 +200,8 @@ flowchart LR
   - Klik baris insiden → membuka **`ProblemDetailModal`** (menampilkan hasil analisis AI otomatis yang tersimpan di basis data sebagai isi default `Root Cause`, `Impact`, dan `Solution`, dengan fallback otomatis ke aturan bawaan + **`ProblemAiAnalysisPanel`** untuk `Re-analyze` & `Ask AI`), yang dapat melompat langsung ke **`ServerWorkspaceModal`** (pada tab sesuai jenis insiden), **`EndpointHistoryModal`**, **`IgnoreProblemModal`**, atau **`ApproveSshModal`**.
   - Klik baris *Early Warnings* → membuka **`ServerWorkspaceModal`** pada `workspace_tab` terkait.
   - Panel **`AiSummaryBanner`** otomatis tampil di bagian atas `IncidentView` (ringkasan lintas aset terkini), dan tombol **`AI Analysis`** di header membuka **`AiAdvisoryModal`**.
-- **Dari `MessageBoxModal`:**
-  - Klik `Open` pada pesan yang diperluas → mengarahkan langsung ke **`ServerWorkspaceModal`** (pada tab terkait), halaman `Assets` (tab Endpoints/Network Devices), atau halaman `Incidents`.
+- **Dari `NotificationPopover` / `NotificationHistoryModal`:**
+  - Klik `Open` pada notifikasi → mengarahkan langsung ke **`ServerWorkspaceModal`** (pada tab terkait), halaman `Assets` (tab Endpoints/Network Devices), atau halaman `Incidents`.
 
 ---
 
@@ -213,8 +213,8 @@ flowchart LR
   - *Langkah 2 (2FA — bila aktif):* Masukkan kode 6 digit Authenticator atau *Recovery Code*, klik `Verify & Sign In` (`POST /api/auth/login-2fa`), atau klik `Back to sign in` untuk kembali.
 - **Navbar (`Navbar.vue`) & Pintasan Keyboard (`App.vue`):**
   - **Menu Utama:** `Dashboard` (hotkey `1`), `Incidents` (`2`), `Asset Inventory` (`3`), `Audit Trail` (`4`, butuh izin `can_audit` / Master Admin), dan `Settings` (`5`, butuh `can_manage_users` / `can_manage_viewers` / Master Admin). Pintasan angka nonaktif saat fokus berada di kolom input atau saat Workspace terbuka penuh.
-  - **Kontrol Kanan Navbar:** Indikator `LIVE`, tombol **Message Box** (`Mail` + lencana jumlah belum dibaca), tombol **Fullscreen** NOC Wallboard (tampil khusus saat berada di halaman `Dashboard`), dan **User Menu** (`NavbarUserMenu.vue`: `UI Settings` dan `Sign Out`).
-  - **Global Danger Banner:** Muncul di bawah navbar saat ada insiden `Danger` aktif; klik banner langsung membuka halaman `Incidents`.
+  - **Kontrol Kanan Navbar:** Indikator `LIVE`, tombol **Notifications** (`Bell` + lencana jumlah belum dibaca, membuka `NotificationPopover.vue`), tombol **Fullscreen** NOC Wallboard (tampil khusus saat berada di halaman `Dashboard`), dan **User Menu** (`NavbarUserMenu.vue`: `UI Settings` dan `Sign Out`).
+  - **Global High Alert Banner:** Muncul di bawah navbar saat ada insiden `High` aktif; klik banner langsung membuka halaman `Incidents`.
 - **Theme Customizer (`ThemeCustomizerModal.vue`):**
   - Mengubah dan menyimpan ke `localStorage`: **Color Theme** (`Dark`, `Obsidian OLED`, `Deep Space`, `Light Mode`), **Accent Color** (`Cyan`, `Indigo`, `Emerald`, `Violet`, `Amber`), dan **Table Density** (`Compact`, `Comfortable`), disertai tombol `Reset Defaults` dan `Done`.
 
@@ -222,7 +222,7 @@ flowchart LR
 Halaman pasif tanpa paginasi dan tanpa tombol mutasi:
 1. **Banner KPI 3-Kartu (`DashboardKpiBanner.vue`):**
    - **Kartu 1 (`TOTAL ASSETS`):** Total host, badge `UP`, badge `DOWN`. Klik mengarah ke `Assets`.
-   - **Kartu 2 (`ACTIVE INCIDENTS`):** Total insiden aktif (tidak termasuk yang di-ignore) + 5 kotak klik (`Danger`, `Critical`, `Warning`, `Info`, `Ignored`) yang membuka **`SevDetailModal.vue`** (menampilkan daftar insiden sesuai tingkat keparahan dengan aksi `Diagnose`, `Acknowledge`, `Ignore`/`Cancel Ignore`).
+   - **Kartu 2 (`INCIDENT SUMMARY`):** Total insiden aktif (`Active: N`, tidak termasuk `Info` dan yang di-ignore) + 5 kotak klik (`High`, `Average`, `Warning`, `Info`, `Ignored`) yang membuka **Anchored Floating Popover** (`SevDetailPanel.vue`, `z-[55]`) tepat di bawah kotak yang diklik tanpa menggeser tata letak dasbor, dengan pencarian, durasi langsung, dan menu aksi `Actions ▾` (`Diagnose`, `Acknowledge`, `Ignore`/`Cancel Ignore`, `zIndex: 60` via `useFloatingDropdown`).
    - **Kartu 3 (`SYSTEM CLOCK · WITA`):** Jam digital `Asia/Makassar` + tooltip UTC.
 2. **Panel Insiden Aktif (`DashboardIncidentsPanel.vue`):** Menampilkan daftar ringkas insiden aktif (`Time`, `Host`, `Severity`, `Incident Description`, `Duration`) dan tombol `Full History` ke `Incidents`. Klik baris membuka `ProblemDetailModal`.
 3. **Status & Performance (`DashboardAssetsToolbar.vue`, `DashboardAssetsTable.vue`, `DashboardAssetGrid.vue`):**
@@ -297,10 +297,11 @@ Memiliki 3 sub-tab (status tab tersimpan di `sessionStorage`) dan tombol **`Down
   - Gagal login (jendela geser 15 menit): `Warning` (`>= 5`), `Critical` (`> 12`), tidak pernah `Danger`.
   - Login berhasil / sesi aktif berisiko tinggi: `Danger` untuk brute-force tembus, login `root` saat `PermitRootLogin=no` (`Critical` jika belum dinonaktifkan), atau login akun terbatas/ilegal (`operator`, `UID < 1000`, atau shell `nologin`/`false`).
 
-### 6.8 Operator Message Box & Notification Popups
-- `operator_message_service.py` menyinkronkan *Early Warnings* (`priority="normal"`) dan insiden aktif `Critical`/`Danger` non-ignored (`priority="important"`) ke tabel `operator_messages` dengan deduplikasi dan retensi maksimal 30 hari / 150 pesan aktif.
-- `MessageNotificationPopup.vue` muncul di pojok kanan atas dan otomatis tertutup setelah 60 detik (atau klik `Close` / klik pesan untuk membuka `MessageBoxModal`).
-- `MessageBoxModal.vue` menampilkan daftar pesan dengan *preview* yang dapat diklik untuk diperluas, tombol `Open` (melompat ke host/insiden terkait), `Delete`, `Mark All Read`, `Clear All`, serta badge status langsung (`Active` / `Dismissed` / `Resolved`).
+### 6.8 Sistem Notifikasi Lonceng, Suara Alert Web & Riwayat Notifikasi
+- **Sinkronisasi Backend (`operator_message_service.py`):** Menyinkronkan *Early Warnings* (`priority="normal"`) dan insiden aktif `High`/`Average` non-ignored (`priority="important"`) ke tabel `operator_messages` dengan deduplikasi dan retensi maksimal 30 hari / 150 pesan aktif.
+- **Bell Notification Popover (`NotificationPopover.vue`):** Dibuka dari ikon lonceng (`Bell`, `data-notif-bell`) di `Navbar.vue` (`z-[65]`). Menampilkan jumlah belum dibaca, kontrol **`Local Web Alert Sound`** (`notificationSound.ts` via Web Audio API dengan tombol `Test` dan toggle `Active`/`Muted` yang tersimpan di `localStorage`), daftar notifikasi terbaru beserta status kanal eksternal (`Telegram not configured`), serta tombol **`View Notification History`** untuk membuka modal riwayat penuh.
+- **Notification & Alert History Modal (`NotificationHistoryModal.vue`):** Menampilkan seluruh riwayat notifikasi dengan tab filter **`All` / `Important` / `Info`**, tombol **`Mark All Read`** dan **`Clear History`**, ringkasan & rekomendasi yang dapat diperluas per item, badge status (`Active` / `Dismissed` / `Resolved`), serta tombol **`Open`** (melompat ke host/insiden terkait) dan **`Delete`**.
+- **Floating Toast Popup (`MessageNotificationPopup.vue`):** Muncul otomatis di pojok kanan atas saat notifikasi baru belum terbaca masuk (memicu suara alert web bila `Active`), dan tertutup otomatis setelah 60 detik atau via tombol `Close`.
 
 ### 6.9 Audit Trail (`AuditView.vue`)
 - Auto-polling setiap **5 detik** (`live · HH:MM:SS`) dengan sinkronisasi parameter filter ke query URL, `Export CSV`, dan `Reload Logs`.
@@ -330,10 +331,13 @@ Memiliki 3 sub-tab (status tab tersimpan di `sessionStorage`) dan tombol **`Down
 | **`ServerWorkspaceTerminal`** | Sembunyi via `Close` (PTY tetap hidup) | Ya (`Full Screen` di atas seluruh UI) | Ya (membuka `TerminalCloseConfirmModal`) | Keluar Fullscreen / tutup konfirmasi | Tidak menutup | Menutup UI mempertahankan PTY (*keep-alive*); tombol merah **Lock** mengakhiri PTY |
 | **`RemoteFileManagerModal`** | Ya (ke chip kanan bawah) | Ya (`Full Screen / Exit Full Screen`) | Ya | Cascade (editor → menu → modal anak → tutup) | Tidak menutup | Dilengkapi timer *Step-up Lease* & tombol merah **Lock** |
 | **`ProblemDetailModal` & Modal Lain** | Tidak ada | Tidak ada | Ya (`×` / `Close`) | Ya | Tidak menutup | Melindungi formulir dan investigasi operator agar tidak tertutup tidak sengaja |
+| **`SevDetailPanel` (Anchored Popover)** | Tidak ada | Tidak ada | Ya (`[ x ]`) | Ya | Tidak menutup | `z-[55]` di bawah modal; menu aksi `zIndex: 60` via `useFloatingDropdown` |
+| **`NotificationPopover`** | Tidak ada | Tidak ada | Ya (`Esc` / klik lonceng) | Ya | Ya (klik luar menutup popover) | Terjangkar di tombol `Bell` (`z-[65]`), memuat kontrol Web Audio API |
+| **`NotificationHistoryModal`** | Tidak ada | Tidak ada | Ya (`×` / `Close`) | Ya | Tidak menutup | Filter `All` / `Important` / `Info`, `Mark All Read`, `Clear History` |
 | **`MessageNotificationPopup`** | Tidak ada | Tidak ada | Ya (`Close`) | Tidak berlaku | Tidak berlaku | Hilang otomatis (*auto-dismiss*) setelah 60 detik |
 
 ### 7.2 Paginasi (`NocTablePagination.vue`) & Filtering (`NocFilterPanel.vue`)
-- **Paginasi Tabel Sekunder:** Tampil dengan format 3 zona (`Showing X–Y of Z {unit}`, `« Previous` / `Page X of Y` / `Next »`, dan `Show: 10 / 25 / 50 / 100 / All`) pada `ActiveIncidentsTable`, `ResolvedIncidentsTable`, `AssetTableView`, `AuditView`, `SevDetailModal`, `WorkspaceProcessesTab`, dan `UserActivityModal`. Bilah paginasi otomatis **disembunyikan** apabila jumlah baris data $\le 10$. Halaman `DashboardView` tidak menggunakan paginasi agar seluruh aset terlihat utuh.
+- **Paginasi Tabel Sekunder:** Tampil dengan format 3 zona (`Showing X–Y of Z {unit}`, `« Previous` / `Page X of Y` / `Next »`, dan `Show: 10 / 25 / 50 / 100 / All`) pada `ActiveIncidentsTable`, `ResolvedIncidentsTable`, `AssetTableView`, `AuditView`, `SevDetailPanel` (bila baris `> 10`), `WorkspaceProcessesTab`, dan `UserActivityModal`. Bilah paginasi otomatis **disembunyikan** apabila jumlah baris data $\le 10$. Halaman `DashboardView` tidak menggunakan paginasi agar seluruh aset terlihat utuh.
 - **Filter Terpadu (`NocFilterPanel.vue`):** Menyeragamkan tinggi kontrol (`32px`), label atas huruf kapital 10px, tombol `Reset` kondisional saat filter aktif, serta baris preset periode (`All`, `Today`, `Last 24 Hours`, `Last 7 Days`, `Last 30 Days`, `Custom`).
 - **Dropdown Terpadu (`NocSelect.vue`):** Seluruh kontrol dropdown di aplikasi wajib menggunakan komponen kustom `NocSelect.vue` (*Teleported* ke `body`, tema gelap penuh, dukungan `Escape`/`Tab`/panah keyboard yang melewati opsi nonaktif). Elemen `<select>` bawaan browser dilarang dan ditolak otomatis oleh `tools/quality_gate.py`.
 
@@ -485,14 +489,15 @@ Berlaku untuk seluruh jenis aset (`Server / Host`, `Endpoint Probe`, dan `Networ
 5. `service_down` di `Production Core` menaikkan semua service terpantau ke `danger`/`high` setelah 60 detik tanpa membedakan daemon inti vs sekunder.
 6. `fim_anomaly` belum memisahkan path keamanan sensitif dari path sistem biasa.
 7. `_service_restart_tracker` disimpan in-memory (reset saat backend restart).
-8. `operator_message_service.py` hanya mendorong `critical` dan `danger` ke Message Box.
+8. `operator_message_service.py` saat ini baru menyinkronkan insiden `high`/`average` dan *Early Warnings*; belum menyinkronkan event `info` (seperti sesi SSH/terminal legal) maupun login Dashboard Web.
 
 #### G. Poin Terbuka untuk Diskusi Lanjutan
-- Apakah **aksi sengaja operator** (`reboot_host`, `poweroff_host`, `stop_service` manual) tetap menjadi insiden `warning`, atau ikut keluar ke Notice / status pemeliharaan?
-- Apakah `disk_ro` pada partisi `/` di host `tier=2` (Non-Prod) tetap `danger`?
-- Apakah `NetworkDevice` perlu ditambah kolom `tier` di database?
-- Batas definisi `agent_outdated` (selalu Notice `info`, atau `warning` bila tertinggal versi major/incompatible)?
-- Rancangan UI/API untuk tempat menampilkan **Notice / Announcement (`info`)** setelah dipisahkan dari daftar Insiden Aktif.
+- **Environment `NetworkDevice`:** Apakah `NetworkDevice` perlu ditambah kolom `tier` / Environment di database (saat ini default operasional adalah `Production Core`).
+- **Klasifikasi Aksi Operator Terotorisasi:** Apakah aksi sengaja operator (`reboot_host`, `poweroff_host`, dan manual `stop_service`) tetap menjadi insiden `warning`, atau dipindah ke `info` / status pemeliharaan.
+- **Pemisahan Tampilan `info` (Notice):** Rancangan UI/API khusus untuk menampilkan daftar `info` di luar popover `INFO` dan `Notification History` (jika diperlukan).
+- **Sinkronisasi Event ke Sistem Notifikasi (`operator_message_service.py`):** Penambahan sinkronisasi event `info` (login SSH/sesi terminal legal) serta aktivitas login Dashboard Web agar muncul di `NotificationPopover` & `NotificationHistoryModal` sesuai alur 2-tier (`Important` vs `Info`).
+- **Integrasi Telegram Bot (Pihak ke-3) & Web Push:** Pengaturan Bot Token / Chat ID di `Settings`, uji kirim, dan pembaruan status pengiriman riil pada tiap item notifikasi (menggantikan status statis `Telegram not configured`).
+- **Detail Teknis Lanjutan:** Penanganan `disk_ro` pada partisi `/` di host `Non-Production`, serta batas definisi `agent_outdated` (selalu `info`, atau `warning` bila tertinggal versi major/incompatible).
 
 ---
 
