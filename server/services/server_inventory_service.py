@@ -255,15 +255,18 @@ def list_servers_payload(db: Session, user: User) -> dict:
         tot_svcs = 0
         up_svcs = 0
         for sv in srv_svcs:
+            if getattr(sv, "is_ignored", 0):
+                continue
             m = latest_metric_by_svc.get(sv.id)
             is_stale_up = bool(
                 m and m.status == "up" and s.last_seen and m.timestamp
                 and m.timestamp < s.last_seen - timedelta(seconds=60)
             )
-            if sv.port is not None and sv.port in active_ports and (is_stale_up or (m and m.status == "down")):
+            is_up_fresh = bool(m and m.status == "up" and not is_stale_up)
+            if sv.port is not None and sv.port in active_ports and not is_up_fresh:
                 continue
             tot_svcs += 1
-            if is_online and m and m.status == "up" and not is_stale_up:
+            if is_online and is_up_fresh:
                 up_svcs += 1
 
         result.append({

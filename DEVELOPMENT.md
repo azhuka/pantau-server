@@ -528,6 +528,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.98
+
+- **Perbaikan Perhitungan Layanan Dasbor (`server_inventory_service.py`):** Mengecualikan baris layanan alias/legacy tanpa metrik terbaru (saat port-nya aktif dilayani layanan lain) serta layanan `is_ignored` dari `services_total`/`services_up` agar selaras dengan evaluasi insiden di `problem_service.py`.
+
+
 ### Versi v0.5.97
 
 - **Asset Environment Standardization:** Replaced legacy `tier` column and API/UI fields with canonical `environment` (`production_core`, `production_standard`, `non_production`) across `servers`, `probe_targets`, `network_devices`, backend services, Vue forms/filters, and test suites.
