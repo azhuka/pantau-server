@@ -1,6 +1,6 @@
 # Panduan Aturan, Parameter & Batasan Alur Kerja — Pantau Server
 
-Dokumen referensi tunggal yang merangkum **seluruh aturan, angka default, batas proteksi, dan alur kerja nyata** di Pantau Server (`v0.5.78+`). Seluruh angka dan ketentuan di bawah **berasal langsung dari kode aplikasi yang aktif**, bukan asumsi.
+Dokumen referensi tunggal yang merangkum **seluruh aturan, angka default, batas proteksi, dan alur kerja nyata** di Pantau Server (`v0.5.79+`). Seluruh angka dan ketentuan di bawah **berasal langsung dari kode aplikasi yang aktif**, bukan asumsi.
 
 - Untuk instalasi server & agen: lihat [`README.md`](file:///home/bos/pantau-server/README.md).
 - Untuk riwayat rilis & arsitektur detail: lihat [`DEVELOPMENT.md`](file:///home/bos/pantau-server/DEVELOPMENT.md).
