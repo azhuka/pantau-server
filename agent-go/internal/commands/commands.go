@@ -678,6 +678,10 @@ func execUpdateAgent(client *httpclient.Client, params map[string]any) Result {
 			return Result{OK: false, Output: "Failed to fsync staged binary: " + err.Error()}
 		}
 		_ = f.Close()
+		if err := smokeCheckBinary(tmpPath); err != nil {
+			_ = os.Remove(tmpPath)
+			return Result{OK: false, Output: "Binary OTA rejected: smoke check failed: " + err.Error()}
+		}
 		if err := os.Rename(tmpPath, exePath); err != nil {
 			_ = os.Remove(tmpPath)
 			return Result{OK: false, Output: "Failed to replace binary atomically: " + err.Error()}
@@ -692,6 +696,34 @@ func execUpdateAgent(client *httpclient.Client, params map[string]any) Result {
 		return Result{OK: false, Output: fmt.Sprintf("Go binary OTA staged (%s) but restart failed: %s", actualSHA[:12], restartRes.Output)}
 	}
 	return Result{OK: true, Output: fmt.Sprintf("Go binary OTA staged (%s) and restart scheduled.", actualSHA[:12])}
+}
+
+func smokeCheckBinary(path string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, path, "-h")
+	out, err := cmd.CombinedOutput()
+	if ctx.Err() == context.DeadlineExceeded {
+		return fmt.Errorf("timed out after 3s")
+	}
+	if err == nil {
+		return nil
+	}
+	if ee, ok := err.(*exec.ExitError); ok {
+		// Go flag.Parse() exits 0 or 2 on -h depending on Go version/usage handler.
+		if ee.ExitCode() == 0 || ee.ExitCode() == 2 {
+			return nil
+		}
+		detail := strings.TrimSpace(string(out))
+		if len(detail) > 200 {
+			detail = detail[:200]
+		}
+		if detail != "" {
+			return fmt.Errorf("exit=%d (%s)", ee.ExitCode(), detail)
+		}
+		return fmt.Errorf("exit=%d", ee.ExitCode())
+	}
+	return err
 }
 
 func cleanExePath(exePath string) string {

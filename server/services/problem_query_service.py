@@ -15,7 +15,6 @@ from models.network_device import NetworkDevice
 from models.server import Server, ServerExtras, SystemSnapshot
 from models.user import User
 from services.problem_helpers import _was_pantau_self_action_window, get_server_thresholds
-from services.problem_service import check_all_servers_stale
 
 logger = logging.getLogger("pantau.problem_query")
 
@@ -76,7 +75,6 @@ def list_problems_payload(
     limit: int = 150,
 ) -> dict:
     """Query active or resolved incidents with RBAC scoping and master-admin actor masking."""
-    check_all_servers_stale(db)
     query = (
         db.query(ServerProblem, Server.hostname, Server.group_name, ProbeTarget.name, NetworkDevice.name)
         .outerjoin(Server, Server.id == ServerProblem.server_id)

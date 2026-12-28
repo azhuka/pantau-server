@@ -412,6 +412,14 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.80
+
+### Batch 2 Reliability, Testing & CI Hardening
+- **Backend (`server/`):** Enforced `require_unlock=True` on `POST /api/servers/{sid}/files/storage-reclaim`; auto-resolved duplicate active incidents on concurrent `/api/report` (keeping oldest canonical row with `resolved_note='dedup'`); removed blocking `check_all_servers_stale(db)` from `GET /api/problems`.
+- **Agent (`agent-go/`):** Added `smokeCheckBinary(tmpPath)` (`-h`, 3s timeout, exit 0/2) before root OTA `os.Rename`; extracted `tailString` helper in `apt_shell.go`; added unit tests in `internal/interactive/interactive_test.go` and `internal/filemgr/storage_triage_test.go`.
+- **Tooling & CI:** Added `arm64` static binary build (`pantau-agent-arm64`) to `tools/sop_release.py`; added `.github/workflows/ci.yml` running `tools/run_ci.py` on push/PR to `main`.
+
+
 ### Versi v0.5.79
 
 ### Audit Remediation (Security, Reliability & Hygiene)

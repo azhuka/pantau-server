@@ -124,11 +124,7 @@ waitLoop:
 			var tail string
 			if curLen != lastLen {
 				lastLen = curLen
-				if curLen > 200_000 {
-					tail = string(outBuf[curLen-200_000:])
-				} else {
-					tail = string(outBuf)
-				}
+				tail = tailString(outBuf, 200_000)
 			}
 			mu.Unlock()
 			if tail != "" {
@@ -290,11 +286,7 @@ waitLoop:
 			var tail string
 			if curLen != lastLen {
 				lastLen = curLen
-				if curLen > 250_000 {
-					tail = string(outBuf[curLen-250_000:])
-				} else {
-					tail = string(outBuf)
-				}
+				tail = tailString(outBuf, 250_000)
 			}
 			mu.Unlock()
 			if tail != "" {
@@ -337,6 +329,16 @@ func pollLogStdin(client *httpclient.Client, rid int, stdin io.WriteCloser, done
 			_, _ = io.WriteString(stdin, input)
 		}
 	}
+}
+
+func tailString(buf []byte, maxBytes int) string {
+	if maxBytes <= 0 || len(buf) == 0 {
+		return ""
+	}
+	if len(buf) > maxBytes {
+		return string(buf[len(buf)-maxBytes:])
+	}
+	return string(buf)
 }
 
 func buildAPTArgs(kind, detail string) ([]string, time.Duration, error) {

@@ -436,11 +436,23 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             else "server_online"
         )
 
-    existing_active = db.query(ServerProblem).filter(
-        ServerProblem.server_id == srv.id,
-        ServerProblem.resolved_at.is_(None),
-    ).all()
-    existing_map = {p.key: p for p in existing_active}
+    existing_active = (
+        db.query(ServerProblem)
+        .filter(
+            ServerProblem.server_id == srv.id,
+            ServerProblem.resolved_at.is_(None),
+        )
+        .order_by(ServerProblem.id.asc())
+        .all()
+    )
+    existing_map: dict[str, ServerProblem] = {}
+    for p in existing_active:
+        if p.key not in existing_map:
+            existing_map[p.key] = p
+        else:
+            p.resolved_at = now
+            p.updated_at = now
+            p.resolved_note = "dedup"
 
     active_keys: set[str] = set()
     active_instances: list[dict] = []

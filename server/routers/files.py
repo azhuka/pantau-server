@@ -264,6 +264,6 @@ async def reclaim_remote_storage(sid: int, body: dict = Body(...), user: User = 
     target = str(body.get("target") or "").strip()
     if target not in ("journal", "apt_cache", "rotated_logs"):
         raise HTTPException(status_code=400, detail="Invalid reclaim target (must be journal, apt_cache, or rotated_logs)")
-    res = await dispatch_checked(db, user, sid, "storage_reclaim", {"target": target}, "Failed to reclaim storage", timeout=30.0, require_unlock=False)
+    res = await dispatch_checked(db, user, sid, "storage_reclaim", {"target": target}, "Failed to reclaim storage", timeout=30.0, require_unlock=True)
     record_file_audit(db, sid, user.username, "storage_reclaim", f"target={target}", res.get("message", "Reclaimed storage"))
     return res

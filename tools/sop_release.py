@@ -213,6 +213,7 @@ def main():
     run_cmd([py_exec, "-m", "compileall", "-q", "server"])
     run_cmd(["go", "test", "./..."], cwd=ROOT_DIR / "agent-go")
     run_cmd(["env", "CGO_ENABLED=0", "go", "build", "-ldflags=-s -w", "-o", "pantau-agent", "./cmd/pantau-agent"], cwd=ROOT_DIR / "agent-go")
+    run_cmd(["env", "GOOS=linux", "GOARCH=arm64", "CGO_ENABLED=0", "go", "build", "-ldflags=-s -w", "-o", "pantau-agent-arm64", "./cmd/pantau-agent"], cwd=ROOT_DIR / "agent-go")
     run_cmd([py_exec, "tools/quality_gate.py"], cwd=ROOT_DIR)
     run_cmd(["npm", "run", "build"], cwd=ROOT_DIR / "frontend")
     print("  -> Seluruh sintaks Python, quality gate, dan build produksi frontend lulus verifikasi 100%.")
