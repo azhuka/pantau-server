@@ -18,20 +18,6 @@
       @open-sev="toggleSevPanel"
     />
 
-    <SevDetailPanel
-      :is-open="showSevModal"
-      :severity="activeSev"
-      :problems="problems"
-      :current-user="currentUser"
-      @close="showSevModal = false"
-      @open-problem-detail="openProblemDetail"
-      @open-server="openHostFromModal"
-      @open-endpoint-history="openEndpointHistoryFromModal"
-      @unignore-problem="unignoreProblem"
-      @ignore-problem="openIgnoreDialog"
-      @ack-problem="handleProblemAck"
-    />
-
     <DashboardIncidentsPanel
       :active-problems="activeIncidents"
       :server-count="servers.length"
@@ -68,6 +54,21 @@
         @inspect-node="$emit('inspect-node', $event)"
       />
     </div>
+
+    <SevDetailPanel
+      :is-open="showSevModal"
+      :severity="activeSev"
+      :anchor-rect="sevAnchorRect"
+      :problems="problems"
+      :current-user="currentUser"
+      @close="showSevModal = false"
+      @open-problem-detail="openProblemDetail"
+      @open-server="openHostFromModal"
+      @open-endpoint-history="openEndpointHistoryFromModal"
+      @unignore-problem="unignoreProblem"
+      @ignore-problem="openIgnoreDialog"
+      @ack-problem="handleProblemAck"
+    />
 
     <EndpointHistoryModal :probe="historyProbe" @close="historyProbe = null" />
 
@@ -125,10 +126,17 @@ function setSort(col) {
   else { sortCol.value = col; sortAsc.value = true }
 }
 
-function toggleSevPanel(sev) {
+const sevAnchorRect = ref(null)
+
+function toggleSevPanel(sev, ev) {
   if (showSevModal.value && activeSev.value === sev) {
     showSevModal.value = false
     return
+  }
+  const el = ev?.currentTarget
+  if (el && typeof el.getBoundingClientRect === 'function') {
+    const r = el.getBoundingClientRect()
+    sevAnchorRect.value = { top: r.top, bottom: r.bottom, left: r.left, right: r.right }
   }
   openSevModal(sev)
 }

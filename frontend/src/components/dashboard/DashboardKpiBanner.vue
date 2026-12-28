@@ -92,7 +92,7 @@
           v-for="tile in severityTiles"
           :key="tile.key"
           type="button"
-          @click="$emit('open-sev', tile.key)"
+          @click="$emit('open-sev', tile.key, $event)"
           class="py-1.5 px-1.5 rounded-md border transition cursor-pointer hover:brightness-110"
           :class="[
             tile.count > 0 ? tile.tileActiveClass : 'bg-noc-void border-noc-border text-noc-muted',

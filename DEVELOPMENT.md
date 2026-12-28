@@ -392,7 +392,7 @@ Memiliki 3 sub-tab (status tab tersimpan di `sessionStorage`) dan tombol **`Down
 - **Sudah Disepakati:**
   - `info` **tidak lagi termasuk kategori insiden** (tidak dihitung ke `active_total`, `Active`, tidak masuk MTTR, dan tidak muncul di panel `Active Incidents`). Label tampilannya tetap **`Info`** (bukan *Notice*).
   - **Insiden Aktif** disederhanakan menjadi **3 tingkat severity** (mengikuti konvensi Zabbix): **`warning`**, **`average`**, **`high`**.
-  - **Dasbor Makro:** Kartu KPI ringkasan atas memakai label **`Incident Summary`** (angka kanan atas: **`Active: N`**), sedangkan panel/tabel di bawah memakai label **`Active Incidents`**. Mengklik kotak severity di kartu membuka **Inline Expandable Panel** (`SevDetailPanel.vue`) tepat di bawah kartu KPI — mendorong tabel ke bawah tanpa backdrop/overlay, memiliki tombol `[ x ]` dan `Esc`, serta tidak tertutup saat klik sembarang tempat.
+  - **Dasbor Makro:** Kartu KPI ringkasan atas memakai label **`Incident Summary`** (angka kanan atas: **`Active: N`**), sedangkan panel/tabel di bawah memakai label **`Active Incidents`**. Mengklik kotak severity di kartu membuka **Anchored Floating Popover** (`SevDetailPanel.vue`) tepat di bawah kotak yang diklik tanpa menggeser tabel dan tanpa backdrop gelap, memiliki tombol `[ x ]` dan `Esc`, serta tidak tertutup saat klik sembarang tempat.
   - Istilah klasifikasi kekritisan aset adalah **Environment** (bukan *tier*): **`Production Core`** (`tier=1` internal), **`Production Standard`** (`tier=3` internal), dan **`Non-Production`** (`tier=2` internal).
   - **Prinsip Penentuan Severity:** Severity ditentukan oleh kombinasi **Dampak Teknis × Environment** — tidak semua insiden aktif pada aset *Production Core* maupun *Production Standard* otomatis naik ke `high`.
 - **Dalam Pembahasan (Draf Usulan — Belum Diimplementasikan ke Kode):**
@@ -522,6 +522,12 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi v0.5.88
+
+### Versi v0.5.88
+- **Anchored Floating Popover (`SevDetailPanel.vue`, `DashboardKpiBanner.vue`, `DashboardView.vue`):** Mengubah tampilan detail severity menjadi floating popover terjangkar di bawah kotak severity yang diklik (via `Teleport to="body"` dan `getBoundingClientRect()`), tanpa menggeser tata letak dasbor dan tanpa backdrop gelap, dengan tombol tutup `[ x ]`, dukungan `Esc`, serta tetap terbuka saat klik sembarang tempat.
+
 
 ### Versi v0.5.87
 
