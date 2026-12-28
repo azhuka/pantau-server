@@ -29,7 +29,20 @@
 
     <div v-if="activeTab === 'rbac'" class="space-y-6">
       <SettingsProfile2FaGrid :profile="profile" :format-time="formatTime" @edit-self="showEditSelfModal = true" @setup-2fa="showSetup2faModal = true" @regenerate-recovery="handleRegenerateRecoveryCodes" @disable-2fa="handleDisableOwn2fa" @logout-all="handleLogoutAllDevices" />
-      <SettingsUsersDirectory :users="users" :filtered-users="filteredUsers" :profile="profile" v-model:role-filter="userRoleFilter" v-model:status-filter="userStatusFilter" v-model:search-query="userSearchQuery" :can-act-on-user="canActOnUser" :format-time="formatTime" @add-user="showAddModal = true" @reset-filters="userRoleFilter = ''; userStatusFilter = ''; userSearchQuery = ''" @toggle-dropdown="toggleActionDropdown" />
+      <SettingsUsersDirectory
+        v-if="profile?.is_master_admin || profile?.permissions?.can_manage_users || profile?.permissions?.can_manage_viewers"
+        :users="users"
+        :filtered-users="filteredUsers"
+        :profile="profile"
+        v-model:role-filter="userRoleFilter"
+        v-model:status-filter="userStatusFilter"
+        v-model:search-query="userSearchQuery"
+        :can-act-on-user="canActOnUser"
+        :format-time="formatTime"
+        @add-user="showAddModal = true"
+        @reset-filters="userRoleFilter = ''; userStatusFilter = ''; userSearchQuery = ''"
+        @toggle-dropdown="toggleActionDropdown"
+      />
       <TrustedSshPanel v-if="profile?.is_master_admin || (profile?.allowed_server_ids == null && profile?.permissions?.can_manage_servers)" :is-viewer="isViewerUser(profile)" />
     </div>
     <div v-else-if="activeTab === 'master_control'"><MasterControlSection /></div>

@@ -50,8 +50,9 @@
         <!-- Username & Password -->
         <form v-if="step === 'credentials'" @submit.prevent="handleLogin" class="space-y-4">
           <div>
-            <label class="block text-xs font-medium text-noc-sub mb-1.5">{{ t('login_username') }}</label>
+            <label for="login-username" class="block text-xs font-medium text-noc-sub mb-1.5">{{ t('login_username') }}</label>
             <input
+              id="login-username"
               v-model="username"
               type="text"
               required
@@ -62,8 +63,9 @@
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-noc-sub mb-1.5">{{ t('login_password') }}</label>
+            <label for="login-password" class="block text-xs font-medium text-noc-sub mb-1.5">{{ t('login_password') }}</label>
             <input
+              id="login-password"
               v-model="password"
               type="password"
               required
@@ -92,8 +94,9 @@
         <!-- 2FA / TOTP Challenge -->
         <form v-else-if="step === '2fa'" @submit.prevent="handle2faVerify" class="space-y-4">
           <div>
-            <label class="block text-xs font-medium text-noc-sub mb-1.5">{{ t('login_2fa_label') }}</label>
+            <label for="login-2fa-code" class="block text-xs font-medium text-noc-sub mb-1.5">{{ t('login_2fa_label') }}</label>
             <input
+              id="login-2fa-code"
               v-model="totpCode"
               type="text"
               required

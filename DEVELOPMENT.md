@@ -411,6 +411,13 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.83
+
+- Menambahkan asosiasi `for`/`id` pada input Username, Password, dan 2FA di `LoginModal.vue` (terverifikasi via Moli semantic tree).
+- Menyembunyikan `SettingsUsersDirectory` di `SettingsView.vue` bila pengguna tidak memiliki izin `can_manage_users`, `can_manage_viewers`, atau `is_master_admin`.
+- Menyeragamkan label status host di `AssetServersTable.vue` (`LIVE`/`DOWN` -> `ONLINE`/`OFFLINE`) agar konsisten dengan `DashboardAssetsTable.vue`.
+
+
 ### Versi v0.5.82
 
 - Menghapus seluruh 15 atribut inline `style="..."` statis tersisa pada 9 komponen aktif dan menggantinya dengan variabel token CSS semantik serta kelas utilitas Tailwind (`AuditView`, `Navbar`, `NavbarUserMenu`, `LoginModal`, `IncidentView`, `DashboardAssetsToolbar`, `DashboardKpiBanner`, `WorkspaceLogsTab`, `WorkspaceOverviewTab`).

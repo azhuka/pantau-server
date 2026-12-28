@@ -48,10 +48,10 @@
               :class="liveBadgeClass(s)"
               :title="t('tooltip_node_online')"
             >
-              <span class="w-1.5 h-1.5 rounded-full" :class="liveDotClass(s)"></span>LIVE
+              <span class="w-1.5 h-1.5 rounded-full" :class="liveDotClass(s)"></span>ONLINE
             </span>
             <span v-else class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold bg-rose-950/80 text-rose-300 border border-rose-700/60" :title="t('tooltip_node_offline')">
-              <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>DOWN
+              <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>OFFLINE
             </span>
           </td>
 
