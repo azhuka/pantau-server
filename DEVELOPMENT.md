@@ -397,10 +397,13 @@ Memiliki 3 sub-tab (status tab tersimpan di `sessionStorage`) dan tombol **`Down
   - `info` **tidak lagi termasuk kategori insiden** (tidak dihitung ke `active_total`, `Active`, tidak masuk MTTR, dan tidak muncul di panel `Active Incidents`). Label tampilannya tetap **`Info`** (bukan *Notice*).
   - **Insiden Aktif** disederhanakan menjadi **3 tingkat severity** (mengikuti konvensi Zabbix): **`warning`**, **`average`**, **`high`**.
   - **Dasbor Makro:** Kartu KPI ringkasan atas memakai label **`Incident Summary`** (angka kanan atas: **`Active: N`**), dan tabel **`Active Incidents`** tetap tampil di bawahnya untuk daftar insiden aktif nyata (tanpa badge `0 ACTIVE` maupun teks berulang saat kosong). Mengklik kotak severity di kartu membuka **Anchored Floating Popover** (`SevDetailPanel.vue`) tepat di bawah kotak yang diklik tanpa menggeser tabel dan tanpa backdrop gelap, memiliki tombol `[ x ]` dan `Esc`, serta tidak tertutup saat klik sembarang tempat.
-  - Istilah klasifikasi kekritisan aset adalah **Environment** (dengan nilai kolom DB `environment`: **`production_core`**, **`production_standard`**, **`non_production`**).
+  - Istilah klasifikasi kekritisan aset adalah **Environment** (dengan nilai kolom DB `environment`: **`production_core`**, **`production_standard`**, **`non_production`**). Istilah `tier` sudah dihapus total dari basis data, API, dan UI (`v0.5.97`).
   - **Prinsip Penentuan Severity:** Severity ditentukan oleh kombinasi **Dampak Teknis × Environment** — tidak semua insiden aktif pada aset *Production Core* maupun *Production Standard* otomatis naik ke `high`.
+  - **Pemisahan Domain pada `Production Core`:**
+    - **(a) Server / Host:** Mencakup konektivitas host, resource (`CPU`, `RAM`, `Swap`, `Disk`), kesehatan kernel/storage, serta **layanan utama server/OS** (`systemd`, `ssh`/`sshd`, `systemd-resolved`, `ufw`, `docker` runtime, `pantau-agent`). Eskalasi bertahap `warning` (anomali awal resource) $\rightarrow$ `average` (insiden operasional menengah yang lazim terjadi, mis. `Agent Down`, `SSH Unreachable`, resource tinggi 90–94.9%, `service_flapping`) $\rightarrow$ `high` (host offline total / tidak dapat dijangkau, resource penuh $\ge 95\%$, layanan utama server lumpuh, atau kerusakan kernel/storage aktif).
+    - **(b) Layanan Aplikasi & Endpoints:** Mencakup daemon aplikasi (`nginx`, `mariadb`/`mysql`, `postgresql`, `php-fpm`, `redis`, dll.) serta `Endpoint Probe` (HTTP/HTTPS, TCP, ICMP). Eskalasi bertahap `warning` (pekerjaan/latensi di atas normal namun pelayanan masih wajar, waspada) $\rightarrow$ `average` (layanan aplikasi/endpoint bekerja berat di atas batas normal atau mengalami degradasi nyata/flapping) $\rightarrow$ `high` (aplikasi/endpoint offline, tidak dapat dijangkau, jaringan aplikasi putus, atau daemon aplikasi utama mati total/crash).
 - **Dalam Pembahasan (Draf Usulan — Belum Diimplementasikan ke Kode):**
-  - Rincian tabel pemetaan per jenis aset di bawah ini, pemisahan bobot layanan inti vs sekunder, hysteresis `disk_usage`, klasifikasi path sensitif FIM, dan perapian penamaan `ssh_fail_danger` di kode.
+  - Rincian tabel pemetaan `Production Standard` dan `Non-Production` di bawah ini, pemisahan daftar `CRITICAL_SERVICES` di kode menjadi **Layanan Utama Server** vs **Layanan Aplikasi**, dukungan tingkat `average` pada `probe_degraded` (saat ini baru `warning`), hysteresis `disk_usage`, klasifikasi path sensitif FIM, dan perapian penamaan `ssh_fail_danger` di kode.
 
 #### B. Definisi 3 Tingkat Severity Insiden vs Notice
 
@@ -460,12 +463,13 @@ Berlaku untuk seluruh jenis aset (`Server / Host`, `Endpoint Probe`, dan `Networ
 | | FIM anomaly path sensitif (`sudoers`, `passwd`, `sshd_config`, `authorized_keys`) | `average` | `average` | `average` |
 | | FIM anomaly path `system` lainnya | `warning` | `warning` | `warning` |
 
-##### 2. Aset: Endpoint Probe
+##### 2. Aset: Endpoint Probe & Layanan Aplikasi
 
 | Insiden | Production Core | Production Standard | Non-Production |
 | :--- | :--- | :--- | :--- |
-| **Endpoint DOWN** (`probe_failed`) | `high` | `average` | `warning` |
-| **Endpoint Degraded** (latensi tinggi) | `warning` | `warning` | `warning` |
+| **Endpoint / App DOWN** (`probe_failed`, tidak dapat dijangkau) | `high` | `average` | `warning` |
+| **Endpoint Degraded Berat** (latensi $\ge 2\times$ ambang / timeout sporadis) | `average` | `average` | `warning` |
+| **Endpoint Degraded Ringan** (latensi di atas normal, pelayanan masih wajar) | `warning` | `warning` | `warning` |
 
 *(Jika endpoint tidak memiliki Environment tersendiri, mengikuti Environment server terkait.)*
 
