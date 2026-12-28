@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useControlPlaneStore } from '../stores/controlPlane'
+import { LEGACY_HASH_TABS } from '../config/navigation'
 
 const routes: RouteRecordRaw[] = [
   { path: '/', name: 'dashboard', component: () => import('../components/dashboard/DashboardView.vue') },
@@ -18,7 +19,7 @@ const router = createRouter({
 router.beforeEach((to) => {
   if (to.hash) {
     const legacyTab = to.hash.replace(/^#/, '')
-    if (['incidents', 'assets', 'audit', 'settings'].includes(legacyTab)) {
+    if (LEGACY_HASH_TABS.includes(legacyTab as (typeof LEGACY_HASH_TABS)[number])) {
       return { name: legacyTab }
     }
   }

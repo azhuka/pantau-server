@@ -113,7 +113,7 @@
         </template>
       </NocFilterPanel>
 
-      <div class="overflow-x-auto max-h-[420px]">
+      <div class="overflow-x-auto">
         <table class="w-full text-left text-xs border-collapse">
           <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20 text-gray-400 font-bold tracking-wider">
             <tr>

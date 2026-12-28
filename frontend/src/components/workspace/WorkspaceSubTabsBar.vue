@@ -1,5 +1,5 @@
 <template>
-  <aside class="bg-noc-surface border-b md:border-b-0 md:border-r border-noc-border md:w-52 lg:w-56 shrink-0 select-none flex md:flex-col overflow-x-auto md:overflow-x-visible md:overflow-y-auto custom-scrollbar p-2 md:p-2.5 gap-1 md:gap-3 text-xs">
+  <aside class="bg-noc-surface border border-noc-border rounded-xl shadow-xs md:w-52 lg:w-56 shrink-0 select-none flex md:flex-col overflow-x-auto md:overflow-x-visible md:sticky md:top-[76px] p-2 md:p-3 gap-1 md:gap-3 text-xs w-full">
     <template v-for="group in groupedTabs" :key="group.label">
       <div class="flex md:flex-col gap-1 shrink-0 md:shrink">
         <div class="hidden md:block px-2.5 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-noc-muted">

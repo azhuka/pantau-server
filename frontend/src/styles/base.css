@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-noc-void: var(--bg-void);
+  --color-noc-surface: var(--bg-surface);
+  --color-noc-card: var(--bg-card);
+  --color-noc-card-hover: var(--bg-card-hover);
+  --color-noc-elevated: var(--bg-elevated);
+  --color-noc-text: var(--text-primary);
+  --color-noc-sub: var(--text-secondary);
+  --color-noc-muted: var(--text-muted);
+  --color-noc-border: var(--border-default);
+  --color-noc-border-strong: var(--border-strong);
+  --color-noc-accent: var(--hud-accent);
+}
+
+@layer base {
+  :root {
+    --bg-void: #0b0e14;
+    --bg-surface: #11161f;
+    --bg-card: #161c28;
+    --bg-card-hover: #1d2534;
+    --bg-elevated: #1e2636;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --border-default: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.30);
+    --border-tactical: rgba(148, 163, 184, 0.16);
+    --border-glow: rgba(56, 189, 248, 0.35);
+
+    --status-ok-bg: rgba(6, 78, 59, 0.55);
+    --status-ok-text: #6ee7b7;
+    --status-ok-border: rgba(16, 185, 129, 0.45);
+    --status-warn-bg: rgba(120, 53, 15, 0.55);
+    --status-warn-text: #fcd34d;
+    --status-warn-border: rgba(245, 158, 11, 0.45);
+    --status-crit-bg: rgba(124, 45, 18, 0.6);
+    --status-crit-text: #fdba74;
+    --status-crit-border: rgba(249, 115, 22, 0.5);
+    --status-danger-bg: rgba(136, 19, 55, 0.65);
+    --status-danger-text: #fda4af;
+    --status-danger-border: rgba(244, 63, 94, 0.5);
+    --status-info-bg: rgba(12, 74, 110, 0.55);
+    --status-info-text: #7dd3fc;
+    --status-info-border: rgba(56, 189, 248, 0.45);
+    --status-neutral-bg: rgba(30, 41, 59, 0.75);
+    --status-neutral-text: #cbd5e1;
+    --status-neutral-border: rgba(100, 116, 139, 0.45);
+
+    --hud-accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.14);
+    --accent-border: rgba(56, 189, 248, 0.5);
+    --hud-cyan: #38bdf8;
+    --hud-emerald: #10b981;
+    --hud-amber: #f59e0b;
+    --hud-crimson: #f43f5e;
+    --hud-violet: #a855f7;
+    --tip-bg: rgba(17, 22, 31, 0.98);
+    --tip-text: #f8fafc;
+    --tip-border: rgba(148, 163, 184, 0.3);
+    --tip-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  }
+
+  html {
+    font-size: 16px;
+    overflow-x: clip;
+    color-scheme: dark;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  select,
+  select option {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+  }
+
+  body {
+    background-color: var(--bg-void);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", "Helvetica Neue", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-x: clip;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: text;
+  }
+
+  /* High-contrast tactical selection highlight */
+  ::selection {
+    background-color: var(--accent-border, rgba(56, 189, 248, 0.45));
+    color: #ffffff;
+  }
+  ::-moz-selection {
+    background-color: var(--accent-border, rgba(56, 189, 248, 0.45));
+    color: #ffffff;
+  }
+
+  /* Monospace strictly for raw telemetry, IPs, ports, code, and tabular digits */
+  .font-mono, td.mono, .stat-mono {
+    font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed !important;
+    opacity: 0.38 !important;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--hud-accent, #38bdf8);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+

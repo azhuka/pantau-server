@@ -686,6 +686,8 @@ export default {
   ws_packages_desc: 'Installed APT packages and available updates on this host.',
 
   // Action Dropdown & Host Modals (NOC Standard Reference)
+  act_server_details: 'Server Details',
+  act_sync_telemetry: 'Sync Telemetry',
   act_edit_host: 'Edit Host',
   act_edit_host_note: 'Edit Host Note',
   act_test_conn: 'Test Connection',

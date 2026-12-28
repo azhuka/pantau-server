@@ -17,14 +17,6 @@
       @open-sev="openSevModal"
     />
 
-    <DashboardResourceOverview
-      :servers="servers"
-      :endpoint-summary="endpointSummary"
-      :network-summary="networkSummary"
-      @inspect-node="$emit('inspect-node', $event)"
-      @nav="$emit('nav', $event)"
-    />
-
     <DashboardIncidentsPanel
       :active-problems="activeProblems"
       :server-count="servers.length"
@@ -93,7 +85,6 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../../i18n'
 import SevDetailModal from './SevDetailModal.vue'
 import DashboardKpiBanner from './DashboardKpiBanner.vue'
-import DashboardResourceOverview from './DashboardResourceOverview.vue'
 import DashboardIncidentsPanel from './DashboardIncidentsPanel.vue'
 import DashboardAssetsToolbar from './DashboardAssetsToolbar.vue'
 import DashboardAssetGrid from './DashboardAssetGrid.vue'

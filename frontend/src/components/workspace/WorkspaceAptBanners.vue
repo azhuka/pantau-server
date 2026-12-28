@@ -1,8 +1,8 @@
 <template>
-  <div>
+  <div v-if="(aptTaskRunning && !aptRunnerOpen) || (server && (server.apt_upgradable || 0) > 0 && !aptTaskRunning)" class="space-y-3">
     <div
       v-if="aptTaskRunning && !aptRunnerOpen"
-      class="bg-cyan-950/70 border-b border-cyan-500/50 px-4 py-2 flex items-center justify-between gap-3 text-xs font-mono shrink-0"
+      class="bg-cyan-950/70 border border-cyan-500/50 rounded-xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs font-mono"
     >
       <div class="flex items-center gap-2 text-cyan-200 min-w-0">
         <svg class="w-3.5 h-3.5 text-cyan-400 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -18,7 +18,7 @@
 
     <div
       v-if="server && (server.apt_upgradable || 0) > 0 && !aptTaskRunning"
-      class="bg-amber-950/35 border-b border-amber-500/30 px-4 py-1.5 flex items-center justify-between gap-3 text-xs font-mono shrink-0"
+      class="bg-amber-950/35 border border-amber-500/30 rounded-xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs font-mono"
     >
       <div class="flex items-center gap-2 text-amber-200 min-w-0">
         <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -26,7 +26,7 @@
         </svg>
         <span class="truncate">{{ server.apt_upgradable }} OS package(s) upgradable on {{ server.hostname }}</span>
       </div>
-      <button v-if="activeSubTab !== 'packages'" type="button" @click="$emit('view-packages')" class="px-2.5 py-0.5 rounded bg-amber-900/60 hover:bg-amber-800/80 border border-amber-500/40 text-amber-200 font-bold text-[11px] cursor-pointer transition shrink-0">View Packages</button>
+      <button v-if="activeSubTab !== 'packages'" type="button" @click="$emit('view-packages')" class="px-2.5 py-1 rounded bg-amber-900/60 hover:bg-amber-800/80 border border-amber-500/40 text-amber-200 font-bold text-[11px] cursor-pointer transition shrink-0">View Packages</button>
     </div>
   </div>
 </template>

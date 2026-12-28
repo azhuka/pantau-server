@@ -11,7 +11,7 @@
     />
 
     <!-- Top 2-Column Row: Real-Time Metrics + 10m Sparklines (Left) & Notes (Right) -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
       <!-- Left: 6 Metric Chips + 2 Interactive 10m Sparklines -->
       <WorkspaceMetricsStrip :server="server" :processes-count="processesCount" />
 

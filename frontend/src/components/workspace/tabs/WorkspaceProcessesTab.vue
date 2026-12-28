@@ -35,7 +35,7 @@
       </template>
     </NocFilterPanel>
 
-    <div class="overflow-x-auto max-h-[500px]">
+    <div class="overflow-x-auto">
       <table class="w-full text-left text-xs border-collapse">
         <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20">
           <tr class="text-gray-400 uppercase font-bold tracking-wider">

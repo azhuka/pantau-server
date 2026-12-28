@@ -34,7 +34,7 @@
       <div class="text-[11px] text-gray-500 mt-1">{{ t('ssl_empty_hint') }}</div>
     </div>
 
-    <div v-else class="overflow-x-auto max-h-[420px]">
+    <div v-else class="overflow-x-auto">
       <table class="w-full text-left text-xs border-collapse">
         <thead class="sticky top-0 bg-noc-surface z-10 border-b border-cyan-500/20 text-gray-400 font-bold tracking-wider">
           <tr>

@@ -1,11 +1,8 @@
 <template>
   <div
     v-if="permissions.can_terminal || permissions.can_file_manager || permissions.can_manage_servers || permissions.can_server_control || permissions.can_apt"
-    class="bg-noc-surface border-b border-noc-border px-4 py-2 flex items-center justify-end select-none shrink-0 flex-wrap gap-2"
+    class="flex items-center bg-noc-void border border-noc-border rounded-md p-0.5 gap-0.5 select-none shrink-0"
   >
-    <div
-      class="flex items-center bg-noc-void border border-noc-border rounded-md p-0.5 gap-0.5 flex-wrap ml-auto"
-    >
       <button
         v-if="permissions.can_terminal"
         :disabled="!isOnline"
@@ -99,7 +96,6 @@
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
       </button>
-    </div>
   </div>
 </template>
 

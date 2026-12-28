@@ -1,23 +1,20 @@
 <template>
-  <div
-    class="bg-noc-void border-b border-slate-800 px-4 py-2 flex items-center justify-between select-none cursor-default shrink-0 gap-3"
-    @dblclick="$emit('toggle-maximize')"
-  >
+  <div class="bg-noc-surface rounded-xl px-4 py-3 flex items-center justify-between flex-wrap xl:flex-nowrap select-none cursor-default gap-3">
     <div class="flex items-center gap-3 min-w-0">
-      <div class="w-7 h-7 rounded-md bg-noc-card border border-slate-700/80 flex items-center justify-center text-cyan-400 font-bold text-sm shrink-0">
+      <div class="w-8 h-8 rounded-md bg-noc-card border border-noc-border flex items-center justify-center text-cyan-400 font-bold text-sm shrink-0">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/>
           <rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
           <line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>
         </svg>
       </div>
+
       <div class="min-w-0">
         <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-          <span class="text-xs text-gray-400 font-medium">Server Details:</span>
-          <span class="font-bold text-gray-100 text-sm tracking-tight truncate font-mono">{{ server?.hostname || t('ws_loading_host') }}</span>
+          <span class="font-bold text-gray-100 text-[15px] tracking-tight truncate">{{ server?.hostname || t('ws_loading_host') }}</span>
           <span
             v-if="server?.is_maintenance"
-            class="inline-flex items-center gap-1.5 px-2 py-0.2 rounded text-[11px] font-bold bg-amber-950/80 text-amber-300 border border-amber-600/60 shrink-0 transition"
+            class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-950/80 text-amber-300 border border-amber-600/60 shrink-0 transition leading-none"
             :class="canEditMaint ? 'cursor-pointer hover:border-amber-400' : ''"
             @click="canEditMaint ? $emit('open-maintenance') : null"
             :title="canEditMaint ? t('tooltip_view_maint') : t('status_maint')"
@@ -26,23 +23,23 @@
             <span>{{ t('status_maint') }}</span>
             <span v-if="canEditMaint" class="text-[10px] text-amber-200 underline font-semibold">{{ t('btn_view') || 'View' }}</span>
           </span>
-          <span v-else-if="isOnline" class="inline-flex items-center gap-1 px-2 py-0.2 rounded text-[11px] font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 shrink-0">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>LIVE
+          <span v-else-if="isOnline" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 shrink-0 leading-none">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Online
           </span>
-          <span v-else class="inline-flex items-center gap-1 px-2 py-0.2 rounded text-[11px] font-bold bg-rose-950/80 text-rose-300 border border-rose-700/60 shrink-0">
-            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>DOWN
+          <span v-else class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-rose-950/80 text-rose-300 border border-rose-700/60 shrink-0 leading-none">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Offline
           </span>
-          <span class="text-xs font-mono text-cyan-300 font-semibold shrink-0">({{ server?.ip_address }})</span>
-          <span v-if="server?.is_proxmox_ha" class="text-[10px] px-1.5 py-0.2 rounded bg-amber-950/80 text-amber-300 border border-amber-800 font-bold shrink-0" title="Host is protected by Proxmox HA">PROXMOX HA</span>
+          <span class="text-xs font-mono text-cyan-300 font-medium shrink-0">{{ server?.ip_address }}</span>
+          <span v-if="server?.is_proxmox_ha" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-800/80 font-semibold shrink-0 leading-none" title="Host is protected by Proxmox HA">Proxmox HA</span>
         </div>
-        <div class="text-[11px] text-gray-400 font-mono flex items-center gap-1.5 mt-0.5">
+        <div class="text-[11px] text-noc-muted font-mono flex items-center gap-1.5 mt-0.5">
           <span>{{ server?.os_label || 'Linux' }}</span>
-          <span class="text-gray-600">·</span>
+          <span class="opacity-50">·</span>
           <span>Kernel {{ server?.kernel || '-' }}</span>
-          <span class="text-gray-600">·</span>
+          <span class="opacity-50">·</span>
           <span>Agent v{{ server?.agent_version || '-' }}</span>
-          <button @click="$emit('refresh')" :disabled="loading" class="ml-1 text-gray-400 hover:text-cyan-300 transition cursor-pointer disabled:opacity-50" :title="loading ? t('syncing') : (t('dash_sync_tooltip') || 'Refresh')" :aria-label="loading ? t('syncing') : (t('dash_sync_tooltip') || 'Refresh')">
-            <svg class="w-3.5 h-3.5 inline" :class="{ 'animate-spin text-cyan-400': loading }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <button @click="$emit('refresh')" :disabled="loading" class="ml-1 text-noc-muted hover:text-cyan-300 transition cursor-pointer disabled:opacity-50" :title="loading ? t('syncing') : (t('dash_sync_tooltip') || 'Refresh')" :aria-label="loading ? t('syncing') : (t('dash_sync_tooltip') || 'Refresh')">
+            <svg class="w-3.5 h-3.5 inline" :class="{ 'animate-spin text-cyan-400': loading }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
               <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/>
             </svg>
@@ -51,8 +48,10 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-2 shrink-0 ml-auto" @click.stop>
-      <div class="flex items-center bg-noc-void border border-slate-800 rounded-md p-0.5">
+    <div class="flex items-center gap-2 shrink-0 ml-auto flex-wrap" @click.stop>
+      <slot name="actions" />
+
+      <div class="flex items-center bg-noc-void border border-noc-border rounded-md p-0.5">
         <button @click="$emit('navigate-host', -1)" class="px-2 py-1 text-xs text-gray-400 hover:text-white hover:bg-gray-800 rounded transition cursor-pointer flex items-center justify-center" title="Previous server ([)" aria-label="Previous server ([)">
           <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
@@ -94,15 +93,11 @@
         </button>
       </div>
 
-      <div class="flex items-center gap-1 border-l border-cyan-500/30 pl-2">
-        <button @click="$emit('minimize')" class="p-1.5 rounded text-gray-400 hover:text-white hover:bg-gray-800/80 transition cursor-pointer" :title="t('ws_minimize')" :aria-label="t('ws_minimize')">
+      <div class="flex items-center gap-1 border-l border-noc-border pl-2">
+        <button @click="$emit('minimize')" class="p-1.5 rounded text-noc-muted hover:text-noc-text hover:bg-noc-card-hover transition cursor-pointer" :title="t('ws_minimize')" :aria-label="t('ws_minimize')">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
         </button>
-        <button @click="$emit('toggle-maximize')" class="p-1.5 rounded text-gray-400 hover:text-white hover:bg-gray-800/80 transition cursor-pointer font-bold text-xs" :title="isMaximized ? t('ws_restore') : t('ws_maximize')" :aria-label="isMaximized ? t('ws_restore') : t('ws_maximize')">
-          <svg v-if="!isMaximized" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
-          <svg v-else class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="13" height="13" x="8" y="3" rx="1.5"/><path d="M4 8H3a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-1"/></svg>
-        </button>
-        <button @click="$emit('close')" class="p-1.5 rounded text-gray-400 hover:text-rose-400 hover:bg-rose-950/60 transition cursor-pointer" :title="t('ws_close')" :aria-label="t('ws_close')">
+        <button @click="$emit('close')" class="p-1.5 rounded text-noc-muted hover:text-rose-400 hover:bg-rose-950/60 transition cursor-pointer" :title="t('ws_close')" :aria-label="t('ws_close')">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>

@@ -39,71 +39,19 @@
 
       <!-- Navigation -->
       <nav class="hidden md:flex items-center gap-1 border-l border-noc-border pl-3 text-[13px] overflow-x-auto no-scrollbar">
-        <!-- Dashboard -->
         <button
-          @click="$emit('nav', 'dashboard')"
+          v-for="item in navItems"
+          :key="item.id"
+          type="button"
+          @click="$emit('nav', item.id)"
           :class="[
             'px-2.5 py-1.5 rounded-md transition-colors cursor-pointer flex items-center gap-1.5 font-medium border whitespace-nowrap shrink-0',
-            activeTab === 'dashboard'
+            activeTab === item.id
               ? 'noc-accent-active font-semibold'
               : 'text-noc-muted hover:text-noc-text hover:bg-noc-card-hover border-transparent'
           ]"
         >
-          <span>{{ t('nav_dashboard') }}</span>
-        </button>
-
-        <!-- Incidents -->
-        <button
-          @click="$emit('nav', 'incidents')"
-          :class="[
-            'px-2.5 py-1.5 rounded-md transition-colors cursor-pointer flex items-center gap-1.5 font-medium border whitespace-nowrap shrink-0',
-            activeTab === 'incidents'
-              ? 'noc-accent-active font-semibold'
-              : 'text-noc-muted hover:text-noc-text hover:bg-noc-card-hover border-transparent'
-          ]"
-        >
-          <span>{{ t('nav_incidents') }}</span>
-        </button>
-
-        <!-- Asset Inventory -->
-        <button
-          @click="$emit('nav', 'assets')"
-          :class="[
-            'px-2.5 py-1.5 rounded-md transition-colors cursor-pointer flex items-center gap-1.5 font-medium border whitespace-nowrap shrink-0',
-            activeTab === 'assets'
-              ? 'noc-accent-active font-semibold'
-              : 'text-noc-muted hover:text-noc-text hover:bg-noc-card-hover border-transparent'
-          ]"
-        >
-          <span>{{ t('nav_assets') }}</span>
-        </button>
-
-        <!-- Audit Trail -->
-        <button
-          v-if="user?.is_master_admin || user?.permissions?.can_audit"
-          @click="$emit('nav', 'audit')"
-          :class="[
-            'px-2.5 py-1.5 rounded-md transition-colors cursor-pointer flex items-center gap-1.5 font-medium border whitespace-nowrap shrink-0',
-            activeTab === 'audit'
-              ? 'noc-accent-active font-semibold'
-              : 'text-noc-muted hover:text-noc-text hover:bg-noc-card-hover border-transparent'
-          ]"
-        >
-          <span>{{ t('nav_audit') }}</span>
-        </button>
-
-        <!-- Settings & RBAC -->
-        <button
-          v-if="user?.is_master_admin || user?.permissions?.can_manage_users || user?.permissions?.can_manage_viewers"
-          @click="$emit('nav', 'settings')"
-          :class="[
-            'px-2.5 py-1.5 rounded-md transition-colors cursor-pointer flex items-center gap-1.5 font-medium border whitespace-nowrap shrink-0',
-            activeTab === 'settings'
-              ? 'noc-accent-active font-semibold'
-              : 'text-noc-muted hover:text-noc-text hover:bg-noc-card-hover border-transparent'
-          ]"
-        >
-          <span>{{ t('nav_settings') }}</span>
+          <span>{{ item.label }}</span>
         </button>
       </nav>
     </div>
@@ -172,7 +120,7 @@
         </button>
       </div>
       <button
-        v-for="item in mobileNavItems"
+        v-for="item in navItems"
         :key="item.id"
         type="button"
         @click="$emit('nav', item.id); mobileMenuOpen = false"
@@ -194,6 +142,7 @@ import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { Mail } from 'lucide-vue-next'
 import { useI18n } from '../i18n'
 import { useControlPlaneStore } from '../stores/controlPlane'
+import { getVisibleNavItems } from '../config/navigation'
 import NavbarUserMenu from './NavbarUserMenu.vue'
 
 const props = defineProps({
@@ -227,18 +176,10 @@ function toggleFullscreen() {
 onMounted(() => document.addEventListener('fullscreenchange', syncFullscreen))
 onUnmounted(() => document.removeEventListener('fullscreenchange', syncFullscreen))
 
-const mobileNavItems = computed(() => {
-  const items = [
-    { id: 'dashboard', label: t('nav_dashboard') },
-    { id: 'incidents', label: t('nav_incidents') },
-    { id: 'assets', label: t('nav_assets') },
-  ]
-  if (props.user?.is_master_admin || props.user?.permissions?.can_audit) {
-    items.push({ id: 'audit', label: t('nav_audit') })
-  }
-  if (props.user?.is_master_admin || props.user?.permissions?.can_manage_users || props.user?.permissions?.can_manage_viewers) {
-    items.push({ id: 'settings', label: t('nav_settings') })
-  }
-  return items
-})
+const navItems = computed(() =>
+  getVisibleNavItems(props.user).map((item) => ({
+    id: item.id,
+    label: t(item.labelKey),
+  }))
+)
 </script>

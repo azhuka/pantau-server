@@ -138,63 +138,39 @@
 <script setup>
 import { ref } from 'vue'
 import { useModalEsc } from '../../utils/useModalEsc'
+import {
+  ACCENT_OPTIONS as ACCENTS,
+  DEFAULT_UI_PREFERENCES,
+  DENSITY_OPTIONS as DENSITIES,
+  THEME_OPTIONS as THEMES,
+  UI_STYLE_OPTIONS as UI_STYLES,
+  loadStoredPreferences,
+  saveAndApplyPreferences,
+} from '../../config/preferences'
 
 const props = defineProps({ isOpen: Boolean })
 const emit = defineEmits(['close'])
 
-const UI_STYLES = [
-  { id: 'default', label: 'Default NOC', desc: 'Balanced rounded panels' },
-  { id: 'linear', label: 'Linear Minimal', desc: 'Hairline borders, calm elevation' },
-  { id: 'patternfly', label: 'PatternFly Enterprise', desc: 'Crisp infrastructure console' },
-  { id: 'carbon', label: 'Carbon Dense', desc: 'Sharp precision corners, flat' },
-  { id: 'grafana', label: 'Grafana Calm', desc: 'Flat observability panels' },
-]
-
-const THEMES = [
-  { id: 'dark', label: 'Slate', desc: 'Classic neutral dark', swatches: ['#0b0e14', '#161c28', '#94a3b8'] },
-  { id: 'obsidian', label: 'Obsidian OLED', desc: 'Pure high-contrast black', swatches: ['#000000', '#0b0b10', '#e2e8f0'] },
-  { id: 'midnight', label: 'Graphite Glass', desc: 'Frosted neutral charcoal', swatches: ['#0d0f14', 'rgba(38, 44, 58, 0.9)', '#cbd5e1'] },
-  { id: 'navy', label: 'Deep Space', desc: 'Cool deep navy', swatches: ['#040b1a', '#0c1b38', '#38bdf8'] },
-  { id: 'emerald', label: 'Emerald Slate', desc: 'Deep forest charcoal', swatches: ['#07120f', '#11241f', '#34d399'] },
-  { id: 'dusk', label: 'Velvet Dusk', desc: 'Warm aubergine plum', swatches: ['#0f0b14', '#1d1628', '#c084fc'] },
-  { id: 'carbon', label: 'Amber Carbon', desc: 'Warm bronze espresso', swatches: ['#110e0b', '#221c15', '#fbbf24'] },
-  { id: 'light', label: 'Light Mode', desc: 'Bright daytime contrast', swatches: ['#f1f5f9', '#ffffff', '#0284c7'] },
-]
-
-const ACCENTS = [
-  { id: 'cyan', label: 'Cyan', swatch: '#38bdf8' },
-  { id: 'indigo', label: 'Indigo', swatch: '#818cf8' },
-  { id: 'emerald', label: 'Emerald', swatch: '#34d399' },
-  { id: 'violet', label: 'Violet', swatch: '#c084fc' },
-  { id: 'amber', label: 'Amber', swatch: '#fbbf24' },
-]
-
-const DENSITIES = [
-  { id: 'compact', label: 'Compact', desc: 'Dense rows' },
-  { id: 'comfortable', label: 'Comfortable', desc: 'Spacious padding' },
-]
-
-const selectedUiStyle = ref(localStorage.getItem('pantau_ui_style') || 'default')
-const selectedTheme = ref(localStorage.getItem('pantau_theme') || 'dark')
-const selectedAccent = ref(localStorage.getItem('pantau_accent') || 'cyan')
-const selectedDensity = ref(localStorage.getItem('pantau_density') || 'compact')
+const initial = loadStoredPreferences()
+const selectedUiStyle = ref(initial.uiStyle)
+const selectedTheme = ref(initial.theme)
+const selectedAccent = ref(initial.accent)
+const selectedDensity = ref(initial.density)
 
 function applyPreferences() {
-  localStorage.setItem('pantau_ui_style', selectedUiStyle.value)
-  localStorage.setItem('pantau_theme', selectedTheme.value)
-  localStorage.setItem('pantau_accent', selectedAccent.value)
-  localStorage.setItem('pantau_density', selectedDensity.value)
-  document.documentElement.setAttribute('data-ui-style', selectedUiStyle.value)
-  document.documentElement.setAttribute('data-theme', selectedTheme.value)
-  document.documentElement.setAttribute('data-accent', selectedAccent.value)
-  document.documentElement.setAttribute('data-density', selectedDensity.value)
+  saveAndApplyPreferences({
+    uiStyle: selectedUiStyle.value,
+    theme: selectedTheme.value,
+    accent: selectedAccent.value,
+    density: selectedDensity.value,
+  })
 }
 
 function resetDefaults() {
-  selectedUiStyle.value = 'default'
-  selectedTheme.value = 'dark'
-  selectedAccent.value = 'cyan'
-  selectedDensity.value = 'compact'
+  selectedUiStyle.value = DEFAULT_UI_PREFERENCES.uiStyle
+  selectedTheme.value = DEFAULT_UI_PREFERENCES.theme
+  selectedAccent.value = DEFAULT_UI_PREFERENCES.accent
+  selectedDensity.value = DEFAULT_UI_PREFERENCES.density
   applyPreferences()
 }
 

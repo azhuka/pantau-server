@@ -54,9 +54,23 @@
       </div>
     </div>
 
-    <!-- MAIN CONTENT VIEWPORT (VUE ROUTER) -->
+    <!-- MAIN CONTENT VIEWPORT (VUE ROUTER OR FULL-PAGE WORKSPACE) -->
     <main class="flex-1 max-w-[1650px] w-full mx-auto px-3 sm:px-5 pt-3 sm:pt-5 pb-28 sm:pb-32">
-      <router-view v-slot="{ Component }">
+      <ServerWorkspaceModal
+        v-if="store.isWorkspaceOpen && !store.isWorkspaceMinimized"
+        :server-id="store.workspaceServerId ?? undefined"
+        :is-open="store.isWorkspaceOpen"
+        :is-minimized="store.isWorkspaceMinimized"
+        :initial-floating-tool="store.initialFloatingTool ?? undefined"
+        :assets-list="store.servers"
+        :current-user="store.currentUser"
+        @close="store.closeWorkspace"
+        @minimize="store.minimizeWorkspace"
+        @switch-server="store.onWorkspaceSwitchServer"
+        @server-updated="store.onServerUpdated"
+        @refresh-problems="store.fetchProblems"
+      />
+      <router-view v-else v-slot="{ Component }">
         <component
           :is="Component"
           :servers="store.servers"
@@ -85,21 +99,6 @@
         <span class="text-emerald-400 font-medium">{{ t('footer_live_synced') }}</span>
       </div>
     </footer>
-
-    <ServerWorkspaceModal
-      v-if="store.isWorkspaceOpen"
-      :server-id="store.workspaceServerId ?? undefined"
-      :is-open="store.isWorkspaceOpen"
-      :is-minimized="store.isWorkspaceMinimized"
-      :initial-floating-tool="store.initialFloatingTool ?? undefined"
-      :assets-list="store.servers"
-      :current-user="store.currentUser"
-      @close="store.closeWorkspace"
-      @minimize="store.minimizeWorkspace"
-      @switch-server="store.onWorkspaceSwitchServer"
-      @server-updated="store.onServerUpdated"
-      @refresh-problems="store.fetchProblems"
-    />
 
     <div class="fixed bottom-10 right-6 z-[100040] flex flex-wrap-reverse items-end justify-end gap-2 max-w-[calc(100vw-3rem)] pointer-events-none">
       <MinimizedModalsTray />
@@ -156,6 +155,8 @@ import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from './i18n'
 import { useControlPlaneStore } from './stores/controlPlane'
+import { NAV_HOTKEY_MAP } from './config/navigation'
+import { applyStoredPreferences } from './config/preferences'
 import { apiFetch } from './utils/api'
 import { confirmAction, useToast } from './utils/useToast'
 import type { OperatorMessageItem, ProblemItem, TabName, User } from './types/api'
@@ -188,6 +189,9 @@ const incidentHistoryProbe = ref<{ id: number; name: string } | null>(null)
 const activeTab = computed<string>(() => String(route.name || 'dashboard'))
 
 function handleNav(tab: string) {
+  if (store.isWorkspaceOpen && !store.isWorkspaceMinimized) {
+    store.minimizeWorkspace()
+  }
   const target: TabName = store.canAccessTab(tab) ? (tab as TabName) : 'dashboard'
   if (route.name !== target) router.push({ name: target })
 }
@@ -313,15 +317,12 @@ function handleGlobalKeydown(e: KeyboardEvent) {
   if (!store.currentUser || (store.isWorkspaceOpen && !store.isWorkspaceMinimized)) return
   const tag = (document.activeElement as HTMLElement | null)?.tagName || ''
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return
-  const keyMap: Record<string, TabName> = { '1': 'dashboard', '2': 'incidents', '3': 'assets', '4': 'audit', '5': 'settings' }
-  if (keyMap[e.key]) handleNav(keyMap[e.key])
+  const target = NAV_HOTKEY_MAP[e.key]
+  if (target) handleNav(target)
 }
 
 onMounted(async () => {
-  document.documentElement.setAttribute('data-ui-style', localStorage.getItem('pantau_ui_style') || 'default')
-  document.documentElement.setAttribute('data-theme', localStorage.getItem('pantau_theme') || 'dark')
-  document.documentElement.setAttribute('data-accent', localStorage.getItem('pantau_accent') || 'cyan')
-  document.documentElement.setAttribute('data-density', localStorage.getItem('pantau_density') || 'compact')
+  applyStoredPreferences()
   await store.checkAuth()
   if (store.currentUser && !store.canAccessTab(activeTab.value)) handleNav('dashboard')
   window.addEventListener('keydown', handleGlobalKeydown)
