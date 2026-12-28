@@ -393,17 +393,18 @@ Memiliki 3 sub-tab (status tab tersimpan di `sessionStorage`) dan tombol **`Down
 > Bagian ini adalah **panduan utama dan sumber kebenaran tunggal (*living document*)** untuk pembahasan ulang serta penyempurnaan sistem **Insiden, Severity, dan Notice** pada Pantau Server. Setiap perubahan definisi yang disepakati **wajib langsung diperbarui di bagian ini** sebelum kode diubah.
 
 #### A. Status Keputusan
-- **Sudah Disepakati:**
-  - `info` **tidak lagi termasuk kategori insiden** (tidak dihitung ke `active_total`, `Active`, tidak masuk MTTR, dan tidak muncul di panel `Active Incidents`). Label tampilannya tetap **`Info`** (bukan *Notice*).
-  - **Insiden Aktif** disederhanakan menjadi **3 tingkat severity** (mengikuti konvensi Zabbix): **`warning`**, **`average`**, **`high`**.
-  - **Dasbor Makro:** Kartu KPI ringkasan atas memakai label **`Incident Summary`** (angka kanan atas: **`Active: N`**), dan tabel **`Active Incidents`** tetap tampil di bawahnya untuk daftar insiden aktif nyata (tanpa badge `0 ACTIVE` maupun teks berulang saat kosong). Mengklik kotak severity di kartu membuka **Anchored Floating Popover** (`SevDetailPanel.vue`) tepat di bawah kotak yang diklik tanpa menggeser tabel dan tanpa backdrop gelap, memiliki tombol `[ x ]` dan `Esc`, serta tidak tertutup saat klik sembarang tempat.
-  - Istilah klasifikasi kekritisan aset adalah **Environment** (dengan nilai kolom DB `environment`: **`production_core`**, **`production_standard`**, **`non_production`**). Istilah `tier` sudah dihapus total dari basis data, API, dan UI (`v0.5.97`).
-  - **Prinsip Penentuan Severity:** Severity ditentukan oleh kombinasi **Dampak Teknis × Environment** — tidak semua insiden aktif pada aset *Production Core* maupun *Production Standard* otomatis naik ke `high`.
-  - **Pemisahan Domain pada `Production Core`:**
-    - **(a) Server / Host:** Mencakup konektivitas host, resource (`CPU`, `RAM`, `Swap`, `Disk`), kesehatan kernel/storage, serta **layanan utama server/OS** (`systemd`, `ssh`/`sshd`, `systemd-resolved`, `ufw`, `docker` runtime, `pantau-agent`). Eskalasi bertahap `warning` (anomali awal resource) $\rightarrow$ `average` (insiden operasional menengah yang lazim terjadi, mis. `Agent Down`, `SSH Unreachable`, resource tinggi 90–94.9%, `service_flapping`) $\rightarrow$ `high` (host offline total / tidak dapat dijangkau, resource penuh $\ge 95\%$, layanan utama server lumpuh, atau kerusakan kernel/storage aktif).
-    - **(b) Layanan Aplikasi & Endpoints:** Mencakup daemon aplikasi (`nginx`, `mariadb`/`mysql`, `postgresql`, `php-fpm`, `redis`, dll.) serta `Endpoint Probe` (HTTP/HTTPS, TCP, ICMP). Eskalasi bertahap `warning` (pekerjaan/latensi di atas normal namun pelayanan masih wajar, waspada) $\rightarrow$ `average` (layanan aplikasi/endpoint bekerja berat di atas batas normal atau mengalami degradasi nyata/flapping) $\rightarrow$ `high` (aplikasi/endpoint offline, tidak dapat dijangkau, jaringan aplikasi putus, atau daemon aplikasi utama mati total/crash).
-- **Dalam Pembahasan (Draf Usulan — Belum Diimplementasikan ke Kode):**
-  - Rincian tabel pemetaan `Production Standard` dan `Non-Production` di bawah ini, pemisahan daftar `CRITICAL_SERVICES` di kode menjadi **Layanan Utama Server** vs **Layanan Aplikasi**, dukungan tingkat `average` pada `probe_degraded` (saat ini baru `warning`), hysteresis `disk_usage`, klasifikasi path sensitif FIM, dan perapian penamaan `ssh_fail_danger` di kode.
+- **Sudah Disepakati & Berlaku sebagai Standar Baku:**
+  1. **`info` Bukan Insiden:** `info` hanya berstatus **Notice / Announcement** (tidak masuk `active_total`, `Active: N`, `active_problems_count`, maupun MTTR). Label UI tetap **`Info`**.
+  2. **3 Tingkat Severity Insiden Aktif:** **`warning`**, **`average`**, dan **`high`** (mengikuti standar Zabbix).
+  3. **3 Environment Aset:** **`Production Core`** (`production_core`), **`Production Standard`** (`production_standard`), dan **`Non-Production`** (`non_production`). Istilah `tier` sudah dihapus total (`v0.5.97`).
+  4. **Prinsip Penentuan Severity (Dampak Teknis × Environment):** Environment adalah batas atas eskalasi untuk gangguan operasional/resource, bukan pemicu otomatis ke `high` — kecuali untuk **bahaya keamanan aktif** (`ssh_breach`, root bypass, akun restricted) dan **kerusakan filesystem root (`disk_ro` pada `/`)**.
+  5. **Pemisahan Domain Layanan (OS vs Aplikasi):**
+     - **Layanan Utama Server (OS):** `systemd`, `ssh`/`sshd`, `systemd-resolved`, `ufw`/`firewalld`, `docker` runtime, `pantau-agent`.
+     - **Layanan Aplikasi & Endpoints:** `nginx`, `mariadb`/`mysql`, `postgresql`, `php-fpm`, `redis`, `apache2`, `caddy`, `haproxy`, serta `Endpoint Probe` (`HTTP/HTTPS`, `TCP`, `ICMP`).
+  6. **Dasbor & Popover:** Kartu KPI memakai **`Incident Summary`** (`Active: N`), tabel **`Active Incidents`** tetap tampil di halaman utama, dan klik kotak severity membuka **Anchored Floating Popover** (`SevDetailPanel.vue`, `z-[55]`, tanpa backdrop, `[ x ]` + `Esc`, tidak tutup saat klik luar).
+  7. **Aksi Terotorisasi Operator (`Best Practice`):** Aksi terencana oleh operator (`reboot_host`, `poweroff_host`, `stop_service` manual) dicatat di Audit Trail dan berstatus `info` (Notice) agar tidak mengotori angka insiden aktif dan MTTR.
+- **Tahap Implementasi Kode Berikutnya (Lihat Bagian G):**
+  - Pemisahan daftar layanan OS vs Aplikasi di `problem_helpers.py`, eskalasi `average` pada `probe_degraded`, penerapan `dev.environment` di `snmp_service.py` + form UI Network Device, hysteresis `disk_usage`, penyelarasan event `info` SSH/Web Login ke `operator_message_service.py`, dan integrasi Telegram Bot.
 
 #### B. Definisi 3 Tingkat Severity Insiden vs Notice
 
@@ -431,77 +432,76 @@ Berlaku untuk seluruh jenis aset (`Server / Host`, `Endpoint Probe`, dan `Networ
 
 ##### 1. Aset: Host / Server
 
-| Sub-Kelompok | Insiden | Production Core | Production Standard | Non-Production |
+| Sub-Kelompok | Insiden (`key`) | Production Core | Production Standard | Non-Production |
 | :--- | :--- | :--- | :--- | :--- |
-| **Konektivitas** | Reboot / Power OFF oleh operator | `warning` | `warning` | `warning` |
-| | Agent Down / SSH Unreachable | `average` | `average` | `warning` |
-| | Server Offline total (`60s–179s`) | `average` | `average` | `warning` |
-| | Server Offline total (`>= 180s`) | `high` | `average` | `warning` |
-| **Layanan** | Service dimatikan operator | `warning` | `warning` | `warning` |
-| | Service sekunder mati | `average` | `warning` | `warning` |
-| | Service inti mati (`nginx`, `mariadb`, `sshd`, `docker`, dll.) | `average` → `high` (`>= 60s`) | `average` | `warning` |
-| | Service mati akibat OOM Kill | `high` | `average` | `warning` |
-| | Service *flapping* (`>= 3` restart / 10m) | `average` | `average` | `warning` |
-| **Resource** | CPU / RAM / Swap / Disk ≥ ambang *Warn* | `warning` | `warning` | `warning` |
-| | CPU / RAM / Swap / Disk ≥ ambang *Average* | `average` | `average` | `warning` |
-| | CPU / RAM / Swap / Disk ≥ ambang *High* | `high` | `average` | `warning` |
-| | Disk I/O Latency tinggi (`>= 50 ms` / `>= 100 ms`) | `warning` / `average` | `warning` / `average` | `warning` |
-| **Kernel & Hardware** | Kernel Panic / MCE | `high` | `high` | `warning` |
-| | Filesystem Read-Only (`disk_ro`) pada `/` | `high` | `high` | `high` |
-| | Filesystem Read-Only (`disk_ro`) selain `/` | `high` | `average` | `warning` |
-| | OOM Kill / Disk I/O Error | `high` | `average` | `warning` |
-| | Process Segfault (`SIGSEGV`) | `average` | `warning` | `warning` |
-| | S.M.A.R.T. Failing | `high` | `average` | `warning` |
-| | Suhu disk tinggi / SSD endurance rendah | `warning` → `high` | `warning` → `average` | `warning` |
-| | Reallocated sectors (`> 50`) | `warning` | `warning` | `warning` |
-| **Keamanan** *(tidak turun karena Environment)* | SSH failed logins (≥ *Warn*) | `warning` | `warning` | `warning` |
-| | SSH brute-force suspected (> *Average*) | `average` | `average` | `average` |
-| | SSH `root` aktif saat `PermitRootLogin` aktif | `average` | `average` | `average` |
-| | SSH `root` aktif saat `PermitRootLogin=no` | `high` | `high` | `high` |
-| | SSH akun sistem/restricted atau dari IP brute-force | `high` | `high` | `high` |
+| **Konektivitas & Agen** | Reboot / Power OFF terotorisasi oleh operator | `info` (Notice) | `info` (Notice) | `info` (Notice) |
+| | `agent_stale` — Agent Down (OS & SSH hidup, agen diam $\ge 60\text{s}$) | `average` | `average` | `warning` |
+| | `agent_stale` — SSH Unreachable (Ping hidup, SSH mati $\ge 60\text{s}$) | `average` | `average` | `warning` |
+| | `agent_stale` — Server Offline total (`60s–179s`) | `average` | `average` | `warning` |
+| | `agent_stale` — Server Offline total (`>= 180s`) | `high` | `average` | `warning` |
+| **Layanan Utama Server (OS)** | `service_down` dimatikan manual oleh operator | `info` (Notice) | `info` (Notice) | `info` (Notice) |
+| | `service_down` layanan OS inti (`sshd`, `systemd-resolved`, `ufw`, `docker` runtime) | `average` $\rightarrow$ `high` (`>= 60s`) | `average` | `warning` |
+| | `service_down` akibat OOM Kill | `high` | `average` | `warning` |
+| | `service_flapping` (`>= 3` restart / 10m) | `average` | `average` | `warning` |
+| **Layanan Aplikasi di Host** | `service_down` daemon aplikasi utama (`nginx`, `mariadb`, `mysql`, `postgresql`, `php-fpm`, `redis`, `apache2`, `caddy`, `haproxy`) | `average` $\rightarrow$ `high` (`>= 60s`) | `average` | `warning` |
+| | `service_down` daemon aplikasi sekunder / non-inti | `average` | `warning` | `warning` |
+| | `service_flapping` daemon aplikasi (`>= 3` restart / 10m) | `average` | `average` | `warning` |
+| **Resource & Storage** | `cpu_usage` / `ram_usage` / `swap_usage` / `disk_usage` $\ge$ ambang *Warn* (`85%` / `80%` / `90%`) | `warning` | `warning` | `warning` |
+| | `cpu_usage` / `ram_usage` / `swap_usage` / `disk_usage` $\ge$ ambang *Average* (`90%` / `86%` / `92.5%`) | `average` | `average` | `warning` |
+| | `cpu_usage` / `ram_usage` / `swap_usage` / `disk_usage` $\ge$ ambang *High* (`95%` / `92%` / `95%`) | `high` | `average` | `warning` |
+| | `disk_io_latency` tinggi (`50–99 ms` / `>= 100 ms`) | `warning` / `average` | `warning` / `average` | `warning` |
+| **Kernel & Hardware** | `kernel_panic` (Kernel Panic / MCE) | `high` | `high` | `warning` |
+| | `disk_ro` (Filesystem Read-Only) pada `/` | `high` | `high` | `high` |
+| | `disk_ro` (Filesystem Read-Only) selain `/` | `high` | `average` | `warning` |
+| | `oom_kill` / `disk_io_error` | `high` | `average` | `warning` |
+| | `segfault` (`SIGSEGV`) | `average` | `warning` | `warning` |
+| | `disk_smart_failing` (S.M.A.R.T. CRITICAL) | `high` | `average` | `warning` |
+| | `disk_smart_temp` ($\ge 65^\circ\text{C}$ / $\ge 75^\circ\text{C}$) & `disk_smart_wear` ($\le 10\%$ / $\le 3\%$) | `warning` $\rightarrow$ `high` | `warning` $\rightarrow$ `average` | `warning` |
+| | `disk_smart_sectors` (`reallocated_sectors > 50`) | `warning` | `warning` | `warning` |
+| **Keamanan & FIM** *(tidak turun karena Environment)* | `failed_logins` ($\ge 5$ gagal / 15m) | `warning` | `warning` | `warning` |
+| | `failed_logins` brute-force suspected ($> 12$ gagal / 15m) | `average` | `average` | `average` |
+| | `ssh_active_session` — `root` aktif saat `PermitRootLogin` aktif | `average` | `average` | `average` |
+| | `ssh_active_session` — `root` aktif saat `PermitRootLogin=no` | `high` | `high` | `high` |
+| | `ssh_active_session` — akun sistem/restricted atau dari IP brute-force | `high` | `high` | `high` |
 | | `ssh_breach` (login sukses pasca gagal / root bypass) | `high` | `high` | `high` |
-| | FIM anomaly path sensitif (`sudoers`, `passwd`, `sshd_config`, `authorized_keys`) | `average` | `average` | `average` |
-| | FIM anomaly path `system` lainnya | `warning` | `warning` | `warning` |
+| | `fim_anomaly` path sensitif (`sudoers`, `passwd`, `shadow`, `sshd_config`, `authorized_keys`) | `average` | `average` | `average` |
+| | `fim_anomaly` path `system` lainnya | `warning` | `warning` | `warning` |
 
-##### 2. Aset: Endpoint Probe & Layanan Aplikasi
+##### 2. Aset: Endpoint Probe & Layanan Aplikasi Eksternal
 
-| Insiden | Production Core | Production Standard | Non-Production |
+| Insiden (`key`) | Production Core | Production Standard | Non-Production |
 | :--- | :--- | :--- | :--- |
 | **Endpoint / App DOWN** (`probe_failed`, tidak dapat dijangkau) | `high` | `average` | `warning` |
-| **Endpoint Degraded Berat** (latensi $\ge 2\times$ ambang / timeout sporadis) | `average` | `average` | `warning` |
-| **Endpoint Degraded Ringan** (latensi di atas normal, pelayanan masih wajar) | `warning` | `warning` | `warning` |
+| **Endpoint Degraded Berat** (`probe_degraded`, latensi $\ge 2\times$ ambang / timeout sporadis) | `average` | `average` | `warning` |
+| **Endpoint Degraded Ringan** (`probe_degraded`, latensi di atas normal, pelayanan masih wajar) | `warning` | `warning` | `warning` |
 
-*(Jika endpoint tidak memiliki Environment tersendiri, mengikuti Environment server terkait.)*
+*(Jika endpoint tidak memiliki Environment tersendiri, otomatis mewarisi Environment server terkait.)*
 
 ##### 3. Aset: Network Device (SNMP)
 
-| Insiden | Production Core (Router Inti) | Production Standard (Distribusi/Cabang) | Non-Production (Lab/Test) |
+| Insiden (`key`) | Production Core (Router Inti) | Production Standard (Distribusi/Cabang) | Non-Production (Lab/Test) |
 | :--- | :--- | :--- | :--- |
 | **Device Offline** (`nd_offline`) | `high` | `average` | `warning` |
 | **WAN Link Down** (`nd_wan_down`) | `high` | `average` | `warning` |
 | **Gateway Unreachable** (`nd_gateway_down`) | `average` | `average` | `warning` |
-| **WAN Saturated / Router CPU High** (`>= 85%` / `>= 95%`) | `warning` / `average` | `warning` / `average` | `warning` |
-| **Interface Errors** (port fisik / tunnel `>= 500` error) | `warning` | `warning` | `warning` |
+| **WAN Saturated / Router CPU High** (`nd_wan_saturated`, `nd_cpu_high` $\ge 85\%$ / $\ge 95\%$) | `warning` / `average` | `warning` / `average` | `warning` |
+| **Interface Errors** (`nd_iface_errors` pada port fisik $\ge 500$ error) | `warning` | `warning` | `warning` |
 
-*(Catatan teknis: `NetworkDevice` sudah memiliki kolom `environment` di database dengan default `production_core`, namun belum ada pilihan input Environment pada form UI perangkat jaringan.)*
+*(Catatan: `NetworkDevice` sudah memiliki kolom `environment` di database dengan default `production_core`.)*
 
-#### F. Daftar Masalah Aktual di Kode yang Menjadi Target Perbaikan
-1. Evaluasi `disk_usage` belum memakai hysteresis 3 snapshot atau *deadband* turun.
-2. `pkg_updates` dan `ssh_active_session` normal masih dicatat sebagai `server_problems` dan ikut dihitung ke `active_total` serta MTTR.
-3. `disk_usage` belum memakai hysteresis 3 snapshot atau *deadband* turun.
-4. Penamaan severity & threshold di kode masih bercampur (`danger`/`critical`/`average`, `ssh_fail_danger`, dan komentar model `server/models/problem.py`).
-5. `service_down` di `Production Core` menaikkan semua service terpantau ke `danger`/`high` setelah 60 detik tanpa membedakan daemon inti vs sekunder.
-6. `fim_anomaly` belum memisahkan path keamanan sensitif dari path sistem biasa.
-7. `_service_restart_tracker` disimpan in-memory (reset saat backend restart).
-8. `operator_message_service.py` saat ini baru menyinkronkan insiden `high`/`average` dan *Early Warnings*; belum menyinkronkan event `info` (seperti sesi SSH/terminal legal) maupun login Dashboard Web.
+#### F. Penyelarasan Notifikasi, Alert Sound & Tampilan `info`
+- **Dua Tingkat Prioritas Notifikasi:**
+  - **`Important`** (ikon alert merah/oranye + suara alert web): insiden aktif `high` dan `average`, termasuk pelanggaran keamanan SSH (`ssh_breach`, root bypass, brute-force).
+  - **`Info`** (ikon informasi biru): *Early Warnings*, aktivitas login SSH/terminal legal (`ssh_active_session` normal), serta aktivitas login Dashboard Web.
+- **Kanal Pengiriman:** `NotificationPopover.vue` (ikon lonceng di navbar, kontrol *Local Web Alert Sound* Web Audio API), `NotificationHistoryModal.vue` (`All` / `Important` / `Info`, `Mark All Read`, `Clear History`), dan `MessageNotificationPopup.vue` (toast 60 detik). Integrasi Telegram Bot menampilkan status riil per item (`Telegram not configured` bila belum diatur di `Settings`).
 
-#### G. Poin Terbuka untuk Diskusi Lanjutan
-- **Environment `NetworkDevice` di UI:** Apakah form UI perangkat jaringan perlu ditambah pilihan input **Environment** (di database sudah tersedia kolom `environment` dengan default `production_core`).
-- **Klasifikasi Aksi Operator Terotorisasi:** Apakah aksi sengaja operator (`reboot_host`, `poweroff_host`, dan manual `stop_service`) tetap menjadi insiden `warning`, atau dipindah ke `info` / status pemeliharaan.
-- **Pemisahan Tampilan `info` (Notice):** Rancangan UI/API khusus untuk menampilkan daftar `info` di luar popover `INFO` dan `Notification History` (jika diperlukan).
-- **Sinkronisasi Event ke Sistem Notifikasi (`operator_message_service.py`):** Penambahan sinkronisasi event `info` (login SSH/sesi terminal legal) serta aktivitas login Dashboard Web agar muncul di `NotificationPopover` & `NotificationHistoryModal` sesuai alur 2-tier (`Important` vs `Info`).
-- **Integrasi Telegram Bot (Pihak ke-3) & Web Push:** Pengaturan Bot Token / Chat ID di `Settings`, uji kirim, dan pembaruan status pengiriman riil pada tiap item notifikasi (menggantikan status statis `Telegram not configured`).
-- **Detail Teknis Lanjutan:** Penanganan `disk_ro` pada partisi `/` di host `Non-Production`, serta batas definisi `agent_outdated` (selalu `info`, atau `warning` bila tertinggal versi major/incompatible).
+#### G. Daftar Celah Implementasi Kode (Roadmap Eksekusi Berikutnya)
+1. **Pemisahan Layanan OS vs Aplikasi (`problem_helpers.py` & `problem_service.py`):** Memisahkan `CRITICAL_SERVICES` menjadi layanan utama server (OS) dan layanan aplikasi, serta memindahkan aksi terotorisasi operator (`reboot_host`, `poweroff_host`, manual `stop_service`) ke `info`.
+2. **Eskalasi `probe_degraded` (`probe_service.py`):** Menambahkan tingkat `average` saat latensi endpoint $\ge 2\times$ ambang batas (saat ini baru mendukung `warning`).
+3. **Dukungan Environment pada `NetworkDevice` (`snmp_service.py` & UI Form):** Membaca `dev.environment` saat mengevaluasi `nd_*` dan menambahkan pilihan `Environment` di form tambah/edit perangkat jaringan.
+4. **Hysteresis `disk_usage` & Persistensi Restart Tracker (`problem_service.py`):** Menambahkan hysteresis/deadband turun pada `disk_usage` dan menyimpan `_service_restart_tracker` secara persisten.
+5. **Perapian Penamaan Threshold (`problem_helpers.py` / `SettingsView`):** Mengganti sisa kunci internal `*_danger` / `ssh_fail_danger` menjadi `*_high` / `ssh_fail_average` agar seragam penuh.
+6. **Sinkronisasi Event `info` & Telegram (`operator_message_service.py` & `SettingsView`):** Menyinkronkan login SSH legal dan login Dashboard Web ke sistem notifikasi, serta menambahkan konfigurasi Telegram Bot (Token/Chat ID + uji kirim).
 
 ---
 
