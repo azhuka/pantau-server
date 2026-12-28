@@ -16,7 +16,7 @@
       </button>
       <!-- Brand -->
       <div class="flex items-center gap-2.5 cursor-pointer group shrink-0" @click="$emit('nav', 'dashboard')">
-        <div class="w-8 h-8 rounded-md bg-noc-card border border-noc-border flex items-center justify-center group-hover:border-noc-border-strong transition-colors shrink-0" style="color: var(--hud-accent)">
+        <div class="w-8 h-8 rounded-md bg-noc-card border border-noc-border flex items-center justify-center group-hover:border-noc-border-strong transition-colors shrink-0 text-noc-accent">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/>
             <rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>

@@ -8,8 +8,7 @@
           <span>Audit Log</span>
           <span
             v-if="lastSyncTime"
-            class="px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wider border"
-            style="color: var(--status-ok-text); border-color: var(--status-ok-border); background: var(--status-ok-bg);"
+            class="px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wider border text-[var(--status-ok-text)] border-[var(--status-ok-border)] bg-[var(--status-ok-bg)]"
           >
             LIVE · {{ lastSyncTime }}
           </span>

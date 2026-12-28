@@ -71,8 +71,7 @@
         v-if="selectedGroup || assetFilter.trim()"
         type="button"
         @click="$emit('reset-filters')"
-        class="px-2.5 py-1 rounded-md bg-noc-void border text-[11px] font-semibold transition cursor-pointer"
-        style="border-color: var(--status-warn-border); color: var(--status-warn-text);"
+        class="px-2.5 py-1 rounded-md bg-noc-void border border-[var(--status-warn-border)] text-[var(--status-warn-text)] text-[11px] font-semibold transition cursor-pointer"
       >
         {{ t('flt_reset') }}
       </button>

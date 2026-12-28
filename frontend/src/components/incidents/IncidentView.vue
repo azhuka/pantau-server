@@ -27,8 +27,7 @@
         <button
           v-if="canManageThresholds"
           @click="showAutoFixModal = true"
-          class="px-3 py-1.5 rounded-md bg-noc-void border font-semibold text-xs transition cursor-pointer flex items-center gap-2 hover:brightness-110"
-          style="border-color: var(--status-ok-border); color: var(--status-ok-text);"
+          class="px-3 py-1.5 rounded-md bg-noc-void border border-[var(--status-ok-border)] text-[var(--status-ok-text)] font-semibold text-xs transition cursor-pointer flex items-center gap-2 hover:brightness-110"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>

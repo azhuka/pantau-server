@@ -32,7 +32,7 @@
             <span class="text-[11px] font-bold uppercase tracking-wider text-noc-accent">{{ t('dash_kpi_host') }}</span>
           </div>
           <div class="flex items-center gap-1.5 font-mono text-xs shrink-0 whitespace-nowrap">
-            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold whitespace-nowrap shrink-0 border" style="background-color: var(--status-ok-bg); color: var(--status-ok-text); border-color: var(--status-ok-border);">
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-bold whitespace-nowrap shrink-0 border bg-[var(--status-ok-bg)] text-[var(--status-ok-text)] border-[var(--status-ok-border)]">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
               <span>{{ upCount }} {{ t('dash_kpi_up').toUpperCase() }}</span>
             </span>
@@ -113,7 +113,7 @@
         <div class="text-xs font-semibold uppercase tracking-wide text-noc-muted flex items-center gap-2 whitespace-nowrap">
           <span>{{ t('dash_kpi_system_clock').toUpperCase() }}</span>
         </div>
-        <span class="text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold border shrink-0" style="background-color: var(--status-ok-bg); color: var(--status-ok-text); border-color: var(--status-ok-border);">
+        <span class="text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold border shrink-0 bg-[var(--status-ok-bg)] text-[var(--status-ok-text)] border-[var(--status-ok-border)]">
           {{ t('dash_kpi_wita') }}
         </span>
       </div>

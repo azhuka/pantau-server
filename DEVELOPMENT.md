@@ -411,6 +411,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.82
+
+- Menghapus seluruh 15 atribut inline `style="..."` statis tersisa pada 9 komponen aktif dan menggantinya dengan variabel token CSS semantik serta kelas utilitas Tailwind (`AuditView`, `Navbar`, `NavbarUserMenu`, `LoginModal`, `IncidentView`, `DashboardAssetsToolbar`, `DashboardKpiBanner`, `WorkspaceLogsTab`, `WorkspaceOverviewTab`).
+
+
 ### Versi v0.5.81
 
 - Standardisasi komponen dasar antarmuka: menambahkan `NocButton.vue`, `NocBadge.vue`, `NocModal.vue`, dan `NocPrimitives.spec.ts`.

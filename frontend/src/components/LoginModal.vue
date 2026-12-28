@@ -72,7 +72,7 @@
             />
           </div>
 
-          <div v-if="errorMsg" class="p-2.5 rounded-md border text-xs leading-relaxed" style="background-color: var(--status-danger-bg); border-color: var(--status-danger-border); color: var(--status-danger-text);">
+          <div v-if="errorMsg" class="p-2.5 rounded-md border text-xs leading-relaxed bg-[var(--status-danger-bg)] border-[var(--status-danger-border)] text-[var(--status-danger-text)]">
             {{ errorMsg }}
           </div>
 
@@ -105,7 +105,7 @@
             />
           </div>
 
-          <div v-if="errorMsg" class="p-2.5 rounded-md border text-xs leading-relaxed" style="background-color: var(--status-danger-bg); border-color: var(--status-danger-border); color: var(--status-danger-text);">
+          <div v-if="errorMsg" class="p-2.5 rounded-md border text-xs leading-relaxed bg-[var(--status-danger-bg)] border-[var(--status-danger-border)] text-[var(--status-danger-text)]">
             {{ errorMsg }}
           </div>
           <button

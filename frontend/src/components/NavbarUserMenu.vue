@@ -47,10 +47,10 @@ onUnmounted(() => {
       <div class="text-right">
         <div class="text-xs font-semibold text-noc-text leading-none mb-1 whitespace-nowrap">{{ user.username }}</div>
         <div class="flex items-center justify-end">
-          <span v-if="user.is_master_admin || user.role === 'master_admin'" class="px-1.5 py-0.5 rounded text-[9px] font-semibold border tracking-wide" style="background-color: var(--status-info-bg); color: var(--status-info-text); border-color: var(--status-info-border);">MASTER ADMIN</span>
-          <span v-else-if="user.is_operator || user.role === 'operator'" class="px-1.5 py-0.5 rounded text-[9px] font-semibold border tracking-wide" style="background-color: var(--status-ok-bg); color: var(--status-ok-text); border-color: var(--status-ok-border);">OPERATOR</span>
-          <span v-else-if="user.is_viewer || user.role === 'viewer'" class="px-1.5 py-0.5 rounded text-[9px] font-semibold border tracking-wide" style="background-color: var(--status-neutral-bg); color: var(--status-neutral-text); border-color: var(--status-neutral-border);">VIEWER</span>
-          <span v-else class="px-1.5 py-0.5 rounded text-[9px] font-semibold border tracking-wide uppercase" style="background-color: var(--status-neutral-bg); color: var(--status-neutral-text); border-color: var(--status-neutral-border);">{{ user.role }}</span>
+          <span v-if="user.is_master_admin || user.role === 'master_admin'" class="px-1.5 py-0.5 rounded text-[9px] font-semibold border tracking-wide bg-[var(--status-info-bg)] text-[var(--status-info-text)] border-[var(--status-info-border)]">MASTER ADMIN</span>
+          <span v-else-if="user.is_operator || user.role === 'operator'" class="px-1.5 py-0.5 rounded text-[9px] font-semibold border tracking-wide bg-[var(--status-ok-bg)] text-[var(--status-ok-text)] border-[var(--status-ok-border)]">OPERATOR</span>
+          <span v-else-if="user.is_viewer || user.role === 'viewer'" class="px-1.5 py-0.5 rounded text-[9px] font-semibold border tracking-wide bg-[var(--status-neutral-bg)] text-[var(--status-neutral-text)] border-[var(--status-neutral-border)]">VIEWER</span>
+          <span v-else class="px-1.5 py-0.5 rounded text-[9px] font-semibold border tracking-wide uppercase bg-[var(--status-neutral-bg)] text-[var(--status-neutral-text)] border-[var(--status-neutral-border)]">{{ user.role }}</span>
         </div>
       </div>
       <svg class="w-3.5 h-3.5 text-noc-muted transition-transform" :class="userMenuOpen ? 'rotate-180 text-noc-accent' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -67,7 +67,7 @@ onUnmounted(() => {
         <span>UI Settings</span>
       </button>
       <div class="my-1 border-t border-noc-border"></div>
-      <button type="button" role="menuitem" @click="userMenuOpen = false; emit('logout')" class="w-full px-3 py-2 text-left hover:bg-noc-card-hover flex items-center gap-2.5 transition cursor-pointer" style="color: var(--status-danger-text);">
+      <button type="button" role="menuitem" @click="userMenuOpen = false; emit('logout')" class="w-full px-3 py-2 text-left text-[var(--status-danger-text)] hover:bg-noc-card-hover flex items-center gap-2.5 transition cursor-pointer">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
         </svg>

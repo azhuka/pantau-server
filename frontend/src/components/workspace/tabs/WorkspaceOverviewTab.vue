@@ -28,8 +28,7 @@
                 v-if="canEditNotes"
                 type="button"
                 @click="noteModalOpen = true"
-                class="inline-flex items-center justify-center rounded border border-purple-700/60 bg-purple-950/50 text-purple-300 hover:bg-purple-900/70 hover:text-white transition cursor-pointer"
-                style="width: 26px; height: 26px; min-width: 26px; border-radius: 4px;"
+                class="w-[26px] h-[26px] min-w-[26px] rounded-[4px] inline-flex items-center justify-center border border-purple-700/60 bg-purple-950/50 text-purple-300 hover:bg-purple-900/70 hover:text-white transition cursor-pointer"
                 title="Edit Host Description & Notes"
                aria-label="Edit Host Description & Notes">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -102,8 +101,7 @@
                 <button
                   type="button"
                   @click="openStorageAnalysis(d.mount || d.mounted_on || '/')"
-                  class="inline-flex items-center justify-center rounded border border-cyan-800/60 bg-cyan-950/50 text-cyan-300 hover:bg-cyan-900/70 hover:text-white transition cursor-pointer"
-                  style="width: 26px; height: 26px; min-width: 26px; border-radius: 4px;"
+                  class="w-[26px] h-[26px] min-w-[26px] rounded-[4px] inline-flex items-center justify-center border border-cyan-800/60 bg-cyan-950/50 text-cyan-300 hover:bg-cyan-900/70 hover:text-white transition cursor-pointer"
                   :title="`Analyze Storage on ${d.mount || d.mounted_on || '/'}`"
                  :aria-label="`Analyze Storage on ${d.mount || d.mounted_on || '/'}`">
                   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

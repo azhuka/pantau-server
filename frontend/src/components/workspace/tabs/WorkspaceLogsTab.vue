@@ -38,7 +38,7 @@
       @reset="levelFilter = 'all'; search = ''"
     >
       <template #fields>
-        <div class="noc-filter-col" style="min-width:210px;max-width:300px">
+        <div class="noc-filter-col min-w-[210px] max-w-[300px]">
           <label class="noc-filter-label">{{ t('flt_log_source') }}</label>
           <NocSelect
             :model-value="selectedSource"
