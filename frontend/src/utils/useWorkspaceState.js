@@ -1,7 +1,10 @@
 import { ref, computed } from 'vue'
 import { apiFetch } from './api'
+import { isViewerUser } from './formatters'
+import { useToast } from './useToast'
 
 export function useWorkspaceState({ props, currentServerId, hostSearchQuery, activeSubTab = null, t }) {
+  const toast = useToast()
   const loading = ref(false)
   const server = ref(null)
   const servicesList = ref([])
@@ -35,7 +38,7 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, act
 
   const canAccessTab = (tabId) => {
     if (!props.currentUser || props.currentUser.is_master_admin || props.currentUser.role === 'operator_utama') return true
-    const isViewer = props.currentUser?.role === 'viewer'
+    const isViewer = isViewerUser(props.currentUser)
     const p = userPerms.value
     const rules = {
       overview: true,
@@ -96,6 +99,7 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, act
   })
 
   let activeAbortController = null
+  let tabAbortController = null
   let loadSeq = 0
   let loadedServerId = null
   const loadedTabs = new Set()
@@ -117,32 +121,97 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, act
   }
 
   async function fetchTabEndpoints(sid, endpoints, signal, seq) {
-    if (!endpoints.length) return
-    const fetchJson = (path) => apiFetch(`/api/servers/${sid}${path}`, { signal }).then(r => r.json()).catch(() => ({}))
+    if (!endpoints.length) return true
+    const fetchJson = async (path) => {
+      try {
+        const res = await apiFetch(`/api/servers/${sid}${path}`, { signal })
+        if (!res.ok) return { __error: res.status }
+        return await res.json().catch(() => ({ __error: 'parse' }))
+      } catch (err) {
+        if (err?.name === 'AbortError') return { __aborted: true }
+        return { __error: err?.message || 'network' }
+      }
+    }
+    const isStale = () => seq !== loadSeq || signal?.aborted
+    let allOk = true
     const handlers = {
-      '/services': () => fetchJson('/services').then(d => { if (seq === loadSeq) { servicesList.value = d.services || []; monitoredServicesList.value = d.monitored_services || [] } }),
-      '/processes': () => fetchJson('/processes').then(d => { if (seq === loadSeq) processesList.value = d.processes || [] }),
-      '/ports': () => fetchJson('/ports').then(d => { if (seq === loadSeq) portsList.value = d.ports || [] }),
-      '/accounts': () => fetchJson('/accounts').then(d => { if (seq === loadSeq) { accountsList.value = d.accounts || []; groupsList.value = d.groups || [] } }),
-      '/problems': () => fetchJson('/problems').then(d => { if (seq === loadSeq) serverProblems.value = d.problems || [] }),
-      '/firewall': () => fetchJson('/firewall').then(d => { if (seq === loadSeq) firewallData.value = d.firewall || { status: 'unknown', rules: [] } }),
-      '/cron': () => fetchJson('/cron').then(d => { if (seq === loadSeq) cronData.value = d.cron || { jobs: [] } }),
-      '/packages': () => fetchJson('/packages').then(d => { if (seq === loadSeq) packagesList.value = d.packages || [] }),
-      '/ssl': () => fetchJson('/ssl').then(d => { if (seq === loadSeq) sslCertsList.value = d.certs || [] }),
-      '/logs': () => fetchJson('/logs').then(d => { if (seq === loadSeq) { logsList.value = d.logs || []; availableLogsList.value = d.available_logs || [] } }),
-      '/fim': () => fetchJson('/fim').then(d => { if (seq === loadSeq) { fimPathsList.value = d.paths || []; fimEventsList.value = d.events || d.fim || [] } }),
+      '/services': () => fetchJson('/services').then(d => {
+        if (isStale() || d.__aborted) return
+        if (d.__error) { allOk = false; return }
+        servicesList.value = d.services || []
+        monitoredServicesList.value = d.monitored_services || []
+      }),
+      '/processes': () => fetchJson('/processes').then(d => {
+        if (isStale() || d.__aborted) return
+        if (d.__error) { allOk = false; return }
+        processesList.value = d.processes || []
+      }),
+      '/ports': () => fetchJson('/ports').then(d => {
+        if (isStale() || d.__aborted) return
+        if (d.__error) { allOk = false; return }
+        portsList.value = d.ports || []
+      }),
+      '/accounts': () => fetchJson('/accounts').then(d => {
+        if (isStale() || d.__aborted) return
+        if (d.__error) { allOk = false; return }
+        accountsList.value = d.accounts || []
+        groupsList.value = d.groups || []
+      }),
+      '/problems': () => fetchJson('/problems').then(d => {
+        if (isStale() || d.__aborted) return
+        if (d.__error) { allOk = false; return }
+        serverProblems.value = d.problems || []
+      }),
+      '/firewall': () => fetchJson('/firewall').then(d => {
+        if (isStale() || d.__aborted) return
+        if (d.__error) { allOk = false; return }
+        firewallData.value = d.firewall || { status: 'unknown', rules: [] }
+      }),
+      '/cron': () => fetchJson('/cron').then(d => {
+        if (isStale() || d.__aborted) return
+        if (d.__error) { allOk = false; return }
+        cronData.value = d.cron || { jobs: [] }
+      }),
+      '/packages': () => fetchJson('/packages').then(d => {
+        if (isStale() || d.__aborted) return
+        if (d.__error) { allOk = false; return }
+        packagesList.value = d.packages || []
+      }),
+      '/ssl': () => fetchJson('/ssl').then(d => {
+        if (isStale() || d.__aborted) return
+        if (d.__error) { allOk = false; return }
+        sslCertsList.value = d.certs || []
+      }),
+      '/logs': () => fetchJson('/logs').then(d => {
+        if (isStale() || d.__aborted) return
+        if (d.__error) { allOk = false; return }
+        logsList.value = d.logs || []
+        availableLogsList.value = d.available_logs || []
+      }),
+      '/fim': () => fetchJson('/fim').then(d => {
+        if (isStale() || d.__aborted) return
+        if (d.__error) { allOk = false; return }
+        fimPathsList.value = d.paths || []
+        fimEventsList.value = d.events || d.fim || []
+      }),
     }
     await Promise.allSettled(endpoints.filter(ep => handlers[ep]).map(ep => handlers[ep]()))
+    return allOk
   }
 
   async function ensureTabLoaded(tabId) {
     const sid = currentServerId.value
     if (!sid || !props.isOpen) return
     if (loadedServerId === sid && loadedTabs.has(tabId)) return
+    if (tabAbortController) tabAbortController.abort()
+    tabAbortController = new AbortController()
+    const { signal } = tabAbortController
     const seq = loadSeq
     const endpoints = TAB_ENDPOINTS[tabId] || []
-    loadedTabs.add(tabId)
-    await fetchTabEndpoints(sid, endpoints, activeAbortController?.signal, seq)
+    const ok = await fetchTabEndpoints(sid, endpoints, signal, seq)
+    if (signal.aborted || seq !== loadSeq || currentServerId.value !== sid) return
+    if (ok) loadedTabs.add(tabId)
+    else toast.error(`Failed to load ${tabId} data for this host.`)
   }
 
   async function loadServerData(onAfterLoad, opts = {}) {
@@ -190,8 +259,8 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, act
 
       const currentTab = opts?.tab || activeSubTab?.value || 'overview'
       const endpoints = Array.from(new Set([...(TAB_ENDPOINTS[currentTab] || []), '/problems']))
-      loadedTabs.add(currentTab)
-      await fetchTabEndpoints(sid, endpoints, signal, seq)
+      const ok = await fetchTabEndpoints(sid, endpoints, signal, seq)
+      if (seq === loadSeq && !signal.aborted && ok) loadedTabs.add(currentTab)
       if (seq === loadSeq && onAfterLoad) onAfterLoad()
     } catch (err) {
       if (err?.name !== 'AbortError') console.error('Error fetching server workspace data:', err)

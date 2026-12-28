@@ -159,3 +159,90 @@ func TestRunLoopFileReqAndTerminalRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+func TestReopenSameSessionIDDoesNotDeleteNewSession(t *testing.T) {
+	interactive.ShellCommandOverride = []string{"/bin/sh"}
+	defer func() { interactive.ShellCommandOverride = nil }()
+
+	termOutCh := make(chan string, 32)
+	termClosedCh := make(chan string, 4)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/agent/control/ws" {
+			http.NotFound(w, r)
+			return
+		}
+		c, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer c.CloseNow()
+
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+
+		send := func(m map[string]any) {
+			raw, _ := json.Marshal(m)
+			_ = c.Write(ctx, websocket.MessageText, raw)
+		}
+
+		// Open sess-dup twice back-to-back, then send stdin to the second session.
+		send(map[string]any{"type": "term_open", "session_id": "sess-dup"})
+		time.Sleep(50 * time.Millisecond)
+		send(map[string]any{"type": "term_open", "session_id": "sess-dup"})
+		time.Sleep(400 * time.Millisecond) // allow old session's onClose to run
+		send(map[string]any{
+			"type":       "term_stdin",
+			"session_id": "sess-dup",
+			"msg":        map[string]any{"type": "input", "data": "echo NEW_SESS_ALIVE\r"},
+		})
+
+		go func() {
+			time.Sleep(500 * time.Millisecond)
+			send(map[string]any{"type": "term_close", "session_id": "sess-dup"})
+		}()
+
+		for {
+			_, raw, err := c.Read(ctx)
+			if err != nil {
+				return
+			}
+			var msg map[string]any
+			if json.Unmarshal(raw, &msg) != nil {
+				continue
+			}
+			switch msg["type"] {
+			case "term_stdout":
+				if chunk, _ := msg["chunk"].(string); chunk != "" {
+					termOutCh <- chunk
+				}
+			case "term_closed":
+				if sid, _ := msg["session_id"].(string); sid != "" {
+					termClosedCh <- sid
+				}
+			}
+		}
+	}))
+	defer srv.Close()
+
+	client := httpclient.New(config.Config{
+		ServerURL: srv.URL,
+		APIKey:    "test-agent-key-reopen",
+	})
+
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+	defer cancel()
+	go RunLoop(ctx, client)
+
+	deadline := time.After(4 * time.Second)
+	var combined strings.Builder
+	for !strings.Contains(combined.String(), "NEW_SESS_ALIVE") {
+		select {
+		case c := <-termOutCh:
+			combined.WriteString(c)
+		case <-deadline:
+			t.Fatalf("new session was lost after reopen; output=%q", combined.String())
+		}
+	}
+	<-termClosedCh
+}

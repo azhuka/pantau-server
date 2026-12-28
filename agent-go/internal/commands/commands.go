@@ -29,7 +29,7 @@ import (
 
 var (
 	cmdMu            sync.Mutex
-	validProcessRe   = regexp.MustCompile(`^[a-zA-Z0-9@._:\-]{1,64}$`)
+	validProcessRe   = regexp.MustCompile(`^[a-zA-Z0-9@_][a-zA-Z0-9@._:\-]{0,63}$`)
 	allowedSystemctl = map[string]bool{
 		"restart": true, "start": true, "stop": true,
 		"reload": true, "enable": true, "disable": true,
@@ -194,6 +194,10 @@ func runNative(label string, name string, args ...string) Result {
 
 func runWrapper(wrapper string, args ...string) Result {
 	label := wrapper + " " + strings.Join(args, " ")
+	return runWrapperRedacted(label, wrapper, args...)
+}
+
+func runWrapperRedacted(label, wrapper string, args ...string) Result {
 	if os.Geteuid() == 0 {
 		if _, err := os.Stat(wrapper); err == nil {
 			return runNative(label, wrapper, args...)
@@ -277,6 +281,7 @@ func execBlockIP(params map[string]any) Result {
 	if anySuccess {
 		note = " | rules applied"
 	}
+	security.InvalidateFirewallCache()
 	fw := security.CollectFirewall()
 	return Result{OK: okAll, Output: strings.Join(outs, "; ") + note, Firewall: &fw}
 }
@@ -313,6 +318,7 @@ func execUnblockIP(params map[string]any) Result {
 		}
 		outs = append(outs, ip+": "+res.Output)
 	}
+	security.InvalidateFirewallCache()
 	fw := security.CollectFirewall()
 	return Result{OK: okAll, Output: strings.Join(outs, "; "), Firewall: &fw}
 }
@@ -328,6 +334,7 @@ func execFirewallToggle(action string) Result {
 		return Result{OK: false, Output: "Invalid firewall action: " + action}
 	}
 	res := runWrapper(config.PantauFirewallCmd, sub)
+	security.InvalidateFirewallCache()
 	fw := security.CollectFirewall()
 	res.Firewall = &fw
 	return res
@@ -350,8 +357,16 @@ func execFirewallPortRule(params map[string]any) Result {
 			proto = strings.ToLower(strings.TrimSpace(parts[1]))
 		}
 	}
+	portNum, err := strconv.Atoi(port)
+	if err != nil || portNum < 1 || portNum > 65535 {
+		return Result{OK: false, Output: "Invalid port number (must be 1-65535)."}
+	}
+	port = strconv.Itoa(portNum)
 	if proto == "" {
 		proto = "tcp"
+	}
+	if proto != "tcp" && proto != "udp" {
+		return Result{OK: false, Output: "Invalid protocol (must be tcp or udp)."}
 	}
 	sub := "deny-port"
 	switch mode {
@@ -363,6 +378,7 @@ func execFirewallPortRule(params map[string]any) Result {
 		return Result{OK: false, Output: "Invalid firewall rule mode: " + mode}
 	}
 	res := runWrapper(config.PantauFirewallCmd, sub, port+"/"+proto)
+	security.InvalidateFirewallCache()
 	fw := security.CollectFirewall()
 	res.Firewall = &fw
 	return res
@@ -410,7 +426,7 @@ func execUserAction(action string, params map[string]any) Result {
 			comment = "Created via Pantau Server"
 		}
 		password := strVal(params["password"])
-		return runWrapper(config.PantauUserCmd, "create", username, shell, isSudo, comment, password)
+		return runWrapperRedacted(config.PantauUserCmd+" create "+username, config.PantauUserCmd, "create", username, shell, isSudo, comment, password)
 	case "user_lock":
 		return runWrapper(config.PantauUserCmd, "lock", username)
 	case "user_unlock":
@@ -583,6 +599,7 @@ func execRestartAgent() Result {
 	if err := cmd.Start(); err != nil {
 		return Result{OK: false, Output: fmt.Sprintf("Failed to schedule agent restart: %v", err)}
 	}
+	_ = cmd.Process.Release()
 	return Result{OK: true, Output: "Agent restart (agent_pantau) scheduled automatically (systemd will restart it)."}
 }
 
@@ -598,7 +615,7 @@ func execUpdateAgent(client *httpclient.Client, params map[string]any) Result {
 	}
 
 	arch := runtime.GOARCH
-	if binaryURL == "" || !strings.HasPrefix(binaryURL, "/api/agent/binary") {
+	if binaryURL == "" || !strings.HasPrefix(binaryURL, "/api/agent/binary") || strings.Contains(binaryURL, "..") {
 		binaryURL = "/api/agent/binary?arch=" + arch
 	}
 	data, code, err := client.DownloadBytes(binaryURL, 60*time.Second)
@@ -713,7 +730,9 @@ func replaceBinaryWithRunner(tmpPath, exePath string, data []byte, runner func(s
 		return err
 	}
 	if err := runner("rename", map[string]any{"old_path": tmpPath, "new_path": exePath}); err != nil {
-		_ = runner("rename", map[string]any{"old_path": bakPath, "new_path": exePath})
+		if rbErr := runner("rename", map[string]any{"old_path": bakPath, "new_path": exePath}); rbErr != nil {
+			return fmt.Errorf("%v (rollback rename %s -> %s failed: %v)", err, bakPath, exePath, rbErr)
+		}
 		return err
 	}
 	_ = runner("delete", map[string]any{"path": bakPath})
@@ -769,6 +788,7 @@ func execHostControl(action string) Result {
 	if err := cmd.Start(); err != nil {
 		return Result{OK: false, Output: fmt.Sprintf("Failed to schedule %s: %v", sub, err)}
 	}
+	_ = cmd.Process.Release()
 	return Result{
 		OK:     true,
 		Output: fmt.Sprintf("Command accepted: server will %s in ~4 seconds. Dashboard connection to this host will be interrupted.", verb),

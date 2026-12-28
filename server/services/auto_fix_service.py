@@ -573,7 +573,12 @@ def execute_manual_auto_fix(db: Session, user: User, pid: int) -> dict[str, Any]
 
     now = utcnow()
     policy = get_auto_fix_policy(db)
-    # Temporarily ensure category is not 'off' for explicit manual run if policy was 'suggest' or 'auto'
+    # Explicit manual runs bypass category 'off' mode so operators can still invoke 1-click remediation.
+    modes = dict(policy.get("modes") or {})
+    for cat in list(modes.keys()):
+        if modes[cat] == "off":
+            modes[cat] = "suggest"
+    policy = {**policy, "modes": modes}
     plan = evaluate_auto_fix_plan(
         db=db,
         srv=srv,

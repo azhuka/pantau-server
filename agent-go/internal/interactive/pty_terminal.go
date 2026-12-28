@@ -6,8 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
-	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -16,35 +14,12 @@ import (
 
 	"pantau-agent/internal/accounts"
 	"pantau-agent/internal/config"
-	"pantau-agent/internal/httpclient"
 )
 
 var (
 	daQueryRe = regexp.MustCompile(`\x1b\[c|\x1b\[0c|\x1b\[>c|\x1b\[>0c|\x1b\[>q|\x1b\]1[01];\?(?:\x07|\x1b\\)`)
 	daRespRe  = regexp.MustCompile(`\x1b\[[?>!][0-9;]*c|\x1b\[\??[0-9]+;[0-9]+R|\x1b\[[0-9]+n|\x1b\](?:10|11);[^\x07\x1b]*(?:\x07|\x1b\\)`)
 )
-
-// RunTerminalWorkerLoop long-polls /api/agent/terminal-requests and spawns PTY sessions.
-func RunTerminalWorkerLoop(client *httpclient.Client) {
-	for {
-		code, data := client.DoJSON("GET", "/api/agent/terminal-requests", nil, 25*time.Second)
-		if code == 200 && data != nil {
-			if sessID, _ := data["session_id"].(string); sessID != "" {
-				go runTerminalSession(client, sessID)
-			}
-			continue
-		}
-		if code == 401 || code == 403 {
-			time.Sleep(10 * time.Second)
-			continue
-		}
-		if code == 0 {
-			time.Sleep(2 * time.Second)
-			continue
-		}
-		time.Sleep(300 * time.Millisecond)
-	}
-}
 
 // PTYSession represents an active interactive PTY shell session.
 type PTYSession struct {
@@ -213,100 +188,6 @@ func (s *PTYSession) Close() {
 // Done returns a channel closed when the PTY session stops.
 func (s *PTYSession) Done() <-chan struct{} {
 	return s.stopCh
-}
-
-func runTerminalSession(client *httpclient.Client, sessionID string) {
-	var pendingMu sync.Mutex
-	var pending []string
-
-	sess, err := StartPTYSession(
-		sessionID,
-		func(chunk string, busy bool) {
-			pendingMu.Lock()
-			if chunk != "" && len(pending) > 0 {
-				chunk = strings.Join(pending, "") + chunk
-				pending = nil
-			}
-			pendingMu.Unlock()
-
-			code, _ := client.DoJSON("POST", "/api/agent/terminal/"+sessionID+"/stdout", map[string]any{
-				"chunk": chunk,
-				"busy":  busy,
-			}, 10*time.Second)
-			if code == 410 {
-				return
-			}
-			if code == 0 && chunk != "" {
-				pendingMu.Lock()
-				pending = append(pending, chunk)
-				const maxPendingBytes = 256 * 1024
-				joined := strings.Join(pending, "")
-				if len(joined) > maxPendingBytes {
-					joined = joined[len(joined)-maxPendingBytes:]
-				}
-				pending = []string{joined}
-				pendingMu.Unlock()
-				time.Sleep(500 * time.Millisecond)
-			}
-		},
-		func() {
-			client.DoJSON("POST", "/api/agent/terminal/"+sessionID+"/close", nil, 5*time.Second)
-		},
-	)
-	if err != nil {
-		client.DoJSON("POST", "/api/agent/terminal/"+sessionID+"/stdout", map[string]any{
-			"chunk": "\r\n[Failed to open terminal: " + err.Error() + "]\r\n",
-		}, 5*time.Second)
-		client.DoJSON("POST", "/api/agent/terminal/"+sessionID+"/close", nil, 5*time.Second)
-		return
-	}
-
-	// Stdin poller goroutine: /stdin -> PTY
-	go func() {
-		defer sess.Close()
-		for {
-			select {
-			case <-sess.Done():
-				return
-			default:
-			}
-			code, data := client.DoJSON("GET", "/api/agent/terminal/"+sessionID+"/stdin", nil, 20*time.Second)
-			if code == 404 || code == 410 {
-				return
-			}
-			if code != 200 || data == nil {
-				time.Sleep(500 * time.Millisecond)
-				continue
-			}
-			mtype, _ := data["type"].(string)
-			switch mtype {
-			case "input":
-				if text, _ := data["data"].(string); text != "" {
-					sess.WriteInput(text)
-				}
-			case "resize":
-				cols := asInt(data["cols"], 80)
-				rows := asInt(data["rows"], 24)
-				sess.Resize(cols, rows)
-			}
-		}
-	}()
-
-	<-sess.Done()
-}
-
-func asInt(v any, def int) int {
-	switch n := v.(type) {
-	case float64:
-		return int(n)
-	case int:
-		return n
-	case string:
-		if x, err := strconv.Atoi(n); err == nil {
-			return x
-		}
-	}
-	return def
 }
 
 func isTerminalBusy(ptmx *os.File, shellPGID int) bool {

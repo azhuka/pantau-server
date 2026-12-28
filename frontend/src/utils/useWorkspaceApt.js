@@ -61,11 +61,16 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
     }
     updateElapsed()
     aptElapsedTimer = setInterval(updateElapsed, 1000)
+    const targetSid = currentServerId.value
+    const targetTaskId = aptTaskId.value
+    const targetHostname = server.value?.hostname || 'Host'
     aptBgPollTimer = setInterval(async () => {
-      if (!aptTaskRunning.value || aptRunnerOpen.value || !aptTaskId.value) return
+      if (!aptTaskRunning.value || aptRunnerOpen.value || !targetTaskId) return
+      if (currentServerId.value !== targetSid) { stopAptBgPoll(); return }
       try {
-        const res = await apiFetch(`/api/logs/request/${aptTaskId.value}`, { headers: authHeaders() })
+        const res = await apiFetch(`/api/logs/request/${targetTaskId}`, { headers: authHeaders() })
         const data = await res.json().catch(() => ({}))
+        if (currentServerId.value !== targetSid) { stopAptBgPoll(); return }
         if (res.ok && (data.status === 'success' || data.status === 'failed')) {
           stopAptBgPoll()
           aptTaskRunning.value = false
@@ -74,7 +79,7 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
             type: ok ? 'success' : 'error',
             title: ok ? `${aptTaskLabel.value} Completed` : `${aptTaskLabel.value} Failed`,
             message: ok ? 'OS package operation finished. Click to view output.' : 'OS package operation failed. Click to inspect output.',
-            serverName: server.value?.hostname || 'Host',
+            serverName: targetHostname,
             durationSecs: aptElapsedSec.value,
             desktop: true,
             onClick: () => { aptRunnerOpen.value = true },
@@ -89,9 +94,11 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
 
   async function checkActiveAptTask() {
     if (!currentServerId.value || !userPerms.value.can_apt) return
+    const targetSid = currentServerId.value
     try {
-      const res = await apiFetch(`/api/servers/${currentServerId.value}/apt/active`, { headers: authHeaders() })
+      const res = await apiFetch(`/api/servers/${targetSid}/apt/active`, { headers: authHeaders() })
       const data = await res.json().catch(() => ({}))
+      if (currentServerId.value !== targetSid) return
       if (res.ok && data?.active?.id) {
         const sameTask = aptTaskId.value === data.active.id
         aptTaskId.value = data.active.id
@@ -115,17 +122,20 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
 
   async function startAptTask(unit, detail = '') {
     if (!currentServerId.value || !isServerOnline(server.value)) return
+    const targetSid = currentServerId.value
     try {
       const res = await apiFetch('/api/logs/request', {
         method: 'POST',
         headers: authHeaders(true),
-        body: JSON.stringify({ server_id: currentServerId.value, unit, detail: detail || undefined }),
+        body: JSON.stringify({ server_id: targetSid, unit, detail: detail || undefined }),
       })
       const data = await res.json().catch(() => ({}))
+      if (currentServerId.value !== targetSid) return
       if (!res.ok) {
         if (res.status === 409) {
-          const activeRes = await apiFetch(`/api/servers/${currentServerId.value}/apt/active`, { headers: authHeaders() })
+          const activeRes = await apiFetch(`/api/servers/${targetSid}/apt/active`, { headers: authHeaders() })
           const activeData = await activeRes.json().catch(() => ({}))
+          if (currentServerId.value !== targetSid) return
           if (activeData?.active?.id) {
             const sameTask = aptTaskId.value === activeData.active.id
             aptTaskId.value = activeData.active.id
@@ -155,7 +165,9 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
       aptRunnerOpen.value = true
       startAptBgPoll()
     } catch (err) {
-      toast.error('Failed to start OS package operation: ' + (err.message || 'Error'))
+      if (currentServerId.value === targetSid) {
+        toast.error('Failed to start OS package operation: ' + (err.message || 'Error'))
+      }
     }
   }
 
@@ -208,20 +220,26 @@ export function useWorkspaceApt({ currentServerId, server, userPerms, isServerOn
     if (!pkgName || !currentServerId.value || !isServerOnline(server.value)) return
     const ok = await confirmAction({ title: 'Clear Package Cache', message: `Clear cached .deb archive files for '${pkgName}' on ${server.value?.hostname}?`, confirmText: 'Clear Cache', variant: 'warning' })
     if (!ok) return
+    const targetSid = currentServerId.value
     try {
-      const res = await apiFetch('/api/logs/request', { method: 'POST', headers: authHeaders(true), body: JSON.stringify({ server_id: currentServerId.value, unit: 'PKG_CLEAR_CACHE', detail: pkgName }) })
+      const res = await apiFetch('/api/logs/request', { method: 'POST', headers: authHeaders(true), body: JSON.stringify({ server_id: targetSid, unit: 'PKG_CLEAR_CACHE', detail: pkgName }) })
       const data = await res.json().catch(() => ({}))
+      if (currentServerId.value !== targetSid) return
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`)
       for (let i = 0; i < 20; i++) {
         await new Promise(r => setTimeout(r, 500))
+        if (currentServerId.value !== targetSid) return
         const poll = await apiFetch(`/api/logs/request/${data.id}`, { headers: authHeaders() })
         const pData = await poll.json().catch(() => ({}))
+        if (currentServerId.value !== targetSid) return
         if (pData.status === 'success') { toast.success(pData.result || `Package cache cleared for ${pkgName}`); return }
         if (pData.status === 'failed') throw new Error(pData.result || 'Failed to clear package cache')
       }
       throw new Error('Timed out waiting for cache cleanup')
     } catch (err) {
-      toast.error('Failed to clear package cache: ' + (err.message || 'Error'))
+      if (currentServerId.value === targetSid) {
+        toast.error('Failed to clear package cache: ' + (err.message || 'Error'))
+      }
     }
   }
 

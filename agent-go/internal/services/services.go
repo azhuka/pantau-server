@@ -24,6 +24,7 @@ const (
 
 var (
 	portRe      = regexp.MustCompile(`:(\d+)\s`)
+	bindAddrRe  = regexp.MustCompile(`(\S+):(\d+)\s`)
 	procRe      = regexp.MustCompile(`users:\(\("([^"]+)"`)
 	pidRe       = regexp.MustCompile(`pid=(\d+)`)
 	svcUnitRe   = regexp.MustCompile(`/([^/]+)\.service`)
@@ -285,9 +286,8 @@ func parseSSListeningOutput(
 			procName = normalizeProcessName(procName)
 		}
 
-		bindRe := regexp.MustCompile(`(\S+):` + strconv.Itoa(port) + `\s`)
 		bindAddr := "0.0.0.0"
-		if bm := bindRe.FindStringSubmatch(line); len(bm) >= 2 {
+		if bm := bindAddrRe.FindStringSubmatch(line); len(bm) >= 3 && bm[2] == strconv.Itoa(port) {
 			bindAddr = bm[1]
 		}
 

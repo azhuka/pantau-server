@@ -151,8 +151,11 @@ def create_maintenance_window(
     if schedule_type not in ("once", "daily", "weekly"):
         raise HTTPException(status_code=400, detail="Invalid schedule_type")
 
-    sid = int(body["server_id"]) if scope_type == "single" and body.get("server_id") else None
-    sids_list = [int(x) for x in (body.get("server_ids") or [])] if scope_type == "multi" else []
+    try:
+        sid = int(body["server_id"]) if scope_type == "single" and body.get("server_id") else None
+        sids_list = [int(x) for x in (body.get("server_ids") or [])] if scope_type == "multi" else []
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="server_id and server_ids must be valid integers")
     sids_json = json.dumps(sids_list) if scope_type == "multi" else None
     sgroup = str(body.get("server_group") or "").strip()[:64] if scope_type == "group" else None
 

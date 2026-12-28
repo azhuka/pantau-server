@@ -31,16 +31,25 @@ export function useIncidentView({ props, emit }) {
   const activeNetworkDeviceId = ref(null)
 
   const canManageThresholds = computed(() => !isViewerUser(props.currentUser))
+  let activeSeq = 0
+  let resolvedSeq = 0
+  let statsSeq = 0
+  let thresholdsSeq = 0
+  let autoFixSeq = 0
+  let risksSeq = 0
 
   async function fetchActiveProblems() {
+    const seq = ++activeSeq
     try {
       const res = await apiFetch('/api/problems?active_only=true')
+      if (!res.ok) return
       const data = await res.json()
-      if (data.ok) activeProblems.value = data.problems || []
+      if (seq === activeSeq && data.ok) activeProblems.value = data.problems || []
     } catch (err) { console.error('fetchActiveProblems error:', err) }
   }
 
   async function fetchResolvedProblems() {
+    const seq = ++resolvedSeq
     try {
       const params = new URLSearchParams({
         active_only: 'false',
@@ -50,24 +59,29 @@ export function useIncidentView({ props, emit }) {
       if (resolvedStartDate.value) params.set('start_date', resolvedStartDate.value)
       if (resolvedEndDate.value) params.set('end_date', resolvedEndDate.value)
       const res = await apiFetch(`/api/problems?${params.toString()}`)
+      if (!res.ok) return
       const data = await res.json()
-      if (data.ok) resolvedProblems.value = data.problems || []
+      if (seq === resolvedSeq && data.ok) resolvedProblems.value = data.problems || []
     } catch (err) { console.error('fetchResolvedProblems error:', err) }
   }
 
   async function fetchStats() {
+    const seq = ++statsSeq
     try {
       const res = await apiFetch('/api/problems/stats')
+      if (!res.ok) return
       const data = await res.json()
-      if (data.ok) stats.value = data
+      if (seq === statsSeq && data.ok) stats.value = data
     } catch (err) { console.error('fetchStats error:', err) }
   }
 
   async function fetchThresholds() {
+    const seq = ++thresholdsSeq
     try {
       const res = await apiFetch('/api/problems/thresholds')
+      if (!res.ok) return
       const data = await res.json()
-      if (data.ok) {
+      if (seq === thresholdsSeq && data.ok) {
         thresholds.value = data.thresholds || {}
         setThresholds(thresholds.value)
       }
@@ -75,18 +89,22 @@ export function useIncidentView({ props, emit }) {
   }
 
   async function fetchAutoFixPolicy() {
+    const seq = ++autoFixSeq
     try {
       const res = await apiFetch('/api/problems/auto-fix-policy')
+      if (!res.ok) return
       const data = await res.json()
-      if (data.ok) autoFixPolicy.value = data.policy || {}
+      if (seq === autoFixSeq && data.ok) autoFixPolicy.value = data.policy || {}
     } catch (err) { console.error('fetchAutoFixPolicy error:', err) }
   }
 
   async function fetchPotentialRisks() {
+    const seq = ++risksSeq
     try {
       const res = await apiFetch('/api/problems/risks')
+      if (!res.ok) return
       const data = await res.json()
-      if (data.ok) potentialRisks.value = data.risks || []
+      if (seq === risksSeq && data.ok) potentialRisks.value = data.risks || []
     } catch (err) { console.error('fetchPotentialRisks error:', err) }
   }
 

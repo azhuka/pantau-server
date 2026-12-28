@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/sys/unix"
+
 	"pantau-agent/internal/config"
 	"pantau-agent/internal/httpclient"
 	"pantau-agent/internal/packages"
@@ -80,7 +82,7 @@ func RunAPT(client *httpclient.Client, rid int, kind, detail string) {
 	}
 
 	var mu sync.Mutex
-	var outBuf strings.Builder
+	var outBuf []byte
 	readDone := make(chan struct{})
 	go func() {
 		defer close(readDone)
@@ -89,15 +91,15 @@ func RunAPT(client *httpclient.Client, rid int, kind, detail string) {
 			n, rerr := stdout.Read(buf)
 			if n > 0 {
 				mu.Lock()
-				if outBuf.Len() < 4_000_000 {
-					outBuf.Write(buf[:n])
+				if len(outBuf) < 4_000_000 {
+					outBuf = append(outBuf, buf[:n]...)
 				}
 				mu.Unlock()
 			}
 			if rerr != nil {
 				if rerr != io.EOF {
 					mu.Lock()
-					outBuf.WriteString("\n[read error: " + rerr.Error() + "]")
+					outBuf = append(outBuf, []byte("\n[read error: "+rerr.Error()+"]")...)
 					mu.Unlock()
 				}
 				return
@@ -114,17 +116,22 @@ waitLoop:
 			break waitLoop
 		case <-ctx.Done():
 			_ = stdout.Close()
+			<-readDone
 			break waitLoop
 		case <-ticker.C:
 			mu.Lock()
-			cur := outBuf.String()
-			mu.Unlock()
-			if len(cur) != lastLen {
-				lastLen = len(cur)
-				tail := cur
-				if len(tail) > 200_000 {
-					tail = tail[len(tail)-200_000:]
+			curLen := len(outBuf)
+			var tail string
+			if curLen != lastLen {
+				lastLen = curLen
+				if curLen > 200_000 {
+					tail = string(outBuf[curLen-200_000:])
+				} else {
+					tail = string(outBuf)
 				}
+			}
+			mu.Unlock()
+			if tail != "" {
 				client.DoJSON("POST", fmt.Sprintf("/api/logs/%d/progress", rid), map[string]any{"chunk": tail, "replace": true}, 10*time.Second)
 			}
 		}
@@ -134,7 +141,7 @@ waitLoop:
 
 	waitErr := cmd.Wait()
 	mu.Lock()
-	finalOut := outBuf.String()
+	finalOut := string(outBuf)
 	mu.Unlock()
 	if len(finalOut) > 4_000_000 {
 		finalOut = finalOut[len(finalOut)-4_000_000:]
@@ -213,6 +220,13 @@ func RunShell(client *httpclient.Client, rid int) {
 	} else {
 		cmd = exec.CommandContext(ctx, "/usr/bin/sudo", "-n", config.PantauShellCmd)
 	}
+	cmd.SysProcAttr = &unix.SysProcAttr{Setsid: true}
+	cmd.Cancel = func() error {
+		if cmd.Process == nil {
+			return nil
+		}
+		return unix.Kill(-cmd.Process.Pid, unix.SIGKILL)
+	}
 	cmd.WaitDelay = 2 * time.Second
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -239,7 +253,7 @@ func RunShell(client *httpclient.Client, rid int) {
 	}
 
 	var mu sync.Mutex
-	var outBuf strings.Builder
+	var outBuf []byte
 	readDone := make(chan struct{})
 	go func() {
 		defer close(readDone)
@@ -248,8 +262,8 @@ func RunShell(client *httpclient.Client, rid int) {
 			n, rerr := stdout.Read(buf)
 			if n > 0 {
 				mu.Lock()
-				if outBuf.Len() < 8_000_000 {
-					outBuf.Write(buf[:n])
+				if len(outBuf) < 8_000_000 {
+					outBuf = append(outBuf, buf[:n]...)
 				}
 				mu.Unlock()
 			}
@@ -268,17 +282,22 @@ waitLoop:
 			break waitLoop
 		case <-ctx.Done():
 			_ = stdout.Close()
+			<-readDone
 			break waitLoop
 		case <-ticker.C:
 			mu.Lock()
-			cur := outBuf.String()
-			mu.Unlock()
-			if len(cur) != lastLen {
-				lastLen = len(cur)
-				tail := cur
-				if len(tail) > 250_000 {
-					tail = tail[len(tail)-250_000:]
+			curLen := len(outBuf)
+			var tail string
+			if curLen != lastLen {
+				lastLen = curLen
+				if curLen > 250_000 {
+					tail = string(outBuf[curLen-250_000:])
+				} else {
+					tail = string(outBuf)
 				}
+			}
+			mu.Unlock()
+			if tail != "" {
 				client.DoJSON("POST", fmt.Sprintf("/api/logs/%d/progress", rid), map[string]any{"chunk": tail, "replace": true}, 10*time.Second)
 			}
 		}
@@ -288,7 +307,7 @@ waitLoop:
 
 	waitErr := cmd.Wait()
 	mu.Lock()
-	finalOut := outBuf.String()
+	finalOut := string(outBuf)
 	mu.Unlock()
 	status := "success"
 	if waitErr != nil {

@@ -29,6 +29,7 @@ def _prepare_isolated_test_db() -> dict[str, str]:
         "from core.time_utils import utcnow; "
         "from models.user import User; "
         "from models.server import Server; "
+        "assert engine.url.database == 'pantau_schema_check', f'Refusing to drop DB: {engine.url.database}'; "
         "Base.metadata.drop_all(bind=engine); "
         "Base.metadata.create_all(bind=engine); "
         "ensure_schema_columns(); "

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Seed Fleet Telemetry
+Seed Assets Telemetry
 Populates pantau_db with high-fidelity kernel-grade telemetry for demonstration and visual validation.
 """
 import sys
@@ -22,7 +22,7 @@ def seed():
         if existing_count > 0:
             print(f"Database already contains {existing_count} servers. Refreshing telemetry snapshots...")
         else:
-            print("Seeding initial fleet servers...")
+            print("Seeding initial asset servers...")
 
             servers_data = [
                 {
@@ -67,7 +67,7 @@ def seed():
                     "processes": [
                         {"pid": 1, "user": "root", "cpu": 0.0, "mem": 0.1, "cmd": "/sbin/init"},
                         {"pid": 1235, "user": "bos", "cpu": 2.4, "mem": 1.2, "cmd": "uvicorn main:app --port 8401"},
-                        {"pid": 386478, "user": "pantau", "cpu": 0.8, "mem": 0.9, "cmd": "python3 /opt/pantau/agent/agent_pantau.py"},
+                        {"pid": 386478, "user": "pantau", "cpu": 0.8, "mem": 0.9, "cmd": "/opt/pantau/agent/pantau-agent"},
                         {"pid": 1824, "user": "mysql", "cpu": 1.5, "mem": 4.5, "cmd": "/usr/sbin/mariadbd"},
                         {"pid": 2401, "user": "www-data", "cpu": 0.2, "mem": 0.5, "cmd": "nginx: worker process"}
                     ],
@@ -320,7 +320,7 @@ def seed():
                         key="ssh_active_session:sysadmin_sadri:pts/1",
                         severity="warning",
                         message="Human SSH Session Detected: sysadmin_sadri on pts/1 from 10.10.99.12",
-                        tip="Audit session command execution in Tasks or terminate via Sever SSH button.",
+                        tip="Audit session command execution in Tasks or terminate via Terminate SSH Session button.",
                         started_at=now - timedelta(minutes=42)
                     )
                     db.add(prob)
@@ -330,13 +330,13 @@ def seed():
                         key="apt_upgradable_packages:12",
                         severity="info",
                         message="12 APT system packages are available for upgrade.",
-                        tip="Execute Upgrade OS from the tactical action deck.",
+                        tip="Execute Upgrade OS from the Host Workspace action deck.",
                         started_at=now - timedelta(hours=3)
                     )
                     db.add(prob)
 
             db.commit()
-            print("Successfully seeded 4 fleet servers with physical kernel telemetry, extras, snapshots, and problem tickets!")
+            print("Successfully seeded 4 asset servers with physical kernel telemetry, extras, snapshots, and problem tickets!")
     except Exception as e:
         db.rollback()
         print(f"Error seeding database: {e}")

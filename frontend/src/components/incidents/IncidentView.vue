@@ -141,7 +141,7 @@
 import { useI18n } from '../../i18n'
 import { useIncidentView } from '../../utils/useIncidentView'
 import { exportCsv } from '../../utils/exportReports'
-import { formatIncidentMessage } from '../../utils/formatters'
+import { formatIncidentMessage, isViewerUser } from '../../utils/formatters'
 import ActiveIncidentsTable from './ActiveIncidentsTable.vue'
 import PotentialRisksPanel from './PotentialRisksPanel.vue'
 import ResolvedIncidentsTable from './ResolvedIncidentsTable.vue'
@@ -161,7 +161,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['open-workspace'])
-const isViewer = computed(() => props.currentUser?.role === 'viewer')
+const isViewer = computed(() => isViewerUser(props.currentUser))
 
 const {
   activeProblems, resolvedProblems, potentialRisks, stats, thresholds, autoFixPolicy,

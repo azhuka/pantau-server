@@ -205,6 +205,14 @@ func parseCronFile(path string, checkManaged bool, items *[]CronItem) {
 	}
 }
 
+// InvalidateFirewallCache clears the cached firewall snapshot so the next CollectFirewall call refreshes immediately.
+func InvalidateFirewallCache() {
+	cfCacheMu.Lock()
+	fwCacheVal = nil
+	fwCacheAt = time.Time{}
+	cfCacheMu.Unlock()
+}
+
 // CollectFirewall inspects UFW / iptables status and blocked IPs (20s cache).
 func CollectFirewall() FirewallInfo {
 	now := time.Now()

@@ -440,12 +440,21 @@ func nativeTestWebserver(ws string) map[string]any {
 	return errRes("No supported web server found")
 }
 
+var allowedWebservers = map[string]bool{
+	"nginx": true, "apache2": true, "httpd": true,
+	"caddy": true, "openresty": true, "lsws": true, "lshttpd": true,
+}
+
 func nativeReloadWebserver(ws, act string) map[string]any {
 	if act != "restart" {
 		act = "reload"
 	}
 	if ws == "" {
 		ws = "nginx"
+	}
+	ws = strings.TrimSuffix(strings.TrimSpace(ws), ".service")
+	if !allowedWebservers[ws] {
+		return errRes("Unsupported web server unit: " + ws)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()

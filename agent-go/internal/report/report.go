@@ -111,6 +111,10 @@ func Send(client *httpclient.Client, payload Payload) bool {
 		if code == 200 {
 			return true
 		}
+		if code == 401 || code == 403 {
+			fmt.Printf("[ERROR] Failed to send report (HTTP %d, unauthorized)\n", code)
+			return false
+		}
 		if attempt == 3 {
 			fmt.Printf("[ERROR] Failed to send report (HTTP %d)\n", code)
 			break

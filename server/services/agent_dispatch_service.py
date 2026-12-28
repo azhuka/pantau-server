@@ -6,6 +6,7 @@ import logging
 import os
 import re
 from datetime import datetime, timedelta
+from config import settings
 from core.time_utils import utcnow, is_agent_online
 from fastapi import HTTPException
 from sqlalchemy import desc, func, text
@@ -74,6 +75,7 @@ def get_pending_commands_payload(db: Session, server: Server, is_go_agent: bool 
     """Auto-heal stale OTA tasks, queue OTA if needed, and return pending commands."""
     now = utcnow()
     stale_ota_cutoff = now - timedelta(minutes=2)
+    stale_pending_ota_cutoff = now - timedelta(minutes=5)
     needs_commit = False
 
     # Check with a lock-free SELECT first so normal polls avoid InnoDB gap locks on UPDATE.
@@ -89,6 +91,22 @@ def get_pending_commands_payload(db: Session, server: Server, is_go_agent: bool 
     if stale_ids:
         db.query(Command).filter(Command.id.in_(stale_ids)).update(
             {"status": "failed", "result": "OTA timeout (>2m)"},
+            synchronize_session=False,
+        )
+        needs_commit = True
+
+    stale_pending_ids = [
+        r[0]
+        for r in db.query(Command.id).filter(
+            Command.server_id == server.id,
+            Command.action == "update_agent",
+            Command.status == "pending",
+            Command.created_at < stale_pending_ota_cutoff,
+        ).all()
+    ]
+    if stale_pending_ids:
+        db.query(Command).filter(Command.id.in_(stale_pending_ids)).update(
+            {"status": "failed", "result": "OTA pending timeout (>5m)"},
             synchronize_session=False,
         )
         needs_commit = True
@@ -247,7 +265,8 @@ def send_log_input_entry(db: Session, user: User, req_id: int, body: dict) -> di
         raise HTTPException(status_code=404, detail="Log request not found")
     if not user.can_access_server(req.server_id):
         raise HTTPException(status_code=403, detail="Access denied for this server")
-    if req.unit == _SHELL_UNIT:
+    unit_up = (req.unit or "").upper()
+    if unit_up == _SHELL_UNIT:
         if not (user.is_master_admin or user.has_perm("can_terminal")):
             raise HTTPException(status_code=403, detail="Access denied: terminal permission required")
         srv = db.query(Server).filter(Server.id == req.server_id, Server.is_active == 1).first()
@@ -256,16 +275,16 @@ def send_log_input_entry(db: Session, user: User, req_id: int, body: dict) -> di
         from core.security import is_terminal_unlocked
         if not is_terminal_unlocked(user.id, req.server_id):
             raise HTTPException(status_code=423, detail="Web Terminal is locked. Unlock with your password to continue.")
-    if req.unit in _APT_UNITS and not (user.is_master_admin or user.has_perm("can_apt")):
+    if unit_up in _APT_UNITS and not (user.is_master_admin or user.has_perm("can_apt")):
         raise HTTPException(status_code=403, detail="Access denied: APT permission required")
-    if req.status != "executing" or req.unit not in _INTERACTIVE_UNITS:
+    if req.status != "executing" or unit_up not in _INTERACTIVE_UNITS:
         raise HTTPException(status_code=409, detail="Process is not currently executing")
 
     raw = body.get("data")
     if not isinstance(raw, str):
         raise HTTPException(status_code=400, detail="data must be a string")
 
-    if req.unit == _SHELL_UNIT:
+    if unit_up == _SHELL_UNIT:
         raw = "".join(ch for ch in raw if ch != "\x00" and not "\x80" <= ch <= "\x9f")[-4096:]
         if not raw:
             return {"ok": True}
@@ -429,9 +448,9 @@ def create_log_request_entry(db: Session, user: User, body: dict) -> dict:
         if not (user.is_master_admin or user.has_perm("can_apt")):
             raise HTTPException(status_code=403, detail="Permission can_apt is required for OS package operations")
     elif unit in ("PKG_LIST", "PKG_LOGS"):
-        if not (user.is_master_admin or user.is_viewer or user.has_perm("can_apt") or user.has_perm("can_audit") or user.has_perm("can_services")):
+        if not (user.is_master_admin or user.has_perm("can_apt") or user.has_perm("can_audit") or user.has_perm("can_services")):
             raise HTTPException(status_code=403, detail="Permission can_apt, can_audit, or can_services is required")
-    elif not (user.is_master_admin or user.is_viewer or user.has_perm("can_audit") or user.has_perm("can_services")):
+    elif not (user.is_master_admin or user.has_perm("can_audit") or user.has_perm("can_services")):
         raise HTTPException(status_code=403, detail="Permission can_audit or can_services is required")
 
     server = db.query(Server).filter(Server.id == sid, Server.is_active == 1).first()
@@ -556,13 +575,13 @@ def poll_log_request_payload(db: Session, user: User, rid: int) -> dict:
         raise HTTPException(status_code=404, detail="Log request not found")
     if not user.can_access_server(logreq.server_id):
         raise HTTPException(status_code=403, detail="Access denied for this asset")
-    if logreq.unit == _SHELL_UNIT:
+    unit_up = (logreq.unit or "").upper()
+    if unit_up == _SHELL_UNIT:
         has_perm = user.is_master_admin or user.has_perm("can_terminal")
     else:
         has_perm = (
             user.is_master_admin
-            or (logreq.unit in _APT_UNITS and user.has_perm("can_apt"))
-            or (logreq.unit not in _APT_UNITS and user.is_viewer)
+            or (unit_up in _APT_UNITS and user.has_perm("can_apt"))
             or user.has_perm("can_audit")
             or user.has_perm("can_services")
         )
@@ -589,7 +608,7 @@ def _read_go_agent_version() -> str:
                     return m.group(1)
         except OSError:
             pass
-    return "0.4.46"
+    return settings.APP_VERSION
 
 
 def get_go_agent_binary_meta(arch: str = "amd64") -> tuple[str, str, str]:
@@ -694,18 +713,19 @@ API_KEY="$(printf '%s' "$API_KEY" | tr -d '[:space:]')"
 [ -n "$SERVER_URL" ] || fail "Server URL is required."
 
 if command -v curl >/dev/null 2>&1; then
-    KEY_CODE="$(curl -sS -o /dev/null -w '%{{http_code}}' --connect-timeout 5 -H "X-Api-Key: $API_KEY" "${{SERVER_URL}}/api/commands" || echo "000")"
-    if [ "$KEY_CODE" = "401" ]; then
-        if [ -r /dev/tty ]; then
-            printf '\\033[1;33m[WARN]\\033[0m Existing/provided API Key rejected (401 Unauthorized).\\n' > /dev/tty
-            printf 'Enter new Agent API Key: ' > /dev/tty
-            IFS= read -r API_KEY < /dev/tty || true
-            API_KEY="$(printf '%s' "$API_KEY" | tr -d '[:space:]')"
-            [ -n "$API_KEY" ] || fail "API Key is required."
-            KEY_CODE="$(curl -sS -o /dev/null -w '%{{http_code}}' --connect-timeout 5 -H "X-Api-Key: $API_KEY" "${{SERVER_URL}}/api/commands" || echo "000")"
-        fi
-        [ "$KEY_CODE" != "401" ] || fail "API Key rejected by server (401 Unauthorized). Pass --key <NEW_API_KEY>."
+    probe_key() {{
+        printf 'header = "X-Api-Key: %s"\\n' "$API_KEY" | curl -sS -o /dev/null -w '%{{http_code}}' --connect-timeout 5 -K - "${{SERVER_URL}}/api/commands" || echo "000"
+    }}
+    KEY_CODE="$(probe_key)"
+    if [ "$KEY_CODE" = "401" ] && [ -r /dev/tty ]; then
+        printf '\\033[1;33m[WARN]\\033[0m Existing/provided API Key rejected (401 Unauthorized).\\n' > /dev/tty
+        printf 'Enter new Agent API Key: ' > /dev/tty
+        IFS= read -r API_KEY < /dev/tty || true
+        API_KEY="$(printf '%s' "$API_KEY" | tr -d '[:space:]')"
+        [ -n "$API_KEY" ] || fail "API Key is required."
+        KEY_CODE="$(probe_key)"
     fi
+    [ "$KEY_CODE" = "200" ] || fail "Server key check failed (HTTP ${{KEY_CODE}}). Verify URL and API Key."
 fi
 
 fetch_file() {{
@@ -713,7 +733,7 @@ fetch_file() {{
     if command -v curl >/dev/null 2>&1; then
         curl -fsSL --retry 3 --connect-timeout 10 "$url" -o "$dest"
     elif command -v wget >/dev/null 2>&1; then
-        wget -qO "$dest" "$url"
+        wget --tries=3 --timeout=30 -qO "$dest" "$url"
     else
         fail "Neither curl nor wget is installed"
     fi
@@ -756,8 +776,14 @@ chmod 0750 "$INSTALL_DIR" "$CONFIG_DIR"
 install -m 0755 -o root -g "$SVC_GROUP" "${{TMP_DIR}}/pantau-agent" "${{BIN_PATH}}.new"
 mv -f "${{BIN_PATH}}.new" "$BIN_PATH"
 
-ESC_URL="${{SERVER_URL//\\"/\\\\\\"}}"
-ESC_KEY="${{API_KEY//\\"/\\\\\\"}}"
+ESC_URL="${{SERVER_URL//\\\\/\\\\\\\\}}"
+ESC_URL="${{ESC_URL//\\"/\\\\\\"}}"
+ESC_URL="${{ESC_URL//$'\\n'/}}"
+ESC_URL="${{ESC_URL//$'\\r'/}}"
+ESC_KEY="${{API_KEY//\\\\/\\\\\\\\}}"
+ESC_KEY="${{ESC_KEY//\\"/\\\\\\"}}"
+ESC_KEY="${{ESC_KEY//$'\\n'/}}"
+ESC_KEY="${{ESC_KEY//$'\\r'/}}"
 printf '{{\n  "server_url": "%s",\n  "api_key": "%s",\n  "interval_seconds": 5,\n  "exclude_ports": []\n}}\n' "$ESC_URL" "$ESC_KEY" > "${{TMP_DIR}}/config.json"
 install -m 0640 -o root -g "$SVC_GROUP" "${{TMP_DIR}}/config.json" "$CONFIG_PATH"
 
@@ -780,9 +806,8 @@ pantau ALL=(root) NOPASSWD:/usr/sbin/nvme, /usr/bin/nvme
 pantau ALL=(root) NOPASSWD:/usr/bin/systemd-detect-virt, /bin/systemd-detect-virt
 SUDOEOF
 if command -v visudo >/dev/null 2>&1; then
-    if visudo -cf "${{TMP_DIR}}/pantau-agent.sudoers" >/dev/null 2>&1; then
-        install -m 0440 -o root -g root "${{TMP_DIR}}/pantau-agent.sudoers" "$SUDOERS_PATH"
-    fi
+    visudo -cf "${{TMP_DIR}}/pantau-agent.sudoers" || fail "Generated sudoers file failed visudo validation"
+    install -m 0440 -o root -g root "${{TMP_DIR}}/pantau-agent.sudoers" "$SUDOERS_PATH"
 else
     install -m 0440 -o root -g root "${{TMP_DIR}}/pantau-agent.sudoers" "$SUDOERS_PATH"
 fi

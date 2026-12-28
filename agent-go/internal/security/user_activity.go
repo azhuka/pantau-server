@@ -82,11 +82,22 @@ func CollectUserLogins(maxEvents int, targetUser string) []UserLoginEvent {
 	// 2. Auth log / journalctl SSH & sudo/su events
 	var authRaw string
 	for _, cand := range []string{config.AuthFile, "/var/log/secure"} {
-		if b, err := os.ReadFile(cand); err == nil && len(b) > 0 {
-			if len(b) > 2*1024*1024 {
-				b = b[len(b)-2*1024*1024:]
+		f, err := os.Open(cand)
+		if err != nil {
+			continue
+		}
+		if info, err := f.Stat(); err == nil && info.Size() > 0 {
+			size := info.Size()
+			const maxChunk = 2 * 1024 * 1024
+			if size > maxChunk {
+				_, _ = f.Seek(size-maxChunk, 0)
 			}
-			authRaw = string(b)
+			buf := make([]byte, minInt64(size, maxChunk))
+			n, _ := f.Read(buf)
+			authRaw = string(buf[:n])
+		}
+		_ = f.Close()
+		if authRaw != "" {
 			break
 		}
 	}

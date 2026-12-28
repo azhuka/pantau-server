@@ -1,21 +1,17 @@
 <template>
-  <div v-if="isOpen && !isMinimized" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4 transition-all duration-200">
-    <div
-      :class="['bg-noc-surface border border-slate-700/80 rounded-lg flex flex-col overflow-hidden shadow-lg transition-all duration-200', isMaximized ? 'w-full h-full' : 'w-full max-w-[1440px] h-[90vh]']"
-      @click="showHostDropdown = false"
-    >
+  <section v-if="isOpen && !isMinimized" class="space-y-4" @click="showHostDropdown = false">
+    <!-- Single-Row Full-Page Workspace Header -->
+    <div class="bg-noc-surface border border-noc-border rounded-xl overflow-visible shadow-xs">
       <WorkspaceTitlebar
         :server="server"
         :current-user="currentUser"
         :permissions="userPerms"
         :is-online="isServerOnline(server)"
         :loading="loading"
-        :is-maximized="isMaximized"
         v-model:show-host-dropdown="showHostDropdown"
         v-model:host-search-query="hostSearchQuery"
         :filtered-hosts="filteredHosts"
         :current-server-id="currentServerId"
-        @toggle-maximize="isMaximized = !isMaximized"
         @open-maintenance="showMaintenanceModal = true"
         @open-report="childModalsRef?.openReportModal()"
         @edit-server="childModalsRef?.openEditModal()"
@@ -25,99 +21,105 @@
         @select-host="selectHost"
         @minimize="$emit('minimize')"
         @close="handleClose"
-      />
-
-      <WorkspaceCommandDeck
-        :server="server"
-        :permissions="userPerms"
-        :is-online="isServerOnline(server)"
-        :is-terminal-open="isTerminalOpen"
-        :apt-task-running="aptTaskRunning"
-        :is-viewer="currentUser?.role === 'viewer'"
-        @open-ai-health="childModalsRef?.openAiHealthModal(false)"
-        @open-terminal="openTerminalModal"
-        @open-file-manager="openFileManagerAtPath('')"
-        @open-maintenance="showMaintenanceModal = true"
-        @os-update="triggerOSUpdate"
-        @os-upgrade="triggerOSUpgrade"
-        @guardrail-confirm="openGuardrailConfirm"
-      />
-
-      <div v-if="isTerminalOpen && server" class="px-4 bg-noc-surface border-b border-slate-800">
-        <ServerWorkspaceTerminal :key="server.id" ref="workspaceTerminalRef" :server="server" :lease-seconds="terminalLeaseSeconds" @request-close="showTerminalCloseModal = true" @request-lock="showTerminalLockModal = true" @lease-expired="handleTerminalLeaseExpired" />
-      </div>
-      <AptTaskRunnerModal
-        :is-open="aptRunnerOpen"
-        :minimized="aptRunnerMinimized"
-        :server-id="currentServerId"
-        :hostname="server?.hostname"
-        :task-id="aptTaskId"
-        :task-unit="aptTaskUnit"
-        :task-detail="aptTaskDetail"
-        :started-at="aptTaskStartedAt"
-        :can-server-control="Boolean(userPerms.can_server_control)"
-        @minimize="aptRunnerMinimized = true"
-        @maximize="aptRunnerMinimized = false"
-        @close="aptRunnerOpen = false; aptRunnerMinimized = false"
-        @completed="onAptTaskCompleted"
-        @trigger-upgrade="triggerOSUpgrade"
-        @trigger-fix="startAptTask('APT_FIX')"
-        @trigger-reboot="aptRunnerOpen = false; aptRunnerMinimized = false; openGuardrailConfirm('reboot')"
-      />
-      <WorkspaceAptBanners :server="server" :apt-task-running="aptTaskRunning" :apt-runner-open="aptRunnerOpen" :apt-task-label="aptTaskLabel" :apt-elapsed-formatted="aptElapsedFormatted" :active-sub-tab="activeSubTab" @view-output="aptRunnerOpen = true" @view-packages="activeSubTab = 'packages'" />
-
-      <div class="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
-        <WorkspaceSubTabsBar :sub-tabs="subTabs" v-model:active-sub-tab="activeSubTab" />
-
-        <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 min-w-0">
-          <div v-if="loading && !server" class="py-24 text-center text-gray-400 text-xs font-mono">
-            <div class="mb-3 flex justify-center">
-              <svg class="w-8 h-8 animate-spin text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
-            </div>
-            <div>{{ t('ws_loading_telemetry') }}</div>
-          </div>
-
-          <WorkspaceTabsBody
-            v-else-if="server"
-            v-model:active-sub-tab="activeSubTab"
-            :server-id="currentServerId"
+      >
+        <template #actions>
+          <WorkspaceCommandDeck
             :server="server"
-            :current-user="currentUser"
             :permissions="userPerms"
             :is-online="isServerOnline(server)"
-            :action-busy="actionBusy"
+            :is-terminal-open="isTerminalOpen"
             :apt-task-running="aptTaskRunning"
-            :refreshing-packages="refreshingPackages"
-            :initial-log-source="initialLogSource"
-            :server-problems="serverProblems"
-            :services-list="servicesList"
-            :monitored-services-list="monitoredServicesList"
-            :available-logs-list="availableLogsList"
-            :ports-list="portsList"
-            :processes-list="processesList"
-            :firewall-data="firewallData"
-            :active-ssh-sessions="activeSSHSessions"
-            :accounts-list="accountsList"
-            :groups-list="groupsList"
-            :cron-data="cronData"
-            :fim-paths-list="fimPathsList"
-            :fim-events-list="fimEventsList"
-            :packages-list="packagesList"
-            :ssl-certs-list="sslCertsList"
-            :logs-list="logsList"
-            @open-report="childModalsRef?.openReportModal()"
+            :is-viewer="isViewerUser(currentUser)"
+            @open-ai-health="childModalsRef?.openAiHealthModal(false)"
+            @open-terminal="openTerminalModal"
+            @open-file-manager="openFileManagerAtPath('')"
+            @open-maintenance="showMaintenanceModal = true"
+            @os-update="triggerOSUpdate"
+            @os-upgrade="triggerOSUpgrade"
+            @guardrail-confirm="openGuardrailConfirm"
+          />
+        </template>
+      </WorkspaceTitlebar>
+    </div>
+
+    <div v-if="isTerminalOpen && server" class="noc-panel rounded-xl overflow-hidden px-3 sm:px-4">
+      <ServerWorkspaceTerminal :key="server.id" ref="workspaceTerminalRef" :server="server" :lease-seconds="terminalLeaseSeconds" @request-close="showTerminalCloseModal = true" @request-lock="showTerminalLockModal = true" @lease-expired="handleTerminalLeaseExpired" />
+    </div>
+
+    <AptTaskRunnerModal
+      :is-open="aptRunnerOpen"
+      :minimized="aptRunnerMinimized"
+      :server-id="currentServerId"
+      :hostname="server?.hostname"
+      :task-id="aptTaskId"
+      :task-unit="aptTaskUnit"
+      :task-detail="aptTaskDetail"
+      :started-at="aptTaskStartedAt"
+      :can-server-control="Boolean(userPerms.can_server_control)"
+      @minimize="aptRunnerMinimized = true"
+      @maximize="aptRunnerMinimized = false"
+      @close="aptRunnerOpen = false; aptRunnerMinimized = false"
+      @completed="onAptTaskCompleted"
+      @trigger-upgrade="triggerOSUpgrade"
+      @trigger-fix="startAptTask('APT_FIX')"
+      @trigger-reboot="aptRunnerOpen = false; aptRunnerMinimized = false; openGuardrailConfirm('reboot')"
+    />
+
+    <WorkspaceAptBanners :server="server" :apt-task-running="aptTaskRunning" :apt-runner-open="aptRunnerOpen" :apt-task-label="aptTaskLabel" :apt-elapsed-formatted="aptElapsedFormatted" :active-sub-tab="activeSubTab" @view-output="aptRunnerOpen = true" @view-packages="activeSubTab = 'packages'" />
+
+    <!-- Full-Page 2-Column Body: Sticky Sidebar + Aligned Content Column -->
+    <div class="flex flex-col md:flex-row gap-4 items-start">
+      <WorkspaceSubTabsBar :sub-tabs="subTabs" v-model:active-sub-tab="activeSubTab" />
+
+      <div class="flex-1 min-w-0 w-full space-y-4">
+        <div v-if="loading && !server" class="noc-panel rounded-xl py-24 text-center text-gray-400 text-xs font-mono">
+          <div class="mb-3 flex justify-center">
+            <svg class="w-8 h-8 animate-spin text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
+          </div>
+          <div>{{ t('ws_loading_telemetry') }}</div>
+        </div>
+
+        <WorkspaceTabsBody
+          v-else-if="server"
+          v-model:active-sub-tab="activeSubTab"
+          :server-id="currentServerId"
+          :server="server"
+          :current-user="currentUser"
+          :permissions="userPerms"
+          :is-online="isServerOnline(server)"
+          :action-busy="actionBusy"
+          :apt-task-running="aptTaskRunning"
+          :refreshing-packages="refreshingPackages"
+          :initial-log-source="initialLogSource"
+          :server-problems="serverProblems"
+          :services-list="servicesList"
+          :monitored-services-list="monitoredServicesList"
+          :available-logs-list="availableLogsList"
+          :ports-list="portsList"
+          :processes-list="processesList"
+          :firewall-data="firewallData"
+          :active-ssh-sessions="activeSSHSessions"
+          :accounts-list="accountsList"
+          :groups-list="groupsList"
+          :cron-data="cronData"
+          :fim-paths-list="fimPathsList"
+          :fim-events-list="fimEventsList"
+          :packages-list="packagesList"
+          :ssl-certs-list="sslCertsList"
+          :logs-list="logsList"
+          @open-report="childModalsRef?.openReportModal()"
           @edit-server="childModalsRef?.openEditModal()"
           @delete-server="childModalsRef?.openDeleteModal()"
           @refresh="refreshData"
-            @refresh-problems="refreshData(); emit('refresh-problems')"
-            @open-file-manager="openFileManagerAtPath"
-            @terminate-ssh-problem="terminateSSHSessionFromProblem"
-            @ack-problem="handleWorkspaceProblemAck"
-            @service-action="handleServiceAction"
-            @monitored-updated="handleMonitoredUpdated"
-            @open-logs-tab="src => { initialLogSource = src; activeSubTab = 'logs' }"
-            @monitor-port="handleMonitorPort"
-            @kill-process="killProcess"
+          @refresh-problems="refreshData(); emit('refresh-problems')"
+          @open-file-manager="openFileManagerAtPath"
+          @terminate-ssh-problem="terminateSSHSessionFromProblem"
+          @ack-problem="handleWorkspaceProblemAck"
+          @service-action="handleServiceAction"
+          @monitored-updated="handleMonitoredUpdated"
+          @open-logs-tab="src => { initialLogSource = src; activeSubTab = 'logs' }"
+          @monitor-port="handleMonitorPort"
+          @kill-process="killProcess"
             @firewall-port="handleFirewallPort"
             @generic-action="handleGenericAction"
             @terminate-ssh="terminateSSHSession"
@@ -134,18 +136,17 @@
         </div>
       </div>
 
-      <div class="bg-noc-surface border-t border-cyan-500/20 px-4 py-2 flex items-center justify-between text-xs text-gray-400 font-mono shrink-0 select-none">
-        <div>
-          <span>Host #{{ server?.id }}</span>
-          <span class="mx-2 text-gray-600">·</span>
-          <span>HOTKEYS: <kbd class="px-1.5 py-0.2 bg-gray-900 border border-gray-700 rounded text-cyan-300 font-bold">[</kbd> PREV / <kbd class="px-1.5 py-0.2 bg-gray-900 border border-gray-700 rounded text-cyan-300 font-bold">]</kbd> NEXT / <kbd class="px-1.5 py-0.2 bg-gray-900 border border-gray-700 rounded text-cyan-300 font-bold">ESC</kbd> {{ t('shelf_close') }}</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="w-1.5 h-1.5 rounded-full" :class="isServerOnline(server) ? 'bg-emerald-400' : 'bg-rose-500'"></span>
-          <span class="font-bold" :class="isServerOnline(server) ? 'text-emerald-400' : 'text-rose-400'">
-            {{ isServerOnline(server) ? 'Agent Online' : 'Host Offline' }}
-          </span>
-        </div>
+    <div class="bg-noc-surface border border-noc-border rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-noc-muted font-mono select-none">
+      <div class="flex items-center flex-wrap gap-x-2 gap-y-1">
+        <span>Host #{{ server?.id }}</span>
+        <span class="opacity-50">·</span>
+        <span>Hotkeys: <kbd class="px-1.5 py-0.5 bg-noc-card border border-noc-border rounded text-noc-accent font-semibold">[</kbd> Prev / <kbd class="px-1.5 py-0.5 bg-noc-card border border-noc-border rounded text-noc-accent font-semibold">]</kbd> Next / <kbd class="px-1.5 py-0.5 bg-noc-card border border-noc-border rounded text-noc-accent font-semibold">ESC</kbd> {{ t('shelf_close') }}</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="w-1.5 h-1.5 rounded-full" :class="isServerOnline(server) ? 'bg-emerald-400' : 'bg-rose-500'"></span>
+        <span class="font-semibold" :class="isServerOnline(server) ? 'text-emerald-400' : 'text-rose-400'">
+          {{ isServerOnline(server) ? 'Agent Online' : 'Host Offline' }}
+        </span>
       </div>
     </div>
 
@@ -179,13 +180,13 @@
       @server-updated="refreshData(); emit('server-updated')"
       @server-deleted="emit('server-updated'); handleClose()"
     />
-  </div>
+  </section>
 </template>
 
 <script setup>
 import { ref, watch } from 'vue'
 import { useI18n } from '../i18n'
-import { isServerOnline } from '../utils/formatters'
+import { isServerOnline, isViewerUser } from '../utils/formatters'
 import AptTaskRunnerModal from './workspace/AptTaskRunnerModal.vue'
 import ServerWorkspaceTerminal from './terminal/ServerWorkspaceTerminal.vue'
 import WorkspaceTitlebar from './workspace/WorkspaceTitlebar.vue'
@@ -209,7 +210,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'minimize', 'switch-server', 'open-terminal', 'server-updated', 'refresh-problems'])
 const { t } = useI18n(); const childModalsRef = ref(null)
-const currentServerId = ref(props.serverId), isMaximized = ref(false), showHostDropdown = ref(false), hostSearchQuery = ref('')
+const currentServerId = ref(props.serverId), showHostDropdown = ref(false), hostSearchQuery = ref('')
 const actionBusy = ref(false), activeSubTab = ref('overview'), initialLogSource = ref('')
 const showGuardrailModal = ref(false), guardrailAction = ref('reboot'), showMaintenanceModal = ref(false)
 

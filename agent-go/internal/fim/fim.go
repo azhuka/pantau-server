@@ -247,8 +247,14 @@ func hashFile(path string, perm string, size, mtime int64) string {
 	}
 	// Fallback to pantau-file hash if non-root cannot read protected file (e.g. /etc/shadow)
 	if os.Geteuid() != 0 {
+		payload, _ := json.Marshal(map[string]any{
+			"action": "hash",
+			"params": map[string]any{"path": path},
+		})
 		ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
-		out, err := exec.CommandContext(ctx, "/usr/bin/sudo", "-n", config.PantauFileCmd, "hash", path).Output()
+		cmd := exec.CommandContext(ctx, "/usr/bin/sudo", "-n", config.PantauFileCmd)
+		cmd.Stdin = strings.NewReader(string(payload))
+		out, err := cmd.Output()
 		cancel()
 		if err == nil {
 			var res map[string]any
@@ -264,8 +270,14 @@ func hashFile(path string, perm string, size, mtime int64) string {
 	return fmt.Sprintf("meta:%s:%d:%d", perm, size, mtime)
 }
 
+func isVirtualFSPath(p string) bool {
+	clean := filepath.Clean(p)
+	return clean == "/proc" || strings.HasPrefix(clean, "/proc/") ||
+		clean == "/sys" || strings.HasPrefix(clean, "/sys/")
+}
+
 func inspectTarget(path string, scope string, excludes []string) targetInfo {
-	if path == "" {
+	if path == "" || isVirtualFSPath(path) {
 		return targetInfo{}
 	}
 	info, err := os.Stat(path)
@@ -293,7 +305,11 @@ func inspectTarget(path string, scope string, excludes []string) targetInfo {
 	files := map[string]fileMeta{}
 	var totalSize int64
 	var dirCount, fileCount int
-	_ = scope
+
+	maxDepth := 10
+	if scope == "dir_shallow" {
+		maxDepth = 1
+	}
 
 	const maxFileHashSize = 5 * 1024 * 1024
 	_ = filepath.WalkDir(path, func(p string, d fs.DirEntry, err error) error {
@@ -308,7 +324,7 @@ func inspectTarget(path string, scope string, excludes []string) targetInfo {
 			return nil
 		}
 		depth := strings.Count(rel, string(filepath.Separator)) + 1
-		if depth > 10 {
+		if depth > maxDepth {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}
@@ -321,6 +337,10 @@ func inspectTarget(path string, scope string, excludes []string) targetInfo {
 			return nil
 		}
 		if d.IsDir() {
+			if scope == "dir_shallow" {
+				dirCount++
+				return filepath.SkipDir
+			}
 			dirCount++
 			return nil
 		}
@@ -519,14 +539,13 @@ func RemoveBaseline(targetPath string) {
 func CollectFIM(force bool) FIMResult {
 	now := time.Now()
 	fimMu.Lock()
+	defer fimMu.Unlock()
 	if !force && fimCacheData != nil && now.Sub(fimCacheAt) < 60*time.Second {
 		// Return cached path statuses without replaying events on every 5s report tick.
 		c := *fimCacheData
 		c.Events = []FIMEvent{}
-		fimMu.Unlock()
 		return c
 	}
-	fimMu.Unlock()
 
 	allSpecs := append([]FIMPathSpec{}, defaultFIMPaths...)
 	allSpecs = append(allSpecs, LoadCustomPaths()...)
@@ -734,9 +753,7 @@ func CollectFIM(force bool) FIMResult {
 		Events:    eventsOut,
 		CheckedAt: nowISO,
 	}
-	fimMu.Lock()
 	fimCacheData = &res
 	fimCacheAt = now
-	fimMu.Unlock()
 	return res
 }

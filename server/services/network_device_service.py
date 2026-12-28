@@ -337,6 +337,8 @@ async def poll_device_now_entry(db: Session, device_id: int, user: User | None =
 
 
 def get_device_metrics_payload(db: Session, device_id: int, interface_id: Optional[int] = None, hours: int = 6) -> dict[str, Any]:
+    if not db.query(NetworkDevice.id).filter(NetworkDevice.id == device_id).first():
+        raise HTTPException(status_code=404, detail="Network device not found")
     since = utcnow() - timedelta(hours=max(1, min(168, hours)))
     query = db.query(NetworkMetric).filter(
         NetworkMetric.device_id == device_id,

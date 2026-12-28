@@ -43,6 +43,7 @@ function escHtml(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
 }
 
 /**
@@ -145,6 +146,7 @@ export function printSlaReportHtml(report, scope = 'servers') {
 
   const win = window.open('', '_blank', 'width=1100,height=780')
   if (!win) return
+  win.opener = null
   win.document.open()
   win.document.write(html)
   win.document.close()
@@ -377,6 +379,7 @@ export function printServerHostReportHtml(report) {
 
   const win = window.open('', '_blank', 'width=980,height=820')
   if (!win) return
+  win.opener = null
   win.document.open()
   win.document.write(html)
   win.document.close()
@@ -430,6 +433,7 @@ export function printServerIncidentsReportHtml(report) {
 
   const win = window.open('', '_blank', 'width=980,height=820')
   if (!win) return
+  win.opener = null
   win.document.open()
   win.document.write(html)
   win.document.close()

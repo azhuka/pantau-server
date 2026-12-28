@@ -46,6 +46,7 @@ export function useWorkspaceModalNav({
     isTerminalOpen.value = false
     stopLeaseCountdown()
     stopFileManagerLeaseCountdown?.()
+    stopAptBgPoll()
     emit('switch-server', sid)
   }
 

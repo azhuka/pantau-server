@@ -1,6 +1,6 @@
 # Panduan Arsitektur, Spesifikasi Sistem & Referensi A–Z: Pantau Server
 
-Dokumen ini adalah **rujukan arsitektur utama, spesifikasi fungsional, dan peta alur kerja menyeluruh** untuk **Pantau Server** (`/home/bos/pantau-server`) pada baseline **`v0.5.47`**. Dokumen ini disusun sebagai sumber kebenaran tunggal (*single source of truth*) bagi pengembang maupun penyusun **Buku Panduan Pengguna (*User Manual*)** resmi.
+Dokumen ini adalah **rujukan arsitektur utama, spesifikasi fungsional, dan peta alur kerja menyeluruh** untuk **Pantau Server** (`/home/bos/pantau-server`) pada baseline **`v0.5.78`**. Dokumen ini disusun sebagai sumber kebenaran tunggal (*single source of truth*) bagi pengembang maupun penyusun **Buku Panduan Pengguna (*User Manual*)** resmi.
 
 > [!NOTE]
 > Berkas ini berbeda fungsi dengan `README.md` (panduan instalasi & penggunaan cepat), `WORKFLOW_RULES.md` (ringkasan cepat aturan, parameter, dan batasan operasional), dan `GEMINI.md` / `AGENTS.md` (tata kelola aturan asisten AI). Dokumen ini berfokus pada **definisi sistem, arsitektur, relasi antar-modul, alur kerja makro dan mikro, standar UI/tombol, matriks parameter, serta fungsi setiap halaman, tab, modal, dan tombol** sesuai implementasi aktual di kode.
@@ -398,6 +398,15 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi v0.5.79
+
+### Audit Remediation (Security, Reliability & Hygiene)
+- **Backend (`server/`):** Closed case-sensitivity `unit="shell"` RBAC bypass and viewer access on `/api/logs/request*`; tightened CSRF `X-Api-Key` exemption via regex `^/api/logs/\\d+/(?:status|progress|result)$` and added CORS `PATCH`; added tab perm check on `/ports`; fixed manual Auto-Fix when policy is `off`, scoped AI briefing error fingerprint, `maintenance` int validation, and `404` on missing network device; added `pending > 5m` OTA timeout, hardened `/install` script (`curl -K -`, HTTP 200 check, JSON escaping, `visudo` error fail); removed stale `0.4.46` fallback and dead `schemas/telemetry.py`.
+- **Agent (`agent-go/`):** Fixed `controlws` session-map pointer-identity race, shutdown PTY leak, concurrency caps (8), and critical-frame send timeout; fixed FIM `pantau-file` JSON stdin contract, `dir_shallow` enforcement, `fimMu` file lock, and `/proc`/`/sys` block; hardened `binary_url` traversal, firewall port/proto validation & cache invalidation, `validProcessRe`, `user_create` password redaction, `isBlockedPath` ancestors, webserver allowlist, OTA rollback error reporting, and `Process.Release`; switched `auth.log` reader to 2MB tail seek and `apt_shell` to byte-tail + process-group kill; added unit tests and rebuilt `pantau-agent` static binary.
+- **Frontend (`frontend/`):** Added Vite `/ws` dev proxy; checked `res.ok` and separated `tabAbortController` in `useWorkspaceState`; stopped APT background poll on host switch with `targetSid` guards; prevented silent close on failed terminal lock; added sequence guards in `EndpointDetailPane` and `useIncidentView`; hardened `exportReports` (`win.opener = null`, `'` escape); standardized `isViewerUser()`; removed dead assets and `i18n/id.js`.
+- **Tools & Docs:** Set `server/.env` mode `600`; added DB-name assertion before `drop_all()` in `run_ci.py`; added `flock` and `gzip -t` in `backup_db.sh`; enforced `shell=False` in `sop_release.py`; hardened `install-server.sh` (`MYSQL_PWD`, `cut -d= -f2-`, chmod `.env`, fail on health-check timeout, copy agent binaries); aligned `sop-pantau`, `DEVELOPMENT.md`, `WORKFLOW_RULES.md`, `PRD.md`, and `seed_fleet_telemetry.py`.
+
 
 ### Versi v0.5.78
 

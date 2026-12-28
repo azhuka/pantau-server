@@ -8,6 +8,13 @@ RETENTION_DAYS="${RETENTION_DAYS:-14}"
 mkdir -p "${BACKUP_DIR}"
 chmod 700 "${BACKUP_DIR}"
 
+LOCK_FILE="${BACKUP_DIR}/.backup_db.lock"
+exec 9>"${LOCK_FILE}"
+if ! flock -n 9; then
+    echo "Backup already running (lock held: ${LOCK_FILE})" >&2
+    exit 1
+fi
+
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT_FILE="${BACKUP_DIR}/pantau_db_${STAMP}.sql.gz"
 TMP_FILE="${OUT_FILE}.tmp"
@@ -37,6 +44,10 @@ if u.password:
 subprocess.run(cmd, env=env, check=True)
 PY
 
+if [[ ! -s "${TMP_FILE}" ]] || ! gzip -t "${TMP_FILE}"; then
+    echo "Backup validation failed (empty or corrupt gzip): ${TMP_FILE}" >&2
+    exit 1
+fi
 chmod 600 "${TMP_FILE}"
 mv "${TMP_FILE}" "${OUT_FILE}"
 find "${BACKUP_DIR}" -name "pantau_db_*.sql.gz" -type f -mtime "+${RETENTION_DAYS}" -delete

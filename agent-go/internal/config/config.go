@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	AgentVersion = "0.5.78"
+	AgentVersion = "0.5.79"
 
 	PantauRestartCmd  = "/usr/local/sbin/pantau-restart"
 	PantauFirewallCmd = "/usr/local/sbin/pantau-firewall"
@@ -34,7 +34,6 @@ type Config struct {
 	ServerURL       string `json:"server_url"`
 	APIKey          string `json:"api_key"`
 	IntervalSeconds int    `json:"interval_seconds"`
-	ExcludePorts    []int  `json:"exclude_ports"`
 }
 
 // Load reads /etc/pantau/config.json (or local fallback) and applies MONITOR_* env overrides.
@@ -42,7 +41,6 @@ func Load(customPath string) (Config, error) {
 	cfg := Config{
 		ServerURL:       "http://127.0.0.1:8400",
 		IntervalSeconds: 5,
-		ExcludePorts:    []int{},
 	}
 
 	candidates := buildConfigCandidates(customPath)
@@ -77,9 +75,6 @@ func Load(customPath string) (Config, error) {
 	}
 	if cfg.IntervalSeconds < 5 {
 		cfg.IntervalSeconds = 5
-	}
-	if cfg.ExcludePorts == nil {
-		cfg.ExcludePorts = []int{}
 	}
 	if cfg.APIKey == "" {
 		return cfg, errors.New("API Key is not configured (set MONITOR_API_KEY or populate /etc/pantau/config.json)")

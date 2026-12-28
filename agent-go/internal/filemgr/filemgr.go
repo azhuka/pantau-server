@@ -10,43 +10,7 @@ import (
 	"time"
 
 	"pantau-agent/internal/config"
-	"pantau-agent/internal/httpclient"
 )
-
-// RunLoop long-polls /api/agent/file-requests and executes file operations via pantau-file or native Go.
-func RunLoop(client *httpclient.Client) {
-	for {
-		code, data := client.DoJSON("GET", "/api/agent/file-requests", nil, 25*time.Second)
-		if code == 200 && data != nil {
-			if reqs, ok := data["requests"].([]any); ok {
-				for _, item := range reqs {
-					req, ok := item.(map[string]any)
-					if !ok {
-						continue
-					}
-					reqID := strVal(req["id"])
-					action, _ := req["action"].(string)
-					if reqID == "" || action == "" {
-						continue
-					}
-					params, _ := req["params"].(map[string]any)
-					res := ExecuteRequest(action, params)
-					client.DoJSON("POST", "/api/agent/file-requests/"+reqID+"/result", res, 20*time.Second)
-				}
-			}
-			continue
-		}
-		if code == 401 || code == 403 {
-			time.Sleep(10 * time.Second)
-			continue
-		}
-		if code == 0 {
-			time.Sleep(2 * time.Second)
-			continue
-		}
-		time.Sleep(500 * time.Millisecond)
-	}
-}
 
 // ExecuteRequest validates protected paths and executes a single File Manager RPC action.
 func ExecuteRequest(action string, params map[string]any) map[string]any {
@@ -155,6 +119,9 @@ func isBlockedPath(p string) bool {
 	}
 	realP := resolveRealPath(absP)
 	for _, cand := range []string{absP, realP} {
+		if cand == "/etc" || cand == "/opt" || cand == "/usr" || cand == "/usr/local" {
+			return true
+		}
 		if cand == "/usr/local/sbin" || strings.HasPrefix(cand, "/usr/local/sbin/pantau-") {
 			return true
 		}

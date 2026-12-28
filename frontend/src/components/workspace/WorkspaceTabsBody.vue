@@ -4,7 +4,7 @@
       v-if="activeSubTab === 'overview'"
       :server="server"
       :processes-count="processesList.length"
-      :is-viewer="currentUser?.role === 'viewer'"
+      :is-viewer="isViewer"
       :can-edit-notes="Boolean(currentUser?.is_master_admin || permissions.can_manage_servers || permissions.can_server_control)"
       @note-updated="$emit('refresh')"
     />
@@ -22,7 +22,7 @@
       v-else-if="activeSubTab === 'services'"
       :server-id="serverId"
       :is-online="Boolean(server?.is_online)"
-      :is-viewer="currentUser?.role === 'viewer'"
+      :is-viewer="isViewer"
       :can-manage="Boolean(currentUser?.is_master_admin || currentUser?.role === 'operator_utama' || permissions.can_services)"
       :services="servicesList"
       :monitored-services="monitoredServicesList"
@@ -37,7 +37,7 @@
       :ports="portsList"
       :monitored-services="monitoredServicesList"
       :is-online="Boolean(server?.is_online)"
-      :is-viewer="currentUser?.role === 'viewer'"
+      :is-viewer="isViewer"
       :can-services="Boolean(currentUser?.is_master_admin || currentUser?.role === 'operator_utama' || permissions.can_services)"
       :can-processes="Boolean(currentUser?.is_master_admin || currentUser?.role === 'operator_utama' || permissions.can_processes)"
       :can-firewall="Boolean(currentUser?.is_master_admin || currentUser?.role === 'operator_utama' || permissions.can_firewall)"
@@ -49,7 +49,7 @@
       v-else-if="activeSubTab === 'processes'"
       :processes="processesList"
       :is-online="Boolean(server?.is_online)"
-      :is-viewer="currentUser?.role === 'viewer'"
+      :is-viewer="isViewer"
       @kill-process="$emit('kill-process', $event)"
       @refresh="$emit('refresh')"
     />
@@ -57,7 +57,7 @@
       v-else-if="activeSubTab === 'firewall'"
       :firewall-data="firewallData"
       :is-online="Boolean(server?.is_online)"
-      :is-viewer="currentUser?.role === 'viewer'"
+      :is-viewer="isViewer"
       :busy="actionBusy"
       @firewall-action="$emit('generic-action', $event)"
     />
@@ -68,7 +68,7 @@
       :accounts-list="accountsList"
       :groups-list="groupsList"
       :is-online="Boolean(server?.is_online)"
-      :is-viewer="currentUser?.role === 'viewer'"
+      :is-viewer="isViewer"
       @terminate-ssh="$emit('terminate-ssh', $event)"
       @user-action="$emit('user-action', $event)"
     />
@@ -76,7 +76,7 @@
       v-else-if="activeSubTab === 'cron'"
       :cron-data="cronData"
       :is-online="Boolean(server?.is_online)"
-      :is-viewer="currentUser?.role === 'viewer'"
+      :is-viewer="isViewer"
       @cron-action="$emit('generic-action', $event)"
     />
     <WorkspaceFimTab
@@ -84,7 +84,7 @@
       :fim-paths="fimPathsList"
       :fim-events="fimEventsList"
       :is-online="Boolean(server?.is_online)"
-      :is-viewer="currentUser?.role === 'viewer'"
+      :is-viewer="isViewer"
       @fim-action="$emit('generic-action', $event)"
       @fim-ack="$emit('fim-ack', $event)"
       @fim-unack="$emit('fim-unack', $event)"
@@ -95,7 +95,7 @@
       :server="server"
       :packages-list="packagesList"
       :can-apt="permissions.can_apt"
-      :is-viewer="currentUser?.role === 'viewer'"
+      :is-viewer="isViewer"
       :is-online="isOnline"
       :apt-task-running="aptTaskRunning"
       :refreshing="refreshingPackages"
@@ -109,14 +109,14 @@
       v-else-if="activeSubTab === 'ssl'"
       :ssl-certs-list="sslCertsList"
       :is-online="Boolean(server?.is_online)"
-      :is-viewer="currentUser?.role === 'viewer'"
+      :is-viewer="isViewer"
       @ssl-action="$emit('generic-action', $event)"
     />
     <WorkspaceLogsTab
       v-else-if="activeSubTab === 'logs'"
       :server-id="serverId"
       :server-online="Boolean(server?.is_online)"
-      :is-viewer="currentUser?.role === 'viewer'"
+      :is-viewer="isViewer"
       :logs-list="logsList"
       :available-logs="availableLogsList"
       :initial-source="initialLogSource"
@@ -134,7 +134,8 @@
 </template>
 
 <script setup>
-import { defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
+import { isViewerUser } from '../../utils/formatters'
 import WorkspaceOverviewTab from './tabs/WorkspaceOverviewTab.vue'
 const WorkspaceProblemsTab = defineAsyncComponent(() => import('./tabs/WorkspaceProblemsTab.vue'))
 const WorkspaceServicesTab = defineAsyncComponent(() => import('./tabs/WorkspaceServicesTab.vue'))
@@ -149,7 +150,7 @@ const WorkspaceSslTab = defineAsyncComponent(() => import('./tabs/WorkspaceSslTa
 const WorkspaceLogsTab = defineAsyncComponent(() => import('./tabs/WorkspaceLogsTab.vue'))
 const WorkspaceSettingsTab = defineAsyncComponent(() => import('./tabs/WorkspaceSettingsTab.vue'))
 
-defineProps({
+const props = defineProps({
   activeSubTab: { type: String, default: 'overview' },
   serverId: { type: Number, default: null },
   server: { type: Object, default: null },
@@ -177,6 +178,8 @@ defineProps({
   sslCertsList: { type: Array, default: () => [] },
   logsList: { type: Array, default: () => [] }
 })
+
+const isViewer = computed(() => isViewerUser(props.currentUser))
 
 defineEmits([
   'refresh', 'refresh-problems', 'update:activeSubTab', 'terminate-ssh-problem', 'ack-problem',

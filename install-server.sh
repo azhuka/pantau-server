@@ -73,6 +73,21 @@ rsync -a --delete \
 rsync -a --delete "$SRC/frontend/dist/" "$FRONTEND_DIR/"
 chown -R "$APP_USER:$APP_USER" "$APP_DIR" "$BASE_DIR/frontend"
 chmod 755 "$BASE_DIR" "$APP_DIR" "$BASE_DIR/frontend" "$FRONTEND_DIR"
+if [[ -f "$APP_DIR/.env" ]]; then
+    chmod 640 "$APP_DIR/.env"
+fi
+if compgen -G "$SRC/agent-go/pantau-agent*" >/dev/null; then
+    mkdir -p "$BASE_DIR/agent-go/internal/config"
+    cp -f "$SRC"/agent-go/pantau-agent* "$BASE_DIR/agent-go/"
+    if [[ -f "$SRC/agent-go/internal/config/config.go" ]]; then
+        cp -f "$SRC/agent-go/internal/config/config.go" "$BASE_DIR/agent-go/internal/config/config.go"
+    fi
+    chown -R "$APP_USER:$APP_USER" "$BASE_DIR/agent-go"
+    chmod 755 "$BASE_DIR/agent-go" "$BASE_DIR/agent-go"/pantau-agent*
+    echo "[OK]   Go agent binary copied to $BASE_DIR/agent-go/"
+else
+    echo "[WARN] No prebuilt agent-go/pantau-agent* binary found; /api/agent/binary will return 404 until built and copied to $BASE_DIR/agent-go/" >&2
+fi
 echo "[OK]   Application files synced to $BASE_DIR"
 
 # --- 3. Virtualenv + Python dependencies ---
@@ -87,17 +102,18 @@ chown -R "$APP_USER:$APP_USER" "$APP_DIR/env"
 echo "[OK]   Virtualenv ready"
 
 # --- 4. MariaDB database & user ---
-OLD_PASS="$(awk -F= '/^DB_PASS=/{print $2}' "$APP_DIR/.env" 2>/dev/null || true)"
+OLD_PASS="$(grep -m1 '^DB_PASS=' "$APP_DIR/.env" 2>/dev/null | cut -d= -f2- || true)"
 DB_PASS="${OLD_PASS:-$(openssl rand -hex 16)}"
 MYSQL_ROOT=(-u root)
-[[ -n "${DB_ROOT_PASS:-}" ]] && MYSQL_ROOT+=(-p"$DB_ROOT_PASS")
+MYSQL_ENV=()
+[[ -n "${DB_ROOT_PASS:-}" ]] && MYSQL_ENV=(env "MYSQL_PWD=${DB_ROOT_PASS}")
 
-if ! mysql "${MYSQL_ROOT[@]}" -e "SELECT 1" >/dev/null 2>&1; then
+if ! "${MYSQL_ENV[@]}" mysql "${MYSQL_ROOT[@]}" -e "SELECT 1" >/dev/null 2>&1; then
     echo "[ERROR] Cannot connect to MariaDB as root. Check service or set DB_ROOT_PASS." >&2
     exit 1
 fi
 
-mysql "${MYSQL_ROOT[@]}" <<SQL
+"${MYSQL_ENV[@]}" mysql "${MYSQL_ROOT[@]}" <<SQL
 CREATE DATABASE IF NOT EXISTS ${DB_NAME}
     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}';
@@ -129,7 +145,9 @@ EOF
     rm -f "$TMP_ENV"
     echo "[OK]   Configuration written to $APP_DIR/.env (mode 640)"
 else
-    echo "[SKIP] Existing $APP_DIR/.env preserved"
+    chown "$APP_USER:$APP_USER" "$APP_DIR/.env"
+    chmod 640 "$APP_DIR/.env"
+    echo "[SKIP] Existing $APP_DIR/.env preserved (mode tightened to 640)"
 fi
 
 # --- 6. Initialize schema tables (idempotent) ---
@@ -186,7 +204,8 @@ for i in $(seq 1 20); do
         break
     fi
     if [[ "$i" == "20" ]]; then
-        echo "[WARN] Health check did not respond in time — check: journalctl -u pantau-server -e" >&2
+        echo "[ERROR] Health check did not respond in time — check: journalctl -u pantau-server -e" >&2
+        exit 1
     fi
     sleep 1
 done

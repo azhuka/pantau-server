@@ -1194,7 +1194,7 @@ def run_auto_assets_briefing(scope_key: str = "all", allowed_ids: Optional[list[
         try:
             db.rollback()
             existing = _load_persisted_briefing_record(db, scope_key)
-            cur_ctx = build_assets_briefing_context(db, None)
+            cur_ctx = build_assets_briefing_context(db, user=pseudo_user)
             _save_persisted_briefing_record(db, scope_key, {
                 "status": "failed",
                 "fingerprint": _compute_briefing_fingerprint(cur_ctx),

@@ -27,16 +27,6 @@ type AptStatus struct {
 	LastUpdate *string         `json:"last_update"`
 }
 
-// InstalledPkg matches an item in `INSTALLED_PACKAGES` log request.
-type InstalledPkg struct {
-	Name        string `json:"name"`
-	Version     string `json:"version"`
-	Arch        string `json:"arch"`
-	SizeKB      int    `json:"size_kb"`
-	Section     string `json:"section"`
-	Description string `json:"description"`
-}
-
 var (
 	indexRefreshMu     sync.Mutex
 	lastRefreshAttempt time.Time

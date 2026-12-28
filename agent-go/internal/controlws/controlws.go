@@ -3,6 +3,7 @@ package controlws
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -15,6 +16,11 @@ import (
 	"pantau-agent/internal/filemgr"
 	"pantau-agent/internal/httpclient"
 	"pantau-agent/internal/interactive"
+)
+
+const (
+	maxConcurrentFileReqs = 8
+	maxConcurrentPTYSess  = 8
 )
 
 // BuildWSURL converts an HTTP/HTTPS server base URL into the agent control WebSocket URL.
@@ -77,7 +83,12 @@ func runSession(parentCtx context.Context, client *httpclient.Client) bool {
 	})
 	dialCancel()
 	if err != nil {
-		if resp != nil && (resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden) {
+		status := 0
+		if resp != nil {
+			status = resp.StatusCode
+		}
+		fmt.Printf("[CONTROLWS] dial failed (http=%d): %v\n", status, err)
+		if status == http.StatusUnauthorized || status == http.StatusForbidden {
 			return true
 		}
 		return false
@@ -96,7 +107,18 @@ func runSession(parentCtx context.Context, client *httpclient.Client) bool {
 		default:
 		}
 	}
+	enqueueCritical := func(frame map[string]any) {
+		timer := time.NewTimer(2 * time.Second)
+		defer timer.Stop()
+		select {
+		case <-sessCtx.Done():
+		case sendCh <- frame:
+		case <-timer.C:
+			fmt.Printf("[CONTROLWS] dropped critical frame type=%v (send queue full)\n", frame["type"])
+		}
+	}
 
+	fileSem := make(chan struct{}, maxConcurrentFileReqs)
 	var ptyMu sync.Mutex
 	ptySessions := make(map[string]*interactive.PTYSession)
 	defer func() {
@@ -166,14 +188,24 @@ func runSession(parentCtx context.Context, client *httpclient.Client) bool {
 				if reqID == "" || action == "" {
 					continue
 				}
-				go func(id, act string, prm map[string]any) {
-					res := filemgr.ExecuteRequest(act, prm)
-					enqueue(map[string]any{
+				select {
+				case fileSem <- struct{}{}:
+					go func(id, act string, prm map[string]any) {
+						defer func() { <-fileSem }()
+						res := filemgr.ExecuteRequest(act, prm)
+						enqueueCritical(map[string]any{
+							"type":   "file_res",
+							"id":     id,
+							"result": res,
+						})
+					}(reqID, action, params)
+				default:
+					enqueueCritical(map[string]any{
 						"type":   "file_res",
-						"id":     id,
-						"result": res,
+						"id":     reqID,
+						"result": map[string]any{"ok": false, "error": "Too many concurrent file requests"},
 					})
-				}(reqID, action, params)
+				}
 			case "term_open":
 				sessionID, _ := frame["session_id"].(string)
 				if sessionID == "" {
@@ -184,9 +216,24 @@ func runSession(parentCtx context.Context, client *httpclient.Client) bool {
 					old.Close()
 					delete(ptySessions, sessionID)
 				}
+				if len(ptySessions) >= maxConcurrentPTYSess {
+					ptyMu.Unlock()
+					enqueue(map[string]any{
+						"type":       "term_stdout",
+						"session_id": sessionID,
+						"chunk":      "\r\n[Terminal limit reached]\r\n",
+					})
+					enqueueCritical(map[string]any{
+						"type":       "term_closed",
+						"session_id": sessionID,
+					})
+					continue
+				}
 				ptyMu.Unlock()
 
-				sess, serr := interactive.StartPTYSession(
+				var sess *interactive.PTYSession
+				var serr error
+				sess, serr = interactive.StartPTYSession(
 					sessionID,
 					func(chunk string, busy bool) {
 						enqueue(map[string]any{
@@ -198,9 +245,11 @@ func runSession(parentCtx context.Context, client *httpclient.Client) bool {
 					},
 					func() {
 						ptyMu.Lock()
-						delete(ptySessions, sessionID)
+						if cur, ok := ptySessions[sessionID]; ok && cur == sess {
+							delete(ptySessions, sessionID)
+						}
 						ptyMu.Unlock()
-						enqueue(map[string]any{
+						enqueueCritical(map[string]any{
 							"type":       "term_closed",
 							"session_id": sessionID,
 						})
@@ -212,13 +261,22 @@ func runSession(parentCtx context.Context, client *httpclient.Client) bool {
 						"session_id": sessionID,
 						"chunk":      "\r\n[Failed to open terminal: " + serr.Error() + "]\r\n",
 					})
-					enqueue(map[string]any{
+					enqueueCritical(map[string]any{
 						"type":       "term_closed",
 						"session_id": sessionID,
 					})
 					continue
 				}
+				if sessCtx.Err() != nil {
+					sess.Close()
+					continue
+				}
 				ptyMu.Lock()
+				if sessCtx.Err() != nil {
+					ptyMu.Unlock()
+					sess.Close()
+					continue
+				}
 				ptySessions[sessionID] = sess
 				ptyMu.Unlock()
 			case "term_stdin":
@@ -260,6 +318,9 @@ func runSession(parentCtx context.Context, client *httpclient.Client) bool {
 
 	err = <-errCh
 	sessCancel()
+	if err != nil && parentCtx.Err() == nil {
+		fmt.Printf("[CONTROLWS] session closed: %v\n", err)
+	}
 	return websocket.CloseStatus(err) == 4401
 }
 

@@ -2,6 +2,7 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 import os
+import re
 import secrets
 import time
 import uuid
@@ -93,15 +94,26 @@ app = FastAPI(
 )
 
 
+_AGENT_LOG_MUTATION_RE = re.compile(r"^/api/logs/\d+/(?:status|progress|result)$")
+
+
 @app.middleware("http")
 async def security_headers_middleware(request: Request, call_next):
+    path = request.url.path
+    is_agent_api_key_route = (
+        bool(request.headers.get("x-api-key"))
+        and (
+            path.startswith(("/api/report", "/api/commands", "/api/agent/"))
+            or bool(_AGENT_LOG_MUTATION_RE.match(path))
+        )
+    )
     if (
         request.method in ("POST", "PUT", "PATCH", "DELETE")
         and request.url.path.startswith("/api/")
         and request.url.path not in ("/api/auth/login", "/api/auth/login-2fa")
         and "pantau_session" in request.cookies
         and not request.headers.get("authorization", "").lower().startswith("bearer ")
-        and not request.headers.get("x-api-key")
+        and not is_agent_api_key_route
     ):
         csrf_cookie = request.cookies.get("pantau_csrf", "")
         csrf_header = request.headers.get("x-csrf-token", "")
@@ -134,7 +146,7 @@ if settings.allowed_origins_list:
         CORSMiddleware,
         allow_origins=settings.allowed_origins_list,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
     )
 

@@ -167,6 +167,8 @@ def get_server_processes(sid: int, user: User = Depends(get_current_user), db: S
 @router.get("/{sid}/ports")
 def get_server_ports(sid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     check_server_access(user, sid)
+    if not (user.is_master_admin or user.is_viewer or user.has_perm("can_services") or user.has_perm("can_processes") or user.has_perm("can_firewall")):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Services, Processes, or Firewall permission is required")
     return get_server_ports_payload(db, sid)
 
 

@@ -17,8 +17,10 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 
 def run_cmd(cmd, check=True, cwd=ROOT_DIR):
     """Run command safely without shell=True and print output."""
-    print(f"[CMD] {' '.join(cmd) if isinstance(cmd, list) else cmd}")
-    res = subprocess.run(cmd, shell=isinstance(cmd, str), cwd=cwd, text=True, capture_output=True)
+    if not isinstance(cmd, (list, tuple)):
+        raise TypeError("run_cmd requires a list/tuple command without shell=True")
+    print(f"[CMD] {' '.join(cmd)}")
+    res = subprocess.run(cmd, shell=False, cwd=cwd, text=True, capture_output=True)
     if res.stdout:
         print(res.stdout.strip())
     if res.returncode != 0:

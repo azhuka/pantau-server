@@ -207,6 +207,7 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../i18n'
 import { apiFetch } from '../../utils/api'
+import { useToast } from '../../utils/useToast'
 import { parseUtcDate } from '../../utils/formatters'
 import NocTablePagination from '../common/NocTablePagination.vue'
 
@@ -220,6 +221,7 @@ const props = defineProps({
 defineEmits(['test', 'toggle', 'edit', 'delete'])
 
 const { t } = useI18n()
+const toast = useToast()
 const loadingHistory = ref(false)
 const logs = ref([])
 const chartPoints = ref([])
@@ -285,21 +287,24 @@ const formatTime = (iso) => {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString()
 }
 
+let historySeq = 0
 async function fetchHistory(pid) {
   if (!pid) return
+  const seq = ++historySeq
   loadingHistory.value = true
   try {
     const res = await apiFetch(`/api/probes/${pid}/history?limit=48`)
     const data = await res.json().catch(() => ({}))
+    if (seq !== historySeq) return
+    if (!res.ok) throw new Error(data.detail || `Failed to load endpoint history (HTTP ${res.status})`)
     logs.value = data.logs || []
     chartPoints.value = data.chart || [...logs.value].reverse().map(l => ({ t: l.checked_at, lat: l.latency_ms ?? 0, status: l.status }))
     avgLatency.value = data.stats?.avg_latency_ms ?? null
-  } catch {
-    logs.value = []
-    chartPoints.value = []
-    avgLatency.value = null
+  } catch (err) {
+    if (seq !== historySeq) return
+    toast.error(err?.message || 'Failed to load endpoint history.')
   } finally {
-    loadingHistory.value = false
+    if (seq === historySeq) loadingHistory.value = false
   }
 }
 

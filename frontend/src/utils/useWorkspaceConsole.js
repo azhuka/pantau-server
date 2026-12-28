@@ -113,11 +113,18 @@ export function useWorkspaceConsole({ currentServerId, server, t }) {
   async function confirmLockTerminal() {
     showTerminalLockModal.value = false
     try {
-      await apiFetch(`/api/servers/${currentServerId.value}/terminal/lock`, {
+      const res = await apiFetch(`/api/servers/${currentServerId.value}/terminal/lock`, {
         method: 'POST',
       })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        toast.error(data.detail || `Failed to lock terminal session (HTTP ${res.status})`)
+        return
+      }
     } catch (err) {
       console.error('Failed to lock terminal:', err)
+      toast.error(`Failed to lock terminal session: ${err?.message || 'Network error'}`)
+      return
     }
     isTerminalOpen.value = false
     stopLeaseCountdown()

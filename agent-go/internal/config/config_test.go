@@ -30,9 +30,6 @@ func TestLoadFromFileAndEnvOverride(t *testing.T) {
 	if cfg.IntervalSeconds != 5 {
 		t.Fatalf("expected clamped IntervalSeconds=5, got %d", cfg.IntervalSeconds)
 	}
-	if len(cfg.ExcludePorts) != 2 || cfg.ExcludePorts[0] != 22 {
-		t.Fatalf("unexpected ExcludePorts=%v", cfg.ExcludePorts)
-	}
 }
 
 func TestLoadMissingAPIKey(t *testing.T) {

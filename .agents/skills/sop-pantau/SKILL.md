@@ -1,6 +1,6 @@
 ---
 name: sop-pantau
-description: SOP baku alur kerja dan eksekusi rilis produksi Pantau Server. Panduan otomatisasi SemVer 7 berkas via tools/sop_release.py, uji sintaksis, restart daemon systemd, alur git/tag/GitHub Release, serta kueri verifikasi lapangan 100% aset klien di MySQL.
+description: SOP baku alur kerja dan eksekusi rilis produksi Pantau Server. Panduan otomatisasi SemVer 5 berkas via tools/sop_release.py, uji sintaksis/build (Python, Go agent, Vue SPA, quality gate), alur git/tag/GitHub Release, restart daemon systemd manual, serta kueri verifikasi lapangan 100% aset klien di MySQL.
 ---
 
 # SOP Alur Kerja & Eksekusi Rilis Produksi Pantau Server
@@ -13,10 +13,14 @@ Berkas ini adalah panduan kerja prosedural (*actionable runbook*) bagi pengemban
 Sebelum memicu skrip rilis, seluruh berkas yang dimodifikasi wajib diuji secara mandiri:
 
 ```bash
-# 1. Uji sintaksis seluruh berkas Python backend & agen
-/home/bos/pantau-server/env/bin/python3 -m py_compile server/config.py server/main.py agent/agent_pantau.py
+# 1. Uji sintaksis seluruh berkas Python backend
+/home/bos/pantau-server/env/bin/python3 -m compileall -q /home/bos/pantau-server/server
 
-# 2. Uji kompilasi frontend Vue 3 & aset produksi
+# 2. Uji dan kompilasi static binary agen Go
+cd /home/bos/pantau-server/agent-go && go test ./... && CGO_ENABLED=0 go build -ldflags="-s -w" -o pantau-agent ./cmd/pantau-agent
+
+# 3. Uji quality gate & kompilasi frontend Vue 3
+/home/bos/pantau-server/env/bin/python3 /home/bos/pantau-server/tools/quality_gate.py
 npm run build --prefix /home/bos/pantau-server/frontend
 ```
 
@@ -38,30 +42,25 @@ Setiap kali menyelesaikan perbaikan bug atau penambahan fitur, **wajib menggunak
   --extra-files <berkas_tambahan_yang_diubah>
 ```
 
-### 7 Berkas SemVer yang Dinaikkan Sinkron Otomatis oleh Skrip:
+### 5 Berkas SemVer yang Dinaikkan Sinkron Otomatis oleh Skrip:
 1. `server/config.py` (`APP_VERSION`)
-2. `server/templates/base.html` (`v{{ app_version ... }}`)
-3. `package/opt/pantau/agent/agent_pantau.py` (`AGENT_VERSION`)
-4. `agent/agent_pantau.py` (sinkron identik)
-5. `package/install.sh` (User-Agent installer & meta-version)
-6. `README.md` (deskripsi & fitur utama)
-7. `DEVELOPMENT.md` (blok changelog rilis baru dengan format terstruktur)
+2. `frontend/package.json` (`"version"`)
+3. `README.md` (badge `version-vX.Y.Z-blue.svg` dan teks versi bila ada)
+4. `DEVELOPMENT.md` (blok changelog rilis baru di bawah `## Catatan Perubahan (Changelog)`)
+5. `agent-go/internal/config/config.go` (`AgentVersion`)
 
 ---
 
-## 3. Alur Penyebaran Lokal & Restart Daemon
-Skrip rilis secara otomatis mengeksekusi penyebaran lokal:
-1. Menyalin agen lokal:
-   ```bash
-   sudo cp agent/agent_pantau.py /opt/pantau/agent/agent_pantau.py
-   ```
+## 3. Penyebaran Lokal & Restart Daemon (Langkah Manual)
+`tools/sop_release.py` **tidak** me-restart layanan systemd secara otomatis. Setelah skrip rilis selesai, jalankan:
+1. Pastikan biner `agent-go/pantau-agent` hasil build telah tersedia (skrip rilis sudah membangun `amd64`).
 2. Me-restart layanan systemd lokal:
    ```bash
-   sudo systemctl restart agent_pantau.service pantau-server.service
+   sudo systemctl restart pantau-server.service
    ```
 3. Memastikan status layanan aktif:
    ```bash
-   sudo systemctl is-active agent_pantau.service pantau-server.service
+   sudo systemctl is-active pantau-server.service agent_pantau.service
    ```
 
 ---

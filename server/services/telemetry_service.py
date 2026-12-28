@@ -103,7 +103,6 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
     if "agent_version" in report_dict:
         new_ver = str(report_dict.get("agent_version") or "")[:16]
         extras.agent_version = new_ver
-        from models.command import Command
         exec_otas = db.query(Command).filter(
             Command.server_id == srv.id,
             Command.action == "update_agent",

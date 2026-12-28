@@ -73,3 +73,40 @@ func TestDescribeChangesDirectoryAndFile(t *testing.T) {
 		}
 	}
 }
+
+func TestInspectTargetDirShallowAndVirtualFSBlock(t *testing.T) {
+	if info := inspectTarget("/proc", "dir_shallow", nil); info.Exists {
+		t.Fatalf("expected /proc to be blocked from FIM inspection, got %+v", info)
+	}
+	if info := inspectTarget("/sys/kernel", "single_file", nil); info.Exists {
+		t.Fatalf("expected /sys/kernel to be blocked from FIM inspection, got %+v", info)
+	}
+
+	root := t.TempDir()
+	sub := filepath.Join(root, "nested")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "top.conf"), []byte("top"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(sub, "deep.conf"), []byte("deep"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	shallow := inspectTarget(root, "dir_shallow", nil)
+	if !shallow.Exists || !shallow.IsDir {
+		t.Fatalf("expected shallow dir to exist: %+v", shallow)
+	}
+	if shallow.FileCount != 1 {
+		t.Fatalf("expected dir_shallow to index only 1 top-level file, got %d (%v)", shallow.FileCount, shallow.Files)
+	}
+	if _, ok := shallow.Files["nested/deep.conf"]; ok {
+		t.Fatalf("dir_shallow must not recurse into nested/deep.conf")
+	}
+
+	deep := inspectTarget(root, "dir_recursive", nil)
+	if deep.FileCount != 2 {
+		t.Fatalf("expected recursive scope to index 2 files, got %d", deep.FileCount)
+	}
+}
