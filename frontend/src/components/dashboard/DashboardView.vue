@@ -18,6 +18,15 @@
       @open-sev="toggleSevPanel"
     />
 
+    <DashboardIncidentsPanel
+      :active-problems="activeIncidents"
+      :server-count="servers.length"
+      :incident-dot-class="incidentDotClass"
+      :incident-badge-class="incidentBadgeClass"
+      @nav="$emit('nav', $event)"
+      @open-detail="openProblemDetail"
+    />
+
     <div id="dash-assets-card" class="noc-panel rounded-lg overflow-hidden mb-8">
 
       <DashboardAssetsToolbar
@@ -79,6 +88,7 @@ import { useI18n } from '../../i18n'
 import SevDetailPanel from './SevDetailPanel.vue'
 import { isActiveIncident, normalizeSeverity } from '../../utils/severity'
 import DashboardKpiBanner from './DashboardKpiBanner.vue'
+import DashboardIncidentsPanel from './DashboardIncidentsPanel.vue'
 import DashboardAssetsToolbar from './DashboardAssetsToolbar.vue'
 import DashboardAssetGrid from './DashboardAssetGrid.vue'
 import DashboardAssetsTable from './DashboardAssetsTable.vue'
@@ -186,6 +196,16 @@ const incidentDotClass = computed(() => {
   if (averageCount.value > 0) return 'bg-orange-400'
   if (warnCount.value > 0) return 'bg-amber-400'
   return 'bg-emerald-400'
+})
+
+const incidentBadgeClass = computed(() => {
+  if (activeIncidents.value.length === 0) {
+    return props.servers.length === 0 ? 'bg-gray-800/80 text-gray-400 border border-gray-700' : 'bg-emerald-950/80 text-emerald-300 border border-emerald-800'
+  }
+  if (highCount.value > 0) return 'bg-rose-950/80 text-rose-300 border border-rose-800'
+  if (averageCount.value > 0) return 'bg-orange-950/80 text-orange-300 border border-orange-800'
+  if (warnCount.value > 0) return 'bg-amber-950/80 text-amber-300 border border-amber-800'
+  return 'bg-slate-900/80 text-slate-400 border border-slate-700'
 })
 
 const filteredServers = computed(() => {
