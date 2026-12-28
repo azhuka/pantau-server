@@ -392,7 +392,7 @@ Memiliki 3 sub-tab (status tab tersimpan di `sessionStorage`) dan tombol **`Down
 - **Sudah Disepakati:**
   - `info` **tidak lagi termasuk kategori insiden** (tidak dihitung ke `active_total`, `Active`, tidak masuk MTTR, dan tidak muncul di panel `Active Incidents`). Label tampilannya tetap **`Info`** (bukan *Notice*).
   - **Insiden Aktif** disederhanakan menjadi **3 tingkat severity** (mengikuti konvensi Zabbix): **`warning`**, **`average`**, **`high`**.
-  - **Dasbor Makro:** Kartu KPI ringkasan atas memakai label **`Incident Summary`** (angka kanan atas: **`Active: N`**), sedangkan panel/tabel di bawah memakai label **`Active Incidents`**. Mengklik kotak severity di kartu membuka **Anchored Floating Popover** (`SevDetailPanel.vue`) tepat di bawah kotak yang diklik tanpa menggeser tabel dan tanpa backdrop gelap, memiliki tombol `[ x ]` dan `Esc`, serta tidak tertutup saat klik sembarang tempat.
+  - **Dasbor Makro:** Kartu KPI ringkasan memakai label **`Incident Summary`** (angka kanan atas: **`Active: N`**), dan halaman utama hanya menampilkan **3 Kartu KPI + Tabel Assets** (panel `Active Incidents` yang duplikat di dasbor dihapus; daftar lengkap ada di halaman `Incidents`). Mengklik kotak severity di kartu membuka **Anchored Floating Popover** (`SevDetailPanel.vue`) tepat di bawah kotak yang diklik tanpa menggeser tabel dan tanpa backdrop gelap, memiliki tombol `[ x ]` dan `Esc`, serta tidak tertutup saat klik sembarang tempat.
   - Istilah klasifikasi kekritisan aset adalah **Environment** (bukan *tier*): **`Production Core`** (`tier=1` internal), **`Production Standard`** (`tier=3` internal), dan **`Non-Production`** (`tier=2` internal).
   - **Prinsip Penentuan Severity:** Severity ditentukan oleh kombinasi **Dampak Teknis × Environment** — tidak semua insiden aktif pada aset *Production Core* maupun *Production Standard* otomatis naik ke `high`.
 - **Dalam Pembahasan (Draf Usulan — Belum Diimplementasikan ke Kode):**
@@ -522,6 +522,12 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi v0.5.92
+
+### Versi v0.5.92
+- **Dasbor Lebih Bersih (`DashboardView.vue`, hapus `DashboardIncidentsPanel.vue`):** Menghapus panel `Active Incidents` yang duplikat dari halaman utama sehingga tidak lagi menampilkan kotak kosong `0 ACTIVE` / `No active incidents (N hosts registered).`; detail insiden per severity diakses lewat popover pada kartu `Incident Summary` dan halaman `Incidents`.
+
 
 ### Versi v0.5.91
 
