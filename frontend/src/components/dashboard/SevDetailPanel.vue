@@ -1,49 +1,64 @@
 <template>
-  <NocModal
-    :open="isOpen"
-    :title="modalTitle"
-    :variant="modalVariant"
-    size="xl"
-    :close-label="t('btn_close') || 'Close'"
-    @close="$emit('close')"
+  <section
+    v-if="isOpen"
+    class="noc-panel rounded-lg overflow-hidden border transition-colors"
+    :class="meta.panelBorderClass"
+    role="region"
+    :aria-label="panelTitle"
   >
-    <template #icon>
-      <span class="w-2.5 h-2.5 rounded-full shrink-0" :class="dotClass"></span>
-    </template>
+    <div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-noc-border bg-noc-surface/80 flex-wrap">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full shrink-0" :class="meta.dotClass" aria-hidden="true"></span>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-noc-text truncate">{{ panelTitle }}</h2>
+        <NocBadge :variant="meta.badgeVariant">{{ filteredList.length }}</NocBadge>
+      </div>
 
-    <template #header-extra>
-      <NocBadge :variant="badgeVariant">{{ filteredList.length }} {{ t('dash_kpi_total') || 'Incidents' }}</NocBadge>
-      <input
-        v-model="search"
-        type="text"
-        :placeholder="t('sdm_filter_placeholder')"
-        class="bg-noc-void border border-noc-border focus:border-noc-accent text-noc-text text-xs rounded px-2.5 py-1 w-44 focus:outline-none"
-      />
-    </template>
+      <div class="flex items-center gap-2 shrink-0">
+        <input
+          v-model="search"
+          type="text"
+          :placeholder="t('sdm_filter_placeholder')"
+          class="bg-noc-void border border-noc-border focus:border-noc-accent text-noc-text text-xs rounded px-2.5 py-1 w-44 focus:outline-none"
+        />
+        <NocButton
+          size="icon"
+          variant="secondary"
+          :title="t('btn_close')"
+          :aria-label="t('btn_close')"
+          @click="$emit('close')"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </NocButton>
+      </div>
+    </div>
 
-    <div class="text-xs">
-      <div v-if="filteredList.length === 0" class="py-12 text-center text-noc-muted font-mono">
+    <div class="text-xs overflow-x-auto">
+      <div v-if="filteredList.length === 0" class="py-8 text-center text-noc-muted font-mono">
         {{ t('sdm_empty') }}
       </div>
 
       <table v-else class="w-full text-left border-collapse font-mono">
-        <thead class="sticky top-0 bg-noc-surface z-10 border-b border-noc-border text-noc-muted font-bold text-[11px]">
+        <thead class="bg-noc-surface/50 border-b border-noc-border text-noc-muted font-bold text-[11px]">
           <tr>
             <th class="py-2 px-3">{{ t('sdm_col_time') }}</th>
             <th class="py-2 px-3">{{ t('sdm_col_target') }}</th>
             <th class="py-2 px-3">{{ t('sdm_col_incident') }}</th>
             <th class="py-2 px-3 text-center w-24">{{ t('sdm_col_duration') }}</th>
-            <th class="py-2 px-3 text-right w-24">{{ t('sdm_col_actions') }}</th>
+            <th class="py-2 px-3 text-right w-20">{{ t('sdm_col_actions') }}</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-noc-border/60">
           <tr v-for="p in paginatedList" :key="p.id" class="hover:bg-noc-card-hover/40 transition">
-            <td class="py-2.5 px-3 text-noc-muted whitespace-nowrap cursor-help hover:text-noc-accent transition" :title="formatFullTime(p.started_at)">
+            <td class="py-2 px-3 text-noc-muted whitespace-nowrap cursor-help hover:text-noc-accent transition" :title="formatFullTime(p.started_at)">
               {{ formatTime(p.started_at) }}
             </td>
-            <td class="py-2.5 px-3 whitespace-nowrap">
+            <td class="py-2 px-3 whitespace-nowrap">
               <button
                 v-if="p.probe_id && !p.server_id"
+                type="button"
                 @click="$emit('open-endpoint-history', p)"
                 class="text-noc-accent hover:underline font-bold cursor-pointer"
                 title="Open Endpoint History"
@@ -52,6 +67,7 @@
               </button>
               <button
                 v-else-if="p.server_id"
+                type="button"
                 @click="$emit('open-server', p.server_id)"
                 class="text-noc-accent hover:underline font-bold cursor-pointer"
                 :title="t('pdm_btn_open_workspace')"
@@ -62,7 +78,7 @@
                 {{ p.hostname || p.probe_name || (p.network_device_id ? `Network Device #${p.network_device_id}` : 'Asset') }}
               </span>
             </td>
-            <td class="py-2.5 px-3">
+            <td class="py-2 px-3">
               <div class="text-noc-text font-medium leading-relaxed">
                 {{ formatIncidentMessage(p, locale) }}
               </div>
@@ -70,12 +86,12 @@
                 ({{ t('sdm_ignored_by', { user: p.ignored_by || 'operator' }) }}{{ p.ignored_reason ? ': ' + p.ignored_reason : '' }})
               </div>
             </td>
-            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+            <td class="py-2 px-3 text-center whitespace-nowrap">
               <span class="font-mono font-bold text-[11px] text-noc-sub">
                 {{ calcDuration(p.started_at) }}
               </span>
             </td>
-            <td class="py-2.5 px-3 text-right whitespace-nowrap">
+            <td class="py-2 px-3 text-right whitespace-nowrap">
               <NocButton
                 v-if="isViewer"
                 size="icon"
@@ -90,7 +106,7 @@
                 v-else
                 size="icon"
                 variant="secondary"
-                :title="t('sdm_col_actions') || 'Actions'"
+                :title="t('sdm_col_actions')"
                 aria-label="Actions"
                 @click.stop="toggleActDropdown(p, $event)"
               >
@@ -103,10 +119,11 @@
     </div>
 
     <NocTablePagination
+      v-if="filteredList.length > 10"
       v-model:page="currentPage"
       v-model:pageSize="pageSize"
       :total="filteredList.length"
-      unitLabel="incidents"
+      unitLabel="items"
       :pageSizeOptions="[10, 25, 50, 'all']"
     />
 
@@ -118,15 +135,15 @@
         <button v-else type="button" @click="$emit('ignore-problem', activeProb); closeActDropdown()" class="w-full px-3 py-1.5 text-left text-noc-sub hover:bg-noc-card-hover cursor-pointer">{{ t('sdm_act_ignore') }}</button>
       </div>
     </Teleport>
-  </NocModal>
+  </section>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useI18n } from '../../i18n'
 import { formatIncidentMessage, formatIncidentDuration, isViewerUser, parseUtcDate } from '../../utils/formatters'
+import { SEVERITY_META, normalizeSeverity } from '../../utils/severity'
 import NocTablePagination from '../common/NocTablePagination.vue'
-import NocModal from '../common/NocModal.vue'
 import NocButton from '../common/NocButton.vue'
 import NocBadge from '../common/NocBadge.vue'
 import { useFloatingDropdown } from '../../utils/useFloatingDropdown'
@@ -135,15 +152,14 @@ const { t, locale } = useI18n()
 
 const props = defineProps({
   isOpen: Boolean,
-  severity: { type: String, default: 'danger' },
+  severity: { type: String, default: 'high' },
   problems: { type: Array, default: () => [] },
-  currentUser: { type: Object, default: null }
+  currentUser: { type: Object, default: null },
 })
 
-const emit = defineEmits(['close', 'open-problem-detail', 'open-server', 'open-endpoint-history', 'unignore-problem', 'ignore-problem', 'ack-problem'])
+defineEmits(['close', 'open-problem-detail', 'open-server', 'open-endpoint-history', 'unignore-problem', 'ignore-problem', 'ack-problem'])
 
 const isViewer = computed(() => isViewerUser(props.currentUser))
-
 const search = ref('')
 const currentPage = ref(1)
 const pageSize = ref(10)
@@ -159,41 +175,23 @@ watch(() => props.isOpen, (open) => {
   }
 })
 
-const TITLES = { high: 'sdm_title_high', average: 'sdm_title_average', danger: 'sdm_title_high', critical: 'sdm_title_average', warning: 'sdm_title_warning', info: 'sdm_title_info', ignored: 'sdm_title_ignored' }
-const modalTitle = computed(() => t(TITLES[props.severity] || 'sdm_title_default'))
-
-const DOTS = { high: 'bg-rose-500', average: 'bg-orange-500', danger: 'bg-rose-500', critical: 'bg-orange-500', warning: 'bg-amber-400', info: 'bg-sky-400', ignored: 'bg-slate-400' }
-const dotClass = computed(() => DOTS[props.severity] || 'bg-slate-400')
-
-const badgeVariant = computed(() => {
-  if (props.severity === 'high' || props.severity === 'danger') return 'danger'
-  if (props.severity === 'average' || props.severity === 'critical') return 'critical'
-  if (props.severity === 'warning') return 'warning'
-  if (props.severity === 'info') return 'info'
-  return 'neutral'
+const normalizedKey = computed(() => {
+  if (props.severity === 'ignored') return 'ignored'
+  return normalizeSeverity(props.severity)
 })
 
-const modalVariant = computed(() => {
-  if (props.severity === 'high' || props.severity === 'danger') return 'danger'
-  if (props.severity === 'warning') return 'warning'
-  return 'default'
-})
+const meta = computed(() => SEVERITY_META[normalizedKey.value] || SEVERITY_META.info)
+const panelTitle = computed(() => t(meta.value.titleKey || 'sdm_title_default'))
 
 const filteredList = computed(() => {
   let list = props.problems || []
-  const norm = (s) => {
-    const v = (s || 'info').toLowerCase()
-    if (v === 'danger') return 'high'
-    if (v === 'critical') return 'average'
-    return v
-  }
-  const target = norm(props.severity)
-  if (props.severity === 'ignored') {
+  const target = normalizedKey.value
+  if (target === 'ignored') {
     list = list.filter(p => p.is_ignored)
   } else {
-    list = list.filter(p => (p.is_active || !p.resolved_at) && !p.is_ignored && norm(p.severity) === target)
+    list = list.filter(p => (p.is_active || !p.resolved_at) && !p.is_ignored && normalizeSeverity(p.severity) === target)
   }
-  if (!search.value) return list
+  if (!search.value.trim()) return list
   const q = search.value.toLowerCase()
   return list.filter(p =>
     (formatIncidentMessage(p, locale) || p.message || '').toLowerCase().includes(q) ||
@@ -216,14 +214,21 @@ function formatTime(isoStr) {
 
 function formatFullTime(isoStr) {
   if (!isoStr) return '-'
-  try {
-    const d = parseUtcDate(isoStr)
-    return Number.isNaN(d.getTime()) ? isoStr : d.toLocaleString()
-  } catch { return isoStr }
+  const d = parseUtcDate(isoStr)
+  return Number.isNaN(d.getTime()) ? isoStr : d.toLocaleString()
 }
 
-function calcDuration(startedAt) {
-  return formatIncidentDuration(startedAt, locale)
+function calcDuration(isoStr) {
+  if (!isoStr) return '-'
+  const start = parseUtcDate(isoStr).getTime()
+  if (Number.isNaN(start)) return '-'
+  return formatIncidentDuration(Math.max(0, Math.floor((Date.now() - start) / 1000)), locale)
 }
-const { activeItem: activeProb, dropdownStyle, toggle: toggleActDropdown, close: closeActDropdown } = useFloatingDropdown(140, 168)
+
+const {
+  activeItem: activeProb,
+  style: dropdownStyle,
+  toggle: toggleActDropdown,
+  close: closeActDropdown,
+} = useFloatingDropdown({ width: 148, estimatedHeight: 132 })
 </script>

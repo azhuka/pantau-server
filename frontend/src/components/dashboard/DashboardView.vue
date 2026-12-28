@@ -5,16 +5,31 @@
       :up-count="upCount"
       :down-count="downCount"
       :active-total="activeIncidents.length"
-      :danger-count="highCount"
-      :critical-count="averageCount"
+      :high-count="highCount"
+      :average-count="averageCount"
       :warn-count="warnCount"
       :info-count="infoCount"
       :ignored-count="ignoredCount"
+      :selected-sev="showSevModal ? activeSev : ''"
       :incident-dot-class="incidentDotClass"
       :endpoint-summary="endpointSummary"
       :network-summary="networkSummary"
       @nav="$emit('nav', $event)"
-      @open-sev="openSevModal"
+      @open-sev="toggleSevPanel"
+    />
+
+    <SevDetailPanel
+      :is-open="showSevModal"
+      :severity="activeSev"
+      :problems="problems"
+      :current-user="currentUser"
+      @close="showSevModal = false"
+      @open-problem-detail="openProblemDetail"
+      @open-server="openHostFromModal"
+      @open-endpoint-history="openEndpointHistoryFromModal"
+      @unignore-problem="unignoreProblem"
+      @ignore-problem="openIgnoreDialog"
+      @ack-problem="handleProblemAck"
     />
 
     <DashboardIncidentsPanel
@@ -54,20 +69,6 @@
       />
     </div>
 
-    <SevDetailModal
-      :is-open="showSevModal"
-      :severity="activeSev"
-      :problems="problems"
-      :current-user="currentUser"
-      @close="showSevModal = false"
-      @open-problem-detail="openProblemDetail"
-      @open-server="openHostFromModal"
-      @open-endpoint-history="openEndpointHistoryFromModal"
-      @unignore-problem="unignoreProblem"
-      @ignore-problem="openIgnoreDialog"
-      @ack-problem="handleProblemAck"
-    />
-
     <EndpointHistoryModal :probe="historyProbe" @close="historyProbe = null" />
 
     <IgnoreProblemModal
@@ -83,7 +84,8 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../../i18n'
-import SevDetailModal from './SevDetailModal.vue'
+import SevDetailPanel from './SevDetailPanel.vue'
+import { isActiveIncident, normalizeSeverity } from '../../utils/severity'
 import DashboardKpiBanner from './DashboardKpiBanner.vue'
 import DashboardIncidentsPanel from './DashboardIncidentsPanel.vue'
 import DashboardAssetsToolbar from './DashboardAssetsToolbar.vue'
@@ -121,6 +123,14 @@ const sortAsc = ref(true)
 function setSort(col) {
   if (sortCol.value === col) sortAsc.value = !sortAsc.value
   else { sortCol.value = col; sortAsc.value = true }
+}
+
+function toggleSevPanel(sev) {
+  if (showSevModal.value && activeSev.value === sev) {
+    showSevModal.value = false
+    return
+  }
+  openSevModal(sev)
 }
 
 function handleKeyDown(e) {
@@ -166,18 +176,12 @@ const groupMeta = computed(() => extractGroupOptions(props.servers))
 const upCount = computed(() => props.servers.filter(s => s.is_online).length)
 const downCount = computed(() => props.servers.filter(s => !s.is_online).length)
 const activeProblems = computed(() => props.problems.filter(p => p.is_active && !p.is_ignored))
-const normSev = (s) => {
-  const v = (s || 'info').toLowerCase()
-  if (v === 'danger') return 'high'
-  if (v === 'critical') return 'average'
-  return v
-}
-const activeIncidents = computed(() => activeProblems.value.filter(p => normSev(p.severity) !== 'info'))
-const highCount = computed(() => activeIncidents.value.filter(p => normSev(p.severity) === 'high').length)
-const averageCount = computed(() => activeIncidents.value.filter(p => normSev(p.severity) === 'average').length)
-const warnCount = computed(() => activeIncidents.value.filter(p => normSev(p.severity) === 'warning').length)
-const infoCount = computed(() => activeProblems.value.filter(p => normSev(p.severity) === 'info').length)
-const ignoredCount = computed(() => props.problems.filter(p => p.is_ignored && normSev(p.severity) !== 'info').length)
+const activeIncidents = computed(() => props.problems.filter(isActiveIncident))
+const highCount = computed(() => activeIncidents.value.filter(p => normalizeSeverity(p.severity) === 'high').length)
+const averageCount = computed(() => activeIncidents.value.filter(p => normalizeSeverity(p.severity) === 'average').length)
+const warnCount = computed(() => activeIncidents.value.filter(p => normalizeSeverity(p.severity) === 'warning').length)
+const infoCount = computed(() => activeProblems.value.filter(p => normalizeSeverity(p.severity) === 'info').length)
+const ignoredCount = computed(() => props.problems.filter(p => p.is_ignored && normalizeSeverity(p.severity) !== 'info').length)
 
 const incidentDotClass = computed(() => {
   if (highCount.value > 0) return 'bg-rose-400'

@@ -390,8 +390,9 @@ Memiliki 3 sub-tab (status tab tersimpan di `sessionStorage`) dan tombol **`Down
 
 #### A. Status Keputusan
 - **Sudah Disepakati:**
-  - `info` **tidak lagi termasuk kategori insiden**. `info` dipisahkan murni sebagai **Notice / Announcement** (tidak dihitung ke `active_total`, tidak masuk MTTR, dan tidak muncul di panel/badge insiden aktif).
+  - `info` **tidak lagi termasuk kategori insiden** (tidak dihitung ke `active_total`, `Active`, tidak masuk MTTR, dan tidak muncul di panel `Active Incidents`). Label tampilannya tetap **`Info`** (bukan *Notice*).
   - **Insiden Aktif** disederhanakan menjadi **3 tingkat severity** (mengikuti konvensi Zabbix): **`warning`**, **`average`**, **`high`**.
+  - **Dasbor Makro:** Kartu KPI ringkasan atas memakai label **`Incident Summary`** (angka kanan atas: **`Active: N`**), sedangkan panel/tabel di bawah memakai label **`Active Incidents`**. Mengklik kotak severity di kartu membuka **Inline Expandable Panel** (`SevDetailPanel.vue`) tepat di bawah kartu KPI — mendorong tabel ke bawah tanpa backdrop/overlay, memiliki tombol `[ x ]` dan `Esc`, serta tidak tertutup saat klik sembarang tempat.
   - Istilah klasifikasi kekritisan aset adalah **Environment** (bukan *tier*): **`Production Core`** (`tier=1` internal), **`Production Standard`** (`tier=3` internal), dan **`Non-Production`** (`tier=2` internal).
   - **Prinsip Penentuan Severity:** Severity ditentukan oleh kombinasi **Dampak Teknis × Environment** — tidak semua insiden aktif pada aset *Production Core* maupun *Production Standard* otomatis naik ke `high`.
 - **Dalam Pembahasan (Draf Usulan — Belum Diimplementasikan ke Kode):**
@@ -521,6 +522,14 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi v0.5.87
+
+### Versi v0.5.87
+- **Label Kartu & Info (`i18n/en.js`, `DashboardKpiBanner.vue`):** Mengembalikan label severity `info` menjadi `Info` (tetap non-insiden, tidak masuk `Active: N` / `active_total` / `MTTR`). Mengganti label kartu KPI atas menjadi `Incident Summary` dengan hitungan `Active: N`, sementara panel bawah tetap `Active Incidents`.
+- **Single Source of Truth (`frontend/src/utils/severity.js`):** Memusatkan `normalizeSeverity()`, `isActiveIncident()`, `SEVERITY_META`, dan `SEVERITY_TILE_ORDER` agar tidak ada duplikasi logika maupun hardcoding di komponen dasbor.
+- **Inline Expandable Panel (`SevDetailPanel.vue`):** Mengganti dan menghapus `SevDetailModal.vue` dengan panel inline tepat di bawah kartu KPI (mendorong tabel ke bawah tanpa backdrop/overlay, dilengkapi tombol tutup `[ x ]`, dukungan `Esc`, tidak tertutup saat klik sembarang tempat, pencarian, paginasi `> 10` baris, serta menu aksi).
+
 
 ### Versi v0.5.86
 - **Taksonomi Insiden 3-Tingkat & Notice (`info`):** Memisahkan `info` murni sebagai **Notice / Announcement** (tidak lagi dihitung di `active_total`, `active_problems_count`, maupun `MTTR`). Insiden aktif distandarkan ke `warning`, `average`, dan `high` di seluruh backend, frontend, laporan, dan Message Box.

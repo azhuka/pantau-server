@@ -35,6 +35,8 @@ export default {
   // Dashboard View (Passive)
   dash_kpi_total_servers: 'Monitored Servers',
   dash_kpi_active_incidents: 'Active Incidents',
+  dash_kpi_incident_summary: 'Incident Summary',
+  dash_kpi_active: 'Active',
   dash_kpi_system_clock: 'System Clock',
   dash_kpi_wita: 'WITA',
   dash_kpi_total: 'Total',
@@ -46,7 +48,7 @@ export default {
   sev_high: 'High',
   sev_average: 'Average',
   sev_warning: 'Warning',
-  sev_info: 'Notice',
+  sev_info: 'Info',
   sev_ignored: 'Ignored',
 
   dash_recent_incidents: 'Active Incidents',
@@ -617,7 +619,7 @@ export default {
   sdm_title_critical: 'AVERAGE',
   sdm_title_high: 'HIGH',
   sdm_title_average: 'AVERAGE',
-  sdm_title_info: 'NOTICES',
+  sdm_title_info: 'INFO',
   sdm_title_warning: 'WARNING',
   sdm_title_info: 'INFO',
   sdm_title_ignored: 'IGNORED',

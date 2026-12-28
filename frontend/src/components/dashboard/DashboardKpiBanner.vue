@@ -80,10 +80,10 @@
       <div class="flex items-center justify-between mb-2">
         <div class="text-xs font-semibold uppercase tracking-wide text-noc-muted flex items-center gap-2 whitespace-nowrap">
           <span class="w-2 h-2 rounded-full shrink-0" :class="incidentDotClass"></span>
-          <span>{{ t('dash_kpi_active_incidents').toUpperCase() }}</span>
+          <span>{{ t('dash_kpi_incident_summary').toUpperCase() }}</span>
         </div>
         <div class="text-xs text-noc-muted whitespace-nowrap">
-          {{ t('dash_kpi_total') }}: <strong class="text-noc-text font-mono font-bold text-sm">{{ activeTotal }}</strong>
+          {{ t('dash_kpi_active') }}: <strong class="text-noc-text font-mono font-bold text-sm">{{ activeTotal }}</strong>
         </div>
       </div>
 
@@ -94,7 +94,11 @@
           type="button"
           @click="$emit('open-sev', tile.key)"
           class="py-1.5 px-1.5 rounded-md border transition cursor-pointer hover:brightness-110"
-          :class="tile.count > 0 ? tile.activeClass : 'bg-noc-void border-noc-border text-noc-muted'"
+          :class="[
+            tile.count > 0 ? tile.tileActiveClass : 'bg-noc-void border-noc-border text-noc-muted',
+            selectedSev === tile.key ? 'ring-1 ring-white/50' : ''
+          ]"
+          :aria-expanded="selectedSev === tile.key"
         >
           <span class="text-base font-extrabold font-mono tabular-nums leading-tight block">{{ tile.count }}</span>
           <span class="text-[10px] uppercase font-semibold block mt-0.5 tracking-normal truncate">{{ t(tile.labelKey) }}</span>
@@ -140,17 +144,19 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from '../../i18n'
 import { useControlPlaneStore } from '../../stores/controlPlane'
+import { SEVERITY_META, SEVERITY_TILE_ORDER } from '../../utils/severity'
 
 const props = defineProps({
   totalServers: { type: Number, default: 0 },
   upCount: { type: Number, default: 0 },
   downCount: { type: Number, default: 0 },
   activeTotal: { type: Number, default: 0 },
-  dangerCount: { type: Number, default: 0 },
-  criticalCount: { type: Number, default: 0 },
+  highCount: { type: Number, default: 0 },
+  averageCount: { type: Number, default: 0 },
   warnCount: { type: Number, default: 0 },
   infoCount: { type: Number, default: 0 },
   ignoredCount: { type: Number, default: 0 },
+  selectedSev: { type: String, default: '' },
   incidentDotClass: { type: String, default: '' },
   endpointSummary: { type: Object, default: () => ({ total: 0, up: 0, down: 0, degraded: 0 }) },
   networkSummary: { type: Object, default: () => ({ total: 0, up: 0, down: 0, degraded: 0 }) },
@@ -166,13 +172,20 @@ function navToCategory(category) {
   emit('nav', 'assets')
 }
 
-const severityTiles = computed(() => [
-  { key: 'high', count: props.dangerCount, labelKey: 'sev_high', activeClass: 'bg-rose-950/90 border-rose-500 text-rose-300 font-bold' },
-  { key: 'average', count: props.criticalCount, labelKey: 'sev_average', activeClass: 'bg-orange-950/90 border-orange-500 text-orange-300 font-bold' },
-  { key: 'warning', count: props.warnCount, labelKey: 'sev_warning', activeClass: 'bg-amber-950/90 border-amber-500 text-amber-300 font-bold' },
-  { key: 'info', count: props.infoCount, labelKey: 'sev_info', activeClass: 'bg-cyan-950/90 border-cyan-500 text-cyan-300 font-bold' },
-  { key: 'ignored', count: props.ignoredCount, labelKey: 'sev_ignored', activeClass: 'bg-slate-900/90 border-slate-500 text-slate-300 font-bold' }
-])
+const tileCounts = computed(() => ({
+  high: props.highCount,
+  average: props.averageCount,
+  warning: props.warnCount,
+  info: props.infoCount,
+  ignored: props.ignoredCount,
+}))
+
+const severityTiles = computed(() =>
+  SEVERITY_TILE_ORDER.map((key) => ({
+    ...SEVERITY_META[key],
+    count: tileCounts.value[key] || 0,
+  }))
+)
 
 const clockDayStr = ref('')
 const clockDateStr = ref('')
