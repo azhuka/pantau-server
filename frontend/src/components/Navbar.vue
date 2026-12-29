@@ -56,8 +56,10 @@
       </nav>
     </div>
 
-    <!-- Live status, fullscreen, and operator profile -->
+    <!-- Live status, clock, fullscreen, and operator profile -->
     <div class="flex items-center gap-2 shrink-0">
+      <NavbarClockPopover />
+
       <!-- Notifications Bell Button -->
       <button
         type="button"
@@ -145,6 +147,7 @@ import { useI18n } from '../i18n'
 import { useControlPlaneStore } from '../stores/controlPlane'
 import { getVisibleNavItems } from '../config/navigation'
 import NavbarUserMenu from './NavbarUserMenu.vue'
+import NavbarClockPopover from './common/NavbarClockPopover.vue'
 
 const props = defineProps({
   activeTab: String,

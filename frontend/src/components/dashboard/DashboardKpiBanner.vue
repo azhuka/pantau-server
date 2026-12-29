@@ -105,43 +105,11 @@
         </button>
       </div>
     </div>
-
-    <!-- CARD 3: SYSTEM CLOCK -->
-    <div
-      id="dashClockWidget"
-      class="noc-panel p-3.5 px-4 rounded-lg flex flex-col justify-between cursor-help"
-      :title="`${currentTime} (UTC: ${currentUtcTime})`"
-    >
-
-      <div class="flex items-center justify-between mb-1">
-        <div class="text-xs font-semibold uppercase tracking-wide text-noc-muted flex items-center gap-2 whitespace-nowrap">
-          <span>{{ t('dash_kpi_system_clock').toUpperCase() }}</span>
-        </div>
-        <span class="text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold border shrink-0 bg-[var(--status-ok-bg)] text-[var(--status-ok-text)] border-[var(--status-ok-border)]">
-          {{ t('dash_kpi_wita') }}
-        </span>
-      </div>
-
-      <div class="flex items-center justify-between gap-3 my-auto">
-        <div class="flex flex-col">
-          <span class="text-sm font-semibold text-noc-text leading-tight">{{ clockDayStr }}</span>
-          <span class="text-xs text-noc-muted leading-tight mt-0.5 font-mono tabular-nums">{{ clockDateStr }}</span>
-        </div>
-        <div class="w-[1px] h-9 bg-noc-border" aria-hidden="true"></div>
-        <div class="flex items-baseline text-2xl font-bold text-noc-text tracking-wider font-mono tabular-nums">
-          <span>{{ clockHours }}</span>
-          <span class="text-noc-muted mx-0.5">:</span>
-          <span>{{ clockMinutes }}</span>
-          <span class="text-noc-muted mx-0.5">:</span>
-          <span class="text-base font-semibold text-noc-accent">{{ clockSeconds }}</span>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from '../../i18n'
 import { useControlPlaneStore } from '../../stores/controlPlane'
 import { SEVERITY_META, SEVERITY_TILE_ORDER } from '../../utils/severity'
@@ -164,7 +132,7 @@ const props = defineProps({
 
 const emit = defineEmits(['nav', 'open-sev'])
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const store = useControlPlaneStore()
 
 function navToCategory(category) {
@@ -186,48 +154,4 @@ const severityTiles = computed(() =>
     count: tileCounts.value[key] || 0,
   }))
 )
-
-const clockDayStr = ref('')
-const clockDateStr = ref('')
-const clockHours = ref('00')
-const clockMinutes = ref('00')
-const clockSeconds = ref('00')
-const currentTime = ref('')
-const currentUtcTime = ref('')
-let clockTimer = null
-
-function updateClock() {
-  const now = new Date()
-  const isId = locale.value === 'id'
-  const witaFormatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Makassar',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23'
-  })
-  const pMap = {}
-  for (const p of witaFormatter.formatToParts(now)) pMap[p.type] = p.value
-  const dayFormatter = new Intl.DateTimeFormat(isId ? 'id-ID' : 'en-US', { timeZone: 'Asia/Makassar', weekday: 'long' })
-  const monthFormatter = new Intl.DateTimeFormat(isId ? 'id-ID' : 'en-US', { timeZone: 'Asia/Makassar', month: 'long' })
-  clockDayStr.value = dayFormatter.format(now)
-  clockDateStr.value = `${pMap.day} ${monthFormatter.format(now)} ${pMap.year}`
-  clockHours.value = pMap.hour || '00'
-  clockMinutes.value = pMap.minute || '00'
-  clockSeconds.value = pMap.second || '00'
-  currentTime.value = `${clockHours.value}:${clockMinutes.value}:${clockSeconds.value} WITA`
-  currentUtcTime.value = now.toUTCString()
-}
-
-onMounted(() => {
-  updateClock()
-  clockTimer = setInterval(updateClock, 1000)
-})
-
-onUnmounted(() => {
-  if (clockTimer) clearInterval(clockTimer)
-})
 </script>

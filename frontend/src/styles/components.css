@@ -1,24 +1,13 @@
 /* Tactical Asymmetric Operations KPI Grid */
 .dash-kpi-grid {
   display: grid;
-  grid-template-columns: minmax(275px, 320px) 1fr minmax(285px, 330px);
+  grid-template-columns: minmax(300px, 380px) 1fr;
   gap: 12px;
   margin-bottom: 14px;
   align-items: stretch;
 }
 
-@media (max-width: 1220px) {
-  .dash-kpi-grid {
-    grid-template-columns: 1fr 1fr !important;
-    gap: 12px;
-  }
-  .dash-kpi-grid #kpi-card-prob {
-    grid-column: 1 / -1;
-    order: 1;
-  }
-}
-
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .dash-kpi-grid {
     grid-template-columns: 1fr !important;
   }

@@ -101,7 +101,7 @@ Dokumen ini adalah **rujukan arsitektur utama, spesifikasi fungsional, dan peta 
 | **Endpoint** | Target layanan atau jaringan eksternal/internal yang dipantau secara sintetik melalui protokol **HTTP/HTTPS**, **ICMP Ping**, atau **TCP Port** (dapat berdiri sendiri atau tertaut ke suatu Host induk). |
 | **Network Device** | Perangkat jaringan (router, switch, gateway) yang dipantau secara pasif melalui protokol **SNMP** (`v2c` / `v3`), termasuk metrik CPU, memori, antarmuka WAN, dan ping gateway ISP. |
 | **Alat (`Tools`)** | Fitur spesifik yang digunakan operator untuk tugas pemantauan mendalam dan investigasi: (1) **Investigasi & Diagnostik Host** di *Host Workspace* (`Performance`, `Host Incidents`, `Services`, `Listening Ports`, `Process Manager`, `Firewall Rules`, `Users & SSH Sessions`, `Cron Jobs`, `FIM`, `OS Packages/APT`, `SSL/TLS Monitor`, `System Logs`, `Storage Analysis`, `Server Full Report`), (2) **Akses Langsung & Intervensi** (`Web Terminal`, `Remote File Manager`, `Maintenance Mode`, `Host Power Control`), (3) **Pemantauan Jaringan & Sintetik** (`Endpoint & Network Probing`, `Network Device SNMP Monitor`), dan (4) **Analisis & Mitigasi Cerdas** (`AI Advisor`, `Smart Auto-Fix`, `Early Warnings`). Tidak mencakup tampilan makro pasif (*Dashboard*), daftar inventaris (*Assets Inventory*), catatan kepatuhan (*Audit Trail*), maupun administrasi akun (*Settings & RBAC*). Istilah `Alat` digunakan dalam diskusi Bahasa Indonesia, sedangkan padanan UI/API Bahasa Inggris adalah `Tools` / `Tool`. |
-| **3-Card KPI Summary** | Tiga kartu ringkasan situasi utama di bagian atas Dasbor (`DashboardKpiBanner.vue`): (1) **Total Assets** (jumlah host terdaftar + hitungan `UP` / `DOWN`), (2) **Incident Summary** (`Active: N`, tidak termasuk `Info` dan `Ignored`, + 5 kotak rincian `High`, `Average`, `Warning`, `Info`, `Ignored`), dan (3) **System Clock** (hari, tanggal, dan jam presisi WITA beserta tooltip UTC). |
+| **2-Card KPI Summary** | Dua kartu ringkasan situasi utama di bagian atas Dasbor (`DashboardKpiBanner.vue`): (1) **Total Assets** (jumlah host terdaftar + hitungan `UP` / `DOWN` beserta ringkasan Endpoints/Network), dan (2) **Incident Summary** (`Active: N`, tidak termasuk `Info` dan `Ignored`, + 5 kotak rincian `High`, `Average`, `Warning`, `Info`, `Ignored`). |
 | **Environment** | Klasifikasi kekritisan aset (`environment`) yang menentukan batas eskalasi keparahan insiden. Sistem memiliki **3 Environment** resmi: **`Production Core`** (`production_core`, eskalasi penuh hingga `High`), **`Production Standard`** (`production_standard`, eskalasi operasional hingga `Average`), dan **`Non-Production`** (`non_production`, seluruh gangguan dibatasi maksimal `Warning`, kecuali bahaya keamanan absolut). |
 | **Severity (3 Tingkat Aktif + Info Non-Insiden)** | Klasifikasi tingkat keparahan terstandar: **`Info`** (biru, non-insiden / notice — tidak masuk `Active: N` maupun MTTR), serta 3 tingkat insiden aktif: **`Warning`** (kuning amber, peringatan awal / degradasi ringan), **`Average`** (oranye, gangguan menengah operasional), dan **`High`** (merah crimson, gangguan berat berdampak tinggi). |
 | **Incident / Active Incidents** | Tiket gangguan atau anomali fisik terukur (`server_problems`) yang sedang berlangsung (`is_active = 1`) pada severity `warning`, `average`, atau `high`. |
@@ -213,17 +213,16 @@ flowchart LR
   - *Langkah 2 (2FA — bila aktif):* Masukkan kode 6 digit Authenticator atau *Recovery Code*, klik `Verify & Sign In` (`POST /api/auth/login-2fa`), atau klik `Back to sign in` untuk kembali.
 - **Navbar (`Navbar.vue`) & Pintasan Keyboard (`App.vue`):**
   - **Menu Utama:** `Dashboard` (hotkey `1`), `Incidents` (`2`), `Asset Inventory` (`3`), `Audit Trail` (`4`, butuh izin `can_audit` / Master Admin), dan `Settings` (`5`, butuh `can_manage_users` / `can_manage_viewers` / Master Admin). Pintasan angka nonaktif saat fokus berada di kolom input atau saat Workspace terbuka penuh.
-  - **Kontrol Kanan Navbar:** Indikator `LIVE`, tombol **Notifications** (`Bell` + lencana jumlah belum dibaca, membuka `NotificationPopover.vue`), tombol **Fullscreen** NOC Wallboard (tampil khusus saat berada di halaman `Dashboard`), dan **User Menu** (`NavbarUserMenu.vue`: `UI Settings` dan `Sign Out`).
+  - **Kontrol Kanan Navbar:** Tombol **System Clock** (`NavbarClockPopover.vue`: menampilkan jam WITA terkini secara ringkas di topbar dan membuka popup rincian waktu + kalender saat diklik), tombol **Notifications** (`Bell` + lencana jumlah belum dibaca, membuka `NotificationPopover.vue`), tombol **Fullscreen** NOC Wallboard (tampil khusus saat berada di halaman `Dashboard`), dan **User Menu** (`NavbarUserMenu.vue`: `UI Settings` dan `Sign Out`).
   - **Global High Alert Banner:** Muncul di bawah navbar saat ada insiden `High` aktif; klik banner langsung membuka halaman `Incidents`.
 - **Theme Customizer (`ThemeCustomizerModal.vue`):**
   - Mengubah dan menyimpan ke `localStorage`: **Color Theme** (`Dark`, `Obsidian OLED`, `Deep Space`, `Light Mode`), **Accent Color** (`Cyan`, `Indigo`, `Emerald`, `Violet`, `Amber`), dan **Table Density** (`Compact`, `Comfortable`), disertai tombol `Reset Defaults` dan `Done`.
 
 ### 6.2 Dasbor Pemantauan Makro (`DashboardView.vue`)
 Halaman pasif tanpa paginasi dan tanpa tombol mutasi:
-1. **Banner KPI 3-Kartu (`DashboardKpiBanner.vue`):**
-   - **Kartu 1 (`TOTAL ASSETS`):** Total host, badge `UP`, badge `DOWN`. Klik mengarah ke `Assets`.
+1. **Banner KPI 2-Kartu (`DashboardKpiBanner.vue`):**
+   - **Kartu 1 (`TOTAL ASSETS`):** Total host, badge `UP`, badge `DOWN`, dan ringkasan cepat `Endpoints` & `Network`. Klik mengarah ke `Assets`.
    - **Kartu 2 (`INCIDENT SUMMARY`):** Total insiden aktif (`Active: N`, tidak termasuk `Info` dan yang di-ignore) + 5 kotak klik (`High`, `Average`, `Warning`, `Info`, `Ignored`) yang membuka **Anchored Floating Popover** (`SevDetailPanel.vue`, `z-[55]`) tepat di bawah kotak yang diklik tanpa menggeser tata letak dasbor, dengan pencarian, durasi langsung, dan menu aksi `Actions ▾` (`Diagnose`, `Acknowledge`, `Ignore`/`Cancel Ignore`, `zIndex: 60` via `useFloatingDropdown`).
-   - **Kartu 3 (`SYSTEM CLOCK · WITA`):** Jam digital `Asia/Makassar` + tooltip UTC.
 2. **Panel Insiden Aktif (`DashboardIncidentsPanel.vue`):** Menampilkan daftar ringkas insiden aktif (`Time`, `Host`, `Severity`, `Incident Description`, `Duration`) dan tombol `Full History` ke `Incidents`. Klik baris membuka `ProblemDetailModal`.
 3. **Status & Performance (`DashboardAssetsToolbar.vue`, `DashboardAssetsTable.vue`, `DashboardAssetGrid.vue`):**
    - Toolbar: Toggle tampilan **`Table` / `Grid`**, toggle kepadatan **`Compact` / `Standard`** (mode Table), filter **Group** (`All Groups`, grup terdaftar, `Ungrouped`), kotak **Search**, dan tombol `Reset`.
@@ -534,6 +533,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi v0.5.101
+
+- **Topbar Clock & Calendar Popover (`NavbarClockPopover.vue`, `Navbar.vue`, `DashboardKpiBanner.vue`):** Moved System Clock out of the Dashboard KPI banner (now a clean 2-card layout) into the topbar displaying live WITA time by default, with a floating anchored popover showing full date/time, UTC clock, and interactive month calendar.
+
 
 ### Versi v0.5.100
 
