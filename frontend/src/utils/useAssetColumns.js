@@ -1,6 +1,6 @@
 import { ref, computed } from 'vue'
 
-const STORAGE_COLS_KEY = 'pantau_asset_matrix_columns_v1'
+const STORAGE_COLS_KEY = 'pantau_asset_matrix_columns_v2'
 
 const DEFAULT_COLUMNS = [
   { id: 'status', key: 'col_status', locked: true, visible: true },
@@ -11,6 +11,8 @@ const DEFAULT_COLUMNS = [
   { id: 'cpu', key: 'col_cpu', locked: false, visible: true },
   { id: 'memory', key: 'col_memory', locked: false, visible: true },
   { id: 'storage', key: 'col_storage', locked: false, visible: true },
+  { id: 'services', key: 'dash_col_services', locked: false, visible: true },
+  { id: 'incidents', key: 'dash_col_incidents', locked: false, visible: true },
   { id: 'uptime', key: 'col_uptime', locked: false, visible: true },
   { id: 'last_seen', key: 'col_last_seen', locked: false, visible: true },
   { id: 'actions', key: 'col_actions', locked: true, visible: true }
@@ -63,7 +65,7 @@ export function useAssetColumns(t) {
     if (presetName === 'all') {
       rawColumns.value.forEach(col => { col.visible = true })
     } else if (presetName === 'perf') {
-      const perfCols = new Set(['status', 'hostname', 'cpu', 'memory', 'storage', 'uptime', 'last_seen', 'actions'])
+      const perfCols = new Set(['status', 'hostname', 'cpu', 'memory', 'storage', 'services', 'incidents', 'uptime', 'last_seen', 'actions'])
       rawColumns.value.forEach(col => { col.visible = col.locked || perfCols.has(col.id) })
     } else if (presetName === 'inventory') {
       const invCols = new Set(['status', 'hostname', 'ip', 'platform', 'os', 'agent', 'uptime', 'actions'])

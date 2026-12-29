@@ -40,7 +40,7 @@
 
     <template v-if="assetCategory === 'servers'">
       <div class="noc-panel rounded-lg p-4 space-y-3 mb-8">
-        <div class="flex items-center justify-between border-b border-noc-border pb-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2 border-b border-noc-border pb-2.5">
           <h3 class="text-xs font-bold uppercase tracking-wider text-noc-text flex items-center gap-2">
             <svg class="w-3.5 h-3.5 text-noc-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
@@ -48,7 +48,27 @@
             </svg>
             <span>Server Assets</span>
           </h3>
-          <span class="text-[11px] font-mono text-noc-muted">{{ filteredServers.length }} of {{ (servers || []).length }} servers</span>
+          <div class="flex items-center gap-3">
+            <span class="text-[11px] font-mono text-noc-muted">{{ filteredServers.length }} of {{ (servers || []).length }} servers</span>
+            <div class="inline-flex bg-noc-void border border-noc-border rounded-md p-0.5 text-xs">
+              <button
+                type="button"
+                @click="serverViewMode = 'table'"
+                class="px-2 py-1 rounded transition cursor-pointer flex items-center gap-1.5 border"
+                :class="serverViewMode === 'table' ? 'noc-accent-active font-semibold' : 'border-transparent text-noc-muted hover:text-noc-text'"
+              >
+                <span>{{ t('dash_view_table') }}</span>
+              </button>
+              <button
+                type="button"
+                @click="serverViewMode = 'grid'"
+                class="px-2 py-1 rounded transition cursor-pointer flex items-center gap-1.5 border"
+                :class="serverViewMode === 'grid' ? 'noc-accent-active font-semibold' : 'border-transparent text-noc-muted hover:text-noc-text'"
+              >
+                <span>{{ t('dash_view_grid') }}</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <AssetFilterBar
@@ -67,6 +87,7 @@
         />
 
         <AssetServersTable
+          v-if="serverViewMode === 'table'"
           :servers="paginatedServers"
           :total-filtered="filteredServers.length"
           :is-col-visible="isColVisible"
@@ -80,6 +101,12 @@
           @open-workspace="(sid, tab) => $emit('open-workspace', sid, tab)"
           @probe-node="onProbeClick"
           @toggle-dropdown="toggleDropdown"
+        />
+
+        <DashboardAssetGrid
+          v-else
+          :servers="paginatedServers"
+          @inspect-node="(sid) => $emit('open-workspace', sid, 'overview')"
         />
 
         <NocTablePagination v-model:page="currentPage" v-model:pageSize="pageSize" :total="sortedServers.length" unitLabel="servers" :pageSizeOptions="[10, 25, 50, 100, 'all']" />
@@ -143,6 +170,7 @@ import DeleteHostModal from './modals/DeleteHostModal.vue'
 import AssetFilterBar from './AssetFilterBar.vue'
 import AssetServersTable from './AssetServersTable.vue'
 import AssetActionDropdown from './AssetActionDropdown.vue'
+import DashboardAssetGrid from '../dashboard/DashboardAssetGrid.vue'
 import NocTablePagination from '../common/NocTablePagination.vue'
 import ReportPreviewModal from '../common/ReportPreviewModal.vue'
 
@@ -167,6 +195,9 @@ watch(() => store.requestedAssetCategory, (val) => {
   }
 })
 watch(assetCategory, (val) => { try { sessionStorage.setItem('pantau_assets_subtab', val) } catch {} })
+
+const serverViewMode = ref(localStorage.getItem('pantau_asset_view_mode_v1') || 'table')
+watch(serverViewMode, (val) => { try { localStorage.setItem('pantau_asset_view_mode_v1', val) } catch {} })
 
 const isScopedOperator = computed(() => Boolean(props.currentUser && !props.currentUser.is_master_admin && props.currentUser.allowed_server_ids !== null && props.currentUser.allowed_server_ids !== undefined))
 const endpointCount = ref(0)

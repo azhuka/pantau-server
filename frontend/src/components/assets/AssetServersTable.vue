@@ -23,6 +23,10 @@
           <th v-if="isColVisible('storage')" @click="$emit('sort', 'disk_pct')" class="py-2 px-2 min-w-[85px] cursor-pointer hover:text-cyan-300 transition select-none">
             <span class="inline-flex items-center gap-1">{{ t('col_storage') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
+          <th v-if="isColVisible('services')" class="py-2 px-2 text-center whitespace-nowrap">{{ t('dash_col_services') }}</th>
+          <th v-if="isColVisible('incidents')" @click="$emit('sort', 'active_problems_count')" class="py-2 px-2 text-center cursor-pointer hover:text-cyan-300 transition select-none whitespace-nowrap">
+            <span class="inline-flex items-center gap-1">{{ t('dash_col_incidents') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
+          </th>
           <th v-if="isColVisible('uptime')" @click="$emit('sort', 'uptime')" class="py-2 px-2 min-w-[75px] cursor-pointer hover:text-cyan-300 transition select-none">
             <span class="inline-flex items-center gap-1">{{ t('col_uptime') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
@@ -76,7 +80,20 @@
           </td>
 
           <td v-if="isColVisible('ip')" class="py-2 px-2 whitespace-nowrap">
-            <div class="text-cyan-300 font-semibold text-xs cursor-help hover:text-cyan-200" :title="s.ip_address || '-'">{{ s.ip_address || '-' }}</div>
+            <div class="inline-flex items-center gap-1.5">
+              <span class="text-cyan-300 font-semibold text-xs cursor-help hover:text-cyan-200" :title="s.ip_address || '-'">{{ s.ip_address || '-' }}</span>
+              <button
+                v-if="s.ip_address"
+                type="button"
+                @click.stop="copyIp(s.ip_address, s.id)"
+                class="p-0.5 rounded text-gray-500 hover:text-cyan-300 hover:bg-noc-void transition cursor-pointer"
+                :title="copiedHostId === s.id ? 'Copied!' : 'Copy IP'"
+                :aria-label="copiedHostId === s.id ? 'Copied IP' : 'Copy IP'"
+              >
+                <svg v-if="copiedHostId === s.id" class="w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg v-else class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+            </div>
             <div v-if="s.net_iface" class="text-[11px] text-gray-500 font-mono">{{ s.net_iface }}</div>
           </td>
 
@@ -116,6 +133,27 @@
               <span class="text-gray-500 ml-1 text-[11px]">/root</span>
             </div>
             <div class="cyber-bar-track"><div :class="getBarFillClass(s.disk_pct, 'cyber-bar-fill-cyan', thresholds.disk_warn, thresholds.disk_average)" :style="{ width: `${Math.min(100, Math.max(0, s.disk_pct || 0))}%` }"></div></div>
+          </td>
+
+          <td v-if="isColVisible('services')" class="py-2 px-2 text-center whitespace-nowrap font-mono text-xs font-bold">
+            <span v-if="!s.is_online || !s.services_total" class="text-noc-muted">-</span>
+            <span v-else>
+              <span :class="s.services_up < s.services_total ? 'text-amber-400' : 'text-emerald-400'">{{ s.services_up }}</span><span class="text-noc-muted">/</span><span class="text-emerald-400">{{ s.services_total }}</span>
+            </span>
+          </td>
+
+          <td v-if="isColVisible('incidents')" class="py-2 px-2 text-center whitespace-nowrap">
+            <span v-if="!s.is_online && (!s.active_problems_count || s.active_problems_count === 0) && (!s.ignored_count || s.ignored_count === 0)" class="text-noc-muted">-</span>
+            <span v-else-if="s.is_online && (!s.active_problems_count || s.active_problems_count === 0) && (!s.ignored_count || s.ignored_count === 0)" class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 uppercase">
+              {{ t('status_clear').toUpperCase() }}
+            </span>
+            <div v-else class="inline-flex items-center justify-center gap-1 flex-wrap">
+              <template v-for="b in incidentBadges(s)" :key="b.key">
+                <span v-if="b.count > 0" class="px-1.5 py-0.2 rounded text-[10.5px] font-bold border shadow-sm" :class="b.cls" :title="b.title">
+                  {{ b.count }}
+                </span>
+              </template>
+            </div>
           </td>
 
           <td v-if="isColVisible('uptime')" class="py-2 px-2 whitespace-nowrap text-gray-300 text-xs">{{ formatUptime(s.uptime_secs) }}</td>
@@ -173,13 +211,33 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useI18n } from '../../i18n'
 import { formatBytes, formatUptime, formatRelativeTime, getUsageToneClass, getBarFillClass } from '../../utils/formatters'
 import { useThresholds } from '../../utils/useThresholds'
+import { copyToClipboard } from '../../utils/clipboard'
 
 const { thresholds, loadThresholds } = useThresholds()
 onMounted(() => { loadThresholds() })
+const copiedHostId = ref(null)
+
+async function copyIp(ip, id) {
+  if (!ip) return
+  if (await copyToClipboard(ip)) {
+    copiedHostId.value = id
+    setTimeout(() => { if (copiedHostId.value === id) copiedHostId.value = null }, 1500)
+  }
+}
+
+function incidentBadges(s) {
+  return [
+    { key: 'high', count: s.high_count ?? s.danger_count ?? 0, cls: 'bg-rose-950 text-rose-300 border-rose-700', title: s.high_msgs || s.danger_msgs || t('sev_high') },
+    { key: 'average', count: s.average_count ?? s.critical_count ?? 0, cls: 'bg-orange-950 text-orange-300 border-orange-700', title: s.average_msgs || s.critical_msgs || t('sev_average') },
+    { key: 'warning', count: s.warning_count ?? 0, cls: 'bg-amber-950 text-amber-300 border-amber-700', title: s.warning_msgs || t('sev_warning') },
+    { key: 'info', count: s.info_count ?? 0, cls: 'bg-blue-950 text-blue-300 border-blue-700', title: s.info_msgs || t('sev_info') },
+    { key: 'ignored', count: s.ignored_count ?? 0, cls: 'bg-slate-800 text-slate-300 border-slate-600', title: t('inc_filter_ignored') },
+  ]
+}
 
 defineProps({
   servers: { type: Array, default: () => [] },

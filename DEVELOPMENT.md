@@ -188,9 +188,8 @@ flowchart LR
 
 ### 5.2 Peta Relasi Antar-Halaman & Modal
 - **Dari `DashboardView`:**
-  - Klik Kartu 1 (`Total Assets`) → berpindah ke halaman `Assets`.
+  - Klik Kartu 1 (`Total Assets`) atau tautan ringkasan (`View Servers` / `View Inventory`) → berpindah ke halaman `Assets`.
   - Klik salah satu dari 5 kotak di Kartu 2 (`Incident Summary`) → membuka **Anchored Floating Popover** (`SevDetailPanel.vue`) tepat di bawah kotak yang diklik.
-  - Klik baris/kartu server → membuka **`ServerWorkspaceModal`** pada tab `Performance` (`overview`).
   - Klik baris insiden atau `Full History` → membuka **`ProblemDetailModal`** atau berpindah ke halaman `Incidents`.
 - **Dari `AssetTableView`:**
   - Tab `Servers` → membuka **`ServerWorkspaceModal`**, **`AddHostModal`**, **`EditHostModal`**, **`EditNoteModal`**, **`InjectKeyModal`**, **`DeleteHostModal`**, atau **`ReportPreviewModal`**.
@@ -219,30 +218,32 @@ flowchart LR
   - Mengubah dan menyimpan ke `localStorage`: **Color Theme** (`Dark`, `Obsidian OLED`, `Deep Space`, `Light Mode`), **Accent Color** (`Cyan`, `Indigo`, `Emerald`, `Violet`, `Amber`), dan **Table Density** (`Compact`, `Comfortable`), disertai tombol `Reset Defaults` dan `Done`.
 
 ### 6.2 Dasbor Pemantauan Makro (`DashboardView.vue`)
-Halaman pasif tanpa paginasi dan tanpa tombol mutasi:
+Halaman pasif tanpa paginasi, tanpa daftar server, dan tanpa tombol mutasi:
 1. **Banner KPI 2-Kartu (`DashboardKpiBanner.vue`):**
    - **Kartu 1 (`TOTAL ASSETS`):** Total host, badge `UP`, badge `DOWN`, dan ringkasan cepat `Endpoints` & `Network`. Klik mengarah ke `Assets`.
    - **Kartu 2 (`INCIDENT SUMMARY`):** Total insiden aktif (`Active: N`, tidak termasuk `Info` dan yang di-ignore) + 5 kotak klik (`High`, `Average`, `Warning`, `Info`, `Ignored`) yang membuka **Anchored Floating Popover** (`SevDetailPanel.vue`, `z-[55]`) tepat di bawah kotak yang diklik tanpa menggeser tata letak dasbor, dengan pencarian, durasi langsung, dan menu aksi `Actions ▾` (`Diagnose`, `Acknowledge`, `Ignore`/`Cancel Ignore`, `zIndex: 60` via `useFloatingDropdown`).
 2. **Panel Insiden Aktif (`DashboardIncidentsPanel.vue`):** Menampilkan daftar ringkas insiden aktif (`Time`, `Host`, `Severity`, `Incident Description`, `Duration`) dan tombol `Full History` ke `Incidents`. Klik baris membuka `ProblemDetailModal`.
-3. **Status & Performance (`DashboardAssetsToolbar.vue`, `DashboardAssetsTable.vue`, `DashboardAssetGrid.vue`):**
-   - Toolbar: Toggle tampilan **`Table` / `Grid`**, toggle kepadatan **`Compact` / `Standard`** (mode Table), filter **Group** (`All Groups`, grup terdaftar, `Ungrouped`), kotak **Search**, dan tombol `Reset`.
-   - Mode **Table**: Kolom sortable (`Host`, `Uptime`, `CPU (%)`, `RAM (%)`, `Storage (%)`, `Incidents`) + `Status`, `Environment`, `Platform / IP` (dengan tombol salin IP inline), dan `Services` (`up/total`).
-   - Mode **Grid**: Kartu 4 kolom menampilkan CPU bar, RAM bar, daftar **`Linked Endpoints`**, uptime, dan ringkasan severity.
+3. **Ringkasan Situasi Makro (`DashboardOverviewSummary.vue`):** Tiga kartu ringkasan kondisi umum seluruh aset terdaftar tanpa daftar server individual:
+   - **Environment & Availability:** Rincian `up/total` per `Production Core`, `Production Standard`, `Non-Production`, serta jumlah host dalam `Maintenance`.
+   - **Resource & Service Posture:** Rata-rata `CPU`, `RAM`, dan `Root Storage` di seluruh host online, serta ringkasan `Monitored Services` (`up/total`).
+   - **Endpoints & Network Devices:** Ringkasan status `Endpoints` (`UP`/`Degraded`/`Down`, rata-rata latensi, uptime 24j) dan `Network Devices` (`UP`/`Degraded`/`Down`).
 
 ### 6.3 Inventaris Aset (`AssetTableView.vue`)
 Memiliki 3 sub-tab (status tab tersimpan di `sessionStorage`) dan tombol **`Download`** di header yang membuka **`ReportPreviewModal.vue`** (rentang `Today`, `24h`, `7d`, `30d`, `90d`; ekspor **CSV** dan **PDF SLA Report** sesuai tab aktif):
-1. **Sub-Tab `Servers` (`AssetServersTable.vue` & `AssetFilterBar.vue`):**
-   - Filter: `Group`, `Status`, `Environment` (`Production`, `Non-Production`), `Search`, `Columns` (`ColumnCustomizerDropdown.vue`), `Reset`.
+1. **Sub-Tab `Servers` — `Server Assets` (`AssetServersTable.vue`, `DashboardAssetGrid.vue` & `AssetFilterBar.vue`):**
+   - Header panel dilengkapi toggle tampilan **`Table` / `Grid`** (tersimpan di `localStorage`) serta filter `Group`, `Status`, `Environment` (`Production Core`, `Production Standard`, `Non-Production`), `Search`, `Columns` (`ColumnCustomizerDropdown.vue`), `Reset`.
+   - Mode **Table**: Memuat seluruh metrik lengkap (`Status`, `Host` + ikon Environment, `IP / Interface` + tombol salin IP inline, `Platform`, `OS & Kernel`, `CPU Load`, `RAM & Swap`, `Storage`, `Services` `up/total`, `Incidents` severity badge / `CLEAR`, `Uptime`, `Last Seen`, `Actions`).
+   - Mode **Grid**: Kartu 4 kolom menampilkan CPU/RAM/Storage bar, `Linked Endpoints`, uptime, dan ringkasan severity.
    - Tombol header `+ Add Server` → **`AddHostModal.vue`**: Mengisi hostname, IP, grup, tags, catatan, **3 pilihan Environment**, platform (`auto`/`baremetal`/`vm`/`lxc`), serta opsi `Protected by Proxmox HA`, `Isolated Network`, `Allow Web Terminal`, `Enable Auto-Fix`. Setelah tersimpan, modal menampilkan **Agent API Key** sekali-tampil dan perintah instalasi agen.
    - Menu baris `Actions ▾` (`AssetActionDropdown.vue`): `Open Host Workspace`, `Refresh Host Metrics`, `Edit Host` (`EditHostModal.vue` — termasuk `Regenerate API Key` khusus Master Admin), `Edit Host Note` (`EditNoteModal.vue`), `Test Connection`, `Inject Key` (`InjectKeyModal.vue` — menyuntikkan kunci SSH lewat sandi host), dan `Delete Host` (`DeleteHostModal.vue`).
-2. **Sub-Tab `Endpoints & Network` (`EndpointInventoryTab.vue`):**
+2. **Sub-Tab `Endpoints` — `Endpoint Assets` (`EndpointInventoryTab.vue`):**
    - 6 kartu KPI ringkasan (`Total Endpoints`, `Up`, `Down`, `Degraded`, `Avg Latency`, `24h Uptime`).
    - Filter: `Search`, `Protocol` (`HTTP/HTTPS`, `ICMP`, `TCP`), `Status`, `Server` (termasuk `Standalone`), `Reset`, `Refresh`.
-   - Tombol `+ Add Endpoint` → **`EndpointFormModal.vue`**: Memilih tipe probe (`web`, `icmp`, `tcp`), nama, Environment (1/3/2), target, host tertaut, dan *Advanced Settings* (method, expected status, keyword, TLS verify, interval, timeout, latency warn, fail threshold), serta tombol `Test Connection`.
+   - Tombol `+ Add Endpoint` → **`EndpointFormModal.vue`**: Memilih tipe probe (`web`, `icmp`, `tcp`), nama, Environment (`production_core`/`production_standard`/`non_production`), target, host tertaut, dan *Advanced Settings* (method, expected status, keyword, TLS verify, interval, timeout, latency warn, fail threshold), serta tombol `Test Connection`.
    - Klik baris atau `History` → **`EndpointHistoryModal.vue`**: 4 kartu KPI, grafik latensi SVG, dan log pengecekan. Menu aksi lain: `Test Now`, `Pause/Resume Monitoring`, `Edit`, `Delete`.
-3. **Sub-Tab `Network Devices` (`NetworkDevicesTab.vue`):**
+3. **Sub-Tab `Network Devices` — `Network Device Assets` (`NetworkDevicesTab.vue`):**
    - 4 kartu KPI (`Total Devices`, `Healthy (UP)`, `Degraded`, `Unreachable`), auto-polling 15 detik.
-   - Tombol `+ Add Device` → **`NetworkDeviceFormModal.vue`**: Konfigurasi SNMP `v2c`/`v3`, port, interval, *upstream ISP gateway IP*, dan tombol `Test SNMP`.
+   - Tombol `+ Add Device` → **`NetworkDeviceFormModal.vue`**: Konfigurasi SNMP `v2c`/`v3`, port, interval, *upstream ISP gateway IP*, **Environment**, dan tombol `Test SNMP`.
    - Klik baris → **`NetworkDeviceDetailModal.vue`**: Menampilkan CPU, Memory, Uptime, Ping ISP Gateway, tabel antarmuka + pengaturan `ISP Cap (Mbps)` & centang `WAN`, tombol `Poll Now`, dan `Delete`.
 
 ### 6.4 Pusat Insiden, Triase, Smart Auto-Fix & AI Advisor (`IncidentView.vue`)
@@ -533,6 +534,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 ---
 
 ## Catatan Perubahan (Changelog)
+
+### Versi v0.5.107
+
+- **Dashboard Macro Summary (`DashboardOverviewSummary.vue`, `DashboardView.vue`):** Replaced the Dashboard server list with a passive 3-card macro summary of all registered assets.\n- **Enhanced Server Assets (`AssetTableView.vue`, `AssetServersTable.vue`, `useAssetColumns.js`):** Added `Services`, `Incidents`, inline copy-IP, and the `Table` / `Grid` layout switcher.
+
 
 ### Versi v0.5.106
 
