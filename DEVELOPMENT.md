@@ -534,6 +534,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.104
+
+- **Incidents Filter Pill (`ActiveIncidentsTable.vue`, `en.js`):** Renamed `All Incidents` filter pill to `All` and included non-ignored `Info` items in the `All` filter list and count.
+
+
 ### Versi v0.5.103
 
 - **IncidentDetailPane Action Bar (`IncidentDetailPane.vue`):** Grouped ticket triage actions (`Acknowledge`, `Ignore Incident`, `Run Auto-Fix`) on the left and placed asset navigation (`Server Details`, `Device Details`, `Endpoint History`) on the right.

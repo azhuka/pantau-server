@@ -791,7 +791,7 @@ export default {
   inc_threshold_saved: 'Alert thresholds updated successfully',
   inc_active_title: 'Active Incidents',
   inc_active_subtitle: 'Active issues requiring attention.',
-  inc_filter_all: 'All Incidents',
+  inc_filter_all: 'All',
   inc_filter_danger: 'High',
   inc_filter_critical: 'Average',
   inc_filter_high: 'High',

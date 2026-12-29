@@ -158,7 +158,7 @@ const pillCounts = computed(() => {
   }
   const nonIgn = base.filter(p => !p.is_ignored)
   return {
-    all: nonIgn.filter(p => norm(p.severity) !== 'info').length,
+    all: nonIgn.length,
     high: nonIgn.filter(p => norm(p.severity) === 'high').length,
     average: nonIgn.filter(p => norm(p.severity) === 'average').length,
     warning: nonIgn.filter(p => norm(p.severity) === 'warning').length,
@@ -177,7 +177,7 @@ const filteredProblems = computed(() => {
   return scopedProblems.value.filter(p => {
     const sev = norm(p.severity)
     if (activeFilter.value === 'ignored') return Boolean(p.is_ignored) && sev !== 'info'
-    if (activeFilter.value === 'all') return !p.is_ignored && sev !== 'info'
+    if (activeFilter.value === 'all') return !p.is_ignored
     if (p.is_ignored) return false
     return sev === norm(activeFilter.value)
   })
