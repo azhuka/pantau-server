@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.108
+
+- **Server Assets Table Spacing (`AssetServersTable.vue`):** Truncated long `os_label` text (`max-w-[155px]`), shrank `Actions` column from `w-32 min-w-[125px]` to `w-14`, added `whitespace-nowrap` to table headers, and tightened horizontal padding to eliminate horizontal scrollbar.
+
+
 ### Versi v0.5.107
 
 - **Dashboard Macro Summary (`DashboardOverviewSummary.vue`, `DashboardView.vue`):** Replaced the Dashboard server list with a passive 3-card macro summary of all registered assets.\n- **Enhanced Server Assets (`AssetTableView.vue`, `AssetServersTable.vue`, `useAssetColumns.js`):** Added `Services`, `Incidents`, inline copy-IP, and the `Table` / `Grid` layout switcher.

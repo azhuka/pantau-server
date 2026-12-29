@@ -2,38 +2,38 @@
   <div class="overflow-x-auto custom-scrollbar">
     <table class="w-full text-left text-xs font-mono border-collapse">
       <thead>
-        <tr class="bg-noc-surface/90 border-b border-cyan-500/20 text-gray-400 font-bold tracking-wider select-none">
-          <th v-if="isColVisible('status')" class="py-2 px-2 w-14 text-center">{{ t('col_status') }}</th>
-          <th v-if="isColVisible('hostname')" @click="$emit('sort', 'hostname')" class="py-2 px-2.5 min-w-[150px] cursor-pointer hover:text-cyan-300 transition select-none">
+        <tr class="bg-noc-surface/90 border-b border-cyan-500/20 text-gray-400 font-bold tracking-wider select-none whitespace-nowrap">
+          <th v-if="isColVisible('status')" class="py-2 px-1.5 w-14 text-center">{{ t('col_status') }}</th>
+          <th v-if="isColVisible('hostname')" @click="$emit('sort', 'hostname')" class="py-2 px-2 cursor-pointer hover:text-cyan-300 transition select-none">
             <span class="inline-flex items-center gap-1">{{ t('col_server') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
-          <th v-if="isColVisible('ip')" class="py-2 px-2 min-w-[110px]">{{ t('col_ip') }}</th>
-          <th v-if="isColVisible('platform')" @click="$emit('sort', 'platform_label')" class="py-2 px-2 min-w-[145px] cursor-pointer hover:text-cyan-300 transition select-none">
+          <th v-if="isColVisible('ip')" class="py-2 px-1.5">{{ t('col_ip') }}</th>
+          <th v-if="isColVisible('platform')" @click="$emit('sort', 'platform_label')" class="py-2 px-1.5 cursor-pointer hover:text-cyan-300 transition select-none">
             <span class="inline-flex items-center gap-1">{{ t('col_platform') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
-          <th v-if="isColVisible('os')" @click="$emit('sort', 'os_label')" class="py-2 px-2 min-w-[125px] cursor-pointer hover:text-cyan-300 transition select-none">
+          <th v-if="isColVisible('os')" @click="$emit('sort', 'os_label')" class="py-2 px-1.5 cursor-pointer hover:text-cyan-300 transition select-none">
             <span class="inline-flex items-center gap-1">{{ t('col_os') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
-          <th v-if="isColVisible('cpu')" @click="$emit('sort', 'cpu')" class="py-2 px-2 min-w-[95px] cursor-pointer hover:text-cyan-300 transition select-none">
+          <th v-if="isColVisible('cpu')" @click="$emit('sort', 'cpu')" class="py-2 px-1.5 min-w-[82px] cursor-pointer hover:text-cyan-300 transition select-none">
             <span class="inline-flex items-center gap-1">{{ t('col_cpu') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
-          <th v-if="isColVisible('memory')" @click="$emit('sort', 'mem_pct')" class="py-2 px-2 min-w-[110px] cursor-pointer hover:text-cyan-300 transition select-none">
+          <th v-if="isColVisible('memory')" @click="$emit('sort', 'mem_pct')" class="py-2 px-1.5 min-w-[92px] cursor-pointer hover:text-cyan-300 transition select-none">
             <span class="inline-flex items-center gap-1">{{ t('col_memory') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
-          <th v-if="isColVisible('storage')" @click="$emit('sort', 'disk_pct')" class="py-2 px-2 min-w-[85px] cursor-pointer hover:text-cyan-300 transition select-none">
+          <th v-if="isColVisible('storage')" @click="$emit('sort', 'disk_pct')" class="py-2 px-1.5 min-w-[78px] cursor-pointer hover:text-cyan-300 transition select-none">
             <span class="inline-flex items-center gap-1">{{ t('col_storage') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
-          <th v-if="isColVisible('services')" class="py-2 px-2 text-center whitespace-nowrap">{{ t('dash_col_services') }}</th>
-          <th v-if="isColVisible('incidents')" @click="$emit('sort', 'active_problems_count')" class="py-2 px-2 text-center cursor-pointer hover:text-cyan-300 transition select-none whitespace-nowrap">
+          <th v-if="isColVisible('services')" class="py-2 px-1.5 text-center">{{ t('dash_col_services') }}</th>
+          <th v-if="isColVisible('incidents')" @click="$emit('sort', 'active_problems_count')" class="py-2 px-1.5 text-center cursor-pointer hover:text-cyan-300 transition select-none">
             <span class="inline-flex items-center gap-1">{{ t('dash_col_incidents') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
-          <th v-if="isColVisible('uptime')" @click="$emit('sort', 'uptime')" class="py-2 px-2 min-w-[75px] cursor-pointer hover:text-cyan-300 transition select-none">
+          <th v-if="isColVisible('uptime')" @click="$emit('sort', 'uptime')" class="py-2 px-1.5 cursor-pointer hover:text-cyan-300 transition select-none">
             <span class="inline-flex items-center gap-1">{{ t('col_uptime') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
-          <th v-if="isColVisible('last_seen')" @click="$emit('sort', 'last_seen')" class="py-2 px-2 min-w-[80px] cursor-pointer hover:text-cyan-300 transition select-none">
+          <th v-if="isColVisible('last_seen')" @click="$emit('sort', 'last_seen')" class="py-2 px-1.5 cursor-pointer hover:text-cyan-300 transition select-none">
             <span class="inline-flex items-center gap-1">{{ t('col_last_seen') }} <svg class="w-2.5 h-2.5 text-gray-500 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span>
           </th>
-          <th v-if="isColVisible('actions')" class="py-2 px-2.5 text-right w-32 min-w-[125px]">{{ t('col_actions') }}</th>
+          <th v-if="isColVisible('actions')" class="py-2 px-2 text-right w-14">{{ t('col_actions') }}</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-800/40 bg-noc-surface/40">
@@ -102,13 +102,13 @@
               <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border inline-flex items-center gap-1" :class="platformBadgeClass(s.platform_type)">
                 <span>{{ s.platform_type === 'lxc' ? 'LXC' : (s.platform_type === 'baremetal' ? 'BAREMETAL' : (s.platform_short || (s.platform_type === 'vm' ? 'VM' : 'AUTO'))) }}</span>
               </span>
-              <div v-if="s.hardware_model || s.arch" class="text-gray-400 text-[11px] truncate max-w-[190px] mt-0.5 font-mono" :title="s.hardware_model || s.arch">{{ s.hardware_model || s.arch }}</div>
+              <div v-if="s.hardware_model || s.arch" class="text-gray-400 text-[11px] truncate max-w-[140px] mt-0.5 font-mono" :title="s.hardware_model || s.arch">{{ s.hardware_model || s.arch }}</div>
             </div>
           </td>
 
-          <td v-if="isColVisible('os')" class="py-2 px-2 whitespace-nowrap text-gray-300 text-xs">
-            <div class="text-gray-200 font-medium">{{ s.os_label || '-' }}</div>
-            <div v-if="s.kernel" class="text-gray-500 text-[11px] truncate max-w-[125px] cursor-help hover:text-cyan-300 transition" :title="s.kernel">{{ s.kernel }}</div>
+          <td v-if="isColVisible('os')" class="py-2 px-1.5 whitespace-nowrap text-gray-300 text-xs">
+            <div class="text-gray-200 font-medium truncate max-w-[155px]" :title="s.os_label || '-'">{{ s.os_label || '-' }}</div>
+            <div v-if="s.kernel" class="text-gray-500 text-[11px] truncate max-w-[145px] cursor-help hover:text-cyan-300 transition" :title="s.kernel">{{ s.kernel }}</div>
           </td>
 
           <td v-if="isColVisible('cpu')" class="py-2 px-2 whitespace-nowrap">
