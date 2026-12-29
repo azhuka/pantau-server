@@ -40,6 +40,16 @@
 
     <template v-if="assetCategory === 'servers'">
       <div class="noc-panel rounded-lg p-4 space-y-3 mb-8">
+        <div class="flex items-center justify-between border-b border-noc-border pb-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-noc-text flex items-center gap-2">
+            <svg class="w-3.5 h-3.5 text-noc-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
+              <line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>
+            </svg>
+            <span>Monitored Servers</span>
+          </h3>
+          <span class="text-[11px] font-mono text-noc-muted">{{ filteredServers.length }} of {{ (servers || []).length }} servers</span>
+        </div>
 
         <AssetFilterBar
           :servers="servers"

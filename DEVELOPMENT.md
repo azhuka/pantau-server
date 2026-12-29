@@ -534,6 +534,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.105
+
+- **Asset Inventory Table Header (`AssetTableView.vue`):** Added `Monitored Servers` header bar with count summary above the Servers inventory filter and table.
+
+
 ### Versi v0.5.104
 
 - **Incidents Filter Pill (`ActiveIncidentsTable.vue`, `en.js`):** Renamed `All Incidents` filter pill to `All` and included non-ignored `Info` items in the `All` filter list and count.
