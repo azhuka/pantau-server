@@ -534,6 +534,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.102
+
+- **IncidentDetailPane Layout (`IncidentDetailPane.vue`):** Relocated `Server Details`, `Device Details`, and `Endpoint History` buttons (with SVG icons) into the bottom operator action bar alongside `Acknowledge` and `Run Auto-Fix`, keeping `Full Analysis` clean in the header.
+
+
 ### Versi v0.5.101
 
 - **Topbar Clock & Calendar Popover (`NavbarClockPopover.vue`, `Navbar.vue`, `DashboardKpiBanner.vue`):** Moved System Clock out of the Dashboard KPI banner (now a clean 2-card layout) into the topbar displaying live WITA time by default, with a floating anchored popover showing full date/time, UTC clock, and interactive month calendar.
