@@ -534,6 +534,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.103
+
+- **IncidentDetailPane Action Bar (`IncidentDetailPane.vue`):** Grouped ticket triage actions (`Acknowledge`, `Ignore Incident`, `Run Auto-Fix`) on the left and placed asset navigation (`Server Details`, `Device Details`, `Endpoint History`) on the right.
+
+
 ### Versi v0.5.102
 
 - **IncidentDetailPane Layout (`IncidentDetailPane.vue`):** Relocated `Server Details`, `Device Details`, and `Endpoint History` buttons (with SVG icons) into the bottom operator action bar alongside `Acknowledge` and `Run Auto-Fix`, keeping `Full Analysis` clean in the header.

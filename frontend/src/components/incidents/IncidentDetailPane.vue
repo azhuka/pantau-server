@@ -72,34 +72,48 @@
         v-if="canOperate || problem.server_id || problem.probe_id || problem.network_device_id"
         class="mt-3.5 pt-3 border-t border-noc-border flex flex-wrap items-center justify-between gap-2 text-xs"
       >
+        <div v-if="canOperate" class="flex flex-wrap items-center gap-2">
+          <button
+            v-if="!problem.acknowledged_by"
+            type="button"
+            @click="$emit('ack', problem.id)"
+            class="px-3 py-1.5 rounded-md bg-emerald-950/50 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-700/60 font-semibold transition cursor-pointer flex items-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>{{ t('inc_btn_ack') }}</span>
+          </button>
+          <span v-else class="px-3 py-1.5 rounded-md bg-emerald-950/30 text-emerald-400 border border-emerald-800/50 font-semibold flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>{{ t('inc_btn_ack_done') }} ({{ problem.acknowledged_by }})</span>
+          </span>
+
+          <button
+            v-if="problem.is_ignored"
+            type="button"
+            @click="$emit('unignore', problem.id)"
+            class="px-3 py-1.5 rounded-md bg-noc-void hover:bg-noc-elevated text-noc-text border border-noc-border font-semibold transition cursor-pointer"
+          >{{ t('inc_btn_unignore') }}</button>
+          <button
+            v-else
+            type="button"
+            @click="$emit('open-ignore-modal', problem)"
+            class="px-3 py-1.5 rounded-md bg-amber-950/40 hover:bg-amber-900/60 text-amber-300 border border-amber-700/60 font-semibold transition cursor-pointer"
+          >{{ t('inc_btn_ignore') }}</button>
+
+          <button
+            v-if="problem.auto_fix_meta?.can_run_manual && !problem.is_ignored"
+            type="button"
+            @click="$emit('run-auto-fix', problem)"
+            class="px-3 py-1.5 rounded-md bg-cyan-950/60 hover:bg-cyan-900/70 text-cyan-300 border border-cyan-700/60 font-semibold transition cursor-pointer flex items-center gap-1.5"
+            :title="problem.auto_fix_meta?.summary || 'Run Auto-Fix'"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            <span>{{ t('inc_btn_run_autofix') }}</span>
+          </button>
+        </div>
+        <div v-else></div>
+
         <div class="flex flex-wrap items-center gap-2">
-          <template v-if="canOperate">
-            <button
-              v-if="!problem.acknowledged_by"
-              type="button"
-              @click="$emit('ack', problem.id)"
-              class="px-3 py-1.5 rounded-md bg-emerald-950/50 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-700/60 font-semibold transition cursor-pointer flex items-center gap-1.5"
-            >
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>{{ t('inc_btn_ack') }}</span>
-            </button>
-            <span v-else class="px-3 py-1.5 rounded-md bg-emerald-950/30 text-emerald-400 border border-emerald-800/50 font-semibold flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>{{ t('inc_btn_ack_done') }} ({{ problem.acknowledged_by }})</span>
-            </span>
-
-            <button
-              v-if="problem.auto_fix_meta?.can_run_manual && !problem.is_ignored"
-              type="button"
-              @click="$emit('run-auto-fix', problem)"
-              class="px-3 py-1.5 rounded-md bg-cyan-950/60 hover:bg-cyan-900/70 text-cyan-300 border border-cyan-700/60 font-semibold transition cursor-pointer flex items-center gap-1.5"
-              :title="problem.auto_fix_meta?.summary || 'Run Auto-Fix'"
-            >
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-              <span>{{ t('inc_btn_run_autofix') }}</span>
-            </button>
-          </template>
-
           <button
             v-if="problem.network_device_id"
             type="button"
@@ -129,21 +143,6 @@
             <span>{{ t('inc_btn_workspace') }}</span>
           </button>
         </div>
-
-        <template v-if="canOperate">
-          <button
-            v-if="problem.is_ignored"
-            type="button"
-            @click="$emit('unignore', problem.id)"
-            class="px-3 py-1.5 rounded-md bg-noc-void hover:bg-noc-elevated text-noc-text border border-noc-border font-semibold transition cursor-pointer"
-          >{{ t('inc_btn_unignore') }}</button>
-          <button
-            v-else
-            type="button"
-            @click="$emit('open-ignore-modal', problem)"
-            class="px-3 py-1.5 rounded-md bg-amber-950/40 hover:bg-amber-900/60 text-amber-300 border border-amber-700/60 font-semibold transition cursor-pointer"
-          >{{ t('inc_btn_ignore') }}</button>
-        </template>
       </div>
     </template>
   </div>
