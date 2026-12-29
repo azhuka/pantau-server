@@ -24,6 +24,16 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start mb-8">
       <!-- Left Pane: Search, Filter & Device List -->
       <div class="lg:col-span-5 noc-panel rounded-xl p-3 space-y-3">
+        <div class="flex items-center justify-between border-b border-noc-border pb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-noc-text flex items-center gap-2">
+            <svg class="w-3.5 h-3.5 text-noc-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/>
+              <line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>
+            </svg>
+            <span>Network Device Assets</span>
+          </h3>
+          <span class="text-[11px] font-mono text-noc-muted">{{ filteredDevices.length }} of {{ summary.total || 0 }} devices</span>
+        </div>
         <div class="space-y-2 text-xs font-mono">
           <div class="flex items-center gap-2">
             <input

@@ -32,6 +32,15 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start mb-8">
       <!-- Left Pane: Search, Filter & Monitor List -->
       <div class="lg:col-span-5 noc-panel rounded-xl p-3 space-y-3">
+        <div class="flex items-center justify-between border-b border-noc-border pb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-noc-text flex items-center gap-2">
+            <svg class="w-3.5 h-3.5 text-noc-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+            <span>Endpoint Assets</span>
+          </h3>
+          <span class="text-[11px] font-mono text-noc-muted">{{ probes.length }} of {{ summary.total || 0 }} endpoints</span>
+        </div>
         <div class="space-y-2 text-xs font-mono">
           <div class="flex items-center gap-2">
             <input

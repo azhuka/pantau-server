@@ -534,6 +534,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.106
+
+- **Asset Inventory Headers (`AssetTableView.vue`, `EndpointInventoryTab.vue`, `NetworkDevicesTab.vue`):** Renamed `Monitored Servers` to `Server Assets` and added `Endpoint Assets` and `Network Device Assets` headers.
+
+
 ### Versi v0.5.105
 
 - **Asset Inventory Table Header (`AssetTableView.vue`):** Added `Monitored Servers` header bar with count summary above the Servers inventory filter and table.

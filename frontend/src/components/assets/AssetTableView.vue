@@ -46,7 +46,7 @@
               <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
               <line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>
             </svg>
-            <span>Monitored Servers</span>
+            <span>Server Assets</span>
           </h3>
           <span class="text-[11px] font-mono text-noc-muted">{{ filteredServers.length }} of {{ (servers || []).length }} servers</span>
         </div>
