@@ -731,7 +731,6 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
             "masquerading_processes",
             "deleted_or_tmp_outbound",
             "suid_writable_paths",
-            "ssh_root_login",
             "suspicious_cron_profile",
         }
         for chk in (posture_raw.get("checks") or []):

@@ -76,3 +76,15 @@ func TestCollectHostPostureRuns(t *testing.T) {
 		t.Fatalf("score out of range: %d", rep.Score)
 	}
 }
+
+func TestIsUnrestrictedSudoLine(t *testing.T) {
+	if isUnrestrictedSudoLine("pantau ALL=(root) NOPASSWD:/usr/bin/ss, /usr/bin/systemctl") {
+		t.Fatal("restricted pantau sudoers rule should NOT be flagged as NOPASSWD: ALL")
+	}
+	if !isUnrestrictedSudoLine("%wheel ALL=(ALL) NOPASSWD: ALL") {
+		t.Fatal("unrestricted NOPASSWD: ALL rule should be flagged")
+	}
+	if !isUnrestrictedSudoLine("deploy ALL=(ALL) NOPASSWD: /usr/bin/id, ALL") {
+		t.Fatal("comma-separated ALL command should be flagged")
+	}
+}

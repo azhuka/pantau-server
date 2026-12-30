@@ -118,7 +118,7 @@
       :security-scan-data="securityScanData"
       :is-online="Boolean(server?.is_online)"
       :is-viewer="isViewer"
-      @refresh="$emit('refresh')"
+      @refresh="$emit('refresh-problems')"
     />
     <WorkspaceLogsTab
       v-else-if="activeSubTab === 'logs'"

@@ -528,6 +528,12 @@ def toggle_posture_ignore_entry(db: Session, sid: int, check_id: str, ignore: bo
         ignored = [x for x in ignored if x != cid]
     sec["ignored_posture_checks"] = ignored
     extras.security = json.dumps(sec, ensure_ascii=False)
+    if ignore:
+        db.query(ServerProblem).filter(
+            ServerProblem.server_id == sid,
+            ServerProblem.key == f"posture:{cid}",
+            ServerProblem.resolved_at.is_(None),
+        ).update({"resolved_at": utcnow()}, synchronize_session=False)
     db.add(AuditLog(
         server_id=sid,
         username=username,

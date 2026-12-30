@@ -225,6 +225,20 @@ func checkSSHPasswordAuth() PostureCheck {
 	return c
 }
 
+func isUnrestrictedSudoLine(ln string) bool {
+	idx := strings.Index(ln, "NOPASSWD:")
+	if idx < 0 {
+		return false
+	}
+	rhs := strings.TrimSpace(ln[idx+len("NOPASSWD:"):])
+	for _, cmd := range strings.Split(rhs, ",") {
+		if strings.TrimSpace(cmd) == "ALL" {
+			return true
+		}
+	}
+	return false
+}
+
 func checkSudoNopasswd() PostureCheck {
 	c := PostureCheck{
 		ID:          "sudo_nopasswd",
@@ -255,7 +269,7 @@ func checkSudoNopasswd() PostureCheck {
 			if ln == "" || strings.HasPrefix(ln, "#") || strings.HasPrefix(ln, "Defaults") {
 				continue
 			}
-			if strings.Contains(ln, "NOPASSWD:") && strings.Contains(ln, "ALL") {
+			if isUnrestrictedSudoLine(ln) {
 				hits = append(hits, fmt.Sprintf("%s: %s", f, ln))
 			}
 		}

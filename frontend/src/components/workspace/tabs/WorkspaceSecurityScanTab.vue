@@ -7,9 +7,9 @@
           <div class="flex items-center gap-3">
             <h3 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Security Scan</h3>
             <span class="text-[11px] text-noc-sub">
-              <template v-if="posture.score !== null && posture.score !== undefined">
-                Posture Score: <strong :class="scoreClass">{{ posture.score }}%</strong>
-                ({{ posture.passed_count || 0 }} Passed · {{ posture.failed_count || 0 }} Failed)
+              <template v-if="checks.length > 0">
+                Posture Score: <strong :class="scoreClass">{{ effectiveScore }}%</strong>
+                ({{ effectivePassed }} Passed · {{ effectiveFailed }} Failed<template v-if="whitelistedCount > 0"> · {{ whitelistedCount }} Whitelisted</template>)
               </template>
               <template v-else>Awaiting initial agent scan</template>
             </span>
@@ -200,6 +200,15 @@ const isIgnored = (id) => ignoredSet.value.has(id)
 
 const checks = computed(() => Array.isArray(posture.value?.checks) ? posture.value.checks : [])
 
+const whitelistedCount = computed(() => checks.value.filter(i => i.status === 'failed' && isIgnored(i.id)).length)
+const effectiveFailed = computed(() => checks.value.filter(i => i.status === 'failed' && !isIgnored(i.id)).length)
+const effectivePassed = computed(() => checks.value.filter(i => i.status === 'passed' || isIgnored(i.id)).length)
+const effectiveScore = computed(() => {
+  const total = checks.value.length
+  if (!total) return 100
+  return Math.round((effectivePassed.value * 100) / total)
+})
+
 const counts = computed(() => {
   const c = { high: 0, average: 0, warning: 0 }
   for (const item of checks.value) {
@@ -213,7 +222,7 @@ const counts = computed(() => {
 })
 
 const scoreClass = computed(() => {
-  const s = Number(posture.value?.score ?? 100)
+  const s = effectiveScore.value
   if (s >= 90) return 'text-emerald-400'
   if (s >= 70) return 'text-amber-400'
   return 'text-rose-400'

@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.6.1
+
+- **Perbaikan Host Posture (v0.6.1):** Menghapus `ssh_root_login` dari pemicu insiden aktif otomatis, memperbaiki parser `NOPASSWD: ALL` agar tidak salah menandai aturan terbatas `pantau-agent`, serta menyinkronkan kalkulasi skor dan resolusi insiden saat item di-whitelist.
+
+
 ### Versi v0.6.0
 
 - **Host Posture Security Scanner:** Penambahan modul deteksi intrusi & hardening Linux di agen Go (`agent-go/internal/security/posture.go`), integrasi insiden otomatis di `problem_service.py`, endpoint `/api/servers/{sid}/security-scan`, serta tab `Security Scan` di Host Workspace.
