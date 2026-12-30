@@ -92,7 +92,7 @@
           class="px-2.5 py-1 rounded text-[11px] font-semibold border transition cursor-pointer"
           :class="categoryFilter === 'all' ? 'noc-accent-active' : 'bg-noc-void text-noc-muted border-noc-border hover:text-noc-text'"
         >
-          All Domains ({{ evaluableChecks.length }})
+          All Checks ({{ checks.length }})
         </button>
         <button
           v-for="cat in categoryStats"
@@ -198,11 +198,12 @@
       </div>
 
       <NocTablePagination
-        v-if="filteredChecks.length > 10"
-        :total-items="filteredChecks.length"
-        :current-page="currentPage"
-        :page-size="10"
-        @update:current-page="currentPage = $event"
+        :total="filteredChecks.length"
+        :page="currentPage"
+        :page-size="pageSize"
+        unit-label="checks"
+        @update:page="currentPage = $event"
+        @update:page-size="pageSize = $event; currentPage = 1"
       />
       </template>
 
@@ -277,6 +278,7 @@ const statusFilter = ref('all')
 const categoryFilter = ref('all')
 const searchQuery = ref('')
 const currentPage = ref(1)
+const pageSize = ref(10)
 const scanning = ref(false)
 const busyIgnore = ref(false)
 const selectedCheck = ref(null)
@@ -350,8 +352,10 @@ const filteredChecks = computed(() => {
 })
 
 const pagedChecks = computed(() => {
-  const start = (currentPage.value - 1) * 10
-  return filteredChecks.value.slice(start, start + 10)
+  if (pageSize.value === 'all') return filteredChecks.value
+  const lim = Number(pageSize.value) || 10
+  const start = (currentPage.value - 1) * lim
+  return filteredChecks.value.slice(start, start + lim)
 })
 
 function sevTextClass(sev, st) {

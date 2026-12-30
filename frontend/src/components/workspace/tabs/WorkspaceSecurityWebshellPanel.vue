@@ -96,11 +96,12 @@
         </table>
       </div>
       <NocTablePagination
-        v-if="findings.length > 10"
-        :total-items="findings.length"
-        :current-page="currentPage"
-        :page-size="10"
-        @update:current-page="currentPage = $event"
+        :total="findings.length"
+        :page="currentPage"
+        :page-size="pageSize"
+        unit-label="findings"
+        @update:page="currentPage = $event"
+        @update:page-size="pageSize = $event; currentPage = 1"
       />
     </div>
 
@@ -181,14 +182,17 @@ const busyAction = ref(false)
 const showQuarantine = ref(false)
 const openMenuPath = ref(null)
 const currentPage = ref(1)
+const pageSize = ref(10)
 const previewModal = ref(null)
 const localScanResult = ref(null)
 
 const scanReport = computed(() => localScanResult.value || props.webshellScan || {})
 const findings = computed(() => Array.isArray(scanReport.value?.findings) ? scanReport.value.findings : [])
 const pagedFindings = computed(() => {
-  const start = (currentPage.value - 1) * 10
-  return findings.value.slice(start, start + 10)
+  if (pageSize.value === 'all') return findings.value
+  const lim = Number(pageSize.value) || 10
+  const start = (currentPage.value - 1) * lim
+  return findings.value.slice(start, start + lim)
 })
 const ignoredSet = computed(() => new Set(props.ignoredHashes || []))
 const isWhitelisted = (sha) => ignoredSet.value.has(sha)

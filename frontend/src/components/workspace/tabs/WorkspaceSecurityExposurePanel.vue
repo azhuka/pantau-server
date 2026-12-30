@@ -94,11 +94,12 @@
         </table>
       </div>
       <NocTablePagination
-        v-if="sensitiveFiles.length > 10"
-        :total-items="sensitiveFiles.length"
-        :current-page="currentPage"
-        :page-size="10"
-        @update:current-page="currentPage = $event"
+        :total="sensitiveFiles.length"
+        :page="currentPage"
+        :page-size="pageSize"
+        unit-label="files"
+        @update:page="currentPage = $event"
+        @update:page-size="pageSize = $event; currentPage = 1"
       />
     </div>
   </div>
@@ -116,13 +117,16 @@ const props = defineProps({
 
 defineEmits(['open-file-manager'])
 const currentPage = ref(1)
+const pageSize = ref(10)
 
 const webroots = computed(() => props.webExposure?.webroots || [])
 const portExposures = computed(() => props.webExposure?.port_exposures || [])
 const sensitiveFiles = computed(() => props.webExposure?.sensitive_files || [])
 const pagedFiles = computed(() => {
-  const start = (currentPage.value - 1) * 10
-  return sensitiveFiles.value.slice(start, start + 10)
+  if (pageSize.value === 'all') return sensitiveFiles.value
+  const lim = Number(pageSize.value) || 10
+  const start = (currentPage.value - 1) * lim
+  return sensitiveFiles.value.slice(start, start + lim)
 })
 
 function sevTextClass(sev) {

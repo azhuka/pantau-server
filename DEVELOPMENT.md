@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.7.2
+
+- **Paginasi Security Scan (v0.7.2):** Memperbaiki binding prop `NocTablePagination` (`:total`, `:page`, `@update:page`, `@update:page-size`) pada `WorkspaceSecurityScanTab`, `WorkspaceSecurityExposurePanel`, dan `WorkspaceSecurityWebshellPanel`, serta mengganti label `All Domains` menjadi `All Checks`.
+
+
 ### Versi v0.7.1
 
 - **Kejelasan UI & Akurasi Cek (v0.7.1):** Label domain kini menampilkan jumlah `Failed`/`Passed` secara eksplisit, dan cek `empty_password_accounts` berstatus `skipped` (tidak dihitung `passed`) bila `/etc/shadow` tidak dapat dibaca oleh user agen.
