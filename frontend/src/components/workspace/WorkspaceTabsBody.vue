@@ -112,6 +112,14 @@
       :is-viewer="isViewer"
       @ssl-action="$emit('generic-action', $event)"
     />
+    <WorkspaceSecurityScanTab
+      v-else-if="activeSubTab === 'security_scan'"
+      :server-id="serverId"
+      :security-scan-data="securityScanData"
+      :is-online="Boolean(server?.is_online)"
+      :is-viewer="isViewer"
+      @refresh="$emit('refresh')"
+    />
     <WorkspaceLogsTab
       v-else-if="activeSubTab === 'logs'"
       :server-id="serverId"
@@ -147,6 +155,7 @@ const WorkspaceCronTab = defineAsyncComponent(() => import('./tabs/WorkspaceCron
 const WorkspaceFimTab = defineAsyncComponent(() => import('./tabs/WorkspaceFimTab.vue'))
 const WorkspacePackagesTab = defineAsyncComponent(() => import('./tabs/WorkspacePackagesTab.vue'))
 const WorkspaceSslTab = defineAsyncComponent(() => import('./tabs/WorkspaceSslTab.vue'))
+const WorkspaceSecurityScanTab = defineAsyncComponent(() => import('./tabs/WorkspaceSecurityScanTab.vue'))
 const WorkspaceLogsTab = defineAsyncComponent(() => import('./tabs/WorkspaceLogsTab.vue'))
 const WorkspaceSettingsTab = defineAsyncComponent(() => import('./tabs/WorkspaceSettingsTab.vue'))
 
@@ -176,6 +185,7 @@ const props = defineProps({
   fimEventsList: { type: Array, default: () => [] },
   packagesList: { type: Array, default: () => [] },
   sslCertsList: { type: Array, default: () => [] },
+  securityScanData: { type: Object, default: () => ({ host_posture: {}, ignored_checks: [] }) },
   logsList: { type: Array, default: () => [] }
 })
 

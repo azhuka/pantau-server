@@ -22,6 +22,7 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, act
   const availableLogsList = ref([])
   const fimPathsList = ref([])
   const fimEventsList = ref([])
+  const securityScanData = ref({ host_posture: {}, ignored_checks: [] })
 
   const userPerms = computed(() => {
     if (!props.currentUser) return {}
@@ -53,6 +54,7 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, act
       ssl: Boolean(p.can_ssl || isViewer),
       logs: Boolean(p.can_audit || p.can_services),
       fim: Boolean(p.can_audit || isViewer),
+      security_scan: Boolean(p.can_audit || isViewer),
       settings: Boolean(props.currentUser?.is_master_admin || p.can_manage_servers || p.can_server_control)
     }
     return rules[tabId] ?? true
@@ -85,6 +87,7 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, act
       { id: 'fim', label: t('tab_fim') },
       { id: 'packages', label: t('tab_packages') },
       { id: 'ssl', label: t('tab_ssl') },
+      { id: 'security_scan', label: 'Security Scan' },
       { id: 'logs', label: t('tab_logs') },
       { id: 'settings', label: 'Settings' }
     ]
@@ -116,6 +119,7 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, act
     fim: ['/fim'],
     packages: ['/packages'],
     ssl: ['/ssl'],
+    security_scan: ['/security-scan'],
     logs: ['/logs'],
     settings: [],
   }
@@ -194,6 +198,14 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, act
         fimPathsList.value = d.paths || []
         fimEventsList.value = d.events || d.fim || []
       }),
+      '/security-scan': () => fetchJson('/security-scan').then(d => {
+        if (isStale() || d.__aborted) return
+        if (d.__error) { allOk = false; return }
+        securityScanData.value = {
+          host_posture: d.host_posture || {},
+          ignored_checks: d.ignored_checks || [],
+        }
+      }),
     }
     await Promise.allSettled(endpoints.filter(ep => handlers[ep]).map(ep => handlers[ep]()))
     return allOk
@@ -248,6 +260,7 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, act
         availableLogsList.value = []
         fimPathsList.value = []
         fimEventsList.value = []
+        securityScanData.value = { host_posture: {}, ignored_checks: [] }
       }
     }
     try {
@@ -272,7 +285,7 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, act
   return {
     loading, server, servicesList, monitoredServicesList, processesList, portsList,
     accountsList, groupsList, serverProblems, firewallData, cronData, packagesList,
-    sslCertsList, logsList, availableLogsList, fimPathsList, fimEventsList,
+    sslCertsList, logsList, availableLogsList, fimPathsList, fimEventsList, securityScanData,
     userPerms, activeSSHSessions, subTabs, allAssets, filteredHosts, loadServerData, ensureTabLoaded
   }
 }

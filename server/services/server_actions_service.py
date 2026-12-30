@@ -62,6 +62,7 @@ ACTION_PERMISSION_MAP = {
     "apt_update": "can_apt",
     "apt_upgrade": "can_apt",
     "fim_scan": "can_audit",
+    "security_scan": "can_audit",
     "fim_rebaseline": "can_audit",
     "fim_path_add": "can_audit",
     "fim_path_update": "can_audit",

@@ -106,6 +106,7 @@
           :fim-events-list="fimEventsList"
           :packages-list="packagesList"
           :ssl-certs-list="sslCertsList"
+          :security-scan-data="securityScanData"
           :logs-list="logsList"
           @open-report="childModalsRef?.openReportModal()"
           @edit-server="childModalsRef?.openEditModal()"
@@ -203,7 +204,7 @@ const showGuardrailModal = ref(false), guardrailAction = ref('reboot'), showMain
 const {
   loading, server, servicesList, monitoredServicesList, processesList, portsList,
   accountsList, groupsList, serverProblems, firewallData, cronData, packagesList,
-  sslCertsList, logsList, availableLogsList, fimPathsList, fimEventsList,
+  sslCertsList, logsList, availableLogsList, fimPathsList, fimEventsList, securityScanData,
   userPerms, activeSSHSessions, subTabs, allAssets, filteredHosts, loadServerData, ensureTabLoaded
 } = useWorkspaceState({ props, currentServerId, hostSearchQuery, activeSubTab, t })
 

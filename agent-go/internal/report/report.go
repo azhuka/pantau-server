@@ -36,6 +36,7 @@ type Payload struct {
 	Apt             *packages.AptStatus         `json:"apt,omitempty"`
 	PackagesChanged bool                        `json:"packages_changed,omitempty"`
 	Security        security.SecuritySummary    `json:"security"`
+	HostPosture     security.HostPostureReport  `json:"host_posture"`
 	FailedExcerpts  map[string]string           `json:"failed_excerpts"`
 	CronJobs        security.CronResult         `json:"cron_jobs"`
 	Firewall        security.FirewallInfo       `json:"firewall"`
@@ -89,6 +90,7 @@ func Build(refreshApt bool, pkgChanged bool) Payload {
 		Apt:             aptSnapshot,
 		PackagesChanged: pkgChanged,
 		Security:        security.CollectSecurity(),
+		HostPosture:     security.CollectHostPosture(false),
 		FailedExcerpts:  accounts.CollectFailedUnitsExcerpts(),
 		CronJobs:        security.CollectCronJobs(),
 		Firewall:        security.CollectFirewall(),

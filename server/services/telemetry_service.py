@@ -123,8 +123,25 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
         extras.accounts = _to_json(report_dict["accounts"])
     if "groups" in report_dict or "system_groups" in report_dict:
         extras.system_groups = _to_json(report_dict.get("groups") if "groups" in report_dict else report_dict.get("system_groups"))
-    if "security" in report_dict:
-        extras.security = _to_json(report_dict["security"])
+    if "security" in report_dict or "host_posture" in report_dict:
+        existing_sec = {}
+        if extras.security:
+            try:
+                existing_sec = json.loads(extras.security) if isinstance(extras.security, str) else {}
+            except Exception:
+                existing_sec = {}
+        if not isinstance(existing_sec, dict):
+            existing_sec = {}
+        if isinstance(report_dict.get("security"), dict):
+            sec_update = dict(report_dict["security"])
+            if "host_posture" in existing_sec and "host_posture" not in report_dict:
+                sec_update["host_posture"] = existing_sec["host_posture"]
+            if "ignored_posture_checks" in existing_sec:
+                sec_update["ignored_posture_checks"] = existing_sec["ignored_posture_checks"]
+            existing_sec = sec_update
+        if isinstance(report_dict.get("host_posture"), dict):
+            existing_sec["host_posture"] = report_dict["host_posture"]
+        extras.security = _to_json(existing_sec)
 
     top_procs = sysd.get("top_procs") if sysd.get("top_procs") is not None else report_dict.get("top_procs")
     if top_procs is not None:

@@ -722,6 +722,37 @@ def evaluate_server_problems(db: Session, srv: Server, report_dict: dict, extras
                     {"user": acc_user, "source_ip": acc_ip, "method": acc_method, "failed_attempts": sec_failed},
                 )
 
+    # 4b. Host Posture Intrusion & Compromise Checks
+    posture_raw = report_dict.get("host_posture") or sec_raw.get("host_posture")
+    if isinstance(posture_raw, dict):
+        ignored_posture = set(str(x) for x in (sec_raw.get("ignored_posture_checks") or []) if x)
+        intrusion_ids = {
+            "uid0_accounts",
+            "masquerading_processes",
+            "deleted_or_tmp_outbound",
+            "suid_writable_paths",
+            "ssh_root_login",
+            "suspicious_cron_profile",
+        }
+        for chk in (posture_raw.get("checks") or []):
+            if not isinstance(chk, dict):
+                continue
+            cid = str(chk.get("id") or "").strip()
+            if cid not in intrusion_ids or cid in ignored_posture:
+                continue
+            if str(chk.get("status") or "").lower() != "failed":
+                continue
+            csev = str(chk.get("severity") or "high").lower()
+            if csev not in ("high", "average", "warning"):
+                csev = "warning"
+            _add(
+                f"posture:{cid}"[:150],
+                cap_severity_for_env(csev, env_val),
+                f"Security Posture: {chk.get('title') or cid}",
+                str(chk.get("remediation") or chk.get("evidence") or "Inspect host in Security Scan tab."),
+                {"check_id": cid, "category": chk.get("category"), "target": chk.get("target"), "evidence": chk.get("evidence")},
+            )
+
     # 5. Kernel Events (OOM Killer, Disk I/O Error, Kernel Panic, Segfault)
     oom_event_map: dict[str, dict] = {}
     ke_raw = report_dict.get("kernel_events") or getattr(extras, "kernel_events", None)

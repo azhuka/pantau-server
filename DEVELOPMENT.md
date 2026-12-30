@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.6.0
+
+- **Host Posture Security Scanner:** Penambahan modul deteksi intrusi & hardening Linux di agen Go (`agent-go/internal/security/posture.go`), integrasi insiden otomatis di `problem_service.py`, endpoint `/api/servers/{sid}/security-scan`, serta tab `Security Scan` di Host Workspace.
+
+
 ### Versi v0.5.109
 
 - Menghapus bilah footer redundant (Host ID, daftar Hotkeys, dan status Agent Online/Offline) di bagian bawah `ServerWorkspaceModal.vue`.

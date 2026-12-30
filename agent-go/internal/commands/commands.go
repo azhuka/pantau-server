@@ -130,6 +130,9 @@ func execute(client *httpclient.Client, cmd map[string]any) Result {
 		return execSSLAction(action, params)
 	case "fim_path_add", "fim_path_update", "fim_path_remove", "fim_scan", "fim_rebaseline":
 		return execFIMAction(action, params)
+	case "security_scan":
+		rep := security.CollectHostPosture(true)
+		return Result{OK: true, Output: fmt.Sprintf("Host posture scan completed: %d/%d passed (score %d%%).", rep.PassedCount, rep.TotalCount, rep.Score)}
 	case "restart_agent":
 		return execRestartAgent()
 	case "cleanup_disk_safe":

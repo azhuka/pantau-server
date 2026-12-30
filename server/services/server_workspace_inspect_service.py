@@ -493,3 +493,49 @@ def get_server_logs_payload(db: Session, sid: int) -> dict:
     else:
         avail_data = _normalize_available_logs(avail_raw)
     return {"ok": True, "logs": logs_data, "available_logs": avail_data}
+
+
+def get_server_security_scan_payload(db: Session, sid: int) -> dict:
+    """Return host posture report and ignored check IDs for a host."""
+    extras = db.query(ServerExtras).filter(ServerExtras.server_id == sid).first()
+    sec = _parse_json_or(extras.security, {}) if (extras and extras.security) else {}
+    if not isinstance(sec, dict):
+        sec = {}
+    posture = sec.get("host_posture")
+    if not isinstance(posture, dict):
+        posture = {"score": None, "passed_count": 0, "failed_count": 0, "total_count": 0, "scanned_at": None, "checks": []}
+    ignored = [str(x) for x in (sec.get("ignored_posture_checks") or []) if x]
+    return {"ok": True, "host_posture": posture, "ignored_checks": ignored}
+
+
+def toggle_posture_ignore_entry(db: Session, sid: int, check_id: str, ignore: bool, username: str) -> dict:
+    """Add or remove a posture check ID from the host's whitelist."""
+    cid = str(check_id or "").strip()[:64]
+    if not cid:
+        raise HTTPException(status_code=400, detail="check_id is required.")
+    extras = db.query(ServerExtras).filter(ServerExtras.server_id == sid).first()
+    if not extras:
+        extras = ServerExtras(server_id=sid)
+        db.add(extras)
+        db.flush()
+    sec = _parse_json_or(extras.security, {}) if extras.security else {}
+    if not isinstance(sec, dict):
+        sec = {}
+    ignored = [str(x) for x in (sec.get("ignored_posture_checks") or []) if x]
+    if ignore and cid not in ignored:
+        ignored.append(cid)
+    elif not ignore and cid in ignored:
+        ignored = [x for x in ignored if x != cid]
+    sec["ignored_posture_checks"] = ignored
+    extras.security = json.dumps(sec, ensure_ascii=False)
+    db.add(AuditLog(
+        server_id=sid,
+        username=username,
+        action="security_posture_ignore" if ignore else "security_posture_unignore",
+        target=cid,
+        result="success",
+        meta=f"{'Whitelisted' if ignore else 'Re-enabled'} posture check {cid}",
+        created_at=utcnow(),
+    ))
+    db.commit()
+    return {"ok": True, "ignored_checks": ignored}

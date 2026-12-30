@@ -43,6 +43,8 @@ from services.server_workspace_inspect_service import (
     get_server_logs_payload,
     get_server_packages_payload,
     get_server_ports_payload,
+    get_server_security_scan_payload,
+    toggle_posture_ignore_entry,
     get_server_processes_payload,
     get_server_ssl_payload,
     ignore_monitored_service_entry,
@@ -259,6 +261,28 @@ def get_server_fim(sid: int, user: User = Depends(get_current_user), db: Session
     if not (user.is_master_admin or user.is_viewer or user.has_perm("can_audit")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Security/FIM audit permission is required")
     return get_server_fim_payload(db, sid, user)
+
+
+@router.get("/{sid}/security-scan")
+def get_server_security_scan(sid: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    check_server_access(user, sid)
+    if not (user.is_master_admin or user.is_viewer or user.has_perm("can_audit")):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Security audit permission is required")
+    return get_server_security_scan_payload(db, sid)
+
+
+@router.post("/{sid}/security-scan/ignore")
+def toggle_security_posture_ignore(sid: int, body: dict = Body(...), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    check_server_access(user, sid)
+    if user.is_viewer or not (user.is_master_admin or user.has_perm("can_audit")):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Security audit permission is required")
+    return toggle_posture_ignore_entry(
+        db,
+        sid,
+        str(body.get("check_id") or ""),
+        bool(body.get("ignore", True)),
+        user.username,
+    )
 
 
 @router.post("/{sid}/fim/{event_id}/ack")
