@@ -62,7 +62,6 @@ func CollectHostPosture(force bool) HostPostureReport {
 	checks := []PostureCheck{
 		// Accounts & SUID
 		checkUID0Accounts(),
-		checkEmptyPasswordAccounts(),
 		checkSUIDWritablePaths(),
 		checkDockerGroupEscape(),
 		// SSH & Sudo
@@ -86,6 +85,9 @@ func CollectHostPosture(force bool) HostPostureReport {
 		checkAuditdActive(),
 		checkMailboxAndLogDisk(),
 		checkPendingReboot(),
+	}
+	if emptyChk := checkEmptyPasswordAccounts(); emptyChk.Status != "skipped" {
+		checks = append([]PostureCheck{checks[0], emptyChk}, checks[1:]...)
 	}
 
 	passed, failed := 0, 0

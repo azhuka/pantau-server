@@ -105,7 +105,7 @@
           <span class="w-1.5 h-1.5 rounded-full" :class="cat.failed > 0 ? 'bg-rose-500' : 'bg-emerald-500'"></span>
           <span>{{ cat.name }}</span>
           <span :class="cat.failed > 0 ? 'text-rose-400' : 'text-emerald-400'">
-            ({{ cat.failed > 0 ? `${cat.failed} Failed` : `${cat.passed} Passed` }})
+            ({{ cat.passed }}/{{ cat.total }}{{ cat.failed > 0 ? ` · ${cat.failed} Failed` : ' Passed' }})
           </span>
         </button>
       </div>
