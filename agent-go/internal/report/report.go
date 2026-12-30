@@ -37,6 +37,9 @@ type Payload struct {
 	PackagesChanged bool                        `json:"packages_changed,omitempty"`
 	Security        security.SecuritySummary    `json:"security"`
 	HostPosture     security.HostPostureReport  `json:"host_posture"`
+	WebExposure     security.WebExposureReport  `json:"web_exposure"`
+	WebshellScan    *security.WebshellScanReport `json:"webshell_scan,omitempty"`
+	Quarantined     []security.QuarantinedFile  `json:"quarantined_files,omitempty"`
 	FailedExcerpts  map[string]string           `json:"failed_excerpts"`
 	CronJobs        security.CronResult         `json:"cron_jobs"`
 	Firewall        security.FirewallInfo       `json:"firewall"`
@@ -91,6 +94,9 @@ func Build(refreshApt bool, pkgChanged bool) Payload {
 		PackagesChanged: pkgChanged,
 		Security:        security.CollectSecurity(),
 		HostPosture:     security.CollectHostPosture(false),
+		WebExposure:     security.CollectWebExposure(false),
+		WebshellScan:    security.GetCachedWebshellScan(),
+		Quarantined:     security.ListQuarantinedFiles(),
 		FailedExcerpts:  accounts.CollectFailedUnitsExcerpts(),
 		CronJobs:        security.CollectCronJobs(),
 		Firewall:        security.CollectFirewall(),

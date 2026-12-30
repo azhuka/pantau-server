@@ -496,7 +496,7 @@ def get_server_logs_payload(db: Session, sid: int) -> dict:
 
 
 def get_server_security_scan_payload(db: Session, sid: int) -> dict:
-    """Return host posture report and ignored check IDs for a host."""
+    """Return host posture, web exposure, webshell scan, quarantine, and whitelist data for a host."""
     extras = db.query(ServerExtras).filter(ServerExtras.server_id == sid).first()
     sec = _parse_json_or(extras.security, {}) if (extras and extras.security) else {}
     if not isinstance(sec, dict):
@@ -504,8 +504,59 @@ def get_server_security_scan_payload(db: Session, sid: int) -> dict:
     posture = sec.get("host_posture")
     if not isinstance(posture, dict):
         posture = {"score": None, "passed_count": 0, "failed_count": 0, "total_count": 0, "scanned_at": None, "checks": []}
+    web_exposure = sec.get("web_exposure")
+    if not isinstance(web_exposure, dict):
+        web_exposure = {"scanned_at": None, "webroots": [], "port_exposures": [], "sensitive_files": []}
+    webshell_scan = sec.get("webshell_scan")
+    if not isinstance(webshell_scan, dict):
+        webshell_scan = {"scanned_at": None, "duration_ms": 0, "scanned_files": 0, "roots": [], "findings": [], "truncated": False}
+    quarantined = sec.get("quarantined_files")
+    if not isinstance(quarantined, list):
+        quarantined = []
     ignored = [str(x) for x in (sec.get("ignored_posture_checks") or []) if x]
-    return {"ok": True, "host_posture": posture, "ignored_checks": ignored}
+    ignored_hashes = [str(x) for x in (sec.get("ignored_webshell_hashes") or []) if x]
+    return {
+        "ok": True,
+        "host_posture": posture,
+        "ignored_checks": ignored,
+        "web_exposure": web_exposure,
+        "webshell_scan": webshell_scan,
+        "quarantined_files": quarantined,
+        "ignored_webshell_hashes": ignored_hashes,
+    }
+
+
+def toggle_webshell_ignore_entry(db: Session, sid: int, file_hash: str, ignore: bool, username: str) -> dict:
+    """Add or remove a file SHA-256 hash from the webshell whitelist."""
+    fhash = str(file_hash or "").strip().lower()[:64]
+    if not fhash:
+        raise HTTPException(status_code=400, detail="sha256 is required.")
+    extras = db.query(ServerExtras).filter(ServerExtras.server_id == sid).first()
+    if not extras:
+        extras = ServerExtras(server_id=sid)
+        db.add(extras)
+        db.flush()
+    sec = _parse_json_or(extras.security, {}) if extras.security else {}
+    if not isinstance(sec, dict):
+        sec = {}
+    ignored = [str(x) for x in (sec.get("ignored_webshell_hashes") or []) if x]
+    if ignore and fhash not in ignored:
+        ignored.append(fhash)
+    elif not ignore and fhash in ignored:
+        ignored = [x for x in ignored if x != fhash]
+    sec["ignored_webshell_hashes"] = ignored
+    extras.security = json.dumps(sec, ensure_ascii=False)
+    db.add(AuditLog(
+        server_id=sid,
+        username=username,
+        action="security_webshell_ignore" if ignore else "security_webshell_unignore",
+        target=fhash[:16],
+        result="success",
+        meta=f"{'Whitelisted' if ignore else 'Removed whitelist for'} webshell hash {fhash[:16]}",
+        created_at=utcnow(),
+    ))
+    db.commit()
+    return {"ok": True, "ignored_webshell_hashes": ignored}
 
 
 def toggle_posture_ignore_entry(db: Session, sid: int, check_id: str, ignore: bool, username: str) -> dict:

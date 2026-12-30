@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.7.0
+
+- **Web & Exposure & Webshell Scanner (v0.7.0):** Penambahan modul `agent-go/internal/security/webscan.go`, perintah agen `web_security_scan` / `web_file_preview` / `web_file_quarantine` / `web_file_restore` / `web_file_delete`, endpoint whitelist hash, dan sub-tab `Web & Exposure` serta `Webshell Scan` di tab `Security Scan`.
+
+
 ### Versi v0.6.2
 
 - **Host Posture SCA (v0.6.2):** Perluasan menjadi 20 pemeriksaan deterministik Linux (termasuk `ssh_dir_ownership`, `critical_file_perms`, `tmp_noexec_mount`, sysctl kernel, `auditd`, dan `pending_reboot`) serta strip ringkasan per domain pada tab `Security Scan`.

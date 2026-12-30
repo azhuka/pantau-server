@@ -132,7 +132,55 @@ func execute(client *httpclient.Client, cmd map[string]any) Result {
 		return execFIMAction(action, params)
 	case "security_scan":
 		rep := security.CollectHostPosture(true)
+		_ = security.CollectWebExposure(true)
 		return Result{OK: true, Output: fmt.Sprintf("Host posture scan completed: %d/%d passed (score %d%%).", rep.PassedCount, rep.TotalCount, rep.Score)}
+	case "web_security_scan":
+		var paths []string
+		if rawPaths, ok := params["paths"].([]any); ok {
+			for _, item := range rawPaths {
+				if s := strings.TrimSpace(strVal(item)); s != "" {
+					paths = append(paths, s)
+				}
+			}
+		} else if pStr := strings.TrimSpace(strVal(params["path"])); pStr != "" {
+			for _, part := range strings.Split(pStr, ",") {
+				if s := strings.TrimSpace(part); s != "" {
+					paths = append(paths, s)
+				}
+			}
+		}
+		rep := security.RunWebshellScan(paths)
+		b, _ := json.Marshal(rep)
+		return Result{OK: true, Output: string(b)}
+	case "web_file_preview":
+		target := strVal(params["path"])
+		content, err := security.PreviewWebFile(target)
+		if err != nil {
+			return Result{OK: false, Output: fmt.Sprintf("Preview failed: %v", err)}
+		}
+		return Result{OK: true, Output: content}
+	case "web_file_quarantine":
+		target := strVal(params["path"])
+		pat := strVal(params["pattern"])
+		item, err := security.QuarantineWebFile(target, pat)
+		if err != nil {
+			return Result{OK: false, Output: fmt.Sprintf("Quarantine failed: %v", err)}
+		}
+		b, _ := json.Marshal(item)
+		return Result{OK: true, Output: string(b)}
+	case "web_file_restore":
+		id := strVal(params["id"])
+		restored, err := security.RestoreQuarantinedFile(id)
+		if err != nil {
+			return Result{OK: false, Output: fmt.Sprintf("Restore failed: %v", err)}
+		}
+		return Result{OK: true, Output: fmt.Sprintf("Restored file to %s", restored)}
+	case "web_file_delete":
+		id := strVal(params["id"])
+		if err := security.DeleteQuarantinedFile(id); err != nil {
+			return Result{OK: false, Output: fmt.Sprintf("Delete failed: %v", err)}
+		}
+		return Result{OK: true, Output: "Quarantined file permanently deleted."}
 	case "restart_agent":
 		return execRestartAgent()
 	case "cleanup_disk_safe":

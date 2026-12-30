@@ -45,6 +45,7 @@ from services.server_workspace_inspect_service import (
     get_server_ports_payload,
     get_server_security_scan_payload,
     toggle_posture_ignore_entry,
+    toggle_webshell_ignore_entry,
     get_server_processes_payload,
     get_server_ssl_payload,
     ignore_monitored_service_entry,
@@ -280,6 +281,20 @@ def toggle_security_posture_ignore(sid: int, body: dict = Body(...), user: User 
         db,
         sid,
         str(body.get("check_id") or ""),
+        bool(body.get("ignore", True)),
+        user.username,
+    )
+
+
+@router.post("/{sid}/security-scan/webshell-ignore")
+def toggle_security_webshell_ignore(sid: int, body: dict = Body(...), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    check_server_access(user, sid)
+    if user.is_viewer or not (user.is_master_admin or user.has_perm("can_audit")):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied: Security audit permission is required")
+    return toggle_webshell_ignore_entry(
+        db,
+        sid,
+        str(body.get("sha256") or ""),
         bool(body.get("ignore", True)),
         user.username,
     )

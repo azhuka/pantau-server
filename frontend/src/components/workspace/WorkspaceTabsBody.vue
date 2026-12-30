@@ -119,6 +119,7 @@
       :is-online="Boolean(server?.is_online)"
       :is-viewer="isViewer"
       @refresh="$emit('refresh-problems')"
+      @open-file-manager="path => $emit('open-file-manager', path)"
     />
     <WorkspaceLogsTab
       v-else-if="activeSubTab === 'logs'"

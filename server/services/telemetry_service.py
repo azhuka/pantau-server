@@ -123,7 +123,7 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
         extras.accounts = _to_json(report_dict["accounts"])
     if "groups" in report_dict or "system_groups" in report_dict:
         extras.system_groups = _to_json(report_dict.get("groups") if "groups" in report_dict else report_dict.get("system_groups"))
-    if "security" in report_dict or "host_posture" in report_dict:
+    if "security" in report_dict or "host_posture" in report_dict or "web_exposure" in report_dict or "webshell_scan" in report_dict or "quarantined_files" in report_dict:
         existing_sec = {}
         if extras.security:
             try:
@@ -134,13 +134,13 @@ def process_telemetry_report(db: Session, api_key: str, report_dict: dict) -> di
             existing_sec = {}
         if isinstance(report_dict.get("security"), dict):
             sec_update = dict(report_dict["security"])
-            if "host_posture" in existing_sec and "host_posture" not in report_dict:
-                sec_update["host_posture"] = existing_sec["host_posture"]
-            if "ignored_posture_checks" in existing_sec:
-                sec_update["ignored_posture_checks"] = existing_sec["ignored_posture_checks"]
+            for keep_key in ("host_posture", "ignored_posture_checks", "web_exposure", "webshell_scan", "quarantined_files", "ignored_webshell_hashes"):
+                if keep_key in existing_sec and keep_key not in report_dict:
+                    sec_update[keep_key] = existing_sec[keep_key]
             existing_sec = sec_update
-        if isinstance(report_dict.get("host_posture"), dict):
-            existing_sec["host_posture"] = report_dict["host_posture"]
+        for key in ("host_posture", "web_exposure", "webshell_scan", "quarantined_files"):
+            if report_dict.get(key) is not None:
+                existing_sec[key] = report_dict[key]
         extras.security = _to_json(existing_sec)
 
     top_procs = sysd.get("top_procs") if sysd.get("top_procs") is not None else report_dict.get("top_procs")

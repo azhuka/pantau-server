@@ -51,6 +51,39 @@
         </div>
       </div>
 
+      <!-- Sub-Tabs Bar: Host Posture | Web & Exposure | Webshell Scan -->
+      <div class="flex items-center gap-1.5 border-b border-noc-border pb-2.5 flex-wrap">
+        <button
+          type="button"
+          @click="activePanel = 'posture'"
+          class="px-3 py-1 rounded-md text-xs font-semibold border transition cursor-pointer inline-flex items-center gap-1.5"
+          :class="activePanel === 'posture' ? 'noc-accent-active' : 'bg-noc-void text-noc-sub border-noc-border hover:text-noc-text'"
+        >
+          <span>Host Posture</span>
+          <span v-if="effectiveFailed > 0" class="text-[10px] text-rose-400">({{ effectiveFailed }})</span>
+        </button>
+        <button
+          type="button"
+          @click="activePanel = 'exposure'"
+          class="px-3 py-1 rounded-md text-xs font-semibold border transition cursor-pointer inline-flex items-center gap-1.5"
+          :class="activePanel === 'exposure' ? 'noc-accent-active' : 'bg-noc-void text-noc-sub border-noc-border hover:text-noc-text'"
+        >
+          <span>Web &amp; Exposure</span>
+          <span v-if="exposureCount > 0" class="text-[10px] text-amber-400">({{ exposureCount }})</span>
+        </button>
+        <button
+          type="button"
+          @click="activePanel = 'webshell'"
+          class="px-3 py-1 rounded-md text-xs font-semibold border transition cursor-pointer inline-flex items-center gap-1.5"
+          :class="activePanel === 'webshell' ? 'noc-accent-active' : 'bg-noc-void text-noc-sub border-noc-border hover:text-noc-text'"
+        >
+          <span>Webshell Scan</span>
+          <span v-if="webshellCount > 0" class="text-[10px] text-rose-400">({{ webshellCount }})</span>
+        </button>
+      </div>
+
+      <!-- Panel 1: Host Posture -->
+      <template v-if="activePanel === 'posture'">
       <!-- Category Breakdown Strip (Wazuh SCA style) -->
       <div v-if="categoryStats.length > 0" class="flex items-center gap-1.5 flex-wrap">
         <button
@@ -168,6 +201,29 @@
         :page-size="10"
         @update:current-page="currentPage = $event"
       />
+      </template>
+
+      <!-- Panel 2: Web & Exposure -->
+      <WorkspaceSecurityExposurePanel
+        v-else-if="activePanel === 'exposure'"
+        :web-exposure="securityScanData?.web_exposure"
+        :is-online="isOnline"
+        :is-viewer="isViewer"
+        @open-file-manager="path => $emit('open-file-manager', path)"
+      />
+
+      <!-- Panel 3: Webshell Scan -->
+      <WorkspaceSecurityWebshellPanel
+        v-else-if="activePanel === 'webshell'"
+        :server-id="serverId"
+        :webshell-scan="securityScanData?.webshell_scan"
+        :quarantined-files="securityScanData?.quarantined_files"
+        :ignored-hashes="securityScanData?.ignored_webshell_hashes"
+        :is-online="isOnline"
+        :is-viewer="isViewer"
+        @refresh="$emit('refresh')"
+        @open-file-manager="path => $emit('open-file-manager', path)"
+      />
     </div>
 
     <!-- Detail Modal (No backdrop close; Close button or Esc only) -->
@@ -201,6 +257,8 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { apiFetch } from '../../../utils/api'
 import { useToast } from '../../../utils/useToast'
 import NocTablePagination from '../../common/NocTablePagination.vue'
+import WorkspaceSecurityExposurePanel from './WorkspaceSecurityExposurePanel.vue'
+import WorkspaceSecurityWebshellPanel from './WorkspaceSecurityWebshellPanel.vue'
 
 const props = defineProps({
   serverId: { type: Number, required: true },
@@ -209,8 +267,9 @@ const props = defineProps({
   isViewer: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['refresh', 'scan-triggered'])
+const emit = defineEmits(['refresh', 'scan-triggered', 'open-file-manager'])
 const toast = useToast()
+const activePanel = ref('posture')
 const statusFilter = ref('all')
 const categoryFilter = ref('all')
 const searchQuery = ref('')
@@ -224,6 +283,11 @@ const ignoredSet = computed(() => new Set(props.securityScanData?.ignored_checks
 const isIgnored = (id) => ignoredSet.value.has(id)
 
 const checks = computed(() => Array.isArray(posture.value?.checks) ? posture.value.checks : [])
+const exposureCount = computed(() => (props.securityScanData?.web_exposure?.port_exposures?.length || 0) + (props.securityScanData?.web_exposure?.sensitive_files?.length || 0))
+const webshellCount = computed(() => {
+  const ign = new Set(props.securityScanData?.ignored_webshell_hashes || [])
+  return (props.securityScanData?.webshell_scan?.findings || []).filter(f => !ign.has(f.sha256)).length
+})
 
 const whitelistedCount = computed(() => checks.value.filter(i => i.status === 'failed' && isIgnored(i.id)).length)
 const effectiveFailed = computed(() => checks.value.filter(i => i.status === 'failed' && !isIgnored(i.id)).length)

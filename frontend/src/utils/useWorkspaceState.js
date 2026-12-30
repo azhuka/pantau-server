@@ -204,6 +204,10 @@ export function useWorkspaceState({ props, currentServerId, hostSearchQuery, act
         securityScanData.value = {
           host_posture: d.host_posture || {},
           ignored_checks: d.ignored_checks || [],
+          web_exposure: d.web_exposure || { webroots: [], port_exposures: [], sensitive_files: [] },
+          webshell_scan: d.webshell_scan || { findings: [] },
+          quarantined_files: d.quarantined_files || [],
+          ignored_webshell_hashes: d.ignored_webshell_hashes || [],
         }
       }),
     }
