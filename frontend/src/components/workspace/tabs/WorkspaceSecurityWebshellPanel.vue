@@ -208,12 +208,12 @@ async function dispatchAndWait(action, params) {
     body: JSON.stringify({ action, params }),
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok || !data.cmd_id) {
+  if (!res.ok || !data.command_id) {
     throw new Error(data.detail || `Failed to dispatch ${action}`)
   }
   for (let i = 0; i < 30; i++) {
     await new Promise(r => setTimeout(r, 700))
-    const poll = await apiFetch(`/api/servers/${props.serverId}/commands/${data.cmd_id}`)
+    const poll = await apiFetch(`/api/servers/${props.serverId}/commands/${data.command_id}`)
     const st = await poll.json().catch(() => ({}))
     if (st.status === 'success') return st.result
     if (st.status === 'failed') throw new Error(st.result || `${action} failed`)

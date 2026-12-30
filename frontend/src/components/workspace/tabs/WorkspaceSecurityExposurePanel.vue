@@ -202,10 +202,10 @@ async function dispatchPathCmd(action, path) {
       body: JSON.stringify({ action, params: { path } }),
     })
     const data = await res.json().catch(() => ({}))
-    if (!res.ok || !data.cmd_id) throw new Error(data.detail || `Failed to dispatch ${action}`)
+    if (!res.ok || !data.command_id) throw new Error(data.detail || `Failed to dispatch ${action}`)
     for (let i = 0; i < 25; i++) {
       await new Promise(r => setTimeout(r, 600))
-      const poll = await apiFetch(`/api/servers/${props.serverId}/commands/${data.cmd_id}`)
+      const poll = await apiFetch(`/api/servers/${props.serverId}/commands/${data.command_id}`)
       const st = await poll.json().catch(() => ({}))
       if (st.status === 'success') {
         toast.success(st.result || 'Webroots updated.')

@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.7.8
+
+- **Fix Security Action Dispatch:** Memperbaiki pembacaan field command_id dari respons POST /api/servers/{id}/actions pada panel Web & Exposure dan Webshell Scan.
+
+
 ### Versi v0.7.7
 
 - **Auto-Discovery Vhost & Custom Webroot:** Agen kini otomatis memindai konfigurasi // dari Nginx, Apache, dan OpenLiteSpeed/CyberPanel serta mendukung penambahan path webroot kustom langsung dari tab .

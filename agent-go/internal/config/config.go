@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	AgentVersion = "0.7.7"
+	AgentVersion = "0.7.8"
 
 	PantauRestartCmd  = "/usr/local/sbin/pantau-restart"
 	PantauFirewallCmd = "/usr/local/sbin/pantau-firewall"
