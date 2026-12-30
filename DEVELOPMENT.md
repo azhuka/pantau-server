@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.5.109
+
+- Menghapus bilah footer redundant (Host ID, daftar Hotkeys, dan status Agent Online/Offline) di bagian bawah `ServerWorkspaceModal.vue`.
+
+
 ### Versi v0.5.108
 
 - **Server Assets Table Spacing (`AssetServersTable.vue`):** Truncated long `os_label` text (`max-w-[155px]`), shrank `Actions` column from `w-32 min-w-[125px]` to `w-14`, added `whitespace-nowrap` to table headers, and tightened horizontal padding to eliminate horizontal scrollbar.

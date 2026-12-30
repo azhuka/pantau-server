@@ -136,20 +136,6 @@
         </div>
       </div>
 
-    <div class="bg-noc-surface border border-noc-border rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-noc-muted font-mono select-none">
-      <div class="flex items-center flex-wrap gap-x-2 gap-y-1">
-        <span>Host #{{ server?.id }}</span>
-        <span class="opacity-50">·</span>
-        <span>Hotkeys: <kbd class="px-1.5 py-0.5 bg-noc-card border border-noc-border rounded text-noc-accent font-semibold">[</kbd> Prev / <kbd class="px-1.5 py-0.5 bg-noc-card border border-noc-border rounded text-noc-accent font-semibold">]</kbd> Next / <kbd class="px-1.5 py-0.5 bg-noc-card border border-noc-border rounded text-noc-accent font-semibold">ESC</kbd> {{ t('shelf_close') }}</span>
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="w-1.5 h-1.5 rounded-full" :class="isServerOnline(server) ? 'bg-emerald-400' : 'bg-rose-500'"></span>
-        <span class="font-semibold" :class="isServerOnline(server) ? 'text-emerald-400' : 'text-rose-400'">
-          {{ isServerOnline(server) ? 'Agent Online' : 'Host Offline' }}
-        </span>
-      </div>
-    </div>
-
     <WorkspaceChildModals
       ref="childModalsRef"
       :server-id="currentServerId"
