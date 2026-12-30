@@ -103,8 +103,7 @@
             v-if="categoryStats.length > 0"
             v-model="categoryFilter"
             @update:model-value="currentPage = 1"
-            class="w-64"
-            full-width
+            class="w-48"
             size="sm"
             aria-label="Filter by security domain"
             :options="categoryOptions"
@@ -324,10 +323,10 @@ const categoryStats = computed(() => {
 })
 
 const categoryOptions = computed(() => [
-  { value: 'all', label: `All Domains (${checks.value.length} Checks)` },
+  { value: 'all', label: `All Domains (${checks.value.length})` },
   ...categoryStats.value.map((cat) => ({
     value: cat.name,
-    label: `${cat.name} (${cat.passed}/${cat.total}${cat.failed > 0 ? ` · ${cat.failed} Failed` : ' Passed'})`,
+    label: `${cat.name} (${cat.passed}/${cat.total})`,
   })),
 ])
 

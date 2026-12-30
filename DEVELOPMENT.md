@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.7.6
+
+- **Dropdown Domain Ringkas (v0.7.6):** Menyesuaikan lebar dropdown menjadi `w-48` dan memperpendek label opsi menjadi `Domain (passed/total)`.
+
+
 ### Versi v0.7.5
 
 - **Filter Domain Dropdown (v0.7.5):** Mengganti pill filter domain pada `WorkspaceSecurityScanTab.vue` menjadi dropdown `NocSelect` agar tampilan tetap satu baris dan ringkas.
