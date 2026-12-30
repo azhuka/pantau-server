@@ -84,45 +84,31 @@
 
       <!-- Panel 1: Host Posture -->
       <template v-if="activePanel === 'posture'">
-      <!-- Category Breakdown Strip (Wazuh SCA style) -->
-      <div v-if="categoryStats.length > 0" class="flex items-center gap-1.5 flex-wrap">
-        <button
-          type="button"
-          @click="categoryFilter = 'all'; currentPage = 1"
-          class="px-2.5 py-1 rounded text-[11px] font-semibold border transition cursor-pointer"
-          :class="categoryFilter === 'all' ? 'noc-accent-active' : 'bg-noc-void text-noc-muted border-noc-border hover:text-noc-text'"
-        >
-          All Checks ({{ checks.length }})
-        </button>
-        <button
-          v-for="cat in categoryStats"
-          :key="cat.name"
-          type="button"
-          @click="categoryFilter = cat.name; currentPage = 1"
-          class="px-2.5 py-1 rounded text-[11px] font-semibold border transition cursor-pointer inline-flex items-center gap-1.5"
-          :class="categoryFilter === cat.name ? 'noc-accent-active' : 'bg-noc-void text-noc-sub border-noc-border hover:text-noc-text'"
-        >
-          <span class="w-1.5 h-1.5 rounded-full" :class="cat.failed > 0 ? 'bg-rose-500' : 'bg-emerald-500'"></span>
-          <span>{{ cat.name }}</span>
-          <span :class="cat.failed > 0 ? 'text-rose-400' : 'text-emerald-400'">
-            ({{ cat.passed }}/{{ cat.total }}{{ cat.failed > 0 ? ` · ${cat.failed} Failed` : ' Passed' }})
-          </span>
-        </button>
-      </div>
-
       <!-- Filter Bar -->
       <div class="flex items-center justify-between flex-wrap gap-2">
-        <div class="flex items-center gap-1.5">
-          <button
-            v-for="f in ['all', 'failed', 'passed']"
-            :key="f"
-            type="button"
-            @click="statusFilter = f; currentPage = 1"
-            class="px-2.5 py-1 rounded text-[11px] font-semibold uppercase tracking-wide border transition cursor-pointer"
-            :class="statusFilter === f ? 'noc-accent-active' : 'bg-noc-void text-noc-muted border-noc-border hover:text-noc-text'"
-          >
-            {{ f }}
-          </button>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5">
+            <button
+              v-for="f in ['all', 'failed', 'passed']"
+              :key="f"
+              type="button"
+              @click="statusFilter = f; currentPage = 1"
+              class="px-2.5 py-1 rounded text-[11px] font-semibold uppercase tracking-wide border transition cursor-pointer"
+              :class="statusFilter === f ? 'noc-accent-active' : 'bg-noc-void text-noc-muted border-noc-border hover:text-noc-text'"
+            >
+              {{ f }}
+            </button>
+          </div>
+          <NocSelect
+            v-if="categoryStats.length > 0"
+            v-model="categoryFilter"
+            @update:model-value="currentPage = 1"
+            class="w-64"
+            full-width
+            size="sm"
+            aria-label="Filter by security domain"
+            :options="categoryOptions"
+          />
         </div>
         <input
           v-model="searchQuery"
@@ -260,6 +246,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { apiFetch } from '../../../utils/api'
 import { useToast } from '../../../utils/useToast'
+import NocSelect from '../../common/NocSelect.vue'
 import NocTablePagination from '../../common/NocTablePagination.vue'
 import WorkspaceSecurityExposurePanel from './WorkspaceSecurityExposurePanel.vue'
 import WorkspaceSecurityWebshellPanel from './WorkspaceSecurityWebshellPanel.vue'
@@ -335,6 +322,14 @@ const categoryStats = computed(() => {
   }
   return Array.from(map.values())
 })
+
+const categoryOptions = computed(() => [
+  { value: 'all', label: `All Domains (${checks.value.length} Checks)` },
+  ...categoryStats.value.map((cat) => ({
+    value: cat.name,
+    label: `${cat.name} (${cat.passed}/${cat.total}${cat.failed > 0 ? ` · ${cat.failed} Failed` : ' Passed'})`,
+  })),
+])
 
 const filteredChecks = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()

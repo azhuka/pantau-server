@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.7.5
+
+- **Filter Domain Dropdown (v0.7.5):** Mengganti pill filter domain pada `WorkspaceSecurityScanTab.vue` menjadi dropdown `NocSelect` agar tampilan tetap satu baris dan ringkas.
+
+
 ### Versi v0.7.4
 
 - **Kejelasan Judul Pemeriksaan (v0.7.4):** Mengubah seluruh judul pemeriksaan di `posture.go` menjadi penamaan netral sehingga status `FAILED` tidak bertentangan dengan teks kolom `Check`.
