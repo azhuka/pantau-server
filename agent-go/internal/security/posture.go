@@ -142,7 +142,7 @@ func checkUID0Accounts() PostureCheck {
 	c := PostureCheck{
 		ID:          "uid0_accounts",
 		Category:    "Accounts & SUID",
-		Title:       "No unauthorized UID 0 accounts",
+		Title:       "Unauthorized UID 0 Accounts",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "/etc/passwd",
@@ -173,7 +173,7 @@ func checkEmptyPasswordAccounts() PostureCheck {
 	c := PostureCheck{
 		ID:          "empty_password_accounts",
 		Category:    "Accounts & SUID",
-		Title:       "No accounts with empty passwords",
+		Title:       "Empty Password Accounts",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "/etc/shadow",
@@ -210,7 +210,7 @@ func checkDockerGroupEscape() PostureCheck {
 	c := PostureCheck{
 		ID:          "privileged_docker_group",
 		Category:    "Accounts & SUID",
-		Title:       "No non-root users in docker group",
+		Title:       "Docker Group Membership",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "/etc/group",
@@ -238,7 +238,7 @@ func checkSSHRootLogin() PostureCheck {
 	c := PostureCheck{
 		ID:          "ssh_root_login",
 		Category:    "SSH & Sudo",
-		Title:       "SSH root password login disabled",
+		Title:       "SSH Root Password Login",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "/etc/ssh/sshd_config",
@@ -293,7 +293,7 @@ func checkSSHPasswordAuth() PostureCheck {
 	c := PostureCheck{
 		ID:          "ssh_password_auth",
 		Category:    "SSH & Sudo",
-		Title:       "SSH password authentication disabled",
+		Title:       "SSH Password Authentication",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      src,
@@ -312,7 +312,7 @@ func checkSSHDirOwnership() PostureCheck {
 	c := PostureCheck{
 		ID:          "ssh_dir_ownership",
 		Category:    "SSH & Sudo",
-		Title:       "SSH config & drop-in directory ownership intact",
+		Title:       "SSH Config Directory Ownership",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "/etc/ssh/sshd_config.d",
@@ -367,7 +367,7 @@ func checkSudoNopasswd() PostureCheck {
 	c := PostureCheck{
 		ID:          "sudo_nopasswd",
 		Category:    "SSH & Sudo",
-		Title:       "No unrestricted NOPASSWD: ALL sudo rules",
+		Title:       "Unrestricted Sudo Rules (NOPASSWD: ALL)",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "/etc/sudoers",
@@ -413,7 +413,7 @@ func checkCriticalFilePermissions() PostureCheck {
 	c := PostureCheck{
 		ID:          "critical_file_perms",
 		Category:    "SSH & Sudo",
-		Title:       "Critical identity file permissions hardened",
+		Title:       "Identity File Permissions (/etc/passwd, shadow, sudoers)",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "/etc/passwd, /etc/shadow, /etc/sudoers",
@@ -458,7 +458,7 @@ func checkSUIDWritablePaths() PostureCheck {
 	c := PostureCheck{
 		ID:          "suid_writable_paths",
 		Category:    "Accounts & SUID",
-		Title:       "No SUID/SGID binaries in writable paths",
+		Title:       "SUID/SGID Binaries in Writable Paths",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "/tmp, /var/tmp, /dev/shm, /home",
@@ -534,7 +534,7 @@ func checkMasqueradingProcesses() PostureCheck {
 	c := PostureCheck{
 		ID:          "masquerading_processes",
 		Category:    "Process & C2",
-		Title:       "No processes masquerading as kernel threads",
+		Title:       "Kernel-Thread Masquerading Processes",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "/proc/*/comm",
@@ -649,7 +649,7 @@ func checkDeletedOrTmpOutbound() PostureCheck {
 	c := PostureCheck{
 		ID:          "deleted_or_tmp_outbound",
 		Category:    "Process & C2",
-		Title:       "No deleted or /tmp binaries with outbound connections",
+		Title:       "Deleted or /tmp Binaries with Outbound Sockets",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "/proc/net/tcp*",
@@ -710,7 +710,7 @@ func checkSuspiciousCronAndProfiles() PostureCheck {
 	c := PostureCheck{
 		ID:          "suspicious_cron_profile",
 		Category:    "Cron & Shell",
-		Title:       "No dropper patterns in crontabs or shell profiles",
+		Title:       "Crontab & Shell Profile Dropper Patterns",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "/var/spool/cron, /etc/cron.d, ~/.profile",
@@ -799,7 +799,7 @@ func checkRootAuthorizedKeys() PostureCheck {
 	c := PostureCheck{
 		ID:          "root_authorized_keys",
 		Category:    "Cron & Shell",
-		Title:       "Root authorized_keys permissions & key count audited",
+		Title:       "Root SSH Authorized Keys Audit",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      p,
@@ -831,7 +831,7 @@ func checkTmpNoexecMount() PostureCheck {
 	c := PostureCheck{
 		ID:          "tmp_noexec_mount",
 		Category:    "Kernel & Mounts",
-		Title:       "/tmp mounted with noexec and nosuid",
+		Title:       "/tmp Mount Options (noexec, nosuid)",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "/proc/mounts",
@@ -877,7 +877,7 @@ func checkKernelPtrDmesgRestrict() PostureCheck {
 	c := PostureCheck{
 		ID:          "kernel_ptr_dmesg",
 		Category:    "Kernel & Mounts",
-		Title:       "Kernel pointer & dmesg access restricted",
+		Title:       "Kernel Pointer & dmesg Restriction",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "/proc/sys/kernel/{kptr_restrict,dmesg_restrict}",
@@ -905,7 +905,7 @@ func checkKernelASLRAndSuidDump() PostureCheck {
 	c := PostureCheck{
 		ID:          "kernel_aslr_suid_dump",
 		Category:    "Kernel & Mounts",
-		Title:       "Kernel ASLR enabled & SUID core dumps disabled",
+		Title:       "Kernel ASLR & SUID Core Dump Policy",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "/proc/sys/{kernel/randomize_va_space,fs/suid_dumpable}",
@@ -933,7 +933,7 @@ func checkMailboxAndLogDisk() PostureCheck {
 	c := PostureCheck{
 		ID:          "defense_health_alerts",
 		Category:    "Defense Health",
-		Title:       "Local alert mailbox & /var/log storage healthy",
+		Title:       "Alert Mailbox & /var/log Storage Health",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "/var/mail/root, /var/log",
@@ -969,7 +969,7 @@ func checkFirewallActive() PostureCheck {
 	c := PostureCheck{
 		ID:          "defense_health_firewall",
 		Category:    "Defense Health",
-		Title:       "Host firewall is active",
+		Title:       "Host Firewall Status",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      fw.Backend,
@@ -988,7 +988,7 @@ func checkAuditdActive() PostureCheck {
 	c := PostureCheck{
 		ID:          "defense_health_auditd",
 		Category:    "Defense Health",
-		Title:       "Linux audit daemon (auditd) is active",
+		Title:       "Linux Audit Daemon (auditd) Status",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "auditd.service",
@@ -1008,7 +1008,7 @@ func checkPendingReboot() PostureCheck {
 	c := PostureCheck{
 		ID:          "defense_health_reboot",
 		Category:    "Defense Health",
-		Title:       "No pending kernel/system security reboot",
+		Title:       "Pending Kernel/System Security Reboot",
 		Status:      "passed",
 		Severity:    "info",
 		Target:      "/var/run/reboot-required",

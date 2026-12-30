@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.7.4
+
+- **Kejelasan Judul Pemeriksaan (v0.7.4):** Mengubah seluruh judul pemeriksaan di `posture.go` menjadi penamaan netral sehingga status `FAILED` tidak bertentangan dengan teks kolom `Check`.
+
+
 ### Versi v0.7.3
 
 - **Konsistensi Hitungan Host Posture (v0.7.3):** Cek `empty_password_accounts` hanya disertakan bila `/etc/shadow` dapat dibaca oleh agen, dan pill domain menampilkan `(passed/total)` agar seluruh angka sinkron 100%.
