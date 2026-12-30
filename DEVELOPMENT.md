@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.6.2
+
+- **Host Posture SCA (v0.6.2):** Perluasan menjadi 20 pemeriksaan deterministik Linux (termasuk `ssh_dir_ownership`, `critical_file_perms`, `tmp_noexec_mount`, sysctl kernel, `auditd`, dan `pending_reboot`) serta strip ringkasan per domain pada tab `Security Scan`.
+
+
 ### Versi v0.6.1
 
 - **Perbaikan Host Posture (v0.6.1):** Menghapus `ssh_root_login` dari pemicu insiden aktif otomatis, memperbaiki parser `NOPASSWD: ALL` agar tidak salah menandai aturan terbatas `pantau-agent`, serta menyinkronkan kalkulasi skor dan resolusi insiden saat item di-whitelist.

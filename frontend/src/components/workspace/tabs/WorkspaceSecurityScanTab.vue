@@ -51,6 +51,30 @@
         </div>
       </div>
 
+      <!-- Category Breakdown Strip (Wazuh SCA style) -->
+      <div v-if="categoryStats.length > 0" class="flex items-center gap-1.5 flex-wrap">
+        <button
+          type="button"
+          @click="categoryFilter = 'all'; currentPage = 1"
+          class="px-2.5 py-1 rounded text-[11px] font-semibold border transition cursor-pointer"
+          :class="categoryFilter === 'all' ? 'noc-accent-active' : 'bg-noc-void text-noc-muted border-noc-border hover:text-noc-text'"
+        >
+          All Domains ({{ effectivePassed }}/{{ checks.length }})
+        </button>
+        <button
+          v-for="cat in categoryStats"
+          :key="cat.name"
+          type="button"
+          @click="categoryFilter = cat.name; currentPage = 1"
+          class="px-2.5 py-1 rounded text-[11px] font-semibold border transition cursor-pointer inline-flex items-center gap-1.5"
+          :class="categoryFilter === cat.name ? 'noc-accent-active' : 'bg-noc-void text-noc-sub border-noc-border hover:text-noc-text'"
+        >
+          <span class="w-1.5 h-1.5 rounded-full" :class="cat.failed > 0 ? 'bg-rose-500' : 'bg-emerald-500'"></span>
+          <span>{{ cat.name }}</span>
+          <span class="text-noc-muted">({{ cat.passed }}/{{ cat.total }})</span>
+        </button>
+      </div>
+
       <!-- Filter Bar -->
       <div class="flex items-center justify-between flex-wrap gap-2">
         <div class="flex items-center gap-1.5">
@@ -188,6 +212,7 @@ const props = defineProps({
 const emit = defineEmits(['refresh', 'scan-triggered'])
 const toast = useToast()
 const statusFilter = ref('all')
+const categoryFilter = ref('all')
 const searchQuery = ref('')
 const currentPage = ref(1)
 const scanning = ref(false)
@@ -228,9 +253,23 @@ const scoreClass = computed(() => {
   return 'text-rose-400'
 })
 
+const categoryStats = computed(() => {
+  const map = new Map()
+  for (const item of checks.value) {
+    const name = item.category || 'General'
+    if (!map.has(name)) map.set(name, { name, passed: 0, failed: 0, total: 0 })
+    const entry = map.get(name)
+    entry.total++
+    if (item.status === 'passed' || isIgnored(item.id)) entry.passed++
+    else entry.failed++
+  }
+  return Array.from(map.values())
+})
+
 const filteredChecks = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   return checks.value.filter((item) => {
+    if (categoryFilter.value !== 'all' && item.category !== categoryFilter.value) return false
     if (statusFilter.value !== 'all' && item.status !== statusFilter.value) return false
     if (!q) return true
     return (

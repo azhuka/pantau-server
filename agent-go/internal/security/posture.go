@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -59,16 +60,32 @@ func CollectHostPosture(force bool) HostPostureReport {
 	postureMu.Unlock()
 
 	checks := []PostureCheck{
+		// Accounts & SUID
 		checkUID0Accounts(),
+		checkEmptyPasswordAccounts(),
+		checkSUIDWritablePaths(),
+		checkDockerGroupEscape(),
+		// SSH & Sudo
 		checkSSHRootLogin(),
 		checkSSHPasswordAuth(),
+		checkSSHDirOwnership(),
 		checkSudoNopasswd(),
-		checkSUIDWritablePaths(),
+		checkCriticalFilePermissions(),
+		// Process & C2
 		checkMasqueradingProcesses(),
 		checkDeletedOrTmpOutbound(),
+		// Cron & Shell
 		checkSuspiciousCronAndProfiles(),
-		checkMailboxAndLogDisk(),
+		checkRootAuthorizedKeys(),
+		// Kernel & Mounts
+		checkTmpNoexecMount(),
+		checkKernelPtrDmesgRestrict(),
+		checkKernelASLRAndSuidDump(),
+		// Defense Health
 		checkFirewallActive(),
+		checkAuditdActive(),
+		checkMailboxAndLogDisk(),
+		checkPendingReboot(),
 	}
 
 	passed, failed := 0, 0
@@ -150,6 +167,68 @@ func checkUID0Accounts() PostureCheck {
 	return c
 }
 
+func checkEmptyPasswordAccounts() PostureCheck {
+	c := PostureCheck{
+		ID:          "empty_password_accounts",
+		Category:    "Accounts & SUID",
+		Title:       "No accounts with empty passwords",
+		Status:      "passed",
+		Severity:    "info",
+		Target:      "/etc/shadow",
+		Evidence:    "No account has an empty password field.",
+		Remediation: "Lock accounts without passwords using 'passwd -l <user>'.",
+	}
+	raw, err := os.ReadFile("/etc/shadow")
+	if err != nil {
+		c.Evidence = "Unable to read /etc/shadow (insufficient privileges)."
+		return c
+	}
+	var empty []string
+	for _, ln := range strings.Split(string(raw), "\n") {
+		ln = strings.TrimSpace(ln)
+		if ln == "" || strings.HasPrefix(ln, "#") {
+			continue
+		}
+		parts := strings.Split(ln, ":")
+		if len(parts) >= 2 && parts[1] == "" {
+			empty = append(empty, parts[0])
+		}
+	}
+	if len(empty) > 0 {
+		c.Status = "failed"
+		c.Severity = "high"
+		c.Evidence = fmt.Sprintf("Empty password field for user(s): %s", strings.Join(empty, ", "))
+	}
+	return c
+}
+
+func checkDockerGroupEscape() PostureCheck {
+	c := PostureCheck{
+		ID:          "privileged_docker_group",
+		Category:    "Accounts & SUID",
+		Title:       "No non-root users in docker group",
+		Status:      "passed",
+		Severity:    "info",
+		Target:      "/etc/group",
+		Evidence:    "Docker group has no non-root members.",
+		Remediation: "Remove non-admin users from the 'docker' group (docker group grants root-equivalent host access).",
+	}
+	raw, err := os.ReadFile("/etc/group")
+	if err != nil {
+		return c
+	}
+	for _, ln := range strings.Split(string(raw), "\n") {
+		parts := strings.Split(strings.TrimSpace(ln), ":")
+		if len(parts) >= 4 && parts[0] == "docker" && strings.TrimSpace(parts[3]) != "" {
+			c.Status = "failed"
+			c.Severity = "warning"
+			c.Evidence = fmt.Sprintf("Users in docker group (root-equivalent): %s", parts[3])
+			break
+		}
+	}
+	return c
+}
+
 func checkSSHRootLogin() PostureCheck {
 	policy := collectSSHDPolicy()
 	c := PostureCheck{
@@ -164,7 +243,7 @@ func checkSSHRootLogin() PostureCheck {
 	}
 	if policy == "yes" {
 		c.Status = "failed"
-		c.Severity = "high"
+		c.Severity = "average"
 		c.Evidence = "PermitRootLogin is set to 'yes' (password root SSH allowed)."
 	}
 	return c
@@ -225,6 +304,47 @@ func checkSSHPasswordAuth() PostureCheck {
 	return c
 }
 
+func checkSSHDirOwnership() PostureCheck {
+	c := PostureCheck{
+		ID:          "ssh_dir_ownership",
+		Category:    "SSH & Sudo",
+		Title:       "SSH config & drop-in directory ownership intact",
+		Status:      "passed",
+		Severity:    "info",
+		Target:      "/etc/ssh/sshd_config.d",
+		Evidence:    "SSH configuration files and directories are owned by root:root without group/world write.",
+		Remediation: "Restore ownership (chown -R root:root /etc/ssh/sshd_config* && chmod 755 /etc/ssh/sshd_config.d) and audit drop-in files.",
+	}
+	paths := []string{"/etc/ssh/sshd_config", "/etc/ssh/sshd_config.d"}
+	if entries, err := os.ReadDir("/etc/ssh/sshd_config.d"); err == nil {
+		for _, e := range entries {
+			if strings.HasSuffix(e.Name(), ".conf") {
+				paths = append(paths, filepath.Join("/etc/ssh/sshd_config.d", e.Name()))
+			}
+		}
+	}
+	var issues []string
+	for _, p := range paths {
+		info, err := os.Stat(p)
+		if err != nil {
+			continue
+		}
+		st, ok := info.Sys().(*syscall.Stat_t)
+		if ok && (st.Uid != 0 || st.Gid != 0) {
+			issues = append(issues, fmt.Sprintf("%s owned by uid=%d gid=%d", p, st.Uid, st.Gid))
+		}
+		if info.Mode().Perm()&0022 != 0 {
+			issues = append(issues, fmt.Sprintf("%s has group/world write (%o)", p, info.Mode().Perm()))
+		}
+	}
+	if len(issues) > 0 {
+		c.Status = "failed"
+		c.Severity = "high"
+		c.Evidence = strings.Join(issues, " | ")
+	}
+	return c
+}
+
 func isUnrestrictedSudoLine(ln string) bool {
 	idx := strings.Index(ln, "NOPASSWD:")
 	if idx < 0 {
@@ -281,6 +401,51 @@ func checkSudoNopasswd() PostureCheck {
 			hits = hits[:3]
 		}
 		c.Evidence = strings.Join(hits, " | ")
+	}
+	return c
+}
+
+func checkCriticalFilePermissions() PostureCheck {
+	c := PostureCheck{
+		ID:          "critical_file_perms",
+		Category:    "SSH & Sudo",
+		Title:       "Critical identity file permissions hardened",
+		Status:      "passed",
+		Severity:    "info",
+		Target:      "/etc/passwd, /etc/shadow, /etc/sudoers",
+		Evidence:    "Permissions and ownership on /etc/passwd, /etc/shadow, and /etc/sudoers are secure.",
+		Remediation: "Run: chmod 644 /etc/passwd && chmod 640 /etc/shadow && chmod 440 /etc/sudoers && chown root:root /etc/passwd /etc/sudoers",
+	}
+	type permRule struct {
+		path      string
+		maxPerm   os.FileMode
+		checkRoot bool
+	}
+	rules := []permRule{
+		{path: "/etc/passwd", maxPerm: 0644, checkRoot: true},
+		{path: "/etc/shadow", maxPerm: 0640, checkRoot: false}, // group may be shadow on Debian
+		{path: "/etc/sudoers", maxPerm: 0440, checkRoot: true},
+	}
+	var issues []string
+	for _, r := range rules {
+		info, err := os.Stat(r.path)
+		if err != nil {
+			continue
+		}
+		perm := info.Mode().Perm()
+		if perm&^r.maxPerm != 0 {
+			issues = append(issues, fmt.Sprintf("%s mode %o exceeds %o", r.path, perm, r.maxPerm))
+		}
+		if st, ok := info.Sys().(*syscall.Stat_t); ok && st.Uid != 0 {
+			issues = append(issues, fmt.Sprintf("%s uid=%d (expected 0)", r.path, st.Uid))
+		} else if r.checkRoot && ok && st.Gid != 0 {
+			issues = append(issues, fmt.Sprintf("%s gid=%d (expected 0)", r.path, st.Gid))
+		}
+	}
+	if len(issues) > 0 {
+		c.Status = "failed"
+		c.Severity = "high"
+		c.Evidence = strings.Join(issues, " | ")
 	}
 	return c
 }
@@ -392,7 +557,6 @@ func checkMasqueradingProcesses() PostureCheck {
 		if !strings.HasPrefix(comm, "[") || !strings.HasSuffix(comm, "]") {
 			continue
 		}
-		// Real kernel threads have no user-space /proc/<pid>/exe target.
 		if exe, err := os.Readlink(filepath.Join("/proc", e.Name(), "exe")); err == nil && exe != "" {
 			hits = append(hits, fmt.Sprintf("PID %s comm=%s exe=%s", e.Name(), comm, exe))
 		}
@@ -416,7 +580,7 @@ func parseProcNetEstablishedInodes(path string, isV6 bool) map[string]string {
 			continue
 		}
 		fields := strings.Fields(ln)
-		if len(fields) < 10 || fields[3] != "01" { // 01 == TCP_ESTABLISHED
+		if len(fields) < 10 || fields[3] != "01" {
 			continue
 		}
 		remParts := strings.Split(fields[2], ":")
@@ -439,12 +603,10 @@ func decodeProcHexIP(hexIP string, isV6 bool) string {
 		return ""
 	}
 	if !isV6 && len(b) == 4 {
-		// /proc/net/tcp stores IPv4 in little-endian 32-bit word
 		ip := net.IPv4(b[3], b[2], b[1], b[0])
 		return ip.String()
 	}
 	if isV6 && len(b) == 16 {
-		// 4 little-endian 32-bit words
 		var out [16]byte
 		for w := 0; w < 4; w++ {
 			off := w * 4
@@ -628,6 +790,141 @@ func checkSuspiciousCronAndProfiles() PostureCheck {
 	return c
 }
 
+func checkRootAuthorizedKeys() PostureCheck {
+	p := "/root/.ssh/authorized_keys"
+	c := PostureCheck{
+		ID:          "root_authorized_keys",
+		Category:    "Cron & Shell",
+		Title:       "Root authorized_keys permissions & key count audited",
+		Status:      "passed",
+		Severity:    "info",
+		Target:      p,
+		Evidence:    "No /root/.ssh/authorized_keys file present.",
+		Remediation: "Audit /root/.ssh/authorized_keys for unknown SSH keys and enforce chmod 600.",
+	}
+	info, err := os.Stat(p)
+	if err != nil {
+		return c
+	}
+	raw, _ := os.ReadFile(p)
+	keyCount := 0
+	for _, ln := range strings.Split(string(raw), "\n") {
+		ln = strings.TrimSpace(ln)
+		if ln != "" && !strings.HasPrefix(ln, "#") {
+			keyCount++
+		}
+	}
+	c.Evidence = fmt.Sprintf("%d SSH key(s) in %s (mode %o).", keyCount, p, info.Mode().Perm())
+	if info.Mode().Perm()&0077 != 0 {
+		c.Status = "failed"
+		c.Severity = "warning"
+		c.Evidence = fmt.Sprintf("%s has loose permissions %o (expected 600); %d key(s) present.", p, info.Mode().Perm(), keyCount)
+	}
+	return c
+}
+
+func checkTmpNoexecMount() PostureCheck {
+	c := PostureCheck{
+		ID:          "tmp_noexec_mount",
+		Category:    "Kernel & Mounts",
+		Title:       "/tmp mounted with noexec and nosuid",
+		Status:      "passed",
+		Severity:    "info",
+		Target:      "/proc/mounts",
+		Evidence:    "/tmp is mounted with noexec,nosuid.",
+		Remediation: "Mount /tmp and /dev/shm with 'noexec,nosuid,nodev' in /etc/fstab to block SUID/LPE binary execution from /tmp.",
+	}
+	raw, err := os.ReadFile("/proc/mounts")
+	if err != nil {
+		return c
+	}
+	foundTmp := false
+	for _, ln := range strings.Split(string(raw), "\n") {
+		fields := strings.Fields(ln)
+		if len(fields) >= 4 && fields[1] == "/tmp" {
+			foundTmp = true
+			opts := "," + fields[3] + ","
+			if !strings.Contains(opts, ",noexec,") || !strings.Contains(opts, ",nosuid,") {
+				c.Status = "failed"
+				c.Severity = "average"
+				c.Evidence = fmt.Sprintf("/tmp mount options (%s) lack noexec/nosuid.", fields[3])
+			}
+			break
+		}
+	}
+	if !foundTmp {
+		c.Status = "failed"
+		c.Severity = "average"
+		c.Evidence = "/tmp is not a separate noexec/nosuid mount (shares root filesystem)."
+	}
+	return c
+}
+
+func readSysctlInt(path string) (int, bool) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return 0, false
+	}
+	v, err := strconv.Atoi(strings.TrimSpace(string(raw)))
+	return v, err == nil
+}
+
+func checkKernelPtrDmesgRestrict() PostureCheck {
+	c := PostureCheck{
+		ID:          "kernel_ptr_dmesg",
+		Category:    "Kernel & Mounts",
+		Title:       "Kernel pointer & dmesg access restricted",
+		Status:      "passed",
+		Severity:    "info",
+		Target:      "/proc/sys/kernel/{kptr_restrict,dmesg_restrict}",
+		Evidence:    "kptr_restrict >= 1 and dmesg_restrict = 1.",
+		Remediation: "Set 'kernel.kptr_restrict = 1' and 'kernel.dmesg_restrict = 1' in /etc/sysctl.d/99-hardening.conf.",
+	}
+	kptr, ok1 := readSysctlInt("/proc/sys/kernel/kptr_restrict")
+	dmesg, ok2 := readSysctlInt("/proc/sys/kernel/dmesg_restrict")
+	var issues []string
+	if ok1 && kptr < 1 {
+		issues = append(issues, fmt.Sprintf("kptr_restrict=%d (want >=1)", kptr))
+	}
+	if ok2 && dmesg != 1 {
+		issues = append(issues, fmt.Sprintf("dmesg_restrict=%d (want 1)", dmesg))
+	}
+	if len(issues) > 0 {
+		c.Status = "failed"
+		c.Severity = "warning"
+		c.Evidence = strings.Join(issues, " | ")
+	}
+	return c
+}
+
+func checkKernelASLRAndSuidDump() PostureCheck {
+	c := PostureCheck{
+		ID:          "kernel_aslr_suid_dump",
+		Category:    "Kernel & Mounts",
+		Title:       "Kernel ASLR enabled & SUID core dumps disabled",
+		Status:      "passed",
+		Severity:    "info",
+		Target:      "/proc/sys/{kernel/randomize_va_space,fs/suid_dumpable}",
+		Evidence:    "ASLR is full (2) and fs.suid_dumpable is 0.",
+		Remediation: "Set 'kernel.randomize_va_space = 2' and 'fs.suid_dumpable = 0' via sysctl.",
+	}
+	aslr, ok1 := readSysctlInt("/proc/sys/kernel/randomize_va_space")
+	suidDump, ok2 := readSysctlInt("/proc/sys/fs/suid_dumpable")
+	var issues []string
+	if ok1 && aslr != 2 {
+		issues = append(issues, fmt.Sprintf("randomize_va_space=%d (want 2)", aslr))
+	}
+	if ok2 && suidDump != 0 {
+		issues = append(issues, fmt.Sprintf("fs.suid_dumpable=%d (want 0)", suidDump))
+	}
+	if len(issues) > 0 {
+		c.Status = "failed"
+		c.Severity = "warning"
+		c.Evidence = strings.Join(issues, " | ")
+	}
+	return c
+}
+
 func checkMailboxAndLogDisk() PostureCheck {
 	c := PostureCheck{
 		ID:          "defense_health_alerts",
@@ -679,6 +976,45 @@ func checkFirewallActive() PostureCheck {
 		c.Status = "failed"
 		c.Severity = "warning"
 		c.Evidence = fmt.Sprintf("Firewall (%s) status is '%s'.", fw.Backend, fw.Status)
+	}
+	return c
+}
+
+func checkAuditdActive() PostureCheck {
+	c := PostureCheck{
+		ID:          "defense_health_auditd",
+		Category:    "Defense Health",
+		Title:       "Linux audit daemon (auditd) is active",
+		Status:      "passed",
+		Severity:    "info",
+		Target:      "auditd.service",
+		Evidence:    "auditd service is active.",
+		Remediation: "Install and enable auditd (systemctl enable --now auditd) with execve & /etc/passwd watch rules.",
+	}
+	out, err := exec.Command("systemctl", "is-active", "auditd").Output()
+	if err != nil || strings.TrimSpace(string(out)) != "active" {
+		c.Status = "failed"
+		c.Severity = "warning"
+		c.Evidence = "auditd is not active (kernel/execve forensic trail unavailable)."
+	}
+	return c
+}
+
+func checkPendingReboot() PostureCheck {
+	c := PostureCheck{
+		ID:          "defense_health_reboot",
+		Category:    "Defense Health",
+		Title:       "No pending kernel/system security reboot",
+		Status:      "passed",
+		Severity:    "info",
+		Target:      "/var/run/reboot-required",
+		Evidence:    "No pending reboot flag detected.",
+		Remediation: "Schedule maintenance window and reboot host to activate patched kernel.",
+	}
+	if _, err := os.Stat("/var/run/reboot-required"); err == nil {
+		c.Status = "failed"
+		c.Severity = "warning"
+		c.Evidence = "/var/run/reboot-required is present (pending kernel/library update)."
 	}
 	return c
 }
