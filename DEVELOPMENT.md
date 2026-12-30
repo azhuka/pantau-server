@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.7.11
+
+- **Fix Custom Webroots Write Permission:** SaveCustomWebroots kini menggunakan fallback pantau-file write (sama seperti FIM) karena direktori /etc/pantau berizin drwxr-x--- root:pantau.
+
+
 ### Versi v0.7.10
 
 - **Root Fallback Webroot Scan:** Agen kini otomatis menggunakan helper pantau-file (ls/cat) saat memvalidasi atau memindai direktori webroot di /home/<user> yang memiliki izin akses terbatas (0700/0711).

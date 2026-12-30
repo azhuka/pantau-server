@@ -1,12 +1,14 @@
 package security
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"os/user"
 	"path/filepath"
 	"regexp"
@@ -17,6 +19,7 @@ import (
 	"syscall"
 	"time"
 
+	"pantau-agent/internal/config"
 	"pantau-agent/internal/filemgr"
 )
 
@@ -151,14 +154,42 @@ func SaveCustomWebroots(paths []string) error {
 		}
 	}
 	sort.Strings(clean)
-	if err := os.MkdirAll(filepath.Dir(customWebrootsFile), 0750); err != nil {
-		return err
-	}
 	b, err := json.MarshalIndent(clean, "", "  ")
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(customWebrootsFile, b, 0640)
+	if err := os.WriteFile(customWebrootsFile, b, 0644); err == nil {
+		return nil
+	} else if os.Geteuid() == 0 {
+		return err
+	} else {
+		payload, _ := json.Marshal(map[string]any{
+			"action": "write",
+			"params": map[string]any{
+				"path":        customWebrootsFile,
+				"content":     string(b),
+				"make_backup": false,
+			},
+		})
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, "/usr/bin/sudo", "-n", config.PantauFileCmd)
+		cmd.Stdin = strings.NewReader(string(payload))
+		out, werr := cmd.Output()
+		if werr != nil {
+			return fmt.Errorf("%v (pantau-file: %v)", err, werr)
+		}
+		var res map[string]any
+		if json.Unmarshal(out, &res) == nil {
+			if ok, _ := res["ok"].(bool); ok {
+				return nil
+			}
+			if em, _ := res["error"].(string); em != "" {
+				return fmt.Errorf("%s", em)
+			}
+		}
+		return err
+	}
 }
 
 // dirReadableOrRoot returns true if p is an existing directory, falling back to root-elevated pantau-file ls on permission denied.
