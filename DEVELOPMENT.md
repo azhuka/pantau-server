@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.7.9
+
+- **Fix Custom Webroot & Quarantine Persistence:** Memindahkan penyimpanan custom_webroots.json dan direktori quarantine ke /etc/pantau agar dapat ditulis oleh user agen non-root (pantau).
+
+
 ### Versi v0.7.8
 
 - **Fix Security Action Dispatch:** Memperbaiki pembacaan field command_id dari respons POST /api/servers/{id}/actions pada panel Web & Exposure dan Webshell Scan.

@@ -81,8 +81,8 @@ type QuarantinedFile struct {
 }
 
 const (
-	quarantineDir      = "/var/lib/pantau-agent/quarantine"
-	customWebrootsFile = "/var/lib/pantau-agent/custom_webroots.json"
+	quarantineDir      = "/etc/pantau/quarantine"
+	customWebrootsFile = "/etc/pantau/custom_webroots.json"
 )
 
 var (
@@ -138,7 +138,7 @@ func LoadCustomWebroots() []string {
 }
 
 // SaveCustomWebroots persists operator-configured custom webroot paths.
-func SaveCustomWebroots(paths []string) bool {
+func SaveCustomWebroots(paths []string) error {
 	seen := make(map[string]bool)
 	var clean []string
 	for _, p := range paths {
@@ -150,13 +150,13 @@ func SaveCustomWebroots(paths []string) bool {
 	}
 	sort.Strings(clean)
 	if err := os.MkdirAll(filepath.Dir(customWebrootsFile), 0750); err != nil {
-		return false
+		return err
 	}
 	b, err := json.MarshalIndent(clean, "", "  ")
 	if err != nil {
-		return false
+		return err
 	}
-	return os.WriteFile(customWebrootsFile, b, 0640) == nil
+	return os.WriteFile(customWebrootsFile, b, 0640)
 }
 
 // AddCustomWebroot validates and saves an operator-defined webroot directory.
@@ -176,8 +176,8 @@ func AddCustomWebroot(path string) error {
 		}
 	}
 	cur = append(cur, cp)
-	if !SaveCustomWebroots(cur) {
-		return fmt.Errorf("failed to persist custom webroot")
+	if err := SaveCustomWebroots(cur); err != nil {
+		return fmt.Errorf("failed to persist custom webroot: %w", err)
 	}
 	return nil
 }
@@ -192,8 +192,8 @@ func RemoveCustomWebroot(path string) error {
 			next = append(next, existing)
 		}
 	}
-	if !SaveCustomWebroots(next) {
-		return fmt.Errorf("failed to persist custom webroot")
+	if err := SaveCustomWebroots(next); err != nil {
+		return fmt.Errorf("failed to persist custom webroot: %w", err)
 	}
 	return nil
 }
