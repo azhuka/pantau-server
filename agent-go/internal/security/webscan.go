@@ -16,6 +16,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"pantau-agent/internal/filemgr"
 )
 
 // PortExposureItem represents a sensitive listening port correlated with firewall status.
@@ -159,14 +161,139 @@ func SaveCustomWebroots(paths []string) error {
 	return os.WriteFile(customWebrootsFile, b, 0640)
 }
 
+// dirReadableOrRoot returns true if p is an existing directory, falling back to root-elevated pantau-file ls on permission denied.
+func dirReadableOrRoot(p string) bool {
+	if info, err := os.Stat(p); err == nil {
+		return info.IsDir()
+	} else if !os.IsPermission(err) || os.Geteuid() == 0 {
+		return false
+	}
+	res := filemgr.ExecuteRequest("ls", map[string]any{"path": p})
+	ok, _ := res["ok"].(bool)
+	return ok
+}
+
+// readFileWithRootFallback reads a file directly, falling back to pantau-file cat on permission denied.
+func readFileWithRootFallback(p string) ([]byte, error) {
+	b, err := os.ReadFile(p)
+	if err == nil {
+		return b, nil
+	}
+	if !os.IsPermission(err) || os.Geteuid() == 0 {
+		return nil, err
+	}
+	res := filemgr.ExecuteRequest("cat", map[string]any{"path": p})
+	if ok, _ := res["ok"].(bool); ok {
+		content, _ := res["content"].(string)
+		return []byte(content), nil
+	}
+	if errMsg, _ := res["error"].(string); errMsg != "" {
+		return nil, fmt.Errorf("%s", errMsg)
+	}
+	return nil, err
+}
+
+type walkedEntry struct {
+	path  string
+	name  string
+	isDir bool
+	size  int64
+	mtime time.Time
+	info  fs.FileInfo
+}
+
+// walkWebrootDir traverses root using os.ReadDir and falls back to pantau-file ls when permission is denied.
+func walkWebrootDir(root string, maxDepth int, deadline time.Time, maxItems int, skipDirs map[string]bool, onEntry func(e walkedEntry) bool) bool {
+	type queueItem struct {
+		dir   string
+		depth int
+	}
+	q := []queueItem{{dir: filepath.Clean(root), depth: 0}}
+	visited := 0
+
+	for len(q) > 0 {
+		if time.Now().After(deadline) || visited >= maxItems {
+			return true
+		}
+		cur := q[0]
+		q = q[1:]
+
+		entries, err := os.ReadDir(cur.dir)
+		if err == nil {
+			for _, d := range entries {
+				if d.Type()&os.ModeSymlink != 0 {
+					continue
+				}
+				visited++
+				if visited > maxItems || time.Now().After(deadline) {
+					return true
+				}
+				full := filepath.Join(cur.dir, d.Name())
+				info, ierr := d.Info()
+				var sz int64
+				var mt time.Time
+				if ierr == nil {
+					sz = info.Size()
+					mt = info.ModTime()
+				}
+				we := walkedEntry{path: full, name: d.Name(), isDir: d.IsDir(), size: sz, mtime: mt, info: info}
+				cont := onEntry(we)
+				if d.IsDir() && cont && !skipDirs[d.Name()] && (maxDepth <= 0 || cur.depth+1 < maxDepth) {
+					q = append(q, queueItem{dir: full, depth: cur.depth + 1})
+				}
+			}
+			continue
+		}
+
+		if !os.IsPermission(err) || os.Geteuid() == 0 {
+			continue
+		}
+		res := filemgr.ExecuteRequest("ls", map[string]any{"path": cur.dir})
+		ok, _ := res["ok"].(bool)
+		if !ok {
+			continue
+		}
+		rawEntries, _ := res["entries"].([]any)
+		for _, raw := range rawEntries {
+			m, ok := raw.(map[string]any)
+			if !ok {
+				continue
+			}
+			visited++
+			if visited > maxItems || time.Now().After(deadline) {
+				return true
+			}
+			name, _ := m["name"].(string)
+			full, _ := m["path"].(string)
+			if full == "" {
+				full = filepath.Join(cur.dir, name)
+			}
+			isDir, _ := m["is_dir"].(bool)
+			var sz int64
+			if fsz, ok := m["size"].(float64); ok {
+				sz = int64(fsz)
+			}
+			var mt time.Time
+			if fmtime, ok := m["mtime"].(float64); ok && fmtime > 0 {
+				mt = time.Unix(int64(fmtime), 0)
+			}
+			we := walkedEntry{path: full, name: name, isDir: isDir, size: sz, mtime: mt}
+			cont := onEntry(we)
+			if isDir && cont && !skipDirs[name] && (maxDepth <= 0 || cur.depth+1 < maxDepth) {
+				q = append(q, queueItem{dir: full, depth: cur.depth + 1})
+			}
+		}
+	}
+	return false
+}
+
 // AddCustomWebroot validates and saves an operator-defined webroot directory.
 func AddCustomWebroot(path string) error {
 	cp := filepath.Clean(strings.TrimSpace(path))
 	if cp == "" || !filepath.IsAbs(cp) || cp == "/" {
 		return fmt.Errorf("absolute non-root directory path is required")
 	}
-	info, err := os.Stat(cp)
-	if err != nil || !info.IsDir() {
+	if !dirReadableOrRoot(cp) {
 		return fmt.Errorf("directory does not exist or is unreadable: %s", cp)
 	}
 	cur := LoadCustomWebroots()
@@ -282,7 +409,7 @@ func DiscoverWebroots() []string {
 		if p == "" || p == "/" || seen[p] {
 			return
 		}
-		if info, err := os.Stat(p); err == nil && info.IsDir() {
+		if dirReadableOrRoot(p) {
 			seen[p] = true
 			roots = append(roots, p)
 		}
@@ -407,60 +534,37 @@ func CollectWebExposure(force bool) WebExposureReport {
 
 	roots := DiscoverWebroots()
 	var sensFiles []SensitiveFileExposure
-	deadline := time.Now().Add(2 * time.Second)
-	visited := 0
+	deadline := time.Now().Add(4 * time.Second)
+	skipDirs := map[string]bool{"node_modules": true, "vendor": true, ".git": true}
 
 	for _, root := range roots {
-		baseDepth := strings.Count(filepath.Clean(root), string(os.PathSeparator))
-		_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-			if err != nil {
-				return nil
-			}
-			visited++
-			if visited > 6000 || time.Now().After(deadline) {
-				return fs.SkipAll
-			}
-			if d.IsDir() {
-				name := d.Name()
-				if name == "node_modules" || name == "vendor" {
-					return fs.SkipDir
+		walkWebrootDir(root, 3, deadline, 6000, skipDirs, func(e walkedEntry) bool {
+			if e.isDir {
+				if e.name == ".git" {
+					sensFiles = append(sensFiles, SensitiveFileExposure{
+						Path:       e.path,
+						Category:   "git",
+						Severity:   "high",
+						SizeBytes:  e.size,
+						ModifiedAt: e.mtime.UTC().Format(time.RFC3339),
+					})
+					return false
 				}
-				if name == ".git" {
-					headPath := filepath.Join(p, "HEAD")
-					if info, err := os.Stat(headPath); err == nil {
-						sensFiles = append(sensFiles, SensitiveFileExposure{
-							Path:       p,
-							Category:   "git",
-							Severity:   "high",
-							SizeBytes:  info.Size(),
-							ModifiedAt: info.ModTime().UTC().Format(time.RFC3339),
-						})
-					}
-					return fs.SkipDir
-				}
-				depth := strings.Count(filepath.Clean(p), string(os.PathSeparator)) - baseDepth
-				if depth >= 3 {
-					return fs.SkipDir
-				}
-				return nil
+				return true
 			}
-			info, err := d.Info()
-			if err != nil || !info.Mode().IsRegular() {
-				return nil
-			}
-			lname := strings.ToLower(d.Name())
-			lpath := strings.ToLower(p)
+			lname := strings.ToLower(e.name)
+			lpath := strings.ToLower(e.path)
 			cat, sev := classifySensitiveFile(lname, lpath)
 			if cat != "" {
 				sensFiles = append(sensFiles, SensitiveFileExposure{
-					Path:       p,
+					Path:       e.path,
 					Category:   cat,
 					Severity:   sev,
-					SizeBytes:  info.Size(),
-					ModifiedAt: info.ModTime().UTC().Format(time.RFC3339),
+					SizeBytes:  e.size,
+					ModifiedAt: e.mtime.UTC().Format(time.RFC3339),
 				})
 			}
-			return nil
+			return true
 		})
 	}
 
@@ -519,40 +623,29 @@ func RunWebshellScan(targetPaths []string) WebshellScanReport {
 	scannedFiles := 0
 	truncated := false
 	deadline := start.Add(15 * time.Second)
+	skipDirs := map[string]bool{"node_modules": true, ".git": true}
 
 	for _, root := range roots {
-		_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-			if err != nil {
-				return nil
+		hitLimit := walkWebrootDir(root, 0, deadline, 50000, skipDirs, func(e walkedEntry) bool {
+			if e.isDir {
+				return true
 			}
-			if scannedFiles >= 50000 || time.Now().After(deadline) {
-				truncated = true
-				return fs.SkipAll
-			}
-			if d.IsDir() {
-				name := d.Name()
-				if name == "node_modules" || name == ".git" {
-					return fs.SkipDir
-				}
-				return nil
-			}
-			if d.Type()&os.ModeSymlink != 0 {
-				return nil
-			}
-			ext := strings.ToLower(filepath.Ext(d.Name()))
+			ext := strings.ToLower(filepath.Ext(e.name))
 			if ext != ".php" && ext != ".phtml" && ext != ".php5" && ext != ".phar" {
-				return nil
+				return true
 			}
-			info, err := d.Info()
-			if err != nil || !info.Mode().IsRegular() || info.Size() > 2*1024*1024 {
-				return nil
+			if e.size > 2*1024*1024 {
+				return true
 			}
 			scannedFiles++
-			if f, ok := inspectPHPFile(p, info); ok {
+			if f, ok := inspectPHPEntry(e); ok {
 				findings = append(findings, f)
 			}
-			return nil
+			return true
 		})
+		if hitLimit {
+			truncated = true
+		}
 	}
 
 	rep := WebshellScanReport{
@@ -570,34 +663,36 @@ func RunWebshellScan(targetPaths []string) WebshellScanReport {
 	return rep
 }
 
-func inspectPHPFile(path string, info fs.FileInfo) (WebshellFinding, bool) {
-	raw, err := os.ReadFile(path)
+func inspectPHPEntry(e walkedEntry) (WebshellFinding, bool) {
+	raw, err := readFileWithRootFallback(e.path)
 	if err != nil {
 		return WebshellFinding{}, false
 	}
 	content := string(raw)
-	risk, pattern, lineNo, snippet := classifyPHPContent(path, content)
+	risk, pattern, lineNo, snippet := classifyPHPContent(e.path, content)
 	if risk == "" {
 		return WebshellFinding{}, false
 	}
 
 	sum := sha256.Sum256(raw)
 	owner := "-"
-	if st, ok := info.Sys().(*syscall.Stat_t); ok {
-		if u, err := user.LookupId(strconv.Itoa(int(st.Uid))); err == nil {
-			owner = u.Username
-		} else {
-			owner = strconv.Itoa(int(st.Uid))
+	if e.info != nil {
+		if st, ok := e.info.Sys().(*syscall.Stat_t); ok {
+			if u, err := user.LookupId(strconv.Itoa(int(st.Uid))); err == nil {
+				owner = u.Username
+			} else {
+				owner = strconv.Itoa(int(st.Uid))
+			}
 		}
 	}
 
 	return WebshellFinding{
-		FilePath:   path,
+		FilePath:   e.path,
 		Risk:       risk,
 		Pattern:    pattern,
 		Owner:      owner,
-		ModifiedAt: info.ModTime().UTC().Format(time.RFC3339),
-		SizeBytes:  info.Size(),
+		ModifiedAt: e.mtime.UTC().Format(time.RFC3339),
+		SizeBytes:  e.size,
 		SHA256:     hex.EncodeToString(sum[:]),
 		LineNumber: lineNo,
 		Snippet:    snippet,
@@ -701,22 +796,14 @@ func PreviewWebFile(path string) (string, error) {
 	if !filepath.IsAbs(clean) {
 		return "", fmt.Errorf("absolute path required")
 	}
-	info, err := os.Stat(clean)
+	raw, err := readFileWithRootFallback(clean)
 	if err != nil {
 		return "", err
 	}
-	if !info.Mode().IsRegular() {
-		return "", fmt.Errorf("not a regular file")
+	if len(raw) > 64*1024 {
+		raw = raw[:64*1024]
 	}
-	f, err := os.Open(clean)
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-
-	buf := make([]byte, 64*1024)
-	n, _ := f.Read(buf)
-	lines := strings.Split(string(buf[:n]), "\n")
+	lines := strings.Split(string(raw), "\n")
 	if len(lines) > 150 {
 		lines = append(lines[:150], "... (truncated at 150 lines)")
 	}

@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.7.10
+
+- **Root Fallback Webroot Scan:** Agen kini otomatis menggunakan helper pantau-file (ls/cat) saat memvalidasi atau memindai direktori webroot di /home/<user> yang memiliki izin akses terbatas (0700/0711).
+
+
 ### Versi v0.7.9
 
 - **Fix Custom Webroot & Quarantine Persistence:** Memindahkan penyimpanan custom_webroots.json dan direktori quarantine ke /etc/pantau agar dapat ditulis oleh user agen non-root (pantau).
