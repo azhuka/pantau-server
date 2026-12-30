@@ -92,7 +92,7 @@
           class="px-2.5 py-1 rounded text-[11px] font-semibold border transition cursor-pointer"
           :class="categoryFilter === 'all' ? 'noc-accent-active' : 'bg-noc-void text-noc-muted border-noc-border hover:text-noc-text'"
         >
-          All Domains ({{ effectivePassed }}/{{ checks.length }})
+          All Domains ({{ evaluableChecks.length }})
         </button>
         <button
           v-for="cat in categoryStats"
@@ -104,7 +104,9 @@
         >
           <span class="w-1.5 h-1.5 rounded-full" :class="cat.failed > 0 ? 'bg-rose-500' : 'bg-emerald-500'"></span>
           <span>{{ cat.name }}</span>
-          <span class="text-noc-muted">({{ cat.passed }}/{{ cat.total }})</span>
+          <span :class="cat.failed > 0 ? 'text-rose-400' : 'text-emerald-400'">
+            ({{ cat.failed > 0 ? `${cat.failed} Failed` : `${cat.passed} Passed` }})
+          </span>
         </button>
       </div>
 
@@ -151,14 +153,15 @@
             </tr>
             <tr v-for="chk in pagedChecks" :key="chk.id" class="hover:bg-noc-card-hover/60">
               <td class="py-2 px-3 whitespace-nowrap">
-                <span v-if="isIgnored(chk.id)" class="text-[11px] font-bold text-noc-muted">WHITELISTED</span>
+                <span v-if="chk.status === 'skipped'" class="text-[11px] font-bold text-noc-muted">SKIPPED</span>
+                <span v-else-if="isIgnored(chk.id)" class="text-[11px] font-bold text-noc-muted">WHITELISTED</span>
                 <span v-else-if="chk.status === 'failed'" class="text-[11px] font-bold text-rose-400">FAILED</span>
                 <span v-else class="text-[11px] font-bold text-emerald-400">PASSED</span>
               </td>
               <td class="py-2 px-3 whitespace-nowrap">
                 <span class="inline-flex items-center gap-1.5 text-[11px] capitalize" :class="sevTextClass(chk.severity, chk.status)">
                   <span class="w-2 h-2 rounded-full" :class="sevDotClass(chk.severity, chk.status)"></span>
-                  {{ chk.status === 'passed' ? 'info' : chk.severity }}
+                  {{ (chk.status === 'passed' || chk.status === 'skipped') ? 'info' : chk.severity }}
                 </span>
               </td>
               <td class="py-2 px-3 font-semibold text-noc-text">{{ chk.title }}</td>
@@ -289,11 +292,12 @@ const webshellCount = computed(() => {
   return (props.securityScanData?.webshell_scan?.findings || []).filter(f => !ign.has(f.sha256)).length
 })
 
-const whitelistedCount = computed(() => checks.value.filter(i => i.status === 'failed' && isIgnored(i.id)).length)
-const effectiveFailed = computed(() => checks.value.filter(i => i.status === 'failed' && !isIgnored(i.id)).length)
-const effectivePassed = computed(() => checks.value.filter(i => i.status === 'passed' || isIgnored(i.id)).length)
+const evaluableChecks = computed(() => checks.value.filter(i => i.status !== 'skipped'))
+const whitelistedCount = computed(() => evaluableChecks.value.filter(i => i.status === 'failed' && isIgnored(i.id)).length)
+const effectiveFailed = computed(() => evaluableChecks.value.filter(i => i.status === 'failed' && !isIgnored(i.id)).length)
+const effectivePassed = computed(() => evaluableChecks.value.filter(i => i.status === 'passed' || isIgnored(i.id)).length)
 const effectiveScore = computed(() => {
-  const total = checks.value.length
+  const total = evaluableChecks.value.length
   if (!total) return 100
   return Math.round((effectivePassed.value * 100) / total)
 })
@@ -319,7 +323,7 @@ const scoreClass = computed(() => {
 
 const categoryStats = computed(() => {
   const map = new Map()
-  for (const item of checks.value) {
+  for (const item of evaluableChecks.value) {
     const name = item.category || 'General'
     if (!map.has(name)) map.set(name, { name, passed: 0, failed: 0, total: 0 })
     const entry = map.get(name)
@@ -351,6 +355,7 @@ const pagedChecks = computed(() => {
 })
 
 function sevTextClass(sev, st) {
+  if (st === 'skipped') return 'text-noc-muted'
   if (st === 'passed') return 'text-emerald-400'
   if (sev === 'high') return 'text-rose-400'
   if (sev === 'average') return 'text-orange-400'
@@ -358,6 +363,7 @@ function sevTextClass(sev, st) {
 }
 
 function sevDotClass(sev, st) {
+  if (st === 'skipped') return 'bg-noc-muted'
   if (st === 'passed') return 'bg-emerald-500'
   if (sev === 'high') return 'bg-rose-500'
   if (sev === 'average') return 'bg-orange-400'

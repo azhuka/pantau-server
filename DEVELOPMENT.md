@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.7.1
+
+- **Kejelasan UI & Akurasi Cek (v0.7.1):** Label domain kini menampilkan jumlah `Failed`/`Passed` secara eksplisit, dan cek `empty_password_accounts` berstatus `skipped` (tidak dihitung `passed`) bila `/etc/shadow` tidak dapat dibaca oleh user agen.
+
+
 ### Versi v0.7.0
 
 - **Web & Exposure & Webshell Scanner (v0.7.0):** Penambahan modul `agent-go/internal/security/webscan.go`, perintah agen `web_security_scan` / `web_file_preview` / `web_file_quarantine` / `web_file_restore` / `web_file_delete`, endpoint whitelist hash, dan sub-tab `Web & Exposure` serta `Webshell Scan` di tab `Security Scan`.

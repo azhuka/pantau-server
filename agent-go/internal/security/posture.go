@@ -92,11 +92,11 @@ func CollectHostPosture(force bool) HostPostureReport {
 	for _, c := range checks {
 		if c.Status == "passed" {
 			passed++
-		} else {
+		} else if c.Status == "failed" {
 			failed++
 		}
 	}
-	total := len(checks)
+	total := passed + failed
 	score := 100
 	if total > 0 {
 		score = (passed * 100) / total
@@ -180,7 +180,9 @@ func checkEmptyPasswordAccounts() PostureCheck {
 	}
 	raw, err := os.ReadFile("/etc/shadow")
 	if err != nil {
-		c.Evidence = "Unable to read /etc/shadow (insufficient privileges)."
+		c.Status = "skipped"
+		c.Severity = "info"
+		c.Evidence = "Skipped: agent user lacks read permission on /etc/shadow."
 		return c
 	}
 	var empty []string

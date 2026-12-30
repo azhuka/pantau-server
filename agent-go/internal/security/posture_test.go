@@ -69,7 +69,7 @@ func TestCollectHostPostureRuns(t *testing.T) {
 	// Ensure helper functions don't panic on empty dirs
 	_ = os.WriteFile(filepath.Join(tmp, "dummy"), []byte("ok"), 0644)
 	rep := CollectHostPosture(true)
-	if rep.TotalCount == 0 || len(rep.Checks) != rep.TotalCount {
+	if rep.TotalCount == 0 || rep.TotalCount != rep.PassedCount+rep.FailedCount {
 		t.Fatalf("unexpected report counts: %+v", rep)
 	}
 	if rep.Score < 0 || rep.Score > 100 {
