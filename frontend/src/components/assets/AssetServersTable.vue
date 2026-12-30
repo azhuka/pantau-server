@@ -97,21 +97,21 @@
             <div v-if="s.net_iface" class="text-[11px] text-gray-500 font-mono">{{ s.net_iface }}</div>
           </td>
 
-          <td v-if="isColVisible('platform')" class="py-2 px-2 whitespace-nowrap text-gray-300 text-xs">
+          <td v-if="isColVisible('platform')" class="py-2 px-1.5 whitespace-nowrap text-gray-300 text-xs">
             <div class="cursor-help" :title="`${s.platform_label || s.platform_type || 'Unknown'} - ${s.hardware_model || s.arch || ''}`">
               <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border inline-flex items-center gap-1" :class="platformBadgeClass(s.platform_type)">
                 <span>{{ s.platform_type === 'lxc' ? 'LXC' : (s.platform_type === 'baremetal' ? 'BAREMETAL' : (s.platform_short || (s.platform_type === 'vm' ? 'VM' : 'AUTO'))) }}</span>
               </span>
-              <div v-if="s.hardware_model || s.arch" class="text-gray-400 text-[11px] truncate max-w-[140px] mt-0.5 font-mono" :title="s.hardware_model || s.arch">{{ s.hardware_model || s.arch }}</div>
+              <div v-if="s.hardware_model || s.arch" class="text-gray-400 text-[11px] truncate max-w-[115px] mt-0.5 font-mono" :title="s.hardware_model || s.arch">{{ s.hardware_model || s.arch }}</div>
             </div>
           </td>
 
           <td v-if="isColVisible('os')" class="py-2 px-1.5 whitespace-nowrap text-gray-300 text-xs">
-            <div class="text-gray-200 font-medium truncate max-w-[155px]" :title="s.os_label || '-'">{{ s.os_label || '-' }}</div>
-            <div v-if="s.kernel" class="text-gray-500 text-[11px] truncate max-w-[145px] cursor-help hover:text-cyan-300 transition" :title="s.kernel">{{ s.kernel }}</div>
+            <div class="text-gray-200 font-medium truncate max-w-[130px]" :title="s.os_label || '-'">{{ s.os_label || '-' }}</div>
+            <div v-if="s.kernel" class="text-gray-500 text-[11px] truncate max-w-[120px] cursor-help hover:text-cyan-300 transition" :title="s.kernel">{{ s.kernel }}</div>
           </td>
 
-          <td v-if="isColVisible('cpu')" class="py-2 px-2 whitespace-nowrap">
+          <td v-if="isColVisible('cpu')" class="py-2 px-1.5 whitespace-nowrap">
             <div class="flex items-center justify-between text-xs mb-1">
               <span :class="getUsageToneClass(s.cpu, thresholds.cpu_warn, thresholds.cpu_average)">{{ (s.cpu || 0).toFixed(1) }}%</span>
               <span class="text-gray-500 text-[11px]">L {{ (s.load1 || 0).toFixed(2) }}</span>
@@ -119,7 +119,7 @@
             <div class="cyber-bar-track"><div :class="getBarFillClass(s.cpu, 'cyber-bar-fill-cyan', thresholds.cpu_warn, thresholds.cpu_average)" :style="{ width: `${Math.min(s.cpu || 0, 100)}%` }"></div></div>
           </td>
 
-          <td v-if="isColVisible('memory')" class="py-2 px-2 whitespace-nowrap">
+          <td v-if="isColVisible('memory')" class="py-2 px-1.5 whitespace-nowrap">
             <div class="flex items-center justify-between text-xs mb-1">
               <span :class="getUsageToneClass(s.mem_pct, thresholds.ram_warn, thresholds.ram_average)">{{ (s.mem_pct || 0).toFixed(1) }}%</span>
               <span class="text-gray-400 text-[11px]">{{ formatBytes(s.mem_used) }}</span>
@@ -127,7 +127,7 @@
             <div class="cyber-bar-track"><div :class="getBarFillClass(s.mem_pct, 'cyber-bar-fill-emerald', thresholds.ram_warn, thresholds.ram_average)" :style="{ width: `${Math.min(s.mem_pct || 0, 100)}%` }"></div></div>
           </td>
 
-          <td v-if="isColVisible('storage')" class="py-2 px-2 whitespace-nowrap">
+          <td v-if="isColVisible('storage')" class="py-2 px-1.5 whitespace-nowrap">
             <div class="text-xs text-gray-300 mb-1">
               <span :class="getUsageToneClass(s.disk_pct, thresholds.disk_warn, thresholds.disk_average)">{{ s.disk_pct || 0 }}%</span>
               <span class="text-gray-500 ml-1 text-[11px]">/root</span>
@@ -135,14 +135,14 @@
             <div class="cyber-bar-track"><div :class="getBarFillClass(s.disk_pct, 'cyber-bar-fill-cyan', thresholds.disk_warn, thresholds.disk_average)" :style="{ width: `${Math.min(100, Math.max(0, s.disk_pct || 0))}%` }"></div></div>
           </td>
 
-          <td v-if="isColVisible('services')" class="py-2 px-2 text-center whitespace-nowrap font-mono text-xs font-bold">
+          <td v-if="isColVisible('services')" class="py-2 px-1.5 text-center whitespace-nowrap font-mono text-xs font-bold">
             <span v-if="!s.is_online || !s.services_total" class="text-noc-muted">-</span>
             <span v-else>
               <span :class="s.services_up < s.services_total ? 'text-amber-400' : 'text-emerald-400'">{{ s.services_up }}</span><span class="text-noc-muted">/</span><span class="text-emerald-400">{{ s.services_total }}</span>
             </span>
           </td>
 
-          <td v-if="isColVisible('incidents')" class="py-2 px-2 text-center whitespace-nowrap">
+          <td v-if="isColVisible('incidents')" class="py-2 px-1.5 text-center whitespace-nowrap">
             <span v-if="!s.is_online && (!s.active_problems_count || s.active_problems_count === 0) && (!s.ignored_count || s.ignored_count === 0)" class="text-noc-muted">-</span>
             <span v-else-if="s.is_online && (!s.active_problems_count || s.active_problems_count === 0) && (!s.ignored_count || s.ignored_count === 0)" class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 uppercase">
               {{ t('status_clear').toUpperCase() }}
@@ -156,10 +156,10 @@
             </div>
           </td>
 
-          <td v-if="isColVisible('uptime')" class="py-2 px-2 whitespace-nowrap text-gray-300 text-xs">{{ formatUptime(s.uptime_secs) }}</td>
-          <td v-if="isColVisible('last_seen')" class="py-2 px-2 whitespace-nowrap text-gray-400 text-xs"><div>{{ formatRelativeTime(s.last_seen) }}</div></td>
+          <td v-if="isColVisible('uptime')" class="py-2 px-1.5 whitespace-nowrap text-gray-300 text-xs">{{ formatUptime(s.uptime_secs) }}</td>
+          <td v-if="isColVisible('last_seen')" class="py-2 px-1.5 whitespace-nowrap text-gray-400 text-xs"><div>{{ formatRelativeTime(s.last_seen) }}</div></td>
 
-          <td v-if="isColVisible('actions')" class="py-2 px-2.5 whitespace-nowrap text-right" @click.stop>
+          <td v-if="isColVisible('actions')" class="py-2 px-2 whitespace-nowrap text-right" @click.stop>
             <div class="inline-flex items-center gap-1 noc-action-dropdown-container relative">
               <div v-if="hasDropdownActions" class="relative inline-block text-left">
                 <button

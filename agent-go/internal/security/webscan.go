@@ -285,6 +285,9 @@ func walkWebrootDir(root string, maxDepth int, deadline time.Time, maxItems int,
 			continue
 		}
 		rawEntries, _ := res["entries"].([]any)
+		if len(rawEntries) == 0 {
+			rawEntries, _ = res["items"].([]any)
+		}
 		for _, raw := range rawEntries {
 			m, ok := raw.(map[string]any)
 			if !ok {
@@ -299,7 +302,12 @@ func walkWebrootDir(root string, maxDepth int, deadline time.Time, maxItems int,
 			if full == "" {
 				full = filepath.Join(cur.dir, name)
 			}
-			isDir, _ := m["is_dir"].(bool)
+			isDir, hasIsDir := m["is_dir"].(bool)
+			if !hasIsDir {
+				if typ, _ := m["type"].(string); typ == "dir" || typ == "directory" {
+					isDir = true
+				}
+			}
 			var sz int64
 			if fsz, ok := m["size"].(float64); ok {
 				sz = int64(fsz)

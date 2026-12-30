@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.7.12
+
+- **Fix Webshell Traversal & Asset Table Fit:** Mendukung format items/type dari pantau-file ls saat memindai webroot terproteksi, serta merapikan lebar kolom AssetServersTable agar kolom Actions tidak terpotong di resolusi 1440px.
+
+
 ### Versi v0.7.11
 
 - **Fix Custom Webroots Write Permission:** SaveCustomWebroots kini menggunakan fallback pantau-file write (sama seperti FIM) karena direktori /etc/pantau berizin drwxr-x--- root:pantau.
