@@ -43,3 +43,33 @@ func TestRunWebshellScanOnTempDir(t *testing.T) {
 		t.Fatalf("unexpected findings: %+v", rep.Findings)
 	}
 }
+
+func TestExtractWebrootsFromConfig(t *testing.T) {
+	nginxCfg := `
+server {
+    listen 80;
+    # root /var/www/ignored;
+    root /opt/myapp/public;
+}
+`
+	apacheCfg := `
+<VirtualHost *:80>
+    DocumentRoot "/srv/portal/web"
+</VirtualHost>
+`
+	olsCfg := `
+docRoot                   $VH_ROOT/public_html
+`
+	gotNginx := extractWebrootsFromConfig(nginxCfg, "")
+	if len(gotNginx) != 1 || gotNginx[0] != "/opt/myapp/public" {
+		t.Fatalf("unexpected nginx roots: %+v", gotNginx)
+	}
+	gotApache := extractWebrootsFromConfig(apacheCfg, "")
+	if len(gotApache) != 1 || gotApache[0] != "/srv/portal/web" {
+		t.Fatalf("unexpected apache roots: %+v", gotApache)
+	}
+	gotOLS := extractWebrootsFromConfig(olsCfg, "/home/example.com")
+	if len(gotOLS) != 1 || gotOLS[0] != "/home/example.com/public_html" {
+		t.Fatalf("unexpected OLS roots: %+v", gotOLS)
+	}
+}

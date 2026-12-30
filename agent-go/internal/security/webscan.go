@@ -41,6 +41,7 @@ type SensitiveFileExposure struct {
 type WebExposureReport struct {
 	ScannedAt      string                  `json:"scanned_at"`
 	Webroots       []string                `json:"webroots"`
+	CustomWebroots []string                `json:"custom_webroots,omitempty"`
 	PortExposures  []PortExposureItem      `json:"port_exposures"`
 	SensitiveFiles []SensitiveFileExposure `json:"sensitive_files"`
 }
@@ -79,7 +80,10 @@ type QuarantinedFile struct {
 	QuarantinedAt string `json:"quarantined_at"`
 }
 
-const quarantineDir = "/var/lib/pantau-agent/quarantine"
+const (
+	quarantineDir      = "/var/lib/pantau-agent/quarantine"
+	customWebrootsFile = "/var/lib/pantau-agent/custom_webroots.json"
+)
 
 var (
 	webExpMu        sync.Mutex
@@ -110,13 +114,172 @@ var (
 	rePregReplaceE   = regexp.MustCompile(`(?i)preg_replace\s*\(\s*['"][^'"]*\/e['"]`)
 )
 
-// DiscoverWebroots returns existing standard Linux webroot directories.
+// LoadCustomWebroots returns operator-configured custom webroot paths.
+func LoadCustomWebroots() []string {
+	b, err := os.ReadFile(customWebrootsFile)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	if err := json.Unmarshal(b, &out); err != nil {
+		return nil
+	}
+	seen := make(map[string]bool)
+	var clean []string
+	for _, p := range out {
+		cp := filepath.Clean(strings.TrimSpace(p))
+		if cp != "" && cp != "." && filepath.IsAbs(cp) && !seen[cp] {
+			seen[cp] = true
+			clean = append(clean, cp)
+		}
+	}
+	sort.Strings(clean)
+	return clean
+}
+
+// SaveCustomWebroots persists operator-configured custom webroot paths.
+func SaveCustomWebroots(paths []string) bool {
+	seen := make(map[string]bool)
+	var clean []string
+	for _, p := range paths {
+		cp := filepath.Clean(strings.TrimSpace(p))
+		if cp != "" && cp != "." && filepath.IsAbs(cp) && !seen[cp] {
+			seen[cp] = true
+			clean = append(clean, cp)
+		}
+	}
+	sort.Strings(clean)
+	if err := os.MkdirAll(filepath.Dir(customWebrootsFile), 0750); err != nil {
+		return false
+	}
+	b, err := json.MarshalIndent(clean, "", "  ")
+	if err != nil {
+		return false
+	}
+	return os.WriteFile(customWebrootsFile, b, 0640) == nil
+}
+
+// AddCustomWebroot validates and saves an operator-defined webroot directory.
+func AddCustomWebroot(path string) error {
+	cp := filepath.Clean(strings.TrimSpace(path))
+	if cp == "" || !filepath.IsAbs(cp) || cp == "/" {
+		return fmt.Errorf("absolute non-root directory path is required")
+	}
+	info, err := os.Stat(cp)
+	if err != nil || !info.IsDir() {
+		return fmt.Errorf("directory does not exist or is unreadable: %s", cp)
+	}
+	cur := LoadCustomWebroots()
+	for _, existing := range cur {
+		if existing == cp {
+			return nil
+		}
+	}
+	cur = append(cur, cp)
+	if !SaveCustomWebroots(cur) {
+		return fmt.Errorf("failed to persist custom webroot")
+	}
+	return nil
+}
+
+// RemoveCustomWebroot removes an operator-defined webroot directory.
+func RemoveCustomWebroot(path string) error {
+	cp := filepath.Clean(strings.TrimSpace(path))
+	cur := LoadCustomWebroots()
+	var next []string
+	for _, existing := range cur {
+		if existing != cp {
+			next = append(next, existing)
+		}
+	}
+	if !SaveCustomWebroots(next) {
+		return fmt.Errorf("failed to persist custom webroot")
+	}
+	return nil
+}
+
+func extractWebrootsFromConfig(content string, defaultVHRoot string) []string {
+	var found []string
+	vhRoot := defaultVHRoot
+	lines := strings.Split(content, "\n")
+	for _, raw := range lines {
+		line := strings.TrimSpace(raw)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		// Strip inline comments only outside quotes (simple heuristic: split on " #")
+		if idx := strings.Index(line, " #"); idx >= 0 {
+			line = strings.TrimSpace(line[:idx])
+		}
+		fields := strings.Fields(line)
+		if len(fields) < 2 {
+			continue
+		}
+		key := strings.ToLower(fields[0])
+		val := strings.TrimSpace(strings.TrimSuffix(fields[1], ";"))
+		val = strings.Trim(val, `"'`)
+		if key == "vhroot" && val != "" {
+			vhRoot = strings.TrimSuffix(val, "/")
+			continue
+		}
+		if key == "root" || key == "documentroot" || key == "docroot" {
+			if strings.Contains(val, "$VH_ROOT") && vhRoot != "" {
+				val = strings.ReplaceAll(val, "$VH_ROOT", vhRoot)
+			}
+			if strings.Contains(val, "$") || val == "" {
+				continue
+			}
+			if filepath.IsAbs(val) && val != "/" {
+				found = append(found, filepath.Clean(val))
+			}
+		}
+	}
+	return found
+}
+
+func discoverWebrootsFromConfigs() []string {
+	globs := []string{
+		"/etc/nginx/nginx.conf",
+		"/etc/nginx/conf.d/*.conf",
+		"/etc/nginx/sites-enabled/*",
+		"/etc/apache2/sites-enabled/*",
+		"/etc/httpd/conf/httpd.conf",
+		"/etc/httpd/conf.d/*.conf",
+	}
+	var out []string
+	for _, g := range globs {
+		matches, _ := filepath.Glob(g)
+		for _, m := range matches {
+			b, err := os.ReadFile(m)
+			if err != nil {
+				continue
+			}
+			out = append(out, extractWebrootsFromConfig(string(b), "")...)
+		}
+	}
+	olsMatches, _ := filepath.Glob("/usr/local/lsws/conf/vhosts/*/vhconf.conf")
+	for _, m := range olsMatches {
+		b, err := os.ReadFile(m)
+		if err != nil {
+			continue
+		}
+		vhostName := filepath.Base(filepath.Dir(m))
+		defaultVH := ""
+		if vhostName != "" && vhostName != "." {
+			defaultVH = "/home/" + vhostName
+		}
+		out = append(out, extractWebrootsFromConfig(string(b), defaultVH)...)
+	}
+	return out
+}
+
+// DiscoverWebroots returns existing standard Linux, vhost-configured, and custom webroot directories.
 func DiscoverWebroots() []string {
 	seen := make(map[string]bool)
 	var roots []string
 	addIfDir := func(p string) {
 		p = filepath.Clean(p)
-		if seen[p] {
+		if p == "" || p == "/" || seen[p] {
 			return
 		}
 		if info, err := os.Stat(p); err == nil && info.IsDir() {
@@ -132,6 +295,23 @@ func DiscoverWebroots() []string {
 			}
 		}
 		addIfDir("/var/www/html")
+	}
+	if srvEntries, err := os.ReadDir("/srv/www"); err == nil {
+		for _, e := range srvEntries {
+			if e.IsDir() {
+				addIfDir(filepath.Join("/srv/www", e.Name()))
+			}
+		}
+	}
+	if pleskEntries, err := filepath.Glob("/var/www/vhosts/*/httpdocs"); err == nil {
+		for _, p := range pleskEntries {
+			addIfDir(p)
+		}
+	}
+	if daEntries, err := filepath.Glob("/home/*/domains/*/public_html"); err == nil {
+		for _, p := range daEntries {
+			addIfDir(p)
+		}
 	}
 	if homes, err := os.ReadDir("/home"); err == nil {
 		for _, h := range homes {
@@ -150,6 +330,12 @@ func DiscoverWebroots() []string {
 				}
 			}
 		}
+	}
+	for _, cfgRoot := range discoverWebrootsFromConfigs() {
+		addIfDir(cfgRoot)
+	}
+	for _, customRoot := range LoadCustomWebroots() {
+		addIfDir(customRoot)
 	}
 	sort.Strings(roots)
 	return roots
@@ -281,6 +467,7 @@ func CollectWebExposure(force bool) WebExposureReport {
 	res := WebExposureReport{
 		ScannedAt:      now.UTC().Format(time.RFC3339),
 		Webroots:       roots,
+		CustomWebroots: LoadCustomWebroots(),
 		PortExposures:  exposures,
 		SensitiveFiles: sensFiles,
 	}

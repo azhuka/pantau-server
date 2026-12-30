@@ -181,6 +181,20 @@ func execute(client *httpclient.Client, cmd map[string]any) Result {
 			return Result{OK: false, Output: fmt.Sprintf("Delete failed: %v", err)}
 		}
 		return Result{OK: true, Output: "Quarantined file permanently deleted."}
+	case "webroot_add":
+		target := strVal(params["path"])
+		if err := security.AddCustomWebroot(target); err != nil {
+			return Result{OK: false, Output: fmt.Sprintf("Failed to add custom webroot: %v", err)}
+		}
+		_ = security.CollectWebExposure(true)
+		return Result{OK: true, Output: fmt.Sprintf("Custom webroot '%s' added.", target)}
+	case "webroot_remove":
+		target := strVal(params["path"])
+		if err := security.RemoveCustomWebroot(target); err != nil {
+			return Result{OK: false, Output: fmt.Sprintf("Failed to remove custom webroot: %v", err)}
+		}
+		_ = security.CollectWebExposure(true)
+		return Result{OK: true, Output: fmt.Sprintf("Custom webroot '%s' removed.", target)}
 	case "restart_agent":
 		return execRestartAgent()
 	case "cleanup_disk_safe":

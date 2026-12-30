@@ -535,6 +535,11 @@ Penomoran versi mengikuti **Semantic Versioning (SemVer)** `vMAJOR.MINOR.PATCH` 
 
 ## Catatan Perubahan (Changelog)
 
+### Versi v0.7.7
+
+- **Auto-Discovery Vhost & Custom Webroot:** Agen kini otomatis memindai konfigurasi // dari Nginx, Apache, dan OpenLiteSpeed/CyberPanel serta mendukung penambahan path webroot kustom langsung dari tab .
+
+
 ### Versi v0.7.6
 
 - **Dropdown Domain Ringkas (v0.7.6):** Menyesuaikan lebar dropdown menjadi `w-48` dan memperpendek label opsi menjadi `Domain (passed/total)`.

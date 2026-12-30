@@ -195,9 +195,11 @@
       <!-- Panel 2: Web & Exposure -->
       <WorkspaceSecurityExposurePanel
         v-else-if="activePanel === 'exposure'"
+        :server-id="serverId"
         :web-exposure="securityScanData?.web_exposure"
         :is-online="isOnline"
         :is-viewer="isViewer"
+        @refresh="$emit('refresh')"
         @open-file-manager="path => $emit('open-file-manager', path)"
       />
 

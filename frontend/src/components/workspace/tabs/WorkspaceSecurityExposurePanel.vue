@@ -1,10 +1,42 @@
 <template>
   <div class="space-y-4">
-    <!-- Detected Webroots Info -->
-    <div class="text-[11px] text-noc-sub flex items-center gap-2 flex-wrap">
-      <span class="text-noc-muted uppercase font-bold text-[10px]">Detected Webroots:</span>
-      <span v-if="webroots.length === 0" class="text-noc-muted">None discovered in /var/www or /home/*</span>
-      <span v-for="w in webroots" :key="w" class="text-noc-text">{{ w }}</span>
+    <!-- Detected Webroots & Custom Paths -->
+    <div class="flex items-center justify-between gap-2 flex-wrap p-2.5 rounded-lg bg-noc-void border border-noc-border">
+      <div class="text-[11px] text-noc-sub flex items-center gap-x-3 gap-y-1 flex-wrap">
+        <span class="text-noc-muted uppercase font-bold text-[10px]">Detected Webroots:</span>
+        <span v-if="webroots.length === 0" class="text-noc-muted">None discovered</span>
+        <span v-for="w in webroots" :key="w" class="text-noc-text inline-flex items-center gap-1">
+          <span>{{ w }}</span>
+          <button
+            v-if="!isViewer && isCustomWebroot(w)"
+            type="button"
+            :disabled="!isOnline || busyPath"
+            @click="removeCustomPath(w)"
+            class="text-noc-muted hover:text-rose-400 cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed leading-none"
+            :title="`Remove custom webroot ${w}`"
+            :aria-label="`Remove custom webroot ${w}`"
+          >
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </span>
+      </div>
+
+      <form v-if="!isViewer" @submit.prevent="addCustomPath" class="flex items-center gap-1.5">
+        <input
+          v-model="newPath"
+          type="text"
+          placeholder="/opt/app/public"
+          class="bg-noc-surface border border-noc-border focus:border-cyan-500 rounded px-2.5 py-1 text-xs text-noc-text outline-none w-44 sm:w-56"
+        />
+        <button
+          type="submit"
+          :disabled="!isOnline || busyPath || !newPath.trim()"
+          class="px-2.5 py-1 rounded bg-cyan-950 text-cyan-300 border border-cyan-700/60 hover:bg-cyan-900 text-xs font-bold transition cursor-pointer disabled:opacity-[0.38] disabled:cursor-not-allowed whitespace-nowrap"
+          :title="!isOnline ? 'Host offline: cannot add webroot' : 'Add custom webroot directory'"
+        >
+          {{ busyPath ? 'Saving...' : 'Add Path' }}
+        </button>
+      </form>
     </div>
 
     <!-- Port & Database Exposure -->
@@ -107,19 +139,27 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { apiFetch } from '../../../utils/api'
+import { useToast } from '../../../utils/useToast'
 import NocTablePagination from '../../common/NocTablePagination.vue'
 
 const props = defineProps({
-  webExposure: { type: Object, default: () => ({ webroots: [], port_exposures: [], sensitive_files: [] }) },
+  serverId: { type: Number, required: true },
+  webExposure: { type: Object, default: () => ({ webroots: [], custom_webroots: [], port_exposures: [], sensitive_files: [] }) },
   isOnline: { type: Boolean, default: false },
   isViewer: { type: Boolean, default: false },
 })
 
-defineEmits(['open-file-manager'])
+const emit = defineEmits(['refresh', 'open-file-manager'])
+const toast = useToast()
 const currentPage = ref(1)
 const pageSize = ref(10)
+const newPath = ref('')
+const busyPath = ref(false)
 
 const webroots = computed(() => props.webExposure?.webroots || [])
+const customSet = computed(() => new Set(props.webExposure?.custom_webroots || []))
+const isCustomWebroot = (p) => customSet.value.has(p)
 const portExposures = computed(() => props.webExposure?.port_exposures || [])
 const sensitiveFiles = computed(() => props.webExposure?.sensitive_files || [])
 const pagedFiles = computed(() => {
@@ -151,5 +191,47 @@ function formatBytes(b) {
 function parentDir(p) {
   const idx = String(p || '').lastIndexOf('/')
   return idx > 0 ? p.slice(0, idx) : '/'
+}
+
+async function dispatchPathCmd(action, path) {
+  busyPath.value = true
+  try {
+    const res = await apiFetch(`/api/servers/${props.serverId}/actions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, params: { path } }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok || !data.cmd_id) throw new Error(data.detail || `Failed to dispatch ${action}`)
+    for (let i = 0; i < 25; i++) {
+      await new Promise(r => setTimeout(r, 600))
+      const poll = await apiFetch(`/api/servers/${props.serverId}/commands/${data.cmd_id}`)
+      const st = await poll.json().catch(() => ({}))
+      if (st.status === 'success') {
+        toast.success(st.result || 'Webroots updated.')
+        emit('refresh')
+        return true
+      }
+      if (st.status === 'failed') throw new Error(st.result || `${action} failed`)
+    }
+    throw new Error('Command timed out')
+  } catch (e) {
+    toast.error(e.message || 'Webroot update failed')
+    return false
+  } finally {
+    busyPath.value = false
+  }
+}
+
+async function addCustomPath() {
+  const p = newPath.value.trim()
+  if (!p || !props.isOnline || busyPath.value) return
+  const ok = await dispatchPathCmd('webroot_add', p)
+  if (ok) newPath.value = ''
+}
+
+async function removeCustomPath(p) {
+  if (!props.isOnline || busyPath.value) return
+  await dispatchPathCmd('webroot_remove', p)
 }
 </script>

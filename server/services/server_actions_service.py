@@ -68,6 +68,8 @@ ACTION_PERMISSION_MAP = {
     "web_file_quarantine": "can_audit",
     "web_file_restore": "can_audit",
     "web_file_delete": "can_audit",
+    "webroot_add": "can_audit",
+    "webroot_remove": "can_audit",
     "fim_rebaseline": "can_audit",
     "fim_path_add": "can_audit",
     "fim_path_update": "can_audit",
